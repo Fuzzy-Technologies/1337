@@ -50,6 +50,20 @@ mode = "authored"
 page = "api/fuzzy1337.image_sbom_view.md"
 
 [[surfaces]]
+# Internal bounded Docker-save layer and member reader.
+module = "fuzzy1337.image_layer_archive"
+source = "src/fuzzy1337/image_layer_archive.py"
+mode = "authored"
+page = "api/fuzzy1337.image_layer_archive.md"
+
+[[surfaces]]
+# Internal retained export file attribution from a selected completion receipt.
+module = "fuzzy1337.image_layer_view"
+source = "src/fuzzy1337/image_layer_view.py"
+mode = "authored"
+page = "api/fuzzy1337.image_layer_view.md"
+
+[[surfaces]]
 # Experimental attributed CVSS 2 source inspection; scores are never calculated.
 module = "fuzzy1337.intelligence_cvss2"
 source = "src/fuzzy1337/intelligence_cvss2.py"

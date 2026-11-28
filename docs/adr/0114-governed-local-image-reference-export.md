@@ -92,6 +92,17 @@ Failed jobs may leave original operation records through cleanup. Those records
 and an archive file establish acquisition facts. The completion receipt is the
 export owner's separate record of terminal acceptance.
 
+## Read-only layer and file projection
+
+Use the selected completion receipt to bind the archive and config bytes. For
+file attribution, verify the original manifest's layer order against the
+ordered config DiffIDs. Hash each complete uncompressed layer at that index.
+Keep the layer ordinal and original tar member coordinate as part of a
+visible file's source. Directory and whiteout processing is local, in memory
+and bounded. The SDK view gives explicit unknowns for unsupported or invisible
+query paths. Package attribution additionally requires original admitted
+inventory records.
+
 ## Acceptance
 
 Focused deterministic tests cover reference grammar, fixed argv, exact authority,

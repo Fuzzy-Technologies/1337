@@ -29564,3 +29564,201 @@ reviewClass = "technical"
 state = "missing"
 [units.translations.zh-cn]
 state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.image-layer-archive"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.image_layer_archive.md"
+sourceHash = "sha256:a40649fb19f566f3d4fdb6a3c55f04132fcc27b700aef2f3bb205b20241a6d24"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.image-layer-view"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.image_layer_view.md"
+sourceHash = "sha256:2c4dd303c8253f778b20112d0110c14c7d1f52d87fa6439f3d603860781142f0"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.ApplyLayer"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:bbfc9b55ef8ca4da0432844a32a9e23dd48ade5fc53403fb143b8315b42219c0"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.CanonicalPath"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:4fcbb1b8c5d98e70d9041c9499cc1c5d153ff08a9ee3539b31a24e106480acb7"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.ImageFilePath"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:ac629492e3c1b10d91c3e8847fe25b3cb8505b5e589853473325a374eb42fb2a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.ImageFileSupplier"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:5e259b36410d4dfbbdca34be3b7af96456491929a14a352ff1320e3927365d3c"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.LayerBinding"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:2631a2a9b48b5c3c8466cafc976bbb9e04243a01bfc7149deac5d7c17a26a30e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.LayerChanges"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:c2d32ffa43303986f0f952374adc36e109a45898bd384f8f4bc00e06932495bf"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.ReadLayer"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:d235388502b7ca3e29d1a3fae6cfd3e5bc09f6250ef2171373f2c95e7b760588"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.RejectFileDescendants"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:2b0e84089b36c0403f4a66e8e45d46e170c9f43699084d87f9094b39aa1e94c0"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.RemoveDescendants"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:4caf123bcb1eb8197a527bcc0c04fd4412d0a7ad0e42e0ab3eb2597668d422cf"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.SelectedBytes"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:5ab10b8526623485eafdd1aeb3b4192b612c325bbbe777272b9b062e1bad5bc2"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.TarMember"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:8c36f1d943d3aa9ad55d2b43f4b7cc1a7a0cb2479a46f1bd4c770b0bc9af0d15"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.TarMemberName"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:424cd3e4fb90aa8753327bfddeeb0c62a9431f7cf63794c7c5b83a8869b7b396"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.TarMembers"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:9d6939f6a48a4d785bcd088d3424b248597d376a59127914f0a35b6505511a69"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.VerifiedImageLayers"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:1ce779d0aeb822977ffcaccc466421ac17abed8a2049d9d25c7f14be3873c740"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_archive.VerifyImageLayers"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_archive.py"
+sourceHash = "sha256:4b4c4c58110796ec504a179e20e64a6217d4ff39c6bd23419d2c0a273371abc0"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_layer_view.ViewRetainedImageFiles"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_layer_view.py"
+sourceHash = "sha256:517823a4cb4b8ff3a45afd9fafed0a9bd0c444b44772171f6c3e81601993a79a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
