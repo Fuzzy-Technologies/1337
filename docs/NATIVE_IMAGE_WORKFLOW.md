@@ -96,6 +96,22 @@ summary. Existing JSON/SARIF report options export the exact saved model and hav
 separate failure status. Exit meanings remain 0 success, 2 invalid input,
 3 authority refusal, 4 provider/evidence/storage/export failure and 130 cancellation.
 
+## Reopen a retained native completion receipt
+
+The SDK caller can pass `retainCompletion=True` to `ScanNativeImage` and save
+the returned `completion_record_reference`. The optional receipt is issued
+after terminal completion and exact model and workspace acknowledgement.
+It binds the original VERSION and SCAN records, the selected archive input
+and its admitted config image to the saved revisions and model digest.
+
+Use `VerifyNativeImageScanCompletion` with the owning workspace root and the
+exact ID returned by that SDK call. The Internal verifier reads the selected
+receipt, six original acquisition roles and saved model. It checks the
+archive input target and the admitted config identity after workspace
+relocation. The caller retains the original receipt ID as the local integrity
+anchor. Failed or cancelled original execution and unconfirmed publication
+leave the caller without a completion receipt.
+
 ## Genuine acceptance
 
 `tests/functional/test_native_image_product.py` uses the existing two inert

@@ -46,7 +46,7 @@ from fuzzy1337.jobs import (
     JobState,
     ScanJob,
 )
-from fuzzy1337.model import LocalModelStore, ModelDelta, ModelState, ObjectKind
+from fuzzy1337.model import LocalModelStore, ModelDelta, ModelState, ObjectKind, PrepareModelState
 from fuzzy1337.native_image_admission import ApplyVerifiedNativeTrivyImages
 from fuzzy1337.native_image_bounded_capture import (
     CaptureBoundedNativeTrivyOperation,
@@ -57,6 +57,15 @@ from fuzzy1337.native_image_capture import (
     NativeTrivyOperation,
     NativeTrivyOperationCapture,
     NativeTrivySelection,
+)
+from fuzzy1337.native_image_completion import (
+    COMPLETION_MEDIA,
+    COMPLETION_ROLE,
+    MAX_COMPLETION_BYTES,
+    NATIVE_JOB_PREFIX,
+    NativeCompletionEvidenceStore,
+    NativeImageScanReplay,
+    ReadCompletedNativeSource,
 )
 from fuzzy1337.native_image_observation import (
     NativeImageMaterialObserver,
@@ -417,6 +426,7 @@ class NativeImageScanSummary:
     custody_uncertain: bool = False
     report: ImageReportOutcome | None = None
     acceptance: NativeImageAcceptance | None = field(default=None, repr=False, compare=False)
+    completion_record_reference: str | None = None
 
     def ToDict(self) -> dict[str, object]:
         """Render native facts without raw bytes, selected paths or private recovery locations.
@@ -483,6 +493,9 @@ class NativeImageWorkflow:
     engine: ArtifactPolicyEngine = field(default_factory=ArtifactPolicyEngine, init=False)
     bridge: NativeJobEvidenceStore | None = field(default=None, init=False)
     saved_model: ModelState | None = field(default=None, init=False)
+    modelProposal: ModelState | None = field(default=None, init=False, repr=False)
+    workspaceProposal: WorkspaceState | None = field(default=None, init=False, repr=False)
+    savedWorkspace: WorkspaceState | None = field(default=None, init=False)
     workspace_attempted: bool = field(default=False, init=False)
     custody_uncertain: bool = field(default=False, init=False)
     acceptance_validator: Callable[[], None] | None = field(default=None, init=False, repr=False)
@@ -549,13 +562,18 @@ class NativeImageWorkflow:
             if validate_success is not None:
                 validate_success()
             self.workspace_attempted = True
-            store.Save(replace(workspace,
+            proposal = replace(workspace,
                 scope_references=tuple(sorted({*workspace.scope_references,
                                                context.Spec.scope_reference})),
                 object_references=tuple(sorted(objectRefs)),
                 evidence_references=tuple(references[key] for key in sorted(references)),
                 evidence_record_references=tuple(sorted(identities)),
-                job_references=tuple(sorted({*workspace.job_references, context.Spec.job_id}))))
+                job_references=tuple(sorted({*workspace.job_references, context.Spec.job_id})))
+            committed = store.Save(proposal)
+
+            if validate_success is not None:
+                self.workspaceProposal = proposal
+                self.savedWorkspace = committed
         except ArtifactDeniedError:
             raise
         except (EvidenceError, OSError, ValueError, WorkspaceBusyError, WorkspaceConflictError):
@@ -719,6 +737,7 @@ class NativeImageWorkflow:
                 phase = JobFailureCode.AUTHORIZATION
                 ValidatePair()
                 phase = JobFailureCode.STORAGE
+                self.modelProposal = proposal
                 self.saved_model = LocalModelStore(self.workspace_root).Save(proposal,
                     expected_revision=original.revision)
                 self.PersistReferences(context, validate_success=ValidatePair)
@@ -769,12 +788,111 @@ async def SettleNativeImageCleanup(task: asyncio.Task[JobSnapshot]) -> JobSnapsh
     return task.result()
 
 
+def RetainNativeImageScanCompletion(
+    workflow: NativeImageWorkflow, snapshot: JobSnapshot, actual: ModelState,
+    acceptance: NativeImageAcceptance | None,
+) -> str | None:
+    """Publish optional local evidence only for this acknowledged original terminal workflow.
+
+    Args:
+        workflow: Original native workflow retaining its proposed and acknowledged owner states.
+        snapshot: Terminal job snapshot with its original acquisition references.
+        actual: Reopened saved model selected by the original successful scan.
+        acceptance: Same-process acceptance handle issued from the original native pair.
+
+    Returns:
+        Exact acknowledged completion evidence ID, or None when publication is unconfirmed.
+    """
+
+    if acceptance is None or snapshot.state is not JobState.COMPLETED or (
+        snapshot.failure is not None or snapshot.cancellation_requested
+        or type(workflow.savedWorkspace) is not WorkspaceState
+        or type(workflow.saved_model) is not ModelState or type(actual) is not ModelState
+        or workflow.workspaceProposal is None or workflow.modelProposal is None
+    ):
+        return None
+
+    workspace = workflow.savedWorkspace
+    root = workflow.workspace_root
+    spec = snapshot.spec
+    records = workflow.Records()
+    captures = tuple(workflow.captures)
+
+    if (
+        len(records) != 6 or len(snapshot.artifacts) != 6
+        or any(artifact.job_id != spec.job_id or artifact.workspace_id != spec.workspace_id
+               for artifact in snapshot.artifacts)
+        or {artifact.evidence for artifact in snapshot.artifacts} != set(records)
+        or {record for capture in captures for record in capture.records} != set(records)
+        or spec.job_id not in workspace.job_references or spec.provider_id != NATIVE_IMAGE_SOURCE
+    ):
+        return None
+
+    try:
+        expectedWorkspace = replace(workflow.workspaceProposal,
+                                    revision=workflow.initial_workspace.revision + 1)
+        expectedModel, _ = PrepareModelState(workflow.modelProposal)
+
+        if workspace != expectedWorkspace or workflow.saved_model != expectedModel or (
+            actual != expectedModel
+        ):
+            return None
+
+        native, archiveInput, image, report = ReadCompletedNativeSource(root, workspace,
+                                                                         actual, records)
+
+        if native.owner_reference != spec.owner_reference or native.workspace_id != (
+            spec.workspace_id
+        ) or native.provenance.scope_reference != spec.scope_reference:
+            return None
+
+        pin = NativeImageScanReplay(workspace.revision, actual.revision,
+            ReportSnapshot(actual).SnapshotDigest(), spec.job_id, native, archiveInput, image,
+            report)
+        raw = SerializeContract(pin.Statement()).encode("utf-8")
+
+        if len(raw) > MAX_COMPLETION_BYTES:
+            return None
+
+        reopenedWorkspace = LocalWorkspaceStore(root).Open()
+
+        if type(reopenedWorkspace) is not WorkspaceState or reopenedWorkspace != workspace:
+            return None
+
+        reopenedModel = LocalModelStore(root).Open()
+
+        if type(reopenedModel) is not ModelState or reopenedModel != actual:
+            return None
+
+        acceptance.Validate(captures, root)
+        timestamp = datetime.now(UTC).isoformat()
+        provenance = EvidenceProvenance(spec.workspace_id, spec.scope_reference,
+            NATIVE_IMAGE_SOURCE, "1", None, timestamp, timestamp)
+
+        if provenance.started_at < native.provenance.observed_at:
+            return None
+
+        store = NativeCompletionEvidenceStore(root / "evidence")
+        receipt = store.Put(raw, COMPLETION_ROLE, COMPLETION_MEDIA, provenance)
+
+        if receipt.provenance == provenance and store.Get(receipt.evidence_id) == receipt and (
+            store.Read(receipt.reference) == raw
+        ):
+            return receipt.evidence_id
+
+    except (EvidenceError, OSError, ValueError):
+        pass
+
+    return None
+
+
 async def ScanNativeImage(
     workspace_root: Path, scope_id: str, owner_reference: str, selection: NativeTrivySelection,
     policy_provider: Callable[[], ImpactPolicy], *, approve_safe_image: bool = False,
     timeout_seconds: int = 30, on_event: Callable[[JobEvent], None] | None = None,
     clock: Callable[[], datetime] = UtcNow, report_format: str | None = None,
     report_output: Path | None = None, expected_image_identity: ImageIdentity | None = None,
+    retainCompletion: bool = False,
 ) -> NativeImageScanSummary:
     """Run one explicit native paired job and expose actual original and saved-state truth.
 
@@ -791,6 +909,7 @@ async def ScanNativeImage(
         report_format: Optional existing json/sarif export request.
         report_output: Explicit new destination paired with report_format.
         expected_image_identity: Explicit selected config pin bound before execution approval.
+        retainCompletion: Opt in to separate historical native completion evidence.
 
     Returns:
         Measured native terminal job, original acquisitions, actual model and separate export truth.
@@ -802,6 +921,10 @@ async def ScanNativeImage(
 
     intent = NativeImageAdmissionIntent(expected_image_identity)
     ValidateSelection(workspace_root, owner_reference, selection, timeout_seconds)
+
+    if type(retainCompletion) is not bool:
+        raise ValueError("native image scan requires an explicit boolean completion option")
+
     if not callable(policy_provider) or type(approve_safe_image) is not bool or (
         (report_format is None) != (report_output is None)
     ):
@@ -811,7 +934,7 @@ async def ScanNativeImage(
     workspace = LocalWorkspaceStore(workspace_root).Open()
     model = LocalModelStore(workspace_root).Open()
     scope = LocalScopeStore(workspace_root).Open(scope_id)
-    spec = JobSpec("job:native-image-" + uuid4().hex, workspace.workspace_id, scope.Reference(),
+    spec = JobSpec(NATIVE_JOB_PREFIX + uuid4().hex, workspace.workspace_id, scope.Reference(),
         owner_reference, NATIVE_IMAGE_SOURCE, timeout_seconds=timeout_seconds + 61)
 
     def Snapshot() -> JobSnapshot:
@@ -826,6 +949,7 @@ async def ScanNativeImage(
     started = time.monotonic()
     first_update: float | None = None
     cursor = -1
+    callerCancelled = False
     job.Start()
 
     def Observe(event: JobEvent) -> None:
@@ -846,6 +970,8 @@ async def ScanNativeImage(
         async for event in job.Events():
             Observe(event)
     except asyncio.CancelledError:
+        # The original job may already be terminal when the SDK consumer is cancelled.
+        callerCancelled = True
         cleanup = asyncio.create_task(job.CancelAndWait(owner_reference))
 
         await SettleNativeImageCleanup(cleanup)
@@ -880,4 +1006,5 @@ async def ScanNativeImage(
         tuple((kind.value, len(actual.Objects(kind))) for kind in ObjectKind), job.EventsSince(),
         tuple(workflow.captures), workflow.Records(), workflow.custody_uncertain or (
             workflow.bridge is not None and workflow.bridge.publication_uncertain), export,
-        acceptance)
+        acceptance, RetainNativeImageScanCompletion(workflow, snapshot, actual, acceptance)
+        if retainCompletion and not callerCancelled else None)

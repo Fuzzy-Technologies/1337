@@ -17830,7 +17830,7 @@ state = "missing"
 id = "page:api.fuzzy1337.native-image-workflow"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.native_image_workflow.md"
-sourceHash = "sha256:d0e449ef26fc23938f4d15f8e3ab3ae98eef054b37e2fe495e76cb9db714b531"
+sourceHash = "sha256:04ba1eac86b1e86c4c58ed05c1fc85a9fd76650fee3832c9eaa34805f94e5ba0"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -19138,7 +19138,7 @@ state = "missing"
 id = "symbol:fuzzy1337.native_image_workflow.NativeImageScanSummary"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/native_image_workflow.py"
-sourceHash = "sha256:168dc6ee8e6f2c14c7575cc352ae6ce4779b53432f0125ca68141f2379c2fe1c"
+sourceHash = "sha256:99cd6646f9d7b0b38a5d171a1f829430442261ad64156553273d4fd26f511c6a"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -19174,7 +19174,7 @@ state = "missing"
 id = "symbol:fuzzy1337.native_image_workflow.NativeImageWorkflow"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/native_image_workflow.py"
-sourceHash = "sha256:68fbe2fd4e31c5b0c52124a798c2c7fb42f8fe07df5e323558d9f3aa00907a68"
+sourceHash = "sha256:7c9483728949a3efcaf7dd4fc389655f8ae0bff522e994fff0dab0f962668168"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -19318,7 +19318,7 @@ state = "missing"
 id = "symbol:fuzzy1337.native_image_workflow.ScanNativeImage"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/native_image_workflow.py"
-sourceHash = "sha256:8881575a33c10ae220966a0083dc5acf124768b6142c357a7242a5608f097096"
+sourceHash = "sha256:86e41a19d8eb89b04f226ea4b7ec5f030256f46031fb32ddf8a861786e778ce5"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -29757,6 +29757,94 @@ id = "symbol:fuzzy1337.image_layer_view.ViewRetainedImageFiles"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/image_layer_view.py"
 sourceHash = "sha256:517823a4cb4b8ff3a45afd9fafed0a9bd0c444b44772171f6c3e81601993a79a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.native-image-completion"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.native_image_completion.md"
+sourceHash = "sha256:a9f08c29229b5771f96233c11cbe5322dfbe2eb0ff6f28fa6b2bda1af9822467"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.native_image_completion.NativeCompletionEvidenceStore"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/native_image_completion.py"
+sourceHash = "sha256:bf3743836677dd2aa22250fad2d441b90aeecf208058f22d049f43c630e28c70"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.native_image_completion.NativeCompletionEvidenceStore.Read"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/native_image_completion.py"
+sourceHash = "sha256:465becf571720dbf21d682c1299bd6a150c0b44d47ff5e898892c1f910cef3ea"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.native_image_completion.NativeImageScanReplay"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/native_image_completion.py"
+sourceHash = "sha256:e9fed1b6e560fa03c5baba76857ff6fe16da15e92b5e070e631d125c98281c2e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.native_image_completion.NativeImageScanReplay.Statement"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/native_image_completion.py"
+sourceHash = "sha256:31db3c386b77f4a1c997400627cf11f723c342a486327612e48744ceb47600ed"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.native_image_completion.ReadCompletedNativeSource"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/native_image_completion.py"
+sourceHash = "sha256:59041ac741f884b9a78464877a5220af8585aea19393700802931031cad1e39c"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.native_image_completion.VerifyNativeImageScanCompletion"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/native_image_completion.py"
+sourceHash = "sha256:c72cbe59336fca0f84f06e4bb705d0e1e0f2b0d30e8d65452c8cb559b29a08f5"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.native_image_workflow.RetainNativeImageScanCompletion"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/native_image_workflow.py"
+sourceHash = "sha256:7b378c43d1cd04c7e5418896e47bd285942c5fee8ebaf9180920670174dfa122"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"

@@ -17,6 +17,11 @@ checks. Validation cannot issue another grant, reobserve material or replay an
 execution. This handle is absent from `ToDict`, persisted evidence and reports;
 its compatibility default is `None`.
 
+The keyword-only SDK option `retainCompletion=True` requests an optional
+`completion_record_reference` after exact terminal acknowledgement. The
+Internal native completion reader uses that separately returned evidence ID
+for portable verification of the original report and archive input.
+
 Repeated caller cancellation waits for the one original cleanup task before the
 public SDK settles. A cancelled cleanup task remains an unknown-cleanup failure;
 it cannot supply an invented completion or replace an already committed revision.

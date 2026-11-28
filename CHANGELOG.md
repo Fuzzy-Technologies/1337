@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 76 — v0.4.76 — 2026-11-29
+
+#### Digest
+
+- Retain selected native image completion evidence for offline replay.
+
+#### Added
+
+- Bind a completed SDK scan and its acknowledged saved state to the original
+  VERSION and SCAN acquisitions, exact archive input and admitted config image.
+- Verify the selected completion receipt after relocating the workspace.
+
 ### Patch 75 — v0.4.75 — 2026-11-29
 
 #### Digest

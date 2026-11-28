@@ -1163,6 +1163,14 @@ not add runtime container discovery or a registry/image mutation API. See
 [the operator recipe](LOCAL_IMAGE_REFERENCE.md) and
 [ADR 0114](adr/0114-governed-local-image-reference-export.md).
 
+The keyword-only `retainCompletion` option also selects an SDK receipt for
+`ScanNativeImage`. Its default is `False`. Opted-in terminal success with
+exact saved acknowledgements exposes the optional
+`completion_record_reference` field on the typed result. The CLI and
+`ToDict` use the original native scan reply. The Internal
+`VerifyNativeImageScanCompletion` reader checks the selected receipt against
+the original VERSION/SCAN records in an existing or relocated workspace.
+
 
 ## Native directory-index observation
 
