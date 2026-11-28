@@ -346,6 +346,24 @@ Available originals survive failure. Save/acknowledgement/event/export failures
 must distinguish already committed state from uncommitted work; no false rollback
 or blind retry is claimed.
 
+### Optional retained completion
+
+An explicit SDK request may retain a schema-one receipt through the canonical
+evidence owner after the original job reaches `COMPLETED`. The producer checks
+the original acceptance handle and terminal acquisition association, then
+verifies the exact proposed model and workspace against the acknowledged
+save results and readbacks. The separate record binds the six original
+roles to the job, scope, archived input, admitted config image and saved
+revision basis. Caller cancellation suppresses publication of this optional
+receipt.
+
+The Internal reader reopens the exact evidence ID returned to the caller.
+It verifies the original acquisition bindings and the current saved ownership
+in the selected or relocated workspace under
+[ADR 0020](0020-immutable-local-evidence-store.md). Archive metadata and
+acquisition-only cleanup establish their own facts independently of this
+terminal receipt.
+
 ## Independent acceptance before native enrollment
 
 The proposed handwritten product oracle references the existing unchanged

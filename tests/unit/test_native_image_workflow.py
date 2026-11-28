@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import hashlib
+import json
 import pickle
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -24,12 +25,20 @@ from fuzzy1337.artifact_inputs import (
     ArtifactReadConsent,
     ArtifactRole,
 )
-from fuzzy1337.evidence import EvidenceProvenance, LocalEvidenceStore
+from fuzzy1337.evidence import EvidenceError, EvidenceProvenance, LocalEvidenceStore
 from fuzzy1337.images import ImageIdentity
 from fuzzy1337.jobs import JobArtifact, JobSnapshot, JobSpec, JobState
 from fuzzy1337.model import LocalModelStore
 from fuzzy1337.native_image_capture import NativeFileFact, NativeTrivySelection
+from fuzzy1337.native_image_completion import (
+    COMPLETION_MEDIA,
+    COMPLETION_ROLE,
+    MAX_COMPLETION_BYTES,
+    NativeCompletionEvidenceStore,
+    VerifyNativeImageScanCompletion,
+)
 from fuzzy1337.policy import ImpactPolicy
+from fuzzy1337.reporting import ReportSnapshot
 from fuzzy1337.scope import AuthorizationState, LocalScopeStore, ScopeAuthorization, ScopeSnapshot
 from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
 from tests.contract.native_image_task_barriers import EarlyOperationCompletion, OwnedTaskAtReadiness
@@ -312,6 +321,161 @@ def test_PairedSdkUsesCanonicalAuthorityCustodyAndModelWithControlledWire(author
     assert "acceptance" not in summary.ToDict(), (
         "The in-process acceptance association must never leak into detached native summaries."
     )
+    assert summary.completion_record_reference is None, (
+        "The default native SDK does not retain separate offline completion evidence."
+    )
+
+
+def RunNativeWithCompletion(authority):
+    """Request only the optional receipt alongside the existing deterministic product fixture."""
+
+    LocalModelStore(authority.root).Create()
+    selected = authority.collector
+
+    return selected.run(product.ScanNativeImage(authority.root, "native-unit", "actor:unit",
+        selected.selection, lambda: authority.context.policy, approve_safe_image=True,
+        clock=lambda: AT, retainCompletion=True))
+
+
+@pytest.mark.parametrize("laterRevision", [False, True])
+def test_NativeCompletionReopensOriginalCustodyAfterRelocation(authority, laterRevision):
+    """Keep the receipt and original pair replayable after historical input removal."""
+
+    root = authority.root
+    selected = authority.collector.selection
+    summary = RunNativeWithCompletion(authority)
+    reference = summary.completion_record_reference
+    assert summary.snapshot.state is JobState.COMPLETED and reference is not None, summary.ToDict()
+    workspaceStore = LocalWorkspaceStore(root)
+    workspace = workspaceStore.Open()
+    modelStore = LocalModelStore(root)
+    model = modelStore.Open()
+    report = summary.captures[1].outcome.stdout
+    observedImage = ImageIdentity(json.loads(report)["Metadata"]["ImageID"])
+    archive = root / selected.archive
+    archiveBytes = archive.read_bytes()
+    assert "completion_record_reference" not in summary.ToDict(), (
+        "The optional SDK completion result must stay out of the existing detached summary."
+    )
+    assert reference not in workspace.evidence_record_references and reference not in (
+        summary.ToDict()["retained_evidence_ids"]
+    ), "The separate completion receipt must stay outside the original acquisition records."
+
+    if laterRevision:
+        workspaceStore.Save(workspace)
+        modelStore.Save(replace(model, revision=model.revision + 1),
+                        expected_revision=model.revision)
+
+    archive.unlink()
+    selected.executable.unlink()
+    (root / selected.cache_directory / "db" / "trivy.db").unlink()
+    (root / selected.cache_directory / "db" / "metadata.json").unlink()
+    relocated = root.with_name("relocated-native-completion")
+    root.rename(relocated)
+    ownerBytes = {path: path.read_bytes() for path in relocated.rglob("*") if path.is_file()}
+    replay = VerifyNativeImageScanCompletion(relocated, reference)
+    assert replay == VerifyNativeImageScanCompletion(relocated, reference), (
+        "Relocated original evidence must replay deterministically."
+    )
+    assert replay.workspace_revision == workspace.revision and replay.model_revision == (
+        model.revision
+    ) and replay.snapshot_sha256 == ReportSnapshot(model).SnapshotDigest(), (
+        "The completion must preserve the original acknowledged basis pins."
+    )
+    assert replay.image == observedImage and replay.report_stdout == report and (
+        replay.archive_input == ArtifactFile("image.tar", len(archiveBytes),
+                                            hashlib.sha256(archiveBytes).hexdigest())
+    ), "The output must be the admitted config and original archive input, in exact byte domains."
+    assert replay.job_reference == summary.snapshot.spec.job_id and (
+        set(replay.native.records) == set(summary.retained_records)
+    ) and replay.native.version_prerequisite_sha256 == summary.captures[0].Digest(), (
+        "The relocated proof must retain the exact original accepted job and acquisition pair."
+    )
+    assert ownerBytes == {
+        path: path.read_bytes() for path in relocated.rglob("*") if path.is_file()
+    }, (
+        "Completion replay must leave every selected owner file byte-for-byte unchanged."
+    )
+
+
+@pytest.mark.parametrize("tamper", ["receipt-bytes", "stdout-bytes", "unlinked", "reordered",
+    "archive-size", "archive-hash", "wrong-config", "snapshot", "quota"])
+def test_NativeCompletionReplayRefusesChangedOriginalsAndBasis(authority, tamper):
+    """Refuse inconsistent readdressed claims as well as corruption of selected original bytes."""
+
+    root = authority.root
+    summary = RunNativeWithCompletion(authority)
+    reference = summary.completion_record_reference
+    assert reference is not None, "The original completed fixture must retain separate evidence."
+    store = LocalEvidenceStore(root / "evidence")
+    receipt = store.Get(reference)
+
+    if tamper in {"receipt-bytes", "stdout-bytes"}:
+        stdout = next(record for record in summary.retained_records
+                      if record.reference.role == "stdout")
+        selected = receipt if tamper == "receipt-bytes" else stdout
+        (store.root / selected.reference.locator).write_bytes(b"corrupt")
+        relocated = root.with_name("relocated-corrupt-completion")
+        root.rename(relocated)
+        root = relocated
+
+    elif tamper == "unlinked":
+        workspaceStore = LocalWorkspaceStore(root)
+        workspace = workspaceStore.Open()
+        workspaceStore.Save(replace(workspace, evidence_record_references=()))
+
+    else:
+        statement = json.loads(store.Read(receipt.reference))
+
+        if tamper == "reordered":
+            statement["operation_record_references"].reverse()
+
+        elif tamper == "archive-size":
+            statement["archive_size_bytes"] += 1
+
+        elif tamper == "archive-hash":
+            statement["archive_sha256"] = "b" * 64
+
+        elif tamper == "wrong-config":
+            statement["image_config_id"] = "sha256:" + "b" * 64
+
+        elif tamper == "snapshot":
+            statement["snapshot_sha256"] = "b" * 64
+
+        raw = product.SerializeContract(statement).encode()
+
+        if tamper == "quota":
+            raw = b" " * (MAX_COMPLETION_BYTES + 1)
+
+        reference = store.Put(raw, COMPLETION_ROLE, COMPLETION_MEDIA,
+                              receipt.provenance).evidence_id
+
+    with pytest.raises((EvidenceError, ValueError)):
+        VerifyNativeImageScanCompletion(root, reference)
+
+
+@pytest.mark.parametrize("afterWrite", [False, True])
+def test_NativeCompletionPublicationFailureKeepsOriginalSuccess(authority, monkeypatch, afterWrite):
+    """Optional receipt publication and acknowledgement cannot become original workflow truth."""
+
+    originalPut = NativeCompletionEvidenceStore.Put
+
+    def Put(store, *args):
+        """Simulate a refused write or lost acknowledgement after optional evidence publication."""
+
+        if afterWrite:
+            originalPut(store, *args)
+
+        raise OSError("controlled completion publication failure")
+
+    monkeypatch.setattr(NativeCompletionEvidenceStore, "Put", Put)
+    summary = RunNativeWithCompletion(authority)
+    assert summary.ExitCode() == 0 and summary.snapshot.state is JobState.COMPLETED, (
+        summary.ToDict()
+    )
+    assert summary.completion_record_reference is None and summary.acceptance is not None, (
+        "A lost optional receipt acknowledgement must keep the original accepted job truthful."
+    )
 
 
 @pytest.mark.parametrize("mode", ["construct", "unissued", "copy", "deepcopy", "pickle",
@@ -480,7 +644,7 @@ def test_DurableSaveFailuresKeepActualRevisionAndDoNotRetryOriginalCas(
     monkeypatch.setattr(LocalWorkspaceStore, "Save", WorkspaceSave)
     summary = selected.run(product.ScanNativeImage(authority.root, "native-unit", "actor:unit",
         selected.selection, lambda: authority.context.policy, approve_safe_image=True,
-        clock=lambda: AT))
+        clock=lambda: AT, retainCompletion=True))
     expected = 0 if boundary == "model-before" else 1
     assert summary.snapshot.state is JobState.FAILED and summary.model_revision == expected, (
         "Storage refusal must expose the actual committed revision, not a fabricated rollback."
@@ -491,7 +655,180 @@ def test_DurableSaveFailuresKeepActualRevisionAndDoNotRetryOriginalCas(
     assert len(summary.retained_records) == 6 and not summary.first_model_update_seconds, (
         "Failed durable acknowledgement must retain all originals without a successful model event."
     )
+    assert summary.completion_record_reference is None, (
+        "Acquisitions and even already committed model/workspace bytes cannot certify completion."
+    )
 
+
+def test_CancelledNativeJobWithAcknowledgedModelCannotRetainCompletion(authority, monkeypatch):
+    """Require terminal success even after the original model/workspace saves were acknowledged."""
+
+    original = product.NativeImageWorkflow.PersistReferences
+
+    def Persist(workflow, context, **options):
+        """Signal cancellation only after the original final successful commit has returned."""
+
+        original(workflow, context, **options)
+
+        if options.get("validate_success") is not None:
+            context.Cancellation.set()
+
+    monkeypatch.setattr(product.NativeImageWorkflow, "PersistReferences", Persist)
+    summary = RunNativeWithCompletion(authority)
+    assert summary.snapshot.state is JobState.CANCELLED and summary.model_revision == 1, (
+        "The controlled cancellation must occur after a committed original model."
+    )
+    assert len(summary.retained_records) == 6 and summary.completion_record_reference is None, (
+        "Complete original acquisitions cannot certify completion for a cancelled job."
+    )
+
+
+def test_CallerCancellationWhileReadingCompletedNativeEventsCannotRetainCompletion(
+    authority, monkeypatch,
+):
+    """Cancel the SDK event reader after the original provider job has reached COMPLETED."""
+
+    original = product.ScanJob.Events
+
+    async def Events(job, sequence=-1):
+        """Deliver caller cancellation while reading the already terminal job's final event."""
+
+        async for event in original(job, sequence):
+            if event.kind is product.JobEventKind.STATE and event.data is JobState.COMPLETED:
+                caller = asyncio.current_task()
+                assert caller is not None, "The SDK event consumer must own an actual task."
+                caller.cancel()
+                await asyncio.sleep(0)
+
+            yield event
+
+    monkeypatch.setattr(product.ScanJob, "Events", Events)
+    summary = RunNativeWithCompletion(authority)
+    assert summary.snapshot.state is JobState.COMPLETED and (
+        not summary.snapshot.cancellation_requested and summary.acceptance is not None
+    ), "The original already completed job and acceptance must remain intact."
+    assert len(summary.retained_records) == 6 and summary.completion_record_reference is None, (
+        "Cancellation of the SDK consumer must suppress publication of optional completion."
+    )
+
+
+def test_NativeCompletionRefusesChangedReadbackWithoutChangingOriginalSuccess(
+    authority, monkeypatch,
+):
+    """Require the exact acknowledged workspace when issuing the optional completion evidence."""
+
+    original = product.NativeImageWorkflow.PersistReferences
+
+    def Persist(workflow, context, **options):
+        """Advance the saved workspace only after the original successful write returned."""
+
+        original(workflow, context, **options)
+
+        if options.get("validate_success") is not None:
+            store = LocalWorkspaceStore(workflow.workspace_root)
+            store.Save(store.Open())
+
+    monkeypatch.setattr(product.NativeImageWorkflow, "PersistReferences", Persist)
+    summary = RunNativeWithCompletion(authority)
+    assert summary.ExitCode() == 0 and summary.acceptance is not None, summary.ToDict()
+    assert summary.completion_record_reference is None, (
+        "An advanced saved workspace cannot be submitted as the original acknowledgement."
+    )
+
+
+
+@pytest.mark.parametrize("owner", ["workspace", "model"])
+def test_NativeCompletionRefusesSubstitutedSaveAndMatchingReadback(authority, monkeypatch, owner):
+    """Require equality to the original proposal even when returned and reopened states agree."""
+
+    workspaceSave = LocalWorkspaceStore.Save
+    modelSave = LocalModelStore.Save
+    marker = "Controlled storage substitution"
+    substitutions = []
+
+    def SaveWorkspace(store, proposal):
+        """Durably publish a typed workspace that differs from the original proposal."""
+
+        configuration = replace(proposal.configuration, display_name=marker)
+        saved = workspaceSave(store, replace(proposal, configuration=configuration))
+        substitutions.append(store.Open() == saved and saved.configuration == configuration)
+
+        return saved
+
+    def SaveModel(store, proposal, **options):
+        """Durably publish an extra observation alongside all original admitted facts."""
+
+        observed = proposal.observations[0]
+        extra = replace(observed, attributes={**observed.attributes, "storage_marker": marker})
+        changed = replace(proposal, observations=(*proposal.observations, extra))
+        saved = modelSave(store, changed, **options)
+        substitutions.append(store.Open() == saved and extra in saved.observations)
+
+        return saved
+
+    if owner == "workspace":
+        monkeypatch.setattr(LocalWorkspaceStore, "Save", SaveWorkspace)
+
+    else:
+        monkeypatch.setattr(LocalModelStore, "Save", SaveModel)
+
+    summary = RunNativeWithCompletion(authority)
+    assert substitutions == [True], "The original CAS must have committed the substituted state."
+    assert summary.ExitCode() == 0 and summary.acceptance is not None, summary.ToDict()
+    assert summary.completion_record_reference is None, (
+        "An exact round trip of substituted state cannot certify the original proposal."
+    )
+
+
+@pytest.mark.parametrize("owner", [LocalWorkspaceStore, LocalModelStore])
+def test_NativeCompletionRequiresExactOwnerTypesOnFinalReadback(authority, monkeypatch, owner):
+    """Reject a nonowner type that compares equal to the independently saved snapshot."""
+
+    original = product.ReadCompletedNativeSource
+    originalOpen = owner.Open
+    readbacks = []
+
+    class EqualState:
+        """Present the original content through a distinct test-only type."""
+
+        def __init__(self, state):
+            """Retain the real original reopened snapshot."""
+
+            self.state = state
+
+        def __eq__(self, other):
+            """Match the underlying state when a consumer checks equality alone."""
+
+            return self.state == other
+
+    def Open(store):
+        """Substitute only the type of the optional terminal readback."""
+
+        state = originalOpen(store)
+
+        if readbacks:
+            return state
+
+        substituted = EqualState(state)
+        readbacks.append(substituted == state)
+
+        return substituted
+
+    def ReadSource(*args):
+        """Allow original capture verification to finish before altering final readback."""
+
+        verified = original(*args)
+        monkeypatch.setattr(owner, "Open", Open)
+
+        return verified
+
+    monkeypatch.setattr(product, "ReadCompletedNativeSource", ReadSource)
+    summary = RunNativeWithCompletion(authority)
+    assert readbacks == [True], "The final readback must encounter a distinct equal type."
+    assert summary.ExitCode() == 0 and summary.acceptance is not None, summary.ToDict()
+    assert summary.completion_record_reference is None, (
+        "Only typed owner snapshots can establish completion readback."
+    )
 
 
 def test_CallerCancellationWaitsForOwnedWireAndRetainsOriginalAcquisitions(authority):
