@@ -4,8 +4,10 @@
 """Actual local-export orchestration over explicitly inert command results and socket metadata."""
 
 import asyncio
+import hashlib
 import json
 import shutil
+import tarfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -14,11 +16,12 @@ import pytest
 from fuzzy1337 import local_image_workflow as product
 from fuzzy1337.adapters import ExecutionState
 from fuzzy1337.evidence import EvidenceError, LocalEvidenceStore
+from fuzzy1337.image_layer_view import ViewRetainedImageFiles
 from fuzzy1337.jobs import JobFailureCode, JobState
 from fuzzy1337.model import LocalModelStore
 from fuzzy1337.scope import AuthorizationState, LocalScopeStore
 from fuzzy1337.workspace import LocalWorkspaceStore
-from tests.unit.test_local_image_archive import CONFIG_ID, OriginalArchive
+from tests.unit.test_local_image_archive import CONFIG_ID, OriginalArchive, TarBytes
 from tests.unit.test_local_image_material import SelectedMaterial as SelectedMaterial
 from tests.unit.test_local_image_policy import NOW, InertResult
 from tests.unit.test_local_image_policy import OriginalOperation as OriginalOperation
@@ -51,8 +54,8 @@ def ExportCase(original_operation, monkeypatch):
         options["pre_launch"](request)
         operation = request.invocation.request.parameters["operation"]
         calls.append(operation)
-        raw = OriginalArchive() if operation == "export" else json.dumps(
-            {"Os": "linux", "Id": CONFIG_ID}).encode()
+        raw = control.get("archive", OriginalArchive()) if operation == "export" else json.dumps(
+            {"Os": "linux", "Id": control.get("config", CONFIG_ID)}).encode()
         if control["failure"] == "missing" and operation == "inspect":
             return InertResult(b"missing local image", state=ExecutionState.FAILED, code=1)
         if control["failure"] == "reassigned" and operation == "recheck":
@@ -167,6 +170,85 @@ def test_ReplayVerifiesAcceptedExportAfterRelocation(export_runner, export_case,
     assert workspace.Open() == saved and LocalModelStore(relocated).Open() == model, (
         "Offline verification must preserve saved workspace and model state."
     )
+
+
+def test_FileViewAttributesVisibleMembersFromTheRelocatedExport(
+    export_runner, export_case, tmp_path, monkeypatch,
+):
+    """Consume a real completion receipt and an independently authored two-layer archive."""
+
+    selection, _, _, control = export_case
+    base = TarBytes((
+        ("app.txt", b"base", tarfile.REGTYPE),
+        ("base.txt", b"base only", tarfile.REGTYPE),
+        ("retired.txt", b"deleted", tarfile.REGTYPE),
+    ))
+    top = TarBytes((
+        ("app.txt", b"updated", tarfile.REGTYPE),
+        (".wh.retired.txt", b"", tarfile.REGTYPE),
+    ))
+    diffIds = tuple("sha256:" + hashlib.sha256(raw).hexdigest() for raw in (base, top))
+    configuration = json.dumps({"os": "linux", "rootfs": {
+        "type": "layers", "diff_ids": diffIds,
+    }}).encode()
+    archive = OriginalArchive(
+        configuration,
+        json.dumps([{"Config": "config.json", "Layers": ["base.tar", "top.tar"]}]).encode(),
+        (("top.tar", top, tarfile.REGTYPE), ("base.tar", base, tarfile.REGTYPE)),
+    )
+    control["archive"] = archive
+    control["config"] = "sha256:" + hashlib.sha256(configuration).hexdigest()
+    summary = RunExport(export_runner, export_case, retainCompletion=True)
+    reference = summary.completion_record_reference
+    assert reference is not None, "The layer view requires the actual acknowledged export."
+
+    root = selection.workspace_root
+    (root / summary.archive_relative_path).unlink()
+    relocated = tmp_path / "layer-workspace"
+    shutil.move(root, relocated)
+    original = LocalWorkspaceStore(relocated).Open()
+    model = LocalModelStore(relocated).Open()
+
+    def RefuseWrites(*arguments, **options):
+        """Tripwire every saved owner used by the read-only projection."""
+
+        pytest.fail("A retained layer view attempted to write workspace, model or evidence data")
+
+    monkeypatch.setattr(LocalWorkspaceStore, "Save", RefuseWrites)
+    monkeypatch.setattr(LocalModelStore, "Save", RefuseWrites)
+    monkeypatch.setattr(LocalEvidenceStore, "Put", RefuseWrites)
+    paths = ("app.txt", "base.txt", "retired.txt", "/app.txt")
+    result = ViewRetainedImageFiles(relocated, reference, paths)
+    assert result["layers"] == [
+        {"ordinal": 0, "diff_id": diffIds[0]},
+        {"ordinal": 1, "diff_id": diffIds[1]},
+    ], "The manifest order must take precedence over archive member order."
+    assert result["files"] == [
+        {"selection_index": 0, "status": "verified", "reason": None, "supplier": {
+            "layer_ordinal": 1, "diff_id": diffIds[1], "member_index": 0}},
+        {"selection_index": 1, "status": "verified", "reason": None, "supplier": {
+            "layer_ordinal": 0, "diff_id": diffIds[0], "member_index": 1}},
+        {"selection_index": 2, "status": "unknown", "reason": "file-not-visible", "supplier": None},
+        {"selection_index": 3, "status": "unknown", "reason": "unsupported-path", "supplier": None},
+    ], "Only ordinary files visible in the complete layer stack supply attribution."
+    assert result["archive_sha256"] == hashlib.sha256(archive).hexdigest() and (
+        result["image_config_id"] == control["config"]
+    ), "The view must bind the separate verified archive and config identities."
+    assert result["completion_record_reference"] == reference and (
+        result["export_workspace_revision"] == original.revision
+    ), "The view must retain its original verified workspace evidence basis."
+    assert ViewRetainedImageFiles(relocated, reference, paths) == result, (
+        "Repeating the same read-only query must produce deterministic attribution."
+    )
+    assert LocalWorkspaceStore(relocated).Open() == original and (
+        LocalModelStore(relocated).Open() == model
+    ), "File attribution must leave saved owners byte-compatible."
+
+    with pytest.raises(ValueError, match="1..4096"):
+        ViewRetainedImageFiles(relocated, reference, ())
+
+    with pytest.raises((EvidenceError, ValueError)):
+        ViewRetainedImageFiles(relocated, "evidence:" + "a" * 64, paths)
 
 
 @pytest.mark.parametrize("tamper", (

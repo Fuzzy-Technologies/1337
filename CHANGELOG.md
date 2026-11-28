@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 75 — v0.4.75 — 2026-11-29
+
+#### Digest
+
+- Verify ordered image layers and inspect file suppliers from retained exports.
+
+#### Added
+
+- Resolve selected paths against the complete layer stack of an acknowledged
+  Docker-save export, including after workspace relocation.
+- Retain original layer and member positions for visible files and report
+  explicit unknowns for unsupported or absent paths.
+
 ### Patch 74 — v0.4.74 — 2026-11-27
 
 #### Digest

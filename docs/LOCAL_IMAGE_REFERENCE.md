@@ -111,6 +111,34 @@ record, leaves offline completion unknown. Raw acquisitions and a surviving
 archive alone are insufficient. Evidence integrity follows
 [ADR 0020](adr/0020-immutable-local-evidence-store.md).
 
+## Inspect verified file suppliers by layer
+
+Use the SDK view with an acknowledged export and an ordered list of
+image-relative paths:
+
+```python
+from fuzzy1337.image_layer_view import ViewRetainedImageFiles
+
+view = ViewRetainedImageFiles(
+    workspace_root, completion_record_reference, ("app/settings.toml", "app/version.txt"),
+)
+```
+
+The view verifies the exact archive and config and follows manifest order from
+base to top. It hashes every uncompressed layer against the config's DiffID
+before resolving paths. The supported layers contain regular files,
+directories and canonical whiteouts. Replacements and opaque directory
+markers affect the visible names. File results contain the input position and,
+when available, the original layer ordinal, DiffID and tar member position.
+Unsupported or invisible paths have explicit unknown reasons. The view
+references the selected completion receipt and applies the same verification
+after workspace relocation.
+
+The SDK accepts up to 4,096 paths per call, 256 layers and 65,536 layer entries.
+The serialized view is capped at one MiB. Selected paths are canonical
+image-relative POSIX paths. The returned rows use input positions, and the
+original filenames remain available in the retained archive.
+
 ## Independently approve and scan the archive
 
 Review the accepted archive target, byte hash and config ID. Register the returned

@@ -1149,6 +1149,12 @@ existing shape, as do the JSON and workspace state schemas.
 members of the existing local-export owner. Export retains evidence and preserves
 the saved Findings.
 
+`ViewRetainedImageFiles` is an Internal read-only SDK view over one explicit
+completion record. It verifies complete uncompressed layer bytes and their
+manifest order against the selected config. The schema-one view reports the
+suppliers of visible regular files at the requested input positions. Raw
+filenames and member contents remain in the original archive.
+
 The optional native archive `expected_image_identity` argument defaults to
 `None`. `scan image --expected-config-id` binds the fresh verified Trivy report's config
 identity before candidate projection and model Save. Existing archive-only and
