@@ -29850,3 +29850,58 @@ reviewClass = "technical"
 state = "missing"
 [units.translations.zh-cn]
 state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.intelligence-cvss31-base"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.intelligence_cvss31_base.md"
+sourceHash = "sha256:0ffd272f169287c26550eddc3a1e1f56c09891dc248059672ff7094bb5fd024f"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.intelligence_cvss31_base.CalculateCvss31Base"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/intelligence_cvss31_base.py"
+sourceHash = "sha256:79c47b2db7adf6710af37321a59ebfa1af5d71cd0e309fdcde13972376457813"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.intelligence_cvss31_base.Cvss31BaseResult"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/intelligence_cvss31_base.py"
+sourceHash = "sha256:16b7834cd87aebd6c72d205b4f2c4f4568183f4e653f562b4380148efac54cd3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.intelligence_cvss31_base.Cvss31BaseResult.DisplayScore"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/intelligence_cvss31_base.py"
+sourceHash = "sha256:ece1e7450eadb7832139211a4c68c901e7b3e1ef56ba59fc6da490454ee424fb"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.intelligence_cvss31_base.Cvss31BaseResult.ToDict"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/intelligence_cvss31_base.py"
+sourceHash = "sha256:ed52d847ff9911e9a4783bda8aeac63094bf9b6e91dcceb85c5c12d4d8441929"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"

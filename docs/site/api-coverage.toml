@@ -870,6 +870,21 @@ source = "src/fuzzy1337/intelligence_cvss2_base.py"
 mode = "authored"
 page = "api/fuzzy1337.intelligence_cvss2_base.md"
 
+[[surfaces]]
+# Experimental standalone CVSS 3.1 Base arithmetic.
+module = "fuzzy1337.intelligence_cvss31_base"
+source = "src/fuzzy1337/intelligence_cvss31_base.py"
+mode = "authored"
+page = "api/fuzzy1337.intelligence_cvss31_base.md"
+
+[[exclusions]]
+symbol = "fuzzy1337.intelligence_cvss31_base.ParseBaseMetrics"
+reason = "Internal vector parsing helper excluded from module __all__."
+
+[[exclusions]]
+symbol = "fuzzy1337.intelligence_cvss31_base.BaseScoreTenths"
+reason = "Internal arithmetic helper excluded from module __all__."
+
 [[exclusions]]
 symbol = "fuzzy1337.intelligence_cvss2_base.BaseScoreTenths"
 reason = "Internal implementation detail excluded from module __all__; not a public API."
