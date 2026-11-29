@@ -15,6 +15,10 @@ The complete M4 attack-path-mini showcase #118–#125 remains separate work.
 Use a reviewed source checkout or wheel containing the selected action;
 these development instructions do not establish a new published release.
 
+The [saved-response scanner demo](SAVED_WEB_SCAN_DEMO.md) exercises a separate
+offline path from selected response observations through the shared model
+to verified JSON and HTML reports.
+
 ## Run SAFE discovery from the development source
 
 Use a current accepted `develop` checkout with the project's locked developer

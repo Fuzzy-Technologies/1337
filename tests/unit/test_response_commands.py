@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import shlex
+import socket
 import sys
 from types import SimpleNamespace
 
@@ -19,7 +20,7 @@ from fuzzy1337 import response_commands as commands
 from fuzzy1337.adapters import SerializeContract
 from fuzzy1337.cli import Main
 from fuzzy1337.command_registry import COMMAND_REGISTRY
-from fuzzy1337.model import LocalModelStore
+from fuzzy1337.model import LocalModelStore, ObjectKind
 from fuzzy1337.shell import InteractiveShell
 from fuzzy1337.workspace import LocalWorkspaceStore
 from tests.unit.test_owned_response_parent import AT, URL
@@ -217,7 +218,7 @@ def test_ResponseHelpAndRegistryDistinguishAcquisitionFromOfflineHeaderCapabilit
     descriptor = COMMAND_REGISTRY.Resolve("response")
     assert caught.value.code == 0 and all(action in helpText for action in (
         "capture", "replay", "check-headers", "replay-headers", "review-fallback", "review-posture",
-        "compare-posture",
+        "compare-posture", "scan-saved",
     )), (
         "Every distinct source/check/replay operation must remain discoverable."
     )
@@ -283,6 +284,120 @@ def test_ResponseCliReviewsSavedPostureWithoutDisclosingInput(tmp_path, capsys):
         assert marker not in output and json.loads(output)["state"] == "failed", (
             "Configuration failure must not echo the selected bytes"
         )
+
+
+def test_ResponseCliScansOnlySelectedSavedInputsAndKeepsUnknownFacts(tmp_path, capsys, monkeypatch):
+    """Prove ordered selected-input reduction and redaction at the actual offline CLI boundary."""
+
+    def RejectNetwork(*args, **kwargs):
+        """Reject any attempt to open a socket or resolve a target during saved review."""
+
+        raise AssertionError("Selected saved review attempted network access")
+
+    sourceMarker = "operator-file-label"
+    bodyMarker = "operator-locator-sentinel"
+    root = tmp_path / "saved result"
+    cases = (
+        ("redirect", {"status": 302, "source_url": f"https://example.invalid/{bodyMarker}",
+                      "location_values": ["/account"]}, "assessed", {}),
+        ("session", {"document_url": None, "html": None, "cookie_facts": [
+            {"secure": False, "http_only": None, "same_site": "unknown",
+             "applicability": "applicable"},
+        ]}, "unknown", {"missing-secure": 1}),
+        ("cache", {"sensitive": True, "cache_control_values": ["public, max-age=60"]},
+         "assessed", {"sensitive-cache-missing-no-store": 1, "sensitive-cache-explicit-shared": 1}),
+    )
+    sources = []
+    rows = []
+
+    for position, (profile, facts, status, observations) in enumerate(cases, 1):
+        path = tmp_path / f"{sourceMarker}-{4 - position}.json"
+        document = {"schema_version": 1, "profile": profile, **facts}
+        raw = (json.dumps(document, indent=2) + "\n").encode()
+        path.write_bytes(raw)
+        sources.append((path, raw))
+        rows.append({"position": position, "profile": profile,
+                     "input_sha256": hashlib.sha256(raw).hexdigest(), "status": status,
+                     "observations": observations})
+
+    (tmp_path / "unselected.json").write_text("not a selected input", encoding="utf-8")
+    arguments = ["response", "scan-saved", str(root), *(str(path) for path, _ in sources), "--json"]
+
+    with monkeypatch.context() as offline:
+        offline.setattr(socket, "socket", RejectNetwork)
+        offline.setattr(socket, "create_connection", RejectNetwork)
+        offline.setattr(socket, "getaddrinfo", RejectNetwork)
+        assert Main(arguments) == 0, "The actual selected-input workflow must run offline."
+
+    console = capsys.readouterr()
+    outcome = json.loads(console.out)
+    counts = {"assessed": 2, "unknown": 1, "observations": 3}
+    assert (outcome["state"], outcome["command"], outcome["source_kind"]) == (
+        "completed", "response.scan-saved", "operator-supplied",
+    ), (
+        "The selected-source CLI must identify its completed workflow and supplied basis."
+    )
+    assert outcome["counts"] == counts and outcome["observation_count"] == 3, (
+        "Unknown selections must contribute to the source count and remain unknown."
+    )
+    assert outcome["finding_count"] == 3 and outcome["evidence_verified"] is True, (
+        "Independently known findings must be retained and evidence-verified."
+    )
+    scan = json.loads((root / "scan-summary.json").read_bytes())
+    assert scan["counts"] == counts and scan["inputs"] == rows, (
+        "The scan must be computed from exactly the files selected by the operator."
+    )
+    workspace = LocalModelStore(root / "workspace").Open()
+    assert len(workspace.Objects(ObjectKind.FINDING)) == 3, (
+        "Every reported posture Finding must persist in the canonical model."
+    )
+    assert json.loads((root / "reports/model.json").read_bytes())["model"] == workspace.ToDict(), (
+        "The standard JSON report must reflect the reopened canonical model."
+    )
+    assert (root / "reports/model.html").is_file() and not (root / "inputs").exists(), (
+        "Selected inputs must produce the report without copying their source files."
+    )
+    assert all(path.read_bytes() == raw for path, raw in sources), (
+        "Scanning a selected input may not rewrite the original bytes."
+    )
+    retained = [path.read_bytes() for path in root.rglob("*") if path.is_file()]
+    assert not console.err and all(
+        sourceMarker.encode() not in data and bodyMarker.encode() not in data
+        for data in [console.out.encode(), *retained]
+    ), "The outcome and every saved artifact must omit operator filenames and supplied URLs."
+
+
+def test_ResponseCliRefusesUnverifiedSavedInputsBeforePublication(tmp_path, capsys):
+    """Reject duplicate content, malformed documents and missing files without a partial result."""
+
+    marker = "refused-source-sentinel"
+    root = tmp_path / "result"
+    original = tmp_path / f"{marker}-original.json"
+    original.write_text(json.dumps({"schema_version": 1, "profile": "redirect", "status": 302,
+                                    "source_url": "https://example.invalid/start",
+                                    "location_values": ["/account"]}), encoding="utf-8")
+    supplied = tmp_path / f"{marker}-other.json"
+    cases = (
+        original.read_bytes(),
+        b'{"schema_version":1,"profile":"redirect","profile":"refused-source-sentinel"}',
+        b'{"schema_version":1,"profile":"cache","sensitive":true,"cache_control_values":false}',
+        None,
+    )
+
+    for data in cases:
+        if data is None:
+            supplied.unlink()
+
+        else:
+            supplied.write_bytes(data)
+
+        arguments = ["response", "scan-saved", str(root), str(original), str(supplied), "--json"]
+        assert Main(arguments) == 2, "An invalid second source invalidates the whole selection."
+        captured = capsys.readouterr()
+        assert json.loads(captured.out)["state"] == "failed" and not root.exists(), (
+            "Admission failure must precede creating any output directory."
+        )
+        assert marker not in captured.out + captured.err, "Refusal may not echo source selections."
 
 
 def test_ResponseCliComparesSavedPostureWithIndependentCoverage(tmp_path, capsys):

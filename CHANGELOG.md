@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 85 — v0.4.85 — 2026-11-29
+
+#### Digest
+
+- Run the saved-response Web Scanner NG demo from inputs to model and reports.
+
+#### Added
+
+- Assess selected saved redirect, session and cache observations in one run.
+- Retain redacted evidence, source observations and informational posture
+  findings in the shared model. Reopen the saved model for JSON and HTML reports.
+- Demonstrate the same checks and custody with seven synthetic response inputs.
+
 ### Patch 84 — v0.4.84 — 2026-11-29
 
 #### Digest

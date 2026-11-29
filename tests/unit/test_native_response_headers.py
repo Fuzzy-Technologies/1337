@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Pure handwritten header grammar cases, not original receipts or scanner acceptance."""
+"""Test original header grammar and passive review of supplied header metadata."""
 
 import pytest
 
 from fuzzy1337.native_response_headers import HeaderFieldAbsent, NativeResponseHeaderError
+from fuzzy1337.web_cache_posture import AssessSavedCachePosture
 from fuzzy1337.web_redirect_posture import ViewSavedRedirectPosture
 
 BASE = b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: 0\r\n"
@@ -134,3 +135,85 @@ def test_SavedRedirectRejectsInvalidCallShapeWithFixedDiagnostic(source, status,
 
     with pytest.raises(ValueError, match="^saved redirect metadata is invalid$"):
         ViewSavedRedirectPosture(source, status, values)
+
+
+@pytest.mark.parametrize("sensitive,values,observations", [
+    (True, [], ["sensitive-cache-missing-no-store"]),
+    (False, [], []),
+    (True, ["public, max-age=60"], [
+        "sensitive-cache-missing-no-store", "sensitive-cache-explicit-shared",
+    ]),
+    (False, ["public, max-age=60"], []),
+    (True, ["private, no-store"], []),
+    (True, ["private", "no-cache, max-age=0"], ["sensitive-cache-missing-no-store"]),
+    (True, ["\tNo-CaChe , must-revalidate\t", " S-MAXAGE=0 "], [
+        "sensitive-cache-missing-no-store", "sensitive-cache-explicit-shared",
+    ]),
+    (True, ["no-store", "public, s-maxage=60"], []),
+    (True, ["private, public, no-store"], []),
+    (True, ["no-transform, proxy-revalidate, max-age=2147483648"], [
+        "sensitive-cache-missing-no-store",
+    ]),
+])
+def test_SavedCacheReportsOnlyExplicitHardeningObservations(sensitive, values, observations):
+    """Use the caller's sensitivity decision and return only the fixed posture fields."""
+
+    assert AssessSavedCachePosture(sensitive, values) == {
+        "status": "assessed", "observations": observations,
+    }, (
+        "Only declared sensitivity and supported cache policy may produce observations."
+    )
+
+
+@pytest.mark.parametrize("values", [
+    [""], [" \t"], ["public,"], [",public"], ["private,,no-store"],
+    ["private no-store"], ["no-store=1"], ["public=true"], ["max-age"],
+    ["max-age="], ["max-age=\"60\""], ["max-age =60"], ["max-age= 60"],
+    ["max-age=1=0"], ["max-age=-60"], ["max-age=12345678901"], ["s-maxage=\u0660"],
+    ["public\r\n"], ["private\x00"], ["private\x7f"], ["\u00a0no-store"],
+    ["private, PUBLIC"], ["private", "s-maxage=60"], ["public", "PUBLIC"],
+    ["max-age=60, max-age=90"], ["no-store", "max-age=invalid"],
+    ["no-cache, private=\"X-Example, X-Trace\""], ["no-cache=\"X-Example\""],
+    ["no-store, must-understand"], ["max-age=60, immutable"],
+    ["public", "example-extension=sample-marker"],
+])
+def test_SavedCacheLeavesUnsupportedOrAmbiguousFieldsUnknown(values):
+    """Suppress all observations when any supplied occurrence falls outside the profile."""
+
+    assert AssessSavedCachePosture(True, values) == {"status": "unknown", "observations": []}, (
+        "Unsupported directives must leave sensitive-response posture unknown."
+    )
+    assert AssessSavedCachePosture(False, values) == {"status": "unknown", "observations": []}, (
+        "A low-sensitivity declaration must preserve unsupported policy as unknown."
+    )
+
+
+def test_SavedCacheBoundsOccurrenceAndAggregateText():
+    """Accept exact text limits and return unknown when either cap is exceeded."""
+
+    values = [directive.ljust(4096) for directive in (
+        "private", "no-store", "no-cache", "max-age=0",
+    )]
+    unknown = {"status": "unknown", "observations": []}
+
+    assert AssessSavedCachePosture(True, values) == {"status": "assessed", "observations": []}, (
+        "Supported cache fields at the exact size limits must remain assessable."
+    )
+    assert AssessSavedCachePosture(True, [values[0] + " "]) == unknown, (
+        "A cache field beyond the individual cap must remain unknown."
+    )
+    assert AssessSavedCachePosture(True, [*values, "no-transform"]) == unknown, (
+        "The total cache text cap applies across otherwise supported occurrences."
+    )
+
+
+@pytest.mark.parametrize("sensitive,values", [
+    (None, ["private"]), (1, ["private"]), ("sample-marker", []),
+    (True, "no-store"), (True, ("no-store",)), (True, None), (True, [False]),
+    (True, ["unrecognized", {"example": "sample-marker"}]), (True, ["no-store"] * 65),
+])
+def test_SavedCacheRejectsInvalidCallShapeWithFixedDiagnostic(sensitive, values):
+    """Raise the same non-echoing diagnostic for every malformed input shape."""
+
+    with pytest.raises(ValueError, match="^saved cache metadata is invalid$"):
+        AssessSavedCachePosture(sensitive, values)

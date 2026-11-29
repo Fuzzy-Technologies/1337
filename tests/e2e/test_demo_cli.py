@@ -23,6 +23,8 @@ import pytest
 
 from fuzzy1337 import demo
 from fuzzy1337.cli import Main
+from fuzzy1337.evidence import LocalEvidenceStore
+from fuzzy1337.findings import Finding, FindingSeverity
 from fuzzy1337.model import LocalModelStore, ObjectKind
 from fuzzy1337.report_commands import ReportFailure
 from fuzzy1337.scope import AuthorizationState, LocalScopeStore, ScopeAuthorization
@@ -299,6 +301,157 @@ def test_ModuleSubprocessExposesRealDemoAndRejectsExistingOutput(tmp_path) -> No
         "Existing-root replay must fail before resource acquisition."
     )
     assert Files(root) == before, "Replaying the demo command must not overwrite prior results."
+
+
+def test_SavedWebDemoConsoleReopensVerifiedKnownAnswersAfterRelocation(tmp_path) -> None:
+    """Run the installed saved demo and reopen its exact evidence, Findings and reports offline."""
+
+    from fuzzy1337.saved_web_demo_inputs import SavedWebDemoInputs
+
+    root = tmp_path / "saved web demo"
+
+    def Console(arguments: list[str], expected: int = 0) -> dict:
+        """Invoke the same installed CLI from outside the source root."""
+
+        result = subprocess.run([sys.executable, "-I", "-m", "fuzzy1337", *arguments, "--json"],
+                                cwd=tmp_path, capture_output=True, text=True, timeout=20,
+                                check=False)
+        assert result.returncode == expected and not result.stderr, (result.stdout, result.stderr)
+
+        return json.loads(result.stdout)
+
+    arguments = ["demo", "saved-web", str(root)]
+    outcome = Console(arguments)
+    cases = (
+        ("redirect", "assessed", {"https-downgrade": 1}),
+        ("redirect", "assessed", {}),
+        ("session", "assessed", {"missing-secure": 1, "missing-http-only": 1,
+                                 "missing-explicit-same-site": 1, "cross-origin-submit": 1}),
+        ("session", "assessed", {}),
+        ("session", "unknown", {}),
+        ("cache", "assessed", {"sensitive-cache-missing-no-store": 1,
+                               "sensitive-cache-explicit-shared": 1}),
+        ("cache", "assessed", {}),
+    )
+    selected = tuple(sorted((root / "inputs").iterdir()))
+    assert [path.name for path in selected] == [f"{number:02}.json" for number in range(1, 8)], (
+        "The demo must retain exactly its seven ordered source files."
+    )
+    raw = tuple(path.read_bytes() for path in selected)
+    assert raw == SavedWebDemoInputs(), "The demo must retain the exact bundled input bytes."
+    counts = {"assessed": 6, "unknown": 1, "observations": 7}
+    scan = json.loads((root / "scan-summary.json").read_bytes())
+    rows = [
+        {"position": position, "profile": profile,
+         "input_sha256": hashlib.sha256(data).hexdigest(), "status": status,
+         "observations": observations}
+        for position, (data, (profile, status, observations)) in enumerate(
+            zip(raw, cases, strict=True), 1,
+        )
+    ]
+    assert scan == {"schema_version": 1, "profile": "saved-http-posture.v1",
+                    "source_kind": "operator-supplied", "inputs": rows, "counts": counts}, (
+        "The saved summary must distinguish the eligible, clean and unknown fixture outcomes."
+    )
+    assert outcome["state"] == "completed" and outcome["command"] == "demo.saved-web", (
+        "The installed saved-web command must report its actual completion."
+    )
+    assert outcome["counts"] == counts and outcome["source_kind"] == "operator-supplied", (
+        "The command must identify the supplied basis and known-answer counts."
+    )
+    assert outcome["finding_count"] == outcome["observation_count"] == 7, (
+        "The receipt must count sources and informational findings separately."
+    )
+    assert outcome["evidence_verified"] is True and (
+        outcome["scan_summary"] == "scan-summary.json"
+    ), (
+        "The command must confirm evidence verification and publish the scan summary."
+    )
+    assert outcome["reports"] == ["reports/model.json", "reports/model.html"], (
+        "The command must identify both standard report formats it published."
+    )
+    before = Files(root)
+    assert Console(arguments, expected=2)["state"] == "failed" and Files(root) == before, (
+        "An existing result must retain its original bytes on replay."
+    )
+
+    moved = root.rename(tmp_path / "relocated demo")
+    workspace = moved / "workspace"
+    reopened = Console(["workspace", "open", str(workspace)])
+    model = LocalModelStore(workspace).Open()
+    evidence = LocalEvidenceStore(workspace / "evidence")
+    acquisition = evidence.Get(outcome["evidence_record_id"])
+    assert reopened["verified_evidence_records"] == 1, (
+        "Reopening must verify the original derived evidence record."
+    )
+    assert not reopened["workspace"]["job_references"], (
+        "Offline review starts no execution jobs."
+    )
+    assert reopened["model_revision"] == model.revision == outcome["model_revision"], (
+        "The portable workspace must reopen the acknowledged model revision."
+    )
+    assert reopened["workspace"]["revision"] == outcome["workspace_revision"], (
+        "Reopening must preserve the original workspace revision."
+    )
+    assert json.loads(evidence.Read(acquisition.reference)) == scan, (
+        "A relocated workspace must still verify the derived redacted scan evidence."
+    )
+    sourceObservations = tuple(
+        item for item in model.observations if item.kind == "saved-web-source"
+    )
+    sources = {item.subject_reference: item for item in sourceObservations}
+    assert len(sourceObservations) == len(sources) == outcome["observation_count"], (
+        "Every selected source must have exactly one source observation."
+    )
+    history = {
+        item.subject_reference for item in model.observations if item.kind == "object-update"
+    }
+    assert history == {item.Reference() for item in model.objects}, (
+        "Canonical history must still record every persisted object."
+    )
+    assert {item.attributes["input_sha256"] for item in sources.values()} == {
+        row["input_sha256"] for row in rows
+    }, (
+        "The shared model must keep the exact digests of the selected inputs."
+    )
+    expected = {
+        (position, f"native.saved-response.{code}")
+        for position, (_, _, observations) in enumerate(cases, 1) for code in observations
+    }
+    findings = tuple(Finding.FromObject(item) for item in model.Objects(ObjectKind.FINDING))
+    assert {(sources[item.subject_reference].attributes["position"], item.check_id)
+            for item in findings} == expected, (
+        "Each Finding must trace to the expected source position and posture code."
+    )
+    assert all(item.severity is FindingSeverity.INFORMATIONAL for item in findings), (
+        "Supplied posture facts must have informational severity."
+    )
+    report = json.loads((moved / "reports/model.json").read_bytes())
+    assert report["model"] == model.ToDict() and report["summary"]["findings"] == 7, (
+        "The JSON report must represent the actual saved model and findings."
+    )
+    assert report["scan_completeness"] == "not-assessed" and report["execution_outcomes"] == [], (
+        "The saved report must keep runtime coverage and execution unassessed."
+    )
+    integrity = report["evidence_integrity"]
+    assert integrity["unverified_count"] == 0 and [
+        item["sha256"] for item in integrity["checked_references"]
+    ] == [acquisition.reference.sha256], (
+        "Report integrity must point to the verified evidence."
+    )
+
+    for path, data in before.items():
+        if not path.startswith("inputs/"):
+            assert all(marker not in data for marker in (
+                b"http://account.invalid/sign-in", b"https://identity.invalid/sign-in", b"<form",
+            )), f"Retained projection exposed supplied URL or markup in {path}"
+
+    assert Files(moved) == before, "Workspace reopening may not rewrite the portable result."
+    exported = moved / "reports/reopened.html"
+    Console(["report", "export", str(workspace), "--format", "html", "--output", str(exported)])
+    assert exported.read_bytes() == before["reports/model.html"], (
+        "Standard HTML export must independently reproduce the retained report."
+    )
 
 
 def test_ActualPolicyDenialStopsTheOwnedTargetWithoutAcquisition(tmp_path, monkeypatch) -> None:

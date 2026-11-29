@@ -248,7 +248,8 @@ COMMAND_REGISTRY = CommandRegistry(
             summary=("Run owned SAFE discovery or STANDARD 1337Scope assessment "
                      "with separate approval."),
             usage=("1337 demo local <new-output-root> [--approve-safe-http] | "
-                   "1337 demo assessment <new-output-root> [--approve-standard-http]"),
+                   "1337 demo assessment <new-output-root> [--approve-standard-http] | "
+                   "1337 demo saved-web <new-output-root>"),
             capabilities=("workbench.local-demo",),
         ),
         CommandDescriptor(
@@ -284,7 +285,7 @@ COMMAND_REGISTRY = CommandRegistry(
             summary="Capture and replay original responses, or review saved responses.",
             usage=("1337 response "
                    "<capture|replay|check-headers|replay-headers|"
-                   "review-fallback|review-posture|compare-posture>"),
+                   "review-fallback|review-posture|compare-posture|scan-saved>"),
             capabilities=("http.synthetic-response-capture", "http.owned-response-header-check"),
         ),
         CommandDescriptor(

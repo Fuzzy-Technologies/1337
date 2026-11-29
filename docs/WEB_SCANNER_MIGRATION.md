@@ -81,6 +81,11 @@ The comparison shows exact input digests, aggregate changes and independent
 unknown sections. Static credential-form review also reports a declared
 cross-origin action.
 
+The [saved-response scanner demo](SAVED_WEB_SCAN_DEMO.md) runs the passive
+checks on bundled synthetic observations or explicitly selected saved files.
+It retains the reduced evidence and informational posture findings in the
+shared model, verifies the saved result, and exports standard reports.
+
 ## MCP declaration inventory and review
 
 The [MCP bridge workflow](MCP_CLI_WORKFLOW.md) accepts explicitly selected
