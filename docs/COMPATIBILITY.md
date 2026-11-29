@@ -1308,6 +1308,13 @@ the `syslog_commands` transport are Internal. See
 This adds no Core Event/Identity/incident/timeline or global custody contract,
 no producer/actor authentication and no live acquisition.
 
+`fuzzy1337.syslog_order.ViewRetainedSyslogOrder` is an Experimental read-only
+view over two to four separately pinned original receipts and source SHA-256
+values. Its schema-one result preserves original source provenance and record
+coordinates. UTC ties use source selection order followed by original record
+order. Records without usable UTC have a separate ordered-by-source group.
+See [ADR 0164](adr/0164-retained-syslog-source-order.md).
+
 ## Saved external SARIF source import
 
 The Experimental `bridge sarif import|inspect` commands admit only ADR 0157's

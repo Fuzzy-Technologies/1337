@@ -74,6 +74,30 @@ Terminal source fields are JSON escaped, including human record lines, so source
 control characters cannot become terminal controls. Diagnostics contain fixed
 categories and no rejected arguments, filenames, parameter values or MSG text.
 
+## Order retained source timestamps
+
+Use the Experimental SDK to inspect recorded source times across two to four
+explicitly selected saved files. For each file supply its independent original
+receipt ID and original SHA-256.
+
+```python
+from fuzzy1337.syslog_order import ViewRetainedSyslogOrder
+
+view = ViewRetainedSyslogOrder(workspace_root, (
+    (first_receipt_id, first_original_sha256),
+    (second_receipt_id, second_original_sha256),
+))
+```
+
+The `sources` array preserves original source provenance and the caller's order.
+`ordered` sorts usable UTC times earliest first, with ties by source selection
+and original record order. Rows with unknown or unrepresentable UTC appear in
+`unordered` with the original source coordinates and the applicable status.
+All rows retain the original timestamp spelling and offset metadata. Only
+source times and coordinates enter the record projection. The displayed order
+describes recorded times and preserves clock uncertainty. Up to 1,024 records
+can be read from the original or a relocated workspace.
+
 ## Admitted file and RFC profile
 
 The grammar is [RFC 5424](https://www.rfc-editor.org/rfc/rfc5424.html), version `1`.

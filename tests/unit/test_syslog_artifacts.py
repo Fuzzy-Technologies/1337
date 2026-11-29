@@ -15,6 +15,7 @@ import pytest
 from fuzzy1337 import syslog_artifacts as artifacts
 from fuzzy1337.adapters.contracts import EvidenceReference
 from fuzzy1337.evidence import EvidenceError, LocalEvidenceStore
+from fuzzy1337.syslog_order import ViewRetainedSyslogOrder
 from fuzzy1337.syslog_records import SyslogJson
 from tests.syslog_helpers import CONSENT, ORIGINAL, Files, Owned, Source
 
@@ -102,6 +103,112 @@ def test_DigestRefusalPublishesNothingAndParserRefusalRetainsOnlyVerifiedOrigina
         hashlib.sha256(malformed).hexdigest()).state == "parse-rejected", (
         "Retained refusal must reproduce the original parser result"
     )
+
+
+def test_RetainedOrderPreservesSourceInstantsAndPositionsAfterRelocation(tmp_path):
+    """Compare distinct and equivalent UTC instants using independent pins and real custody."""
+
+    firstFrames = (
+        b'<0>1 2026-11-25T05:45:30.1+01:00 - - - - [x p="sd-marker"] msg-marker',
+        b"<0>1 - - - - - -",
+        b"<0>1 2026-11-25T04:45:30.100000Z - - - - -",
+        b"<0>1 0001-01-01T00:00:00+01:00 - - - - -",
+        b"<0>1 2026-11-25T04:45:30.000001Z - - - - -",
+    )
+    second = b"\n".join((
+        b"<0>1 2026-11-25T04:45:30.10-00:00 - - - - -",
+        b"<0>1 2026-11-25T04:45:30.100001Z - - - - -",
+        b"<0>1 0000-12-31T23:59:59Z - - - - -",
+        b"<0>1 - - - - - -",
+        b"<0>1 2026-11-25T04:45:30.000000+00:00 - - - - -",
+        b"<0>1 2026-11-25T04:45:30Z - - - - -",
+    ))
+    first = firstFrames[0] + b"\r\n" + b"\n".join(firstFrames[1:])
+    root, path = Owned(tmp_path, first)
+    original = Acquire(root, path, first)
+    path.write_bytes(second)
+    other = Acquire(root, path, second)
+    selections = ((original.receipt.evidence_id, hashlib.sha256(first).hexdigest()),
+                  (other.receipt.evidence_id, hashlib.sha256(second).hexdigest()))
+    moved = tmp_path / "copied"
+    shutil.copytree(root, moved)
+    shutil.rmtree(root)
+    path.unlink()
+    retained = Files(moved)
+    view = ViewRetainedSyslogOrder(moved, selections)
+    assert view["schema_version"] == 1 and view["sources"] == [
+        {"source_index": index, "receipt_id": receiptId, "raw_id": result.raw.evidence_id,
+         "source_sha256": digest, "source": result.source.ToDict(),
+         "provenance": result.raw.provenance.ToDict(),
+         "read_declaration": {"actor_reference": CONSENT.actor_ref,
+                              "consent_reference": CONSENT.record_ref}}
+        for index, (result, (receiptId, digest)) in enumerate(
+            zip((original, other), selections, strict=True))
+    ], "Each ordered source must bind its own pinned receipt, raw identity and original provenance"
+    ordered = view["ordered"]
+    timed = [(row["source_index"], row["record_index"], row["timestamp_utc"]) for row in ordered]
+    assert timed == [
+        (1, 3, "0000-12-31T23:59:59Z"),
+        (1, 5, "2026-11-25T04:45:30.000000Z"),
+        (1, 6, "2026-11-25T04:45:30Z"),
+        (0, 5, "2026-11-25T04:45:30.000001Z"),
+        (0, 1, "2026-11-25T04:45:30.1Z"),
+        (0, 3, "2026-11-25T04:45:30.100000Z"),
+        (1, 1, "2026-11-25T04:45:30.10Z"),
+        (1, 2, "2026-11-25T04:45:30.100001Z"),
+    ], "UTC order must preserve fractional precision and ties by selection then source ordinal"
+    assert ordered[5] == {
+        "source_index": 0, "record_index": 3, "line_number": 3,
+        "byte_offset": len(firstFrames[0]) + len(firstFrames[1]) + 3,
+        "byte_length": len(firstFrames[2]), "terminator": "LF",
+        "timestamp": "2026-11-25T04:45:30.100000Z", "timestamp_offset": "Z",
+        "offset_known": False, "timestamp_utc": "2026-11-25T04:45:30.100000Z",
+        "utc_status": "available",
+    }, "An ordered row must preserve the exact record and source-time coordinates"
+    assert ordered[4]["timestamp"] == "2026-11-25T05:45:30.1+01:00" and (
+        ordered[4]["terminator"] == "CRLF" and ordered[4]["byte_offset"] == 0
+    ), "An offset conversion must retain the original timestamp spelling and line framing"
+    assert [(row["source_index"], row["record_index"], row["utc_status"], row["timestamp"])
+            for row in view["unordered"]] == [
+        (0, 2, "unknown", None), (0, 4, "unrepresentable", "0001-01-01T00:00:00+01:00"),
+        (1, 4, "unknown", None),
+    ], "Rows without usable UTC must remain distinguishable and in original selection order"
+    assert all(row["timestamp_utc"] is None for row in view["unordered"]), (
+        "Unknown and unrepresentable UTC must stay unknown"
+    )
+    projection = json.dumps(view)
+    assert all(value not in projection for value in (
+        "structured_data", '"message"', "sd-marker", "msg-marker",
+    )), "The chronology projection must exclude MSG and SD values"
+    assert ViewRetainedSyslogOrder(moved, selections) == view and Files(moved) == retained, (
+        "Repeated ordered inspection must preserve bytes and original provenance after relocation"
+    )
+
+
+def test_RetainedOrderRefusesInvalidSelectionsAndUnusableOriginals(tmp_path):
+    """An invalid set or a failed verification in one source refuses the entire view."""
+
+    root, path = Owned(tmp_path)
+    original = Acquire(root, path)
+    originalPin = (original.receipt.evidence_id, hashlib.sha256(ORIGINAL).hexdigest())
+    malformed = b"<0>1 - - - - - [broken"
+    path.write_bytes(malformed)
+    rejected = Acquire(root, path, malformed, "single")
+    rejectedPin = (rejected.receipt.evidence_id, hashlib.sha256(malformed).hexdigest())
+    batches = [
+        ((originalPin,), "two to four"),
+        ((originalPin,) * 5, "two to four"),
+        ((originalPin, originalPin), "unique original receipt"),
+        ((originalPin, (rejectedPin[0], originalPin[1])), "independent original pin"),
+        ((originalPin, rejectedPin), "retained syslog parser refused"),
+    ]
+    before = Files(root)
+
+    for selection, reason in batches:
+        with pytest.raises(ValueError, match=reason):
+            ViewRetainedSyslogOrder(root, selection)
+
+        assert Files(root) == before, f"Refused selection changed retained custody: {reason}"
 
 
 @pytest.mark.parametrize("role,after,interrupt", [

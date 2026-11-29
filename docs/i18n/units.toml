@@ -29993,3 +29993,25 @@ reviewClass = "technical"
 state = "missing"
 [units.translations.zh-cn]
 state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.syslog-order"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.syslog_order.md"
+sourceHash = "sha256:c890b813ef5f968ce8b993d8218c06ebc8d9e9db3d840e4afd7d12788aab6dd3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.syslog_order.ViewRetainedSyslogOrder"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/syslog_order.py"
+sourceHash = "sha256:54d81fd44e7945fbad92db87ad48fe37c7e59bd1867eed36045973793ba6aba3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
