@@ -29971,3 +29971,25 @@ reviewClass = "technical"
 state = "missing"
 [units.translations.zh-cn]
 state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.intelligence-cvss31-comparison"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.intelligence_cvss31_comparison.md"
+sourceHash = "sha256:592ec7086d027634284133c5acdef5e0d4fc4b125daa0a56fb7289b19e371d02"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.intelligence_cvss31_comparison.CompareRetainedCvss31Base"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/intelligence_cvss31_comparison.py"
+sourceHash = "sha256:53fc255e4504a555c2251d14bb543c2a73c614fa5142dbdb18f93f032429ac55"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"

@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 80 — v0.4.80 — 2026-11-29
+
+#### Digest
+
+- Compare retained CVE source scores with calculated CVSS 3.1 Base scores.
+
+#### Added
+
+- Read an explicitly selected verified CVE snapshot offline and show each
+  assessor's original vector and score beside the derived Base result.
+
 ### Patch 79 — v0.4.79 — 2026-11-29
 
 #### Digest

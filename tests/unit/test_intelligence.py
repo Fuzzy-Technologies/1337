@@ -12,6 +12,7 @@ from dataclasses import FrozenInstanceError, replace
 import pytest
 
 from fuzzy1337.adapters import EvidenceReference
+from fuzzy1337.evidence import EvidenceError, LocalEvidenceStore
 from fuzzy1337.intel_references import ReferenceSource, SourceOrigin
 from fuzzy1337.intelligence import (
     BoundedJson,
@@ -29,6 +30,14 @@ from fuzzy1337.intelligence import (
     ParseIntelligenceSnapshot,
     ParseKev,
 )
+from fuzzy1337.intelligence_acquisition import (
+    AcquireIntelligenceSnapshot,
+    AcquisitionState,
+    SnapshotRequest,
+    SnapshotSource,
+)
+from fuzzy1337.intelligence_cvss31_comparison import CompareRetainedCvss31Base
+from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
 
 CVE = "CVE-1900-9999"
 VECTOR3 = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
@@ -134,6 +143,91 @@ def test_UpstreamAssertionsPreservePortableVersionLicenseTimesAndDeterminism(fee
         snapshot.catalog_version = "changed"
 
     assert not hasattr(snapshot, "review"), "A parser must not manufacture an approval attestation"
+
+
+def test_RetainedCvssComparisonPreservesAssertedAndCalculatedFactsAfterRelocation(tmp_path):
+    """Keep assessors, metric groups and original custody distinct in the saved SDK view."""
+
+    root = tmp_path / "original"
+    LocalWorkspaceStore(root).Create(WorkspaceConfiguration("Retained comparison"), "comparison")
+    extended = "CVSS:3.1/MA:N/A:H/I:H/C:H/S:U/UI:N/PR:N/AC:L/AV:N/E:P"
+    document = CveDocument()
+    document["containers"]["adp"] = [{
+        "providerMetadata": {"orgId": "synthetic-adp"},
+        "metrics": [
+            {"cvssV3_1": {"version": "3.1", "vectorString": extended, "baseScore": 9.7}},
+            {"cvssV3_1": {"version": "3.1", "vectorString": extended, "baseScore": 9.7}},
+            {"cvssV4_0": {"version": "4.0", "vectorString": VECTOR4, "baseScore": 9.3}},
+        ],
+    }]
+    published = json.dumps(document).encode()
+    document["cveMetadata"]["state"] = "REJECTED"
+    rejected = json.dumps(document).encode()
+    selections = []
+
+    for payload in (published, rejected):
+        digest = hashlib.sha256(payload).hexdigest()
+        source = SnapshotSource(
+            IntelligenceFeed.CVE, VERSIONS[IntelligenceFeed.CVE], SourceOrigin.SYNTHETIC,
+            "Synthetic fixture", "https://example.invalid/cve", "Synthetic fixture license",
+            "https://example.invalid/license", digest,
+        )
+        acquired = AcquireIntelligenceSnapshot(
+            root, SnapshotRequest(source, payload), scope_reference="synthetic-comparison",
+        )
+        assert (
+            acquired.state is AcquisitionState.SUCCEEDED and acquired.snapshot_record is not None
+            and acquired.raw is not None and acquired.snapshot is not None
+        ), "The comparison fixture must retain exact saved acquisition records"
+        selections.append((acquired, digest))
+
+    moved = root.rename(tmp_path / "relocated")
+    before = {path.relative_to(moved): path.read_bytes() for path in moved.rglob("*")
+              if path.is_file()}
+    expected = [
+        ("PUBLISHED", [
+            ("synthetic-adp", extended, 9.7, VECTOR3, 98, False),
+            ("synthetic-adp", extended, 9.7, VECTOR3, 98, False),
+            ("synthetic-cna", VECTOR3, 9.8, VECTOR3, 98, True),
+        ]),
+        ("REJECTED", []),
+    ]
+
+    for (acquired, digest), (state, rows) in zip(selections, expected, strict=True):
+        selection = acquired.snapshot_record.evidence_id
+        view = CompareRetainedCvss31Base(moved, selection, digest, CVE)
+        assert (view["record_state"], view["snapshot_record_reference"], view["snapshot_reference"],
+                view["source_sha256"], view["source"], view["record_reference"]) == (
+            state, selection, acquired.snapshot.Reference(), digest,
+            acquired.snapshot.source.ToDict(), acquired.snapshot.records[0].Reference()
+        ), "The view must identify the exact selected record after relocation"
+        actualRows = [
+            (row["assessor"], row["asserted_vector"], row["asserted_base_score"],
+             row["calculated_base"]["vector"], row["calculated_base"]["base_score_tenths"],
+             row["agrees"])
+            for row in view["comparisons"]
+        ]
+        assert sorted(actualRows) == rows, (
+            "Base comparison must preserve mismatches, duplicate source rows and version boundaries"
+        )
+
+    assert before == {path.relative_to(moved): path.read_bytes() for path in moved.rglob("*")
+                      if path.is_file()}, "A comparison must leave the original stores untouched"
+    acquired, digest = selections[0]
+    selection = acquired.snapshot_record.evidence_id
+
+    for expectedDigest, identifier, reason in [
+        ("0" * 64, CVE, "selected original CVE source"),
+        (digest, "CVE-1900-9998", "selected CVE is absent"),
+    ]:
+        with pytest.raises(ValueError, match=reason):
+            CompareRetainedCvss31Base(moved, selection, expectedDigest, identifier)
+
+    store = LocalEvidenceStore(moved / "evidence")
+    (store.root / acquired.raw.reference.locator).write_bytes(b"changed original")
+
+    with pytest.raises(EvidenceError):
+        CompareRetainedCvss31Base(moved, selection, digest, CVE)
 
 
 def test_CveAssessorRejectedStateUnsupportedMetricsAndProseRemainHonest():
