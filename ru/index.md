@@ -1,6 +1,8 @@
 ---
 layout: default
 lang: ru
+utility_label: Справочник API и оформление
+light_label: Светлая тема
 title: 1337 Security Workbench
 description: Открытая рабочая среда для задач информационной безопасности от Fuzzy Technologies. Запускайте согласованные проверки, сохраняйте доказательства и разбирайте результаты офлайн.
 ---
@@ -54,6 +56,7 @@ description: Открытая рабочая среда для задач инф
 </article>
 </div>
 <p class="model-handoff">Если проверка в CI блокирует выпуск, ИИ-агент может показать, из-за какой находки сработало правило. Инженер открывает ту же модель офлайн, проверяет первоисточник и решает, что делать дальше.</p>
+<p><a href="#saved-web-demo">Проследить находку до источника в офлайн-демо →</a></p>
 </div>
 </section>
 
@@ -86,6 +89,13 @@ description: Открытая рабочая среда для задач инф
 <p>В ветке 0.4 появился пошаговый сценарий оценки и более наглядные офлайн-отчёты в HTML. Выбранные записи CVE, CWE и EPSS дополняют сведения о найденной проблеме. FuzzyRoutines даёт пятиуровневую интерпретацию оценки CVSS, а исходный балл виден в отчёте.</p>
 <p>Добавились собственные веб-проверки и офлайн-импорт перечней компонентов в формате CycloneDX (SBOM), отчётов SARIF и журналов syslog. Первые инструменты анализа графа позволяют исследовать отдельные пути и сравнивать их состояние по сохранённым данным.</p>
 <p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">История изменений develop →</a></p>
+<h3 id="saved-web-demo">Разбор сохранённых ответов портала в ветке develop</h3>
+<p>Демо разбирает семь синтетических примеров с перенаправлениями, формами входа, cookie и настройками кеширования. Откройте <code>reports/overview.html</code> и проследите находку до исходной записи. В одном случае данных недостаточно, чтобы определить, применима ли cookie, поэтому результат проверки остаётся неизвестным. ИИ-помощник может сослаться на ту же запись в JSON-отчёте, а CI — сверить число результатов в <code>scan-summary.json</code>.</p>
+<p>В примере сравнения исходное перенаправление сохраняет HTTPS, а новое ведёт на HTTP. Откройте <code>reports/comparison.html</code>, чтобы увидеть оба варианта рядом. CI может прочитать тот же результат и контрольные суммы входных файлов в формате JSON.</p>
+<div class="links">
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">Запустить демо по сохранённым ответам (EN)</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Сравнить два перенаправления (EN)</a>
+</div>
 </section>
 
 <section class="content-section">
@@ -141,7 +151,7 @@ description: Открытая рабочая среда для задач инф
 
 <section class="content-section">
 <h2 id="project">Открытое ядро Community</h2>
-<p>Fuzzy Technologies разрабатывает 1337 открыто. Ядро Community распространяется по лицензии Apache 2.0.</p>
+<p><a href="https://fuzzy-technologies.com/ru/">Fuzzy Technologies</a> разрабатывает 1337 открыто. Ядро Community распространяется по лицензии Apache 2.0.</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">Код на GitHub</a>
 <a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/VISION.md">Видение проекта</a>
