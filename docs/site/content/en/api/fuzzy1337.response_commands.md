@@ -23,6 +23,10 @@ input SHA-256, supplied provenance and a fixed posture result.
 digests and comparable aggregate sections. These actions return JSON. See
 [Saved response review](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_RESPONSE_REVIEW.md).
 
+`scan-saved` assesses selected saved files and keeps the redacted result in
+the canonical model. See the
+[saved-response scanner workflow](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md).
+
 See `docs/OWNED_RESPONSE_CAPTURE_CONTRACT.md`.
 The [header operator guide](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/NATIVE_RESPONSE_HEADER_CHECK.md)
 documents actual commands, original source prerequisites and historical replay limits.

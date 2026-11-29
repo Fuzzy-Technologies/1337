@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 from collections.abc import Sequence
 from io import BytesIO
@@ -73,6 +74,10 @@ def ResponseParser() -> ProductArgumentParser:
         help="Compare posture across two saved response observations.")
     comparison.add_argument("baseline", type=Path)
     comparison.add_argument("candidate", type=Path)
+    scan = actions.add_parser("scan-saved",
+        help="Assess selected saved responses and retain redacted findings and reports.")
+    scan.add_argument("output_root", type=Path)
+    scan.add_argument("observations", type=Path, nargs="+")
     fallback = actions.add_parser("review-fallback", help="Compare retained response receipts.")
     fallback.add_argument("workspace", type=Path)
     fallback.add_argument("--missing-receipt", required=True, action="append")
@@ -96,9 +101,29 @@ def ReviewSuppliedResponse(path: Path) -> dict[str, object]:
     """
 
     with BytesIO() as buffer:
-        artifact = ReadArtifactFile(path.absolute(), "response-posture.json", buffer,
-                                    max_bytes=MAX_RESPONSE_REVIEW_BYTES)
-        document = IntelligenceObject(BoundedJson(buffer.getvalue()))
+        ReadArtifactFile(path.absolute(), "response-posture.json", buffer,
+                         max_bytes=MAX_RESPONSE_REVIEW_BYTES)
+
+        return ReviewResponseObservationBytes(buffer.getvalue())
+
+
+def ReviewResponseObservationBytes(raw: bytes) -> dict[str, object]:
+    """Interpret original pre-redacted observation bytes through a closed offline profile.
+
+    Args:
+        raw: One complete, bounded saved UTF-8 observation selected by the caller.
+
+    Returns:
+        A redacted posture result and exact byte digest with supplied-source attribution.
+
+    Raises:
+        ValueError: The observation exceeds the bounds or has unsupported data.
+    """
+
+    if type(raw) is not bytes or len(raw) > MAX_RESPONSE_REVIEW_BYTES:
+        raise ValueError("response posture requires bounded observation bytes")
+
+    document = IntelligenceObject(BoundedJson(raw))
 
     version = document.get("schema_version")
 
@@ -147,11 +172,26 @@ def ReviewSuppliedResponse(path: Path) -> dict[str, object]:
 
         result = {"cookie_posture": AssessSessionCookiePosture(cookies), "form_posture": forms}
 
+    elif profile == "cache":
+        from fuzzy1337.web_cache_posture import AssessSavedCachePosture
+
+        fields = ReferenceFields(document, {
+            "schema_version", "profile", "sensitive", "cache_control_values",
+        })
+        sensitive = fields["sensitive"]
+        controls = IntelligenceArray(fields["cache_control_values"], 64)
+
+        if type(sensitive) is not bool or any(type(value) is not str for value in controls):
+            raise ValueError("cache posture requires explicit sensitivity and header values")
+
+        result = AssessSavedCachePosture(sensitive, cast(list[str], controls))
+
     else:
         raise ValueError("response posture requires a supported profile")
 
     return {"schema_version": 1, "state": "completed", "review": profile,
-        "source_kind": "operator-supplied", "input_sha256": artifact.sha256, "result": result}
+        "source_kind": "operator-supplied", "input_sha256": hashlib.sha256(raw).hexdigest(),
+        "result": result}
 
 
 def CompareSuppliedResponsePosture(baseline: Path, candidate: Path) -> dict[str, object]:
@@ -159,7 +199,7 @@ def CompareSuppliedResponsePosture(baseline: Path, candidate: Path) -> dict[str,
 
     Args:
         baseline: Operator-selected baseline observation file.
-        candidate: Operator-selected candidate observation of the same profile.
+        candidate: Operator-selected candidate using the same redirect or session profile.
 
     Returns:
         Aggregate observed changes for comparable sections and explicit unknowns,
@@ -176,8 +216,10 @@ def CompareSuppliedResponsePosture(baseline: Path, candidate: Path) -> dict[str,
     candidateReview = ReviewSuppliedResponse(candidate)
     profile = baselineReview["review"]
 
-    if type(profile) is not str or profile != candidateReview["review"]:
-        raise ValueError("response posture comparison requires one shared profile")
+    if type(profile) is not str or profile not in {"redirect", "session"} or (
+        profile != candidateReview["review"]
+    ):
+        raise ValueError("response comparison requires one shared redirect or session profile")
 
     result = ComparePostureFacts(profile, IntelligenceObject(baselineReview["result"]),
         IntelligenceObject(candidateReview["result"]))
@@ -294,6 +336,12 @@ def RunResponseCommands(argv: Sequence[str], output: TextIO, *, json_output: boo
             WriteJson(output, CompareSuppliedResponsePosture(args.baseline, args.candidate))
 
             return 0
+
+        elif args.action == "scan-saved":
+            from fuzzy1337.demo_saved_web import RunSavedWebScanCommand
+
+            return RunSavedWebScanCommand(args.output_root, output,
+                observations=tuple(args.observations))
 
         elif args.action == "review-fallback":
             from fuzzy1337.web_response_calibration import ViewRetainedResponseFallback

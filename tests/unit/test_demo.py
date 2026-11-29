@@ -155,6 +155,66 @@ def test_LocalHelpDoesNotRequireOrCreateAnOutputRoot(tmp_path) -> None:
     )
 
 
+def test_SavedWebDemoRequiresTheExactPersistedScanForReports(tmp_path) -> None:
+    """Exercise the bundled workflow through the command and reject a mismatched replay."""
+
+    from fuzzy1337.web_saved_scan_report import ReopenSavedWebScan
+
+    root = tmp_path / "saved-response-output"
+    output = StringIO()
+    assert RunDemoCommands(["saved-web", str(root)], output, json_output=True) == 0, (
+        "The bundled offline command must reach verified report publication."
+    )
+    outcome = json.loads(output.getvalue())
+    assert outcome["finding_count"] == 7 and outcome["evidence_verified"] is True, (
+        "Canonical findings and retained evidence must both contribute to completion."
+    )
+    scan = json.loads((root / "scan-summary.json").read_bytes())
+    receipt = {name: outcome[name] for name in (
+        "workspace_revision", "model_revision", "evidence_record_id",
+        "finding_count", "observation_count",
+    )}
+    differentCounts = {**scan, "counts": {**scan["counts"], "observations": 0}}
+    differentReceipt = {**receipt, "finding_count": 0}
+
+    for selected, acknowledgement in ((differentCounts, receipt), (scan, differentReceipt)):
+        with pytest.raises(demo.DemoFailure, match="reopen"):
+            ReopenSavedWebScan(root / "workspace", selected, acknowledgement)
+
+
+def test_SavedWebDemoKeepsInvalidOutputAndInterruptionDistinct(tmp_path, monkeypatch) -> None:
+    """Present refusal or cancellation without exposing selected paths or claiming completion."""
+
+    from fuzzy1337 import demo_saved_web
+
+    def Interrupt(*args, **kwargs) -> None:
+        """Interrupt publishing the selected synthetic originals."""
+
+        raise ReportFailure("cancelled", 130)
+
+    monkeypatch.setattr(demo_saved_web, "PublishReport", Interrupt)
+    marker = "private-location-marker"
+    cases = (
+        (tmp_path / "missing-parent" / marker, (), 2, "failed", "configuration"),
+        (tmp_path / (marker + "-approved"), ("--approve-safe-http",), 2, "failed", "configuration"),
+        (tmp_path / marker, (), 130, "cancelled", "inputs"),
+    )
+
+    for root, options, status, state, phase in cases:
+        output = StringIO()
+        assert RunDemoCommands(["saved-web", str(root), *options], output, json_output=True) == (
+            status
+        ), "Keep offline refusal and interrupted publication as distinct statuses."
+        rendered = output.getvalue()
+        outcome = json.loads(rendered)
+        assert marker not in rendered and outcome["command"] == "demo.saved-web" and (
+            outcome["state"], outcome["phase"]
+        ) == (state, phase), "Only the fixed cancellation or configuration outcome is reportable."
+        assert not (root / "workspace").exists(), (
+            "Invalid or interrupted output must not publish a completed workspace."
+        )
+
+
 @pytest.mark.parametrize("published", [False, True])
 def test_ArtifactPublicationFailureRetainsOwnerAcknowledgement(tmp_path, monkeypatch,
                                                               published) -> None:

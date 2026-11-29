@@ -336,6 +336,42 @@ mode = "authored"
 page = "api/fuzzy1337.web_posture_comparison.md"
 
 [[surfaces]]
+module = "fuzzy1337.demo_saved_web"
+source = "src/fuzzy1337/demo_saved_web.py"
+mode = "authored"
+page = "api/fuzzy1337.demo_saved_web.md"
+
+[[surfaces]]
+module = "fuzzy1337.saved_web_demo_inputs"
+source = "src/fuzzy1337/saved_web_demo_inputs.py"
+mode = "authored"
+page = "api/fuzzy1337.saved_web_demo_inputs.md"
+
+[[surfaces]]
+module = "fuzzy1337.web_cache_posture"
+source = "src/fuzzy1337/web_cache_posture.py"
+mode = "authored"
+page = "api/fuzzy1337.web_cache_posture.md"
+
+[[surfaces]]
+module = "fuzzy1337.web_saved_scan"
+source = "src/fuzzy1337/web_saved_scan.py"
+mode = "authored"
+page = "api/fuzzy1337.web_saved_scan.md"
+
+[[surfaces]]
+module = "fuzzy1337.web_saved_scan_model"
+source = "src/fuzzy1337/web_saved_scan_model.py"
+mode = "authored"
+page = "api/fuzzy1337.web_saved_scan_model.md"
+
+[[surfaces]]
+module = "fuzzy1337.web_saved_scan_report"
+source = "src/fuzzy1337/web_saved_scan_report.py"
+mode = "authored"
+page = "api/fuzzy1337.web_saved_scan_report.md"
+
+[[surfaces]]
 # Internal syntax-only native configuration selections and fixed nonauthority recipes.
 module = "fuzzy1337.native_configuration"
 source = "src/fuzzy1337/native_configuration.py"
@@ -1640,3 +1676,39 @@ reason = "Internal implementation detail of saved response comparison."
 [[exclusions]]
 symbol = "fuzzy1337.web_posture_comparison.ComparePostureSection"
 reason = "Internal implementation detail of saved response comparison."
+
+[[exclusions]]
+symbol = "fuzzy1337.demo_saved_web.RunSavedWebScanCommand"
+reason = "Internal part of the saved web scan workflow."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_cache_posture.CacheControlDirectives"
+reason = "Internal part of the saved web scan workflow."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_scan.SummarizeCacheReview"
+reason = "Internal part of the saved web scan workflow."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_scan.SummarizeScanReview"
+reason = "Internal part of the saved web scan workflow."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_scan_model.SavedWebInput"
+reason = "Internal part of the saved web scan workflow."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_scan_model.SavedWebScanEvidence"
+reason = "Internal part of the saved web scan workflow."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_scan_model.ProjectSavedWebScan"
+reason = "Internal part of the saved web scan workflow."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_scan_report.ReopenSavedWebScan"
+reason = "Internal part of the saved web scan workflow."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_scan_report.ExportSavedWebScanReport"
+reason = "Internal part of the saved web scan workflow."

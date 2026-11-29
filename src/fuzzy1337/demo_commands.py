@@ -38,10 +38,10 @@ class DemoArgumentParser(argparse.ArgumentParser):
 def RunDemoCommands(
     arguments: Sequence[str], output: TextIO, *, json_output: bool = False,
 ) -> int:
-    """Parse the selected closed demo plan; action-specific approval precedes all mutations.
+    """Dispatch an offline demo or an explicitly approved loopback workflow.
 
     Args:
-        arguments: A closed action, a new root and its optional separate HTTP approval flag.
+        arguments: A closed action, a new root and any action-specific HTTP approval flag.
         output: Caller-owned terminal stream.
         json_output: Write one schema-v1 outcome instead of live presentation.
 
@@ -50,7 +50,7 @@ def RunDemoCommands(
     """
 
     parser = DemoArgumentParser(prog="1337 demo", add_help=False)
-    parser.add_argument("action", choices=("local", "assessment"))
+    parser.add_argument("action", choices=("local", "assessment", "saved-web"))
     parser.add_argument("output_root", type=Path)
     parser.add_argument("--approve-safe-http", action="store_true",
                         help="Approve only the command-owned localhost SAFE HTTP demo.")
@@ -66,13 +66,18 @@ def RunDemoCommands(
         options = parser.parse_args(arguments)
 
         if (options.action == "local" and options.approve_standard_http
-                or options.action == "assessment" and options.approve_safe_http):
+                or options.action == "assessment" and options.approve_safe_http
+                or options.action == "saved-web" and (
+                    options.approve_safe_http or options.approve_standard_http
+                )):
             raise DemoFailure("configuration", 2)
 
     except DemoFailure:
         if json_output:
-            output.write(json.dumps({"schema_version": 1, "command": "demo.assessment" if (
-                arguments and arguments[0] == "assessment") else "demo.local",
+            action = arguments[0] if arguments and arguments[0] in {
+                "assessment", "saved-web",
+            } else "local"
+            output.write(json.dumps({"schema_version": 1, "command": f"demo.{action}",
                                      "state": "failed", "exit_status": 2,
                                      "phase": "configuration", "failure": "configuration"}) + "\n")
 
@@ -81,6 +86,11 @@ def RunDemoCommands(
         output.flush()
 
         return 2
+
+    if options.action == "saved-web":
+        from fuzzy1337.demo_saved_web import RunSavedWebScanCommand
+
+        return RunSavedWebScanCommand(options.output_root, output)
 
     if options.action == "assessment":
         return RunAssessmentDemo(options.output_root, output,

@@ -89,9 +89,18 @@ See [Set-Cookie attributes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Re
 the [HTML form standard](https://html.spec.whatwg.org/multipage/forms.html#the-form-element)
 and the [URL origin rules](https://url.spec.whatwg.org/#origin).
 
+### Cache policy
+
+Supply schema version 1, profile `cache`, the explicitly selected
+`sensitive` boolean and a `cache_control_values` array. Each string
+represents one saved Cache-Control field value. Use an empty array for
+observed absence. The review reports supported sensitive-response policy
+observations and preserves ambiguous or unsupported directives as unknown.
+See [HTTP caching directives](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2).
+
 ## Compare two saved observations
 
-Select a baseline and a candidate from the same profile. For meaningful
+Select a baseline and a candidate from the same redirect or session profile. For meaningful
 aggregate changes, use the same selection criteria for the two observations.
 
 ```sh
@@ -124,3 +133,6 @@ CI can inspect the individual results when its policy requires complete coverage
 Exit 0 means that the selected operation completed. Exit 2 identifies invalid
 arguments or observation data, including a missing observation file or mixed
 profiles. Exit 4 identifies unverified retained custody or a storage failure.
+
+Use the [saved-response scanner workflow](SAVED_WEB_SCAN_DEMO.md) to assess
+several explicit inputs and retain their redacted findings and reports.
