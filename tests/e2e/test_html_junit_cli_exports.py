@@ -61,7 +61,7 @@ class HtmlOracle(HTMLParser):
         self.attributes: list[tuple[str, str | None]] = []
         self.ids: list[str] = []
         self.finding_ids: list[str] = []
-        self.hrefs: list[str] = []
+        self.hrefs: list[tuple[str, str]] = []
         self.text: list[str] = []
 
     def StartTag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -79,7 +79,7 @@ class HtmlOracle(HTMLParser):
                 self.ids.append(value)
 
             elif name == "href" and value is not None:
-                self.hrefs.append(value)
+                self.hrefs.append((tag, value))
 
     def Data(self, data: str) -> None:
         """Collect independently decoded text for literal hostile-source display assertions."""
@@ -173,8 +173,11 @@ def CheckLiteralOracle(payload: bytes, format_name: str, model: ModelState,
         assert not any(name.startswith("on") or name == "src" for name, _ in parser.attributes), (
             "Observed metadata cannot create event handlers or remote asset attributes"
         )
+        assert [(tag, href) for tag, href in parser.hrefs if not href.startswith("#")] == [
+            ("a", "https://fuzzy-technologies.com/"),
+        ], "The company anchor must be the only external href"
         assert len(parser.ids) == len(set(parser.ids)) and all(
-            href.startswith("#") and href[1:] in parser.ids for href in parser.hrefs
+            href[1:] in parser.ids for _, href in parser.hrefs if href.startswith("#")
         ), "Original object/evidence/navigation fragments must be unique and resolve locally"
         assert b"Scan completeness was not assessed." in payload and (
             f"revision {model.revision}".encode() in payload

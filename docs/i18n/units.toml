@@ -11754,7 +11754,7 @@ state = "missing"
 id = "symbol:fuzzy1337.report_commands.ReportOutputPath"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/report_commands.py"
-sourceHash = "sha256:37fd6ec5ff17d10d2400fbe2cc8481d7cd8243cd1786aa0e0498dee72c842a5e"
+sourceHash = "sha256:9c957b1b332a7d646c29244f620f95eed902fca1d805f034111295a968891085"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -19396,7 +19396,7 @@ state = "missing"
 id = "page:api.fuzzy1337.response-commands"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.response_commands.md"
-sourceHash = "sha256:bd8f0881e15bd173ed5bca2e922c4f7cfde5f48af98b0f43034918237c2c0258"
+sourceHash = "sha256:16310358196b860ab5957f99ab34430666367aef9b4f7669123c8683c6084cc4"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30433,5 +30433,27 @@ reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
 
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.web-saved-comparison-html"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.web_saved_comparison_html.md"
+sourceHash = "sha256:d5637436657867076706a9a1d400fbc91d7168596de385941706fa132907e57f"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.web_saved_comparison_html.RenderSavedWebComparisonHtml"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_saved_comparison_html.py"
+sourceHash = "sha256:9e1d30d7eb261094a591870c6e15b26b9b3676931056ab77820d67c94b820069"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
 [units.translations.zh-cn]
 state = "missing"

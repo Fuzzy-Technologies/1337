@@ -197,7 +197,8 @@ def test_HtmlIsDarkOfflineInertAndEveryCanonicalFragmentResolves():
 
     report = Fixture()
     dom = Dom()
-    dom.feed(RenderHtml(report).decode("utf-8"))
+    rendered = RenderHtml(report).decode("utf-8")
+    dom.feed(rendered)
 
     assert not {"script", "iframe", "img", "form", "object", "embed"} & set(dom.tags), (
         "Report introduced executable or externally acquired content"
@@ -214,8 +215,12 @@ def test_HtmlIsDarkOfflineInertAndEveryCanonicalFragmentResolves():
         "A canonical report reference points to a missing fragment"
     )
     links = {item.Url() for binding in report.reference_bindings for item in binding.references}
+    companyUrl = "https://fuzzy-technologies.com/"
+    companyLink = f'<a class="report-brand" href="{companyUrl}">Fuzzy Technologies</a>'
+    assert rendered.count(companyLink) == 1, "Report lost its canonical company link"
+    links.add(companyUrl)
     assert {link for link in dom.links if not link.startswith("#")} == links, (
-        "Report accepted an arbitrary clickable URL instead of a fixed publisher locator"
+        "External links must be the fixed company URL and canonical publisher locators"
     )
     assert dom.tags.count("details") >= len(report.state.objects) + 4, (
         "Report did not expose interactive canonical/finding detail layers"

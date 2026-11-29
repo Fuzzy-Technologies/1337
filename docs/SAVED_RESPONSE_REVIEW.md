@@ -107,6 +107,10 @@ aggregate changes, use the same selection criteria for the two observations.
 1337 response compare-posture "$BASELINE" "$CANDIDATE"
 ```
 
+Add `--output-html comparison.html` to write a standalone report to a new
+file in an existing directory. The report shows the two sides and each
+section's outcome alongside the same JSON result on stdout.
+
 The command reassesses both original observation files and returns their
 separate SHA-256 digests. It compares redirect class and count or aggregate
 cookie and form observations. Cookie and form summaries count statuses and
@@ -132,7 +136,11 @@ CI can inspect the individual results when its policy requires complete coverage
 
 Exit 0 means that the selected operation completed. Exit 2 identifies invalid
 arguments or observation data, including a missing observation file or mixed
-profiles. Exit 4 identifies unverified retained custody or a storage failure.
+profiles. A selected HTML destination that already exists also returns exit 2.
+Exit 4 identifies unverified retained custody or a storage failure. An
+interruption during HTML publication returns exit 130. A publication failure
+reports `output_published`, which can be true if the complete report was
+linked before the failure.
 
 Use the [saved-response scanner workflow](SAVED_WEB_SCAN_DEMO.md) to assess
 several explicit inputs and retain their redacted findings and reports.

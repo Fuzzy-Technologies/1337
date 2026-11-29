@@ -20,7 +20,9 @@ permission or accepts caller headers. Historical integrity refusal returns 4.
 `review-posture` reads a saved redacted observation and returns its exact
 input SHA-256, supplied provenance and a fixed posture result.
 `compare-posture` uses two inputs of the same profile and shows their exact
-digests and comparable aggregate sections. These actions return JSON. See
+digests and comparable aggregate sections. These actions return JSON. Use
+`compare-posture --output-html` with an explicit new filename for a parallel
+HTML comparison. See
 [Saved response review](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_RESPONSE_REVIEW.md).
 
 `scan-saved` assesses selected saved files and keeps the redacted result in

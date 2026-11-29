@@ -149,5 +149,5 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 </section>
 
 <footer class="site-footer">
-<strong>1337 Security Workbench by Fuzzy Technologies</strong>
+<strong>1337 Security Workbench by <a href="https://fuzzy-technologies.com/">Fuzzy Technologies</a></strong>
 </footer>

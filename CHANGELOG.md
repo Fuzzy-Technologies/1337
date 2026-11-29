@@ -8,6 +8,21 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 88 — v0.4.88 — 2026-11-29
+
+#### Digest
+
+- Make the saved-response comparison readable as a standalone HTML report.
+
+#### Added
+
+- Export the baseline, candidate, section outcomes and evidence digests from
+  `1337 response compare-posture --output-html`.
+
+#### Changed
+
+- Link the Fuzzy Technologies brand in HTML reports and on product pages.
+
 ### Patch 87 — v0.4.87 — 2026-11-29
 
 #### Digest

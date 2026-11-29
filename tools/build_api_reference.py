@@ -681,7 +681,8 @@ def Build(root: Path, release_version: str | None = None) -> None:
     ).strip()
     renderEnvironment = dict(os.environ, SOURCE_DATE_EPOCH=sourceEpoch)
     versionArguments = [] if release_version is None else ["--release-version", release_version]
-    renderTimeout = 180 if release_version is None else 360
+    # Each pass renders and verifies the complete output of all three locales.
+    renderTimeout = 240 if release_version is None else 360
     subprocess.run([sys.executable, str(root / "tools/locale_documentation.py"), "validate"],
                    cwd=root, check=True, timeout=300)
     uv = shutil.which("uv")

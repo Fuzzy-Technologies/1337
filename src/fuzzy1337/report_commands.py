@@ -287,32 +287,35 @@ def RequireReportPath(path: Path) -> Path:
     return path.absolute()
 
 
-def ReportOutputPath(destination: Path, root: Path) -> Path:
-    """Require a new selected output in an existing physical parent outside the source workspace.
+def ReportOutputPath(destination: Path, root: Path | None = None) -> Path:
+    """Require a new output in an existing physical parent outside any supplied source workspace.
 
     Args:
         destination: Explicit new output filename whose physical parent already exists.
-        root: Selected workspace boundary in which derived output is forbidden.
+        root: Optional source workspace boundary in which derived output is forbidden.
 
     Returns:
         Validated absolute destination without creating or replacing any file.
     """
 
     destination = RequireReportPath(destination)
-    sourceMetadata = StoragePathInfo(root)
+    sourceMetadata = None
 
-    if (
-        sourceMetadata is None or not stat.S_ISDIR(sourceMetadata.st_mode)
-        or sourceMetadata.st_ino <= 0 or destination.is_relative_to(root)
-    ):
-        raise ReportFailure("configuration", 2)
+    if root is not None:
+        sourceMetadata = StoragePathInfo(root)
+
+        if (
+            sourceMetadata is None or not stat.S_ISDIR(sourceMetadata.st_mode)
+            or sourceMetadata.st_ino <= 0 or destination.is_relative_to(root)
+        ):
+            raise ReportFailure("configuration", 2)
 
     for directory in (*reversed(destination.parent.parents), destination.parent):
         metadata = StoragePathInfo(directory)
 
         if (
             metadata is None or not stat.S_ISDIR(metadata.st_mode) or metadata.st_ino <= 0
-            or os.path.samestat(sourceMetadata, metadata)
+            or (sourceMetadata is not None and os.path.samestat(sourceMetadata, metadata))
         ):
             raise ReportFailure("configuration", 2)
 

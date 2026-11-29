@@ -101,13 +101,17 @@ as a source observation. The command identifiers `demo.saved-web` and
 
 Use input 02 as the baseline and input 01 as the candidate. The comparison
 records the change from a same-origin redirect to an HTTPS downgrade.
-Its input digests match the corresponding entries in the overview's
-**Evidence** section.
+Open `reports/comparison.html` to see the two observations side by side.
+The input digests in the comparison match the overview's **Evidence** section.
 
 ```sh
 1337 response compare-posture artifacts/saved-web-demo/inputs/02.json \
-  artifacts/saved-web-demo/inputs/01.json --json
+  artifacts/saved-web-demo/inputs/01.json \
+  --output-html artifacts/saved-web-demo/reports/comparison.html --json
 ```
+
+CI receives the same JSON result with or without the HTML option. Use a new
+filename in an existing directory for each report.
 
 Reopen the demo workspace or export its saved model again without rerunning
 the scan. Copy the complete `workspace/` directory to move the model and

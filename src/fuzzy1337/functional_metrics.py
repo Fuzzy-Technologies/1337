@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass
 from enum import StrEnum
 
 from fuzzy1337.adapters.contracts import RequireIdentifier, RequireText, UniqueIdentifiers
-from fuzzy1337.html_report_theme import REPORT_THEME_CSS, REPORT_THEME_TOOLBAR
+from fuzzy1337.html_report_theme import REPORT_BRAND_LINK, REPORT_THEME_CSS, REPORT_THEME_TOOLBAR
 
 FUNCTIONAL_REPORT_VERSION = 1
 
@@ -488,7 +488,7 @@ def RenderHtml(report: dict[str, object]) -> str:
         "caption{text-align:left;color:var(--report-cyan);font-size:1.5rem;font-weight:700;"
         "margin-bottom:.7rem}th,td{text-align:left;vertical-align:top;padding:.5rem;"
         "border:1px solid var(--report-border)}thead th{background:var(--report-panel-strong)}"
-        f"</style></head><body><main>{REPORT_THEME_TOOLBAR}"
+        f"</style></head><body><main>{REPORT_THEME_TOOLBAR}{REPORT_BRAND_LINK}"
         '<div class="matrix" role="region" tabindex="0" aria-labelledby="matrix-title">'
         '<table><caption id="matrix-title">Functional capability matrix</caption>'
         f"<thead><tr>{header}</tr></thead><tbody>{body}</tbody></table></div></main></body></html>\n"

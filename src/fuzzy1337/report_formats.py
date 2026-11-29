@@ -22,7 +22,7 @@ from fuzzy1337.adapters.native_web import (
 )
 from fuzzy1337.assessments import InterpretSeverity
 from fuzzy1337.findings import Finding, FindingSeverity, FindingStatus
-from fuzzy1337.html_report_theme import REPORT_THEME_CSS, REPORT_THEME_TOOLBAR
+from fuzzy1337.html_report_theme import REPORT_BRAND_LINK, REPORT_THEME_CSS, REPORT_THEME_TOOLBAR
 from fuzzy1337.intelligence import IntelligenceFeed
 from fuzzy1337.model import CanonicalModelJson, ObjectKind, Observation, SecurityObject
 from fuzzy1337.reporting import (
@@ -987,7 +987,7 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
         f"{_ASSET_FINDINGS_CSS}{assetPageCss}{_FINDING_SEVERITY_CSS}</style>"
         "</head><body><main>",
         REPORT_THEME_TOOLBAR,
-        '<p class="brand">Fuzzy Technologies · Security Workbench</p>'
+        f'<p class="brand">{REPORT_BRAND_LINK} · Security Workbench</p>'
         '<h1>Security assessment report</h1>',
         f"<p>Workspace: {Html(report.state.workspace_id)} · "
         f"saved revision {report.state.revision}</p>",

@@ -10,6 +10,18 @@
 --report-border:#00eaff4d;
 --ufs-min:#a99aff;--ufs-low:#4dd8d0;--ufs-med:#ffd166;--ufs-high:#ff8c9d;--ufs-max:#8cdb91;
 }
+.report-brand {
+  display:inline-block;padding:.3rem .65rem;border:1px solid var(--report-border);
+  border-radius:.5rem;background:var(--report-panel-strong);color:var(--report-cyan);
+  box-shadow:0 0 .85rem color-mix(in srgb,var(--report-cyan) 14%,transparent);
+  font:700 .875rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  text-decoration:none;
+}
+.report-brand:hover,.report-brand:focus-visible {
+  border-color:var(--report-pink);color:var(--report-pink);text-decoration:underline;
+  text-underline-offset:.2em;
+}
+.report-brand:focus-visible {outline:2px solid var(--report-cyan);outline-offset:2px}
 .report-theme {display:none}
 .report-toolbar {display:flex;justify-content:flex-end}
 @supports selector(html:has(*)) {
@@ -44,6 +56,7 @@
 --report-border:#a1bbc5;
 --ufs-min:#6553ae;--ufs-low:#08736e;--ufs-med:#795300;--ufs-high:#a03550;--ufs-max:#2e6d34;
 --report-bg:#fff}
+  .report-brand {box-shadow:none}
   .report-theme {display:none}
 }
 
@@ -116,7 +129,7 @@ outline-offset:-2px}}
 }
 </style></head><body><main>
 <div class="report-toolbar"><label class="report-theme"><input type="checkbox" aria-label="Light theme" autocomplete="off"><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="theme-sun" aria-hidden="true">&#9728;&#65038;</span></label></div>
-<p class="brand">Fuzzy Technologies · Security Workbench</p><h1>Security assessment report</h1>
+<p class="brand"><a class="report-brand" href="https://fuzzy-technologies.com/">Fuzzy Technologies</a> · Security Workbench</p><h1>Security assessment report</h1>
 <p>Workspace: synthetic · saved revision 5</p>
 <nav aria-label="Report sections"><a href="#executive">Overview</a><a href="#operations">Recorded operations</a><a href="#model">Assets</a><a href="#findings">Findings</a><a href="#evidence">Evidence</a><a href="#relations">Relationships</a></nav>
 <section id="executive"><h2>Result at a glance</h2><div class="cards">

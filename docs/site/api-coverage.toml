@@ -336,6 +336,12 @@ mode = "authored"
 page = "api/fuzzy1337.web_posture_comparison.md"
 
 [[surfaces]]
+module = "fuzzy1337.web_saved_comparison_html"
+source = "src/fuzzy1337/web_saved_comparison_html.py"
+mode = "authored"
+page = "api/fuzzy1337.web_saved_comparison_html.md"
+
+[[surfaces]]
 module = "fuzzy1337.demo_saved_web"
 source = "src/fuzzy1337/demo_saved_web.py"
 mode = "authored"
@@ -1768,3 +1774,19 @@ reason = "Internal saved-web overview presentation detail."
 [[exclusions]]
 symbol = "fuzzy1337.web_saved_overview_html.RenderEvidence"
 reason = "Internal saved-web overview presentation detail."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_comparison_html.RenderOutcome"
+reason = "Internal saved-web comparison presentation detail."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_comparison_html.SideValues"
+reason = "Internal saved-web comparison presentation detail."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_comparison_html.RenderSection"
+reason = "Internal saved-web comparison presentation detail."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_comparison_html.RenderEvidence"
+reason = "Internal saved-web comparison presentation detail."
