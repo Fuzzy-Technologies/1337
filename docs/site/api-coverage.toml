@@ -330,6 +330,12 @@ mode = "authored"
 page = "api/fuzzy1337.web_session_posture.md"
 
 [[surfaces]]
+module = "fuzzy1337.web_posture_comparison"
+source = "src/fuzzy1337/web_posture_comparison.py"
+mode = "authored"
+page = "api/fuzzy1337.web_posture_comparison.md"
+
+[[surfaces]]
 # Internal syntax-only native configuration selections and fixed nonauthority recipes.
 module = "fuzzy1337.native_configuration"
 source = "src/fuzzy1337/native_configuration.py"
@@ -1584,7 +1590,7 @@ symbol = "fuzzy1337.web_session_posture.FormPosture"
 reason = "Internal implementation detail of the saved response review."
 
 [[exclusions]]
-symbol = "fuzzy1337.web_session_posture.PostureUrlScheme"
+symbol = "fuzzy1337.web_session_posture.PostureUrlOrigin"
 reason = "Internal implementation detail of the saved response review."
 
 [[exclusions]]
@@ -1606,3 +1612,31 @@ reason = "Internal implementation detail of the saved response review."
 [[exclusions]]
 symbol = "fuzzy1337.web_session_posture.CollectCredentialForms"
 reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_posture_comparison.PostureCheck"
+reason = "Internal representation of a saved response comparison section."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_posture_comparison.RequirePostureFields"
+reason = "Internal implementation detail of saved response comparison."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_posture_comparison.SummarizeRedirectPosture"
+reason = "Internal implementation detail of saved response comparison."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_posture_comparison.CountPostureRows"
+reason = "Internal implementation detail of saved response comparison."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_posture_comparison.SummarizeCookiePosture"
+reason = "Internal implementation detail of saved response comparison."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_posture_comparison.SummarizeFormPosture"
+reason = "Internal implementation detail of saved response comparison."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_posture_comparison.ComparePostureSection"
+reason = "Internal implementation detail of saved response comparison."

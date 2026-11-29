@@ -69,6 +69,10 @@ def ResponseParser() -> ProductArgumentParser:
     headerReplay.add_argument("--assessment", required=True)
     posture = actions.add_parser("review-posture", help="Review one saved response observation.")
     posture.add_argument("observation", type=Path)
+    comparison = actions.add_parser("compare-posture",
+        help="Compare posture across two saved response observations.")
+    comparison.add_argument("baseline", type=Path)
+    comparison.add_argument("candidate", type=Path)
     fallback = actions.add_parser("review-fallback", help="Compare retained response receipts.")
     fallback.add_argument("workspace", type=Path)
     fallback.add_argument("--missing-receipt", required=True, action="append")
@@ -150,6 +154,40 @@ def ReviewSuppliedResponse(path: Path) -> dict[str, object]:
         "source_kind": "operator-supplied", "input_sha256": artifact.sha256, "result": result}
 
 
+def CompareSuppliedResponsePosture(baseline: Path, candidate: Path) -> dict[str, object]:
+    """Compare posture from two selected, pre-redacted observations offline.
+
+    Args:
+        baseline: Operator-selected baseline observation file.
+        candidate: Operator-selected candidate observation of the same profile.
+
+    Returns:
+        Aggregate observed changes for comparable sections and explicit unknowns,
+        bound to the exact bytes of both supplied observations.
+
+    Raises:
+        ValueError: Either observation is invalid or the selected profiles differ.
+        OSError: Either observation cannot be read.
+    """
+
+    from fuzzy1337.web_posture_comparison import ComparePostureFacts
+
+    baselineReview = ReviewSuppliedResponse(baseline)
+    candidateReview = ReviewSuppliedResponse(candidate)
+    profile = baselineReview["review"]
+
+    if type(profile) is not str or profile != candidateReview["review"]:
+        raise ValueError("response posture comparison requires one shared profile")
+
+    result = ComparePostureFacts(profile, IntelligenceObject(baselineReview["result"]),
+        IntelligenceObject(candidateReview["result"]))
+
+    return {"schema_version": 1, "state": "completed", "review": "posture-comparison",
+        "source_kind": "operator-supplied", "profile": profile,
+        "baseline_sha256": baselineReview["input_sha256"],
+        "candidate_sha256": candidateReview["input_sha256"], "result": result}
+
+
 def CheckOriginalHeaders(workspace_root: Path, scope_id: str, receipt_id: str, target_url: str,
                          owner_reference: str, policy_path: Path, analysis_reference: str,
                          approved: bool) -> tuple[dict[str, object], int]:
@@ -199,7 +237,7 @@ def CheckOriginalHeaders(workspace_root: Path, scope_id: str, receipt_id: str, t
 
 
 def RunResponseCommands(argv: Sequence[str], output: TextIO, *, json_output: bool = False) -> int:
-    """Dispatch shared CLI/shell capture, separate PASSIVE interpretation or historical replay.
+    """Dispatch shared CLI/shell capture, offline reviews and historical replay.
 
     Args:
         argv: Exact explicit namespace arguments, excluding global --json.
@@ -249,6 +287,11 @@ def RunResponseCommands(argv: Sequence[str], output: TextIO, *, json_output: boo
 
         elif args.action == "review-posture":
             WriteJson(output, ReviewSuppliedResponse(args.observation))
+
+            return 0
+
+        elif args.action == "compare-posture":
+            WriteJson(output, CompareSuppliedResponsePosture(args.baseline, args.candidate))
 
             return 0
 

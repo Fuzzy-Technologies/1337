@@ -653,24 +653,28 @@ def test_CredentialFormPostureReportsOnlyRedactedSourcePositionsAndPolicyFacts()
     assert result == {
         "status": "assessed",
         "forms": [
-            {"position": 2, "status": "assessed", "observations": ["http-document"]},
+            {"position": 2, "status": "assessed", "observations": [
+                "http-document", "cross-origin-submit",
+            ]},
             {"position": 3, "status": "assessed", "observations": [
                 "http-document", "http-submit", "password-in-get",
             ]},
             {"position": 4, "status": "assessed", "observations": ["http-document", "http-submit"]},
         ],
-    }, "Unexpected document or submission scheme, method or form position"
+    }, "Unexpected document or submission scheme, origin, method or form position"
 
     for marker in ("private-", "example.test", "secret", "fake"):
         assert marker not in json.dumps(result), "Output retained source text"
 
 
 @pytest.mark.parametrize("action,observations", [
-    ("//forms.example.test:443/submit", []), ("?source=sample", []),
+    ("//forms.example.test:443/submit", ["cross-origin-submit"]), ("?source=sample", []),
     ("#sample", []), ("../submit", []), ("", []),
-    ("https://[2001:db8::1]:443/submit", []),
-    ("http&#58;//forms.example.test/submit", ["http-submit"]),
-    ("http://forms.example.test:8080/submit", ["http-submit"]),
+    ("HTTPS://EXAMPLE.TEST:443/submit", []), ("//example.test/submit", []),
+    ("https://example.test:444/submit", ["cross-origin-submit"]),
+    ("https://[2001:db8::1]:443/submit", ["cross-origin-submit"]),
+    ("http&#58;//example.test:443/submit", ["http-submit", "cross-origin-submit"]),
+    ("http://forms.example.test:8080/submit", ["http-submit", "cross-origin-submit"]),
     ("ftp://forms.example.test/submit", None), ("https:submit", None),
     ("https:///submit", None), ("///submit", None), (":broken", None),
     ("https://example.test:too-long", None), ("/{{dynamic}}", None),
@@ -680,12 +684,15 @@ def test_CredentialFormPostureReportsOnlyRedactedSourcePositionsAndPolicyFacts()
     ("ht&#1;tp://forms.example.test/submit", None), ("/submit&#x7f;", None),
     ("https://127.1/submit", None), ("http://0177.0.0.1/submit", None),
     ("//0x7f000001/submit", None), ("//example.42/submit", None),
-    ("http://127.0.0.1/submit", ["http-submit"]), ("//127.0.0.1/submit", []),
+    ("http://127.0.0.1/submit", ["http-submit", "cross-origin-submit"]),
+    ("//127.0.0.1/submit", ["cross-origin-submit"]),
     ("/submit?q=one&amp;other=two", []), ("/submit?q=one&copy=two", []),
     ("/submit?q=one&notrecognized;", None), ("/submit?q=one&copy", None),
 ])
-def test_CredentialFormPostureRequiresAnOrdinaryDeterminateAction(action, observations):
-    """Resolve only the scheme of an ordinary explicit or relative action."""
+def test_CredentialFormPostureRequiresAnOrdinaryDeterminateAction(
+    action: str, observations: list[str] | None,
+) -> None:
+    """Classify the origin only for supported absolute or relative actions."""
 
     result = AssessCredentialFormPosture(
         "https://example.test/login",
@@ -695,7 +702,27 @@ def test_CredentialFormPostureRequiresAnOrdinaryDeterminateAction(action, observ
     assert result == {
         "status": status,
         "forms": [{"position": 1, "status": status, "observations": observations or []}],
-    }, "Action scheme or refusal drifted from the declared URL profile"
+    }, "Action scheme, origin or refusal drifted from the declared URL profile"
+
+
+def test_CredentialFormPostureNormalizesIpOriginsAndInheritsRelativePorts() -> None:
+    """Normalize IPv6 aliases while preserving the full origin for default and path actions."""
+
+    url = "https://[2001:db8::1]:8443/login"
+    html = """
+    <form method=post action="https://[2001:0DB8:0:0:0:0:0:1]:8443/submit">
+      <input name=synthetic type=password>
+    </form>
+    <form method=post action="//[2001:db8::1]/submit"><input name=synthetic type=password></form>
+    <form method=post action="/submit"><input name=synthetic type=password></form>
+    <form method=post><input name=synthetic type=password></form>
+    """
+    assert AssessCredentialFormPosture(url, html) == {"status": "assessed", "forms": [
+        {"position": 1, "status": "assessed", "observations": []},
+        {"position": 2, "status": "assessed", "observations": ["cross-origin-submit"]},
+        {"position": 3, "status": "assessed", "observations": []},
+        {"position": 4, "status": "assessed", "observations": []},
+    ]}, "A network-path action applies the scheme's default port, while relative paths inherit"
 
 
 @pytest.mark.parametrize("prefix,suffix,control", [
@@ -721,8 +748,9 @@ def test_CredentialFormPostureRequiresAnOrdinaryDeterminateAction(action, observ
 def test_CredentialFormPostureRemainsUnknownWithAmbiguity(prefix, suffix, control):
     """Retain the supplied HTTP document fact while suppressing uncertain submission facts."""
 
+    form = '<form action="http://forms.example.test/submit">' + control + "</form>"
     result = AssessCredentialFormPosture(
-        "http://example.test/login", prefix + "<form>" + control + "</form>" + suffix,
+        "http://example.test/login", prefix + form + suffix,
     )
     assert result == {
         "status": "unknown",
@@ -735,15 +763,18 @@ def test_CredentialFormPosturePreservesIndependentUnambiguousForms():
 
     result = AssessCredentialFormPosture(
         "https://example.test/login",
-        "<form><input name=a type=password></form>"
-        "<form method=dialog><input name=b type=password></form>"
+        "<form action='//forms.example.test/submit'><input name=a type=password></form>"
+        "<form method=dialog action='//forms.example.test/submit'>"
+        "<input name=b type=password></form>"
         "<form target=other><input name=c type=password></form>"
         "<form method=p&#1;ost><input name=d type=password></form>"
         "<form method=g&#x7f;et><input name=e type=password></form>"
         "<form method=post><input name='&#1;' type=password></form>",
     )
     assert result == {"status": "unknown", "forms": [
-        {"position": 1, "status": "assessed", "observations": ["password-in-get"]},
+        {"position": 1, "status": "assessed", "observations": [
+            "password-in-get", "cross-origin-submit",
+        ]},
         {"position": 2, "status": "unknown", "observations": []},
         {"position": 3, "status": "unknown", "observations": []},
         {"position": 4, "status": "unknown", "observations": []},

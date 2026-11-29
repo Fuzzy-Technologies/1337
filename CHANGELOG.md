@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 84 — v0.4.84 — 2026-11-29
+
+#### Digest
+
+- Compare two saved response posture observations.
+
+#### Added
+
+- Detect declared cross-origin submission in supported static credential forms.
+- Compare saved redirect, cookie, and credential-form posture. Preserve unknown
+  sections and attribute the result to the exact two observation files.
+
 ### Patch 83 — v0.4.83 — 2026-11-29
 
 #### Digest

@@ -76,6 +76,10 @@ missing-page observations with a candidate response. It also reports posture
 from explicitly supplied redacted Location, session-cookie and credential-form
 facts. These are the passive slices of #410, #414 and #417. The JSON results
 identify each input by its original custody or supplied-observation basis.
+Two supplied observations of the same profile can be compared offline.
+The comparison shows exact input digests, aggregate changes and independent
+unknown sections. Static credential-form review also reports a declared
+cross-origin action.
 
 ## MCP declaration inventory and review
 

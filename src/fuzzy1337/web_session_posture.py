@@ -135,19 +135,23 @@ def AssessSessionCookiePosture(cookieFacts: object) -> CookiePosture:
     return {"cookies": rows}
 
 
-def PostureUrlScheme(value: str, relativeScheme: str | None = None) -> str | None:
-    """Reduce an ordinary URL reference to its HTTP(S) scheme.
+def PostureUrlOrigin(
+    value: str, documentOrigin: tuple[str, str, int] | None = None,
+) -> tuple[str, str, int] | None:
+    """Reduce an ordinary URL reference to its normalized HTTP(S) origin.
 
     Args:
         value: A supplied locator or action reference up to 2048 ASCII characters.
-        relativeScheme: Known document scheme when an ordinary relative reference is accepted.
+        documentOrigin: Known origin for a default or relative action. Omit it when an
+            explicit absolute document locator is required.
 
     Returns:
-        The scheme alone, or None for unsupported or ambiguous references.
+        The scheme, canonical host and effective port, or None for unsupported or
+        ambiguous references.
     """
 
     if not value:
-        return relativeScheme
+        return documentOrigin
 
     if len(value) > _MAX_URL or "'" in value:
         return None
@@ -160,11 +164,12 @@ def PostureUrlScheme(value: str, relativeScheme: str | None = None) -> str | Non
     scheme, authority = reference
 
     if scheme is None and authority is None:
-        return relativeScheme
+        return documentOrigin
 
-    origin = HttpOrigin(scheme or relativeScheme, authority)
+    if scheme is None and documentOrigin is not None:
+        scheme = documentOrigin[0]
 
-    return origin[0] if origin is not None else None
+    return HttpOrigin(scheme, authority)
 
 
 def PostureAttributeValue(value: str) -> str | None:
@@ -334,10 +339,10 @@ def PostureMarkup(html: str) -> Iterator[tuple[str, bool, dict[str, str | None],
 
 @dataclass(slots=True)
 class CredentialFormFacts:
-    """Keep positions and reduced scalar facts about one static form."""
+    """Keep a source position and reduced submission and control facts for one static form."""
 
     position: int
-    scheme: str | None
+    origin: tuple[str, str, int] | None
     method: str | None
     unknown: bool
     hasPassword: bool = False
@@ -345,13 +350,13 @@ class CredentialFormFacts:
 
 
 def CollectCredentialForms(
-    html: str, documentScheme: str,
+    html: str, documentOrigin: tuple[str, str, int],
 ) -> tuple[list[CredentialFormFacts], bool]:
     """Collect supported lexical form ownership and detect unresolved submission context.
 
     Args:
         html: The complete UTF-8-bounded HTML source.
-        documentScheme: Known explicit HTTP(S) scheme for this document.
+        documentOrigin: Normalized explicit HTTP(S) origin for this document.
 
     Returns:
         Supported credential-form facts and a document-wide ambiguity flag.
@@ -413,7 +418,7 @@ def CollectCredentialForms(
             method = attributes.get("method", "get")
             activeForm = CredentialFormFacts(
                 position,
-                PostureUrlScheme(action.strip(_ASCII_SPACE), documentScheme)
+                PostureUrlOrigin(action.strip(_ASCII_SPACE), documentOrigin)
                 if action is not None else None,
                 method.lower() if method is not None else None,
                 "target" in attributes,
@@ -479,16 +484,17 @@ def AssessCredentialFormPosture(documentUrl: str, html: str) -> FormPosture:
 
     Returns:
         One-based source positions among supported form start tags and fixed observations for
-        forms with password inputs. Submission observations describe declared markup.
+        forms with password inputs. Submission observations describe declared markup,
+        including changes of normalized HTTP(S) origin for supported named password forms.
         Unknown covers unresolved or unsupported markup, behavior or control association.
 
     Raises:
         ValueError: The explicit URL or document text is malformed or outside the input bounds.
     """
 
-    documentScheme = PostureUrlScheme(documentUrl) if type(documentUrl) is str else None
+    documentOrigin = PostureUrlOrigin(documentUrl) if type(documentUrl) is str else None
 
-    if documentScheme is None:
+    if documentOrigin is None:
         raise ValueError("credential form posture requires an ordinary HTTP(S) document URL")
 
     if type(html) is not str or len(html) > MAX_BODY_BYTES:
@@ -507,7 +513,7 @@ def AssessCredentialFormPosture(documentUrl: str, html: str) -> FormPosture:
         return {"status": "unknown", "forms": []}
 
     try:
-        forms, documentUnknown = CollectCredentialForms(html, documentScheme)
+        forms, documentUnknown = CollectCredentialForms(html, documentOrigin)
 
     except ValueError:
         return {"status": "unknown", "forms": []}
@@ -516,22 +522,30 @@ def AssessCredentialFormPosture(documentUrl: str, html: str) -> FormPosture:
     anyUnknown = documentUnknown
 
     for form in forms:
-        unknown = documentUnknown or form.unknown or not form.hasNamedPassword or (
-            form.scheme is None or form.method not in {"get", "post"}
-        )
-        anyUnknown |= unknown
-        observations = ["http-document"] if documentScheme == "http" else []
+        submissionOrigin = form.origin
+        observations = ["http-document"] if documentOrigin[0] == "http" else []
+        status: Literal["assessed", "unknown"]
 
-        if not unknown:
-            if form.scheme == "http":
+        if documentUnknown or form.unknown or not form.hasNamedPassword or (
+            submissionOrigin is None or form.method not in {"get", "post"}
+        ):
+            status = "unknown"
+            anyUnknown = True
+
+        else:
+            status = "assessed"
+
+            if submissionOrigin[0] == "http":
                 observations.append("http-submit")
 
             if form.method == "get":
                 observations.append("password-in-get")
 
+            if submissionOrigin != documentOrigin:
+                observations.append("cross-origin-submit")
+
         rows.append({
-            "position": form.position, "status": "unknown" if unknown else "assessed",
-            "observations": observations,
+            "position": form.position, "status": status, "observations": observations,
         })
 
     return {"status": "unknown" if anyUnknown else "assessed", "forms": rows}

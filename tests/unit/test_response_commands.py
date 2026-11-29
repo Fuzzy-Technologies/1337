@@ -216,7 +216,8 @@ def test_ResponseHelpAndRegistryDistinguishAcquisitionFromOfflineHeaderCapabilit
     helpText = capsys.readouterr().out
     descriptor = COMMAND_REGISTRY.Resolve("response")
     assert caught.value.code == 0 and all(action in helpText for action in (
-        "capture", "replay", "check-headers", "replay-headers", "review-fallback", "review-posture"
+        "capture", "replay", "check-headers", "replay-headers", "review-fallback", "review-posture",
+        "compare-posture",
     )), (
         "Every distinct source/check/replay operation must remain discoverable."
     )
@@ -265,7 +266,7 @@ def test_ResponseCliReviewsSavedPostureWithoutDisclosingInput(tmp_path, capsys):
         "Saved HTTP redirect metadata must reach the same transport posture predicate"
     )
     assert "missing-secure" in observedCookies[0]["observations"] and {
-        "http-submit", "password-in-get",
+        "http-submit", "password-in-get", "cross-origin-submit",
     }.issubset(observedForms[0]["observations"]), (
         "The shared CLI must preserve passive credential and cookie policy observations"
     )
@@ -282,3 +283,138 @@ def test_ResponseCliReviewsSavedPostureWithoutDisclosingInput(tmp_path, capsys):
         assert marker not in output and json.loads(output)["state"] == "failed", (
             "Configuration failure must not echo the selected bytes"
         )
+
+
+def test_ResponseCliComparesSavedPostureWithIndependentCoverage(tmp_path, capsys):
+    """Compare real observations and keep unknown or one-sided sections separate from change."""
+
+    marker = "private-input-label"
+    baseline = tmp_path / f"{marker}-baseline.json"
+    candidate = tmp_path / f"{marker}-candidate.json"
+    documentUrl = "https://example.invalid/" + marker
+    redirect = {"schema_version": 1, "profile": "redirect", "status": 302,
+        "source_url": documentUrl, "location_values": ["/login"]}
+    secure = {"secure": True, "http_only": True, "same_site": "strict",
+        "applicability": "applicable"}
+    expired = {**secure, "secure": False, "applicability": "expired"}
+    html = '<form method="post" action="/login"><input name="login" type="password"></form>'
+    session = {"schema_version": 1, "profile": "session", "document_url": documentUrl,
+        "html": html, "cookie_facts": [secure, expired]}
+    cookieOnly = {**session, "document_url": None, "html": None}
+    externalAction = f"https://identity.example.invalid/{marker}"
+    cases = (
+        ("downgrade", redirect, {**redirect, "location_values": ["http://example.invalid/login"]},
+         "changed", {"redirect": "changed"}),
+        ("ambiguous", redirect, {**redirect, "location_values": ["/login", "/account"]},
+         "unassessed", {"redirect": "unassessed"}),
+        ("reordered", session, {**session, "cookie_facts": [expired, secure]},
+         "unchanged", {"cookies": "unchanged", "forms": "unchanged"}),
+        ("partial", session, {**session, "cookie_facts": [{**secure, "applicability": "unknown"}],
+                              "html": html.replace("/login", externalAction)},
+         "changed", {"cookies": "unassessed", "forms": "changed"}),
+        ("one-form-input", session, cookieOnly,
+         "unassessed", {"cookies": "unchanged", "forms": "unassessed"}),
+        ("unknown-form", session, {**session, "html": '<base href="/account">' + html},
+         "unassessed", {"cookies": "unchanged", "forms": "unassessed"}),
+        ("cookie-only", cookieOnly, {**cookieOnly, "cookie_facts": [{**secure, "secure": False}]},
+         "changed", {"cookies": "changed"}),
+    )
+    results = {}
+
+    for name, first, second, expectedOutcome, expectedChecks in cases:
+        firstBytes = json.dumps(first, indent=2).encode()
+        secondBytes = json.dumps(second).encode()
+        baseline.write_bytes(firstBytes)
+        candidate.write_bytes(secondBytes)
+        assert Main(["response", "compare-posture", str(baseline), str(candidate)]) == 0, (
+            f"Comparing two valid observations must complete for {name}"
+        )
+        output = capsys.readouterr().out
+        comparison = json.loads(output)
+        assert comparison["review"] == "posture-comparison" and (
+            comparison["state"], comparison["source_kind"], comparison["profile"]
+        ) == ("completed", "operator-supplied", first["profile"]), (
+            f"The comparison must label its original input basis for {name}"
+        )
+        assert (comparison["baseline_sha256"], comparison["candidate_sha256"]) == (
+            hashlib.sha256(firstBytes).hexdigest(), hashlib.sha256(secondBytes).hexdigest()
+        ), f"Both digests must bind the exact two input files for {name}"
+        assert marker not in output and (
+            baseline.read_bytes(), candidate.read_bytes()
+        ) == (firstBytes, secondBytes), f"Keep the comparison read-only and redacted for {name}"
+        result = comparison["result"]
+        assert result["outcome"] == expectedOutcome and {
+            key: check["outcome"] for key, check in result["checks"].items()
+        } == expectedChecks, f"Each independent posture section must preserve coverage for {name}"
+        results[name] = result["checks"]
+
+    assert results["downgrade"]["redirect"]["candidate"]["classification"] == "https_downgrade", (
+        "The redirect comparison must retain the observed direction of transport change"
+    )
+    assert results["one-form-input"]["forms"]["candidate"] is None, (
+        "A missing form observation must stay missing in the candidate summary"
+    )
+    assert results["partial"]["cookies"]["candidate"]["status_counts"]["unknown"] == 1 and (
+        results["partial"]["forms"]["candidate"]["observation_counts"]["cross-origin-submit"] == 1
+    ), "An independently observed form change must remain visible beside unknown cookies"
+    assert results["reordered"]["cookies"]["baseline"]["status_counts"]["expired"] == 1 and (
+        results["reordered"]["cookies"]["baseline"]["observation_counts"]["missing-secure"] == 0
+    ), "Expired cookies must remain distinguishable without creating flag observations"
+
+
+def test_ResponseCliComparisonRefusesMixedOrUnverifiedInput(tmp_path, capsys):
+    """Refuse incompatible, malformed and inaccessible observations with bounded diagnostics."""
+
+    marker = "unverified-input-label"
+    baseline = tmp_path / "baseline.json"
+    candidate = tmp_path / f"{marker}.json"
+    baseline.write_text(json.dumps({"schema_version": 1, "profile": "redirect", "status": 302,
+        "source_url": "https://example.invalid/", "location_values": ["/account"]}),
+        encoding="utf-8")
+    rejected = (
+        (json.dumps({"schema_version": 1, "profile": "session", "document_url": None,
+                     "html": None, "cookie_facts": []}), 2, "invalid_configuration"),
+        (json.dumps({"schema_version": 1, "review": "redirect", "state": "completed",
+                     "input_sha256": "a" * 64, "result": {"classification": marker}}),
+         2, "invalid_configuration"),
+        (None, 2, "invalid_configuration"),
+    )
+
+    for serialized, status, failure in rejected:
+        if serialized is None:
+            candidate.unlink(missing_ok=True)
+
+        else:
+            candidate.write_text(serialized, encoding="utf-8")
+
+        assert Main(["response", "compare-posture", str(baseline), str(candidate),
+                     "--json"]) == status, "Invalid sources must fail independently of presentation"
+        output = capsys.readouterr().out
+        document = json.loads(output)
+        assert marker not in output and document["state"] == "failed" and (
+            document["failure"]["code"] == failure
+        ), "Keep paths and supplied content out of the fixed comparison diagnostic"
+
+
+def test_SavedResponsePostureComparisonRejectsInvalidReviewedFacts():
+    """Reject inconsistent SDK results before they can contribute a summary or expose a value."""
+
+    from fuzzy1337.web_posture_comparison import ComparePostureFacts
+
+    marker = "unrecognized-fact"
+    redirect = {"classification": "same_origin", "location_count": 1}
+    row = {"position": 1, "status": "assessed", "observations": ["missing-secure"]}
+    session = {"cookie_posture": {"cookies": [row]}, "form_posture": None}
+    cases = (
+        ("redirect", redirect, {**redirect, "classification": marker}),
+        ("redirect", redirect, {**redirect, "location_count": 0}),
+        ("session", session, {**session, "cookie_posture": {"cookies": [{**row,
+            "observations": ["missing-secure", "missing-secure"]}]}}),
+        ("session", session, {**session, "cookie_posture": {"cookies": [{**row,
+            "observations": [marker]}]}}),
+        ("session", session, {**session, "form_posture": {"status": marker, "forms": []}}),
+    )
+
+    for profile, baseline, malformed in cases:
+        with pytest.raises(ValueError, match="response posture comparison received unsupported"):
+            ComparePostureFacts(profile, baseline, malformed)
