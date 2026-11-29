@@ -218,6 +218,41 @@ known outcomes. The profile adds no generic target discovery, file retrieval,
 whole-application accuracy or reachable-risk verdict. See
 [ADR 0138](adr/0138-current-run-native-web-ci-predicate.md).
 
+## Offline review of a retained native image scan
+
+Use `ci review-native` when CI already has a retained workspace and the exact
+completion receipt from an SDK scan with `retainCompletion=True`. Supply that
+receipt ID and its original acknowledged model revision and snapshot SHA-256.
+The selected saved workspace, including a relocated copy, must still contain
+that exact model. Use `ci scan` for a new governed execution.
+
+```sh
+1337 ci review-native "$WORKSPACE" \
+  --completion-record-reference "$COMPLETION_RECORD_REFERENCE" \
+  --expected-revision "$MODEL_REVISION" \
+  --expected-snapshot-sha256 "$MODEL_SHA256" \
+  --severity high --severity critical --status open --max-matches 0 \
+  --acknowledge-unassessed-completeness \
+  --report-json "$ARTIFACTS/review.json" \
+  --report-sarif "$ARTIFACTS/review.sarif" \
+  --report-junit "$ARTIFACTS/review.junit.xml" --json
+```
+
+The verifier reopens the original VERSION and SCAN evidence and selects only
+findings detected in that SCAN, with the dispositions saved in the pinned
+model. All three full reports describe that same saved model. Each destination
+must be distinct and new in an existing physical directory outside the
+workspace. The command rechecks destinations before publication. Use directories
+whose ownership and paths stay stable during the command.
+
+The JSON envelope names the exact receipt and job and records each report
+outcome. Exit 0 means the selected criterion was satisfied and all artifacts
+published. Exit 1 means the criterion was violated. Configuration errors return
+2, refused proof or storage/export failure returns 4 and interruption returns
+130. Completeness remains `not-assessed`. Review of historical evidence requires
+neither fresh scanner execution nor current scan authorization. See
+[ADR 0161](adr/0161-retained-native-image-ci-review.md).
+
 ## Shared criterion and artifacts
 
 The severity and disposition sets are required, nonempty and unique. Their

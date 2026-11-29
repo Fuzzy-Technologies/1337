@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 79 — v0.4.79 — 2026-11-29
+
+#### Digest
+
+- Review retained native image findings in CI against the original saved model.
+
+#### Added
+
+- Select the original native completion receipt and model revision/SHA-256 to
+  evaluate a finding criterion offline and export JSON, SARIF and JUnit.
+- Preserve the individual results of report publication on partial failure or
+  interruption.
+
 ### Patch 78 — v0.4.78 — 2026-11-29
 
 #### Digest

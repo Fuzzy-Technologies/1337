@@ -112,6 +112,10 @@ relocation. The caller retains the original receipt ID as the local integrity
 anchor. Failed or cancelled original execution and unconfirmed publication
 leave the caller without a completion receipt.
 
+A CI consumer with the original receipt ID and acknowledged model pin can
+evaluate a finding criterion and publish reports using
+[offline native review](CI_SCAN.md#offline-review-of-a-retained-native-image-scan).
+
 ## Genuine acceptance
 
 `tests/functional/test_native_image_product.py` uses the existing two inert

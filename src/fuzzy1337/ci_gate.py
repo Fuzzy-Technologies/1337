@@ -65,8 +65,13 @@ from fuzzy1337.model import (
     RequireModelReference,
     SecurityObject,
 )
+from fuzzy1337.native_image_admission import NativeEvidenceStore, NativeImageReplay
 from fuzzy1337.native_image_admission import VerifyRecords as VerifyNativeRecords
 from fuzzy1337.native_image_capture import NativeTrivyOperation, NativeTrivyOperationCapture
+from fuzzy1337.native_image_completion import (
+    NativeImageScanReplay,
+    VerifyNativeImageScanCompletion,
+)
 from fuzzy1337.native_image_workflow import NativeImageAcceptance
 from fuzzy1337.policy import RequireDigest
 from fuzzy1337.reporting import ReportSnapshot
@@ -640,13 +645,96 @@ def EvaluateNativeImageCriterion(
         ):
             raise ValueError("CI native acquisitions differ from these original captures")
 
-    wire = ParseJson(originalVersion.outcome.stdout, 16 * 1024)
-    candidates = TrivyCandidates(rebuiltModel.workspace_id,
-        ParseJson(originalScan.outcome.stdout, 4 * 1024 * 1024), wire,
+    return CompareNativeImageFindings(rebuiltModel, facts, originalVersion.outcome.stdout,
+        originalScan.outcome.stdout, expected_snapshot_sha256, criterion)
+
+
+def EvaluateRetainedNativeImageCriterion(
+    model: ModelState, workspaceRoot: Path, *, completionRecordReference: str,
+    expectedRevision: int, expectedSnapshotSha256: str, criterion: CiFindingCriterion,
+) -> tuple[CiPredicateResult, NativeImageScanReplay]:
+    """Apply the native finding predicate to the explicit original completed saved model.
+
+    Args:
+        model: Owner-read saved model whose full identity must match the completion and caller.
+        workspaceRoot: Physical or relocated workspace owning the original saved evidence.
+        completionRecordReference: Exact manifest ID returned by the original opted-in scan.
+        expectedRevision: Original acknowledged model revision independently selected by caller.
+        expectedSnapshotSha256: Entire original acknowledged model digest selected by caller.
+        criterion: Explicit severity/status conjunction, finite limit and acknowledgement.
+
+    Returns:
+        Criterion result and the exact verified historical completion proof.
+
+    Raises:
+        ValueError: Caller pins, original completion, source facts or saved model do not agree.
+        EvidenceError: Selected original evidence is absent or corrupt.
+        OSError: Existing owning storage cannot be read.
+    """
+
+    if type(model) is not ModelState or type(criterion) is not CiFindingCriterion or (
+        type(expectedRevision) is not int or expectedRevision < 1
+        or type(expectedSnapshotSha256) is not str or type(completionRecordReference) is not str
+    ):
+        raise ValueError("CI retained native gate requires exact original completion contracts")
+
+    criterion.__post_init__()
+    RequireDigest(expectedSnapshotSha256)
+    RequireModelContracts(model)
+    rebuiltModel = ModelState.FromDict(model.ToDict())
+    store = LocalModelStore(workspaceRoot)
+
+    if rebuiltModel != model or rebuiltModel.revision != expectedRevision or (
+        ReportSnapshot(rebuiltModel).SnapshotDigest() != expectedSnapshotSha256
+        or store.Open() != rebuiltModel
+    ):
+        raise ValueError("CI retained native gate requires the complete exact current saved model")
+
+    replay = VerifyNativeImageScanCompletion(workspaceRoot, completionRecordReference)
+
+    if (replay.model_revision, replay.snapshot_sha256) != (
+        expectedRevision, expectedSnapshotSha256
+    ):
+        raise ValueError("CI retained native gate requires the original completion model pin")
+
+    evidenceStore = NativeEvidenceStore(store.root / "evidence")
+    versionReference = next(item.reference for item in replay.native.records
+                            if item.reference.role == "provider-version")
+    result = CompareNativeImageFindings(rebuiltModel, replay.native,
+        evidenceStore.Read(versionReference), replay.report_stdout,
+        expectedSnapshotSha256, criterion)
+
+    if store.Open() != rebuiltModel:
+        raise ValueError("CI retained native gate model changed during selection")
+
+    return result, replay
+
+
+def CompareNativeImageFindings(
+    model: ModelState, facts: NativeImageReplay, versionStdout: bytes, scanStdout: bytes,
+    snapshotSha256: str, criterion: CiFindingCriterion,
+) -> CiPredicateResult:
+    """Compare verified native source facts to exact saved inventory and detections.
+
+    Args:
+        model: Exact saved model that retains the original source facts.
+        facts: Original replay with the admitted source provenance.
+        versionStdout: Verified original VERSION bytes.
+        scanStdout: Verified original SCAN report bytes.
+        snapshotSha256: Digest of the complete selected saved model.
+        criterion: Explicit selected finding predicate.
+
+    Returns:
+        Predicate result for original detections with saved dispositions.
+    """
+
+    wire = ParseJson(versionStdout, 16 * 1024)
+    candidates = TrivyCandidates(model.workspace_id,
+        ParseJson(scanStdout, 4 * 1024 * 1024), wire,
         Record(wire["VulnerabilityDB"]), facts.provenance)
     objects, relations, observations, findings = candidates
-    savedObjects = {item.Reference(): item for item in rebuiltModel.objects}
-    savedRelations = {item.Reference(): item for item in rebuiltModel.relations}
+    savedObjects = {item.Reference(): item for item in model.objects}
+    savedRelations = {item.Reference(): item for item in model.relations}
     entities: tuple[SecurityObject | Relation, ...] = (*objects, *relations)
 
     for entity in entities:
@@ -659,19 +747,19 @@ def EvaluateNativeImageCriterion(
         ):
             raise ValueError("CI native gate has no exact saved current inventory proof")
 
-    if any(item not in rebuiltModel.observations for item in observations):
+    if any(item not in model.observations for item in observations):
         raise ValueError("CI native gate has no exact saved current source observation")
 
     selected = []
 
     for candidate in findings:
-        reference = candidate.ToObject(rebuiltModel.workspace_id).Reference()
+        reference = candidate.ToObject(model.workspace_id).Reference()
         savedFinding = savedObjects.get(reference)
         detection = Observation("finding-detection", reference, candidate.ToAttributes(),
                                 facts.provenance)
 
         if savedFinding is None or facts.provenance not in savedFinding.provenance or (
-            detection not in rebuiltModel.observations
+            detection not in model.observations
         ):
             raise ValueError("CI native gate has no exact saved current detection proof")
 
@@ -687,5 +775,5 @@ def EvaluateNativeImageCriterion(
 
         selected.append(current)
 
-    return EvaluatePredicate(rebuiltModel, tuple(selected), criterion, expected_snapshot_sha256,
+    return EvaluatePredicate(model, tuple(selected), criterion, snapshotSha256,
                              facts.provenance.run_reference)

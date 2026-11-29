@@ -11457,7 +11457,7 @@ state = "missing"
 id = "page:api.fuzzy1337.ci-commands"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.ci_commands.md"
-sourceHash = "sha256:08c8b0e76a2d1fa35abdf6d3d666f1c2b0a2c46538c7c2770feabf18e1d89e0f"
+sourceHash = "sha256:793d159487aa9b67e8745e916a3b385bb2b43dcf33f797f8a1ab8a9e612e5014"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -11468,7 +11468,7 @@ state = "missing"
 id = "page:api.fuzzy1337.ci-gate"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.ci_gate.md"
-sourceHash = "sha256:a4201c59f6b45e9181fd5b438857decd47c3dbcdaf41f3cdfa61eb1503e0a55b"
+sourceHash = "sha256:721ae80ae7fc3c8cc3ae716ff0cf469e761205d42b56404fb0c3f056f5d39b5d"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -11512,7 +11512,7 @@ state = "missing"
 id = "symbol:fuzzy1337.ci_commands.RunCiCommands"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/ci_commands.py"
-sourceHash = "sha256:5fd2c3922f364b8d7bfc087df0a80041f71017864ef85ac4e93484192573b894"
+sourceHash = "sha256:4354392ce90d0574f4780da2b447e8939559224c0ec021c89516618fc41b3b9b"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -11688,7 +11688,7 @@ state = "missing"
 id = "symbol:fuzzy1337.report_commands.PublishReport"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/report_commands.py"
-sourceHash = "sha256:4056d31990e4d4461eecaba49c4ae8371384fb23f7c8e7dd00082b6aae86f3f6"
+sourceHash = "sha256:9302773857aea99376e7c318df54f97fb6fc307bb881bdd4a3a26b4cd7c6fce6"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -29922,6 +29922,50 @@ id = "symbol:fuzzy1337.image_package_layer_view.ViewRetainedImagePackages"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/image_package_layer_view.py"
 sourceHash = "sha256:ca48a71ac9cf4e1fd8391d522bd0351c64e565c2f3f9ac610b14e2eea0b78ec3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.ci_commands.RetainedNativeCiParser"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/ci_commands.py"
+sourceHash = "sha256:abb673ae0d3feea283443377f00546cdc03db3b970e8d4d0e77b93bf54eaa520"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.ci_commands.RunRetainedNativeCiCommands"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/ci_commands.py"
+sourceHash = "sha256:8800f7b71ce8fa1dae04f27e7051fba3c28e6ed6a827de4cf3b55330bc2d85cb"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.ci_gate.CompareNativeImageFindings"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/ci_gate.py"
+sourceHash = "sha256:f7e935f7011573ca0f1e5ca4fd9a9038674c49224fa3c66d1f48330b3338d22f"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.ci_gate.EvaluateRetainedNativeImageCriterion"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/ci_gate.py"
+sourceHash = "sha256:d138a566b4f536c1a47b2f65e815ce9f0057a512ebd88e28ebc2546e4dee8460"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"

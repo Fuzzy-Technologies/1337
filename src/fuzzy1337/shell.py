@@ -579,7 +579,7 @@ class InteractiveShell(cmd.Cmd):
         helpText = {
             "": (
                 "api import graphql-introspection, bridge <sarif|mcp>, "
-                "business inspect, ci scan, commands, "
+                "business inspect, ci scan, ci review-native, commands, "
                 "context, demo local, "
                 "history [query], image export-local, extension validate, "
                 "lens [<name>] [--json], "
@@ -612,8 +612,10 @@ class InteractiveShell(cmd.Cmd):
             "ci": (
                 "ci scan <workspace>: run the explicitly selected closed image/configuration "
                 "profile, "
-                "finding predicate and new JSON/SARIF/JUnit exports."
+                "finding predicate and new JSON/SARIF/JUnit exports. "
+                "ci review-native --help: show options for offline native completion review."
             ),
+            "ci review-native": "ci review-native --help: show the retained review options.",
             "context": "context: show the current lens and selected object reference.",
             "demo": (
                 "demo local <new-output-root> [--approve-safe-http]: "

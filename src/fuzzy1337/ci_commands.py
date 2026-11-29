@@ -11,6 +11,7 @@ import hashlib
 import math
 import stat
 from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 from typing import TextIO
 
@@ -28,6 +29,7 @@ from fuzzy1337.ci_gate import (
     EvaluateConfigurationCriterion,
     EvaluateImageCriterion,
     EvaluateNativeImageCriterion,
+    EvaluateRetainedNativeImageCriterion,
 )
 from fuzzy1337.configuration_evidence import ConfigurationOperationCapture
 from fuzzy1337.configuration_workflow import (
@@ -54,6 +56,7 @@ from fuzzy1337.jobs import (
     JobState,
 )
 from fuzzy1337.native_image_capture import NativeTrivyOperationCapture, NativeTrivySelection
+from fuzzy1337.native_image_completion import VerifyNativeImageScanCompletion
 from fuzzy1337.native_image_workflow import (
     NativeImageAcceptance,
     NativeImageScanSummary,
@@ -87,7 +90,8 @@ def CiParser() -> argparse.ArgumentParser:
         Invalid arguments use a fixed diagnostic category without rejected-value reflection.
     """
 
-    parser = ReportArgumentParser(prog="1337 ci", add_help=False)
+    parser = ReportArgumentParser(prog="1337 ci", add_help=False,
+        epilog="For saved native completion review, run 1337 ci review-native --help.")
     parser.add_argument("action", choices=("scan",))
     parser.add_argument("workspace", type=Path)
     parser.add_argument("--profile", choices=("synthetic-dockerfile", "synthetic-kubernetes",
@@ -123,6 +127,163 @@ def CiParser() -> argparse.ArgumentParser:
     parser.add_argument("--report-junit", type=Path, required=True)
 
     return parser
+
+
+def RetainedNativeCiParser() -> argparse.ArgumentParser:
+    """Declare the selected historical evidence, model pair and finding predicate.
+
+    Returns:
+        A parser for one explicit retained native CI review.
+    """
+
+    parser = ReportArgumentParser(prog="1337 ci review-native", add_help=False, allow_abbrev=False)
+    parser.add_argument("workspace", type=Path)
+    parser.add_argument("--completion-record-reference", action="append", required=True)
+    parser.add_argument("--expected-revision", type=int, action="append", required=True)
+    parser.add_argument("--expected-snapshot-sha256", action="append", required=True)
+    parser.add_argument("--severity", choices=tuple(item.value for item in FindingSeverity),
+                        action="append", required=True)
+    parser.add_argument("--status", choices=tuple(item.value for item in FindingStatus),
+                        action="append", required=True)
+    parser.add_argument("--max-matches", type=int, required=True)
+    parser.add_argument("--acknowledge-unassessed-completeness", action="store_true")
+    parser.add_argument("--report-json", type=Path, required=True)
+    parser.add_argument("--report-sarif", type=Path, required=True)
+    parser.add_argument("--report-junit", type=Path, required=True)
+
+    return parser
+
+
+def RunRetainedNativeCiCommands(
+    arguments: Sequence[str], output: TextIO, *, jsonOutput: bool,
+) -> int:
+    """Review one exact retained native scan basis through the offline report owners.
+
+    Args:
+        arguments: Explicit historical workspace, model and receipt selection with a predicate.
+        output: Caller-owned terminal stream for a concise result or one JSON document.
+        jsonOutput: Emit the version-one review result and actual output publication facts.
+
+    Returns:
+        Zero for a satisfied criterion, one for violation, two for invalid configuration,
+        four for refused proof or failed storage/export and 130 for interruption.
+    """
+
+    parser = RetainedNativeCiParser()
+
+    if "--help" in arguments or "-h" in arguments:
+        parser.print_help(file=output)
+
+        return 0
+
+    reports: dict[str, dict[str, object]] = {name: {"status": "not-run", "model_revision": None,
+        "snapshot_sha256": None, "report_sha256": None, "size_bytes": None,
+        "output_published": False, "failure": None} for name in ("json", "sarif", "junit")}
+    outcome: dict[str, object] = {"schema_version": 1, "command": "ci.review-native",
+        "status": "failed", "scope": "selected-profile-finding-predicate",
+        "scan_completeness": "not-assessed", "acknowledge_unassessed_completeness": False,
+        "policy": None, "criterion": {"status": "indeterminate"}, "reports": reports,
+        "model_revision": None, "snapshot_sha256": None, "completion_record_reference": None,
+        "job_reference": None, "failure": None, "exit_code": 4}
+    phase = "configuration"
+    publishing: str | None = None
+
+    try:
+        options = parser.parse_args(arguments)
+        completion, = options.completion_record_reference
+        revision, = options.expected_revision
+        digest, = options.expected_snapshot_sha256
+
+        if not completion.startswith("sha256:") or revision < 1:
+            raise ReportFailure("configuration", 2)
+
+        RequireDigest(completion[7:])
+        RequireDigest(digest)
+        criterion = CiFindingCriterion(tuple(FindingSeverity(item) for item in options.severity),
+            tuple(FindingStatus(item) for item in options.status), options.max_matches,
+            options.acknowledge_unassessed_completeness)
+        outcome["policy"] = criterion.ToDict()
+        outcome["acknowledge_unassessed_completeness"] = True
+        root = RequireReportPath(options.workspace)
+        destinations = {name: ReportOutputPath(getattr(options, "report_" + name), root)
+                        for name in reports}
+
+        if len(set(destinations.values())) != len(reports):
+            raise ReportFailure("configuration", 2)
+
+        phase = "gate-integrity"
+        original = OpenReportInput(root)
+        result, replay = EvaluateRetainedNativeImageCriterion(original.report.state, root,
+            completionRecordReference=completion, expectedRevision=revision,
+            expectedSnapshotSha256=digest, criterion=criterion)
+        outcome.update({"model_revision": revision, "snapshot_sha256": digest,
+            "completion_record_reference": completion, "job_reference": replay.job_reference})
+        phase = "rendering"
+        payloads = {"json": SerializeJson(original.report),
+                    "sarif": SerializeSarif(original.report),
+                    "junit": SerializeJunit(original.report)}
+
+        for name, payload in payloads.items():
+            reports[name].update({"model_revision": revision, "snapshot_sha256": digest,
+                "report_sha256": hashlib.sha256(payload).hexdigest(), "size_bytes": len(payload)})
+
+        for name, payload in payloads.items():
+            phase = "gate-integrity"
+            CheckReportSnapshot(root, original)
+            phase = "publication"
+            publishing = name
+
+            try:
+                destination = ReportOutputPath(destinations[name], root)
+
+            except (OSError, ReportFailure, ValueError) as error:
+                raise ReportFailure("publication") from error
+
+            PublishReport(destination, payload, onConfirmed=partial(reports[name].update,
+                          status="completed", output_published=True))
+            publishing = None
+
+        phase = "gate-integrity"
+
+        if VerifyNativeImageScanCompletion(root, completion) != replay:
+            raise ReportFailure("input-changed")
+
+        CheckReportSnapshot(root, original)
+        outcome["criterion"] = result.ToDict()
+        status = 0 if result.satisfied else 1
+        outcome["status"] = "criterion-satisfied" if result.satisfied else "criterion-violated"
+
+    except ReportFailure as error:
+        status = error.status
+        outcome["failure"] = error.kind
+
+        if publishing is not None:
+            reports[publishing].update({"status": "failed", "failure": error.kind,
+                                       "output_published": error.published})
+
+    except (EvidenceError, OSError, ValueError, TypeError, RecursionError):
+        status = 2 if phase == "configuration" else 4
+        outcome["failure"] = phase
+
+    except KeyboardInterrupt:
+        status = 130
+        outcome["failure"] = "interrupted"
+
+    except Exception:
+        status = 4
+        outcome["failure"] = "internal"
+
+    outcome["exit_code"] = status
+
+    if jsonOutput:
+        WriteJson(output, outcome)
+
+    else:
+        output.write(f"CI native review {outcome['status']} (exit {status}); selected finding "
+                     "predicate; global scan completeness was not assessed.\n")
+        output.flush()
+
+    return status
 
 
 def RequireSummary(
@@ -229,10 +390,10 @@ def ArtifactOutcome(report: ConfigurationReportOutcome | ImageReportOutcome) -> 
 def RunCiCommands(
     arguments: Sequence[str], output: TextIO, *, json_output: bool = False,
 ) -> int:
-    """Run an existing owned workflow, explicit predicate and three actual exports.
+    """Select historical review or run an owned workflow, predicate and three actual exports.
 
     Args:
-        arguments: Explicit CI scan arguments without the global JSON presentation option.
+        arguments: Explicit CI action arguments without the global JSON presentation option.
         output: Caller-owned terminal stream; reports go only to selected new output files.
         json_output: Emit one safe schema-one command outcome instead of concise human text.
 
@@ -242,6 +403,9 @@ def RunCiCommands(
         storage or export, and 130 for cancellation/interruption. Zero never claims global clean
         state or discovery completeness. Partial artifact publication retains per-file truth.
     """
+
+    if arguments and arguments[0] == "review-native":
+        return RunRetainedNativeCiCommands(arguments[1:], output, jsonOutput=json_output)
 
     parser = CiParser()
 

@@ -37,4 +37,10 @@ The result describes selected-profile predicate satisfaction or violation, with
 scanner coverage claim, native execution grant or Core schema change. See
 [CI scan](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/CI_SCAN.md).
 
+The Internal `EvaluateRetainedNativeImageCriterion` reads one exact selected
+completion receipt and requires the caller's original revision/SHA-256 pair to
+match it and the current saved model. It evaluates the original SCAN detections
+with their saved dispositions and returns the criterion and verified replay.
+This historical path does not use the original in-process acceptance handle.
+
 ::: fuzzy1337.ci_gate
