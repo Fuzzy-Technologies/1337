@@ -28,8 +28,8 @@ from fuzzy1337.evidence import (
 from fuzzy1337.syslog_records import (
     MAX_SYSLOG_DOCUMENT_BYTES,
     MAX_SYSLOG_SOURCE_BYTES,
+    SYSLOG_FRAMING_VERSIONS,
     SYSLOG_PARSER,
-    SYSLOG_PARSER_VERSION,
     SYSLOG_PROFILE,
     ParseSavedSyslog,
     RequireSyslogDigest,
@@ -259,10 +259,12 @@ def SyslogReceipt(payload: bytes) -> dict[str, object]:
             elif isinstance(item, list):
                 pending.extend((nested, depth + 1) for nested in item)
 
+        source = SourceFromDict(receipt["source"])
+
         if SyslogJson(receipt) != payload or type(receipt["schema_version"]) is not int or (
             receipt["schema_version"] != 1 or receipt["profile"] != SYSLOG_PROFILE
             or receipt["parser_id"] != SYSLOG_PARSER
-            or receipt["parser_version"] != SYSLOG_PARSER_VERSION
+            or receipt["parser_version"] != SYSLOG_FRAMING_VERSIONS[source.framing]
             or receipt["limits"] != SyslogLimits()
             or receipt["method"] != "owned-offline-file"
         ):
@@ -373,7 +375,7 @@ def ImportSavedSyslogFile(workspaceRoot: Path, sourcePath: Path, source: SyslogS
         "blobs/sha256/" + original.sha256, original.sha256, "application/octet-stream",
         original.size_bytes), provenance)
     receiptData = SyslogJson({"schema_version": 1, "profile": SYSLOG_PROFILE,
-        "parser_id": SYSLOG_PARSER, "parser_version": SYSLOG_PARSER_VERSION,
+        "parser_id": SYSLOG_PARSER, "parser_version": SYSLOG_FRAMING_VERSIONS[source.framing],
         "source": source.ToDict(), "limits": SyslogLimits(),
         "read": {"actor_reference": read.actor_ref, "consent_reference": read.record_ref},
         "raw_id": expected.evidence_id, "raw": expected.ToDict(), "state": state,

@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 90 — v0.4.90 — 2026-11-29
+
+#### Digest
+
+- Import saved octet-counted RFC 5424 logs containing multiline and binary messages.
+
+#### Added
+
+- Select `--framing octet-counted` during offline syslog import. Verified replay
+  reports the original length prefix, message byte ranges and physical header
+  line. A truncated frame retains the original and its refusal receipt.
+
 ### Patch 88 — v0.4.88 — 2026-11-29
 
 #### Digest
