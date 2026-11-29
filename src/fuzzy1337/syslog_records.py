@@ -412,7 +412,7 @@ def ParseSyslogRecord(frame: bytes, base: int, ordinal: int, lineNumber: int,
     return result
 
 
-def _OctetCountedSpan(payload: bytes, start: int) -> tuple[int, int]:
+def OctetCountedSpan(payload: bytes, start: int) -> tuple[int, int]:
     """Locate a complete RFC 6587 counted message within the bounded saved original.
 
     Args:
@@ -496,7 +496,7 @@ def ParseSavedSyslog(payload: bytes, *, expectedSha256: str, framing: str = "sin
 
         try:
             if framing == "octet-counted":
-                start, end = _OctetCountedSpan(payload, position)
+                start, end = OctetCountedSpan(payload, position)
                 following = end
 
             record = ParseSyslogRecord(payload[start:end], start,

@@ -6802,6 +6802,17 @@ state = "missing"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.report_formats.FindingMatrix"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/report_formats.py"
+sourceHash = "sha256:b40bf81d8dd27e015d6415ff7d3c1625170b2e0764206339ef5b5deccaccdb84"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.report_formats.FindingSeverityIndex"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/report_formats.py"
@@ -28856,6 +28867,17 @@ id = "symbol:fuzzy1337.syslog_records.HeaderValue"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:e5f17ae730e1bb71adf5621dec382901c4c3515d2fafdc699f761e6ea58b219f"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.syslog_records.OctetCountedSpan"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/syslog_records.py"
+sourceHash = "sha256:40293dde98f0c648ba6a60c3fd2b32ef992d02a149fc5b3fb07e2b7ae47f0f32"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"

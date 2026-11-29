@@ -20,6 +20,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
   reports the original length prefix, message byte ranges and physical header
   line. A truncated frame retains the original and its refusal receipt.
 
+### Patch 89 — v0.4.89 — 2026-11-29
+
+#### Digest
+
+- Compare finding dispositions and saved severities in the offline HTML report.
+
+#### Added
+
+- Show counts for each populated disposition and severity in a summary table.
+  Select a nonzero count to read the matching finding cards and follow their
+  saved subject and evidence links.
+
 ### Patch 88 — v0.4.88 — 2026-11-29
 
 #### Digest
