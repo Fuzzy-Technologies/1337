@@ -139,6 +139,38 @@ The serialized view is capped at one MiB. Selected paths are canonical
 image-relative POSIX paths. The returned rows use input positions, and the
 original filenames remain available in the retained archive.
 
+## Attribute original packages and their file suppliers
+
+Use the Internal SDK view with both original completion record IDs and the
+same explicitly selected config image. Request `retainCompletion=True` in
+both SDK workflows and preserve the returned references.
+
+```python
+from fuzzy1337.image_package_layer_view import ViewRetainedImagePackages
+
+package_view = ViewRetainedImagePackages(
+    workspace_root, export_completion_record_reference,
+    scan_completion_record_reference, config_image,
+)
+```
+
+The view verifies each receipt through its original owner and matches the
+complete archive SHA-256, archive size and config identity. The saved workspace
+must contain each exact package and its direct image containment relation from
+the original SCAN acquisition. The result retains manifest-ordered layers and
+one row per original report occurrence, including repeated packages. Zero-based
+`result_index` and `package_index` locate the original data. The `file` and
+`package` outcomes are independent. A verified file includes its supplier layer
+and tar member position. A verified package layer requires one original DiffID
+match and agreement with a supported source path when present.
+
+Unknown attribution preserves its reason. Invalid selected custody, conflicting
+required identities and quota failures refuse the whole projection. The SDK
+allows 4,096 source occurrences and up to one MiB of serialized result. A
+relocated workspace can provide the same evidence.
+
+See [ADR 0162](adr/0162-verified-offline-image-layer-attribution.md).
+
 ## Independently approve and scan the archive
 
 Review the accepted archive target, byte hash and config ID. Register the returned

@@ -29905,3 +29905,25 @@ reviewClass = "technical"
 state = "missing"
 [units.translations.zh-cn]
 state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.image-package-layer-view"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.image_package_layer_view.md"
+sourceHash = "sha256:aa5863ae2b477d8daadc11f1776bcc592c1cb0aae63dd99668a137117149b46e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_package_layer_view.ViewRetainedImagePackages"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_package_layer_view.py"
+sourceHash = "sha256:ca48a71ac9cf4e1fd8391d522bd0351c64e565c2f3f9ac610b14e2eea0b78ec3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
