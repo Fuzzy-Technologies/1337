@@ -10,12 +10,15 @@ import copy
 import hashlib
 import json
 import pickle
+import socket
+import subprocess
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 
+from fuzzy1337 import docker_runtime_view as dockerView
 from fuzzy1337 import native_image_workflow as product
 from fuzzy1337.adapters import EvidenceReference
 from fuzzy1337.artifact_inputs import (
@@ -28,7 +31,14 @@ from fuzzy1337.artifact_inputs import (
 from fuzzy1337.evidence import EvidenceError, EvidenceProvenance, LocalEvidenceStore
 from fuzzy1337.images import ImageIdentity
 from fuzzy1337.jobs import JobArtifact, JobSnapshot, JobSpec, JobState
-from fuzzy1337.model import LocalModelStore
+from fuzzy1337.model import (
+    CanonicalModelJson,
+    LocalModelStore,
+    ModelProvenance,
+    ObjectIdentity,
+    ObjectKind,
+    SecurityObject,
+)
 from fuzzy1337.native_image_capture import NativeFileFact, NativeTrivySelection
 from fuzzy1337.native_image_completion import (
     COMPLETION_MEDIA,
@@ -42,6 +52,7 @@ from fuzzy1337.reporting import ReportSnapshot
 from fuzzy1337.scope import AuthorizationState, LocalScopeStore, ScopeAuthorization, ScopeSnapshot
 from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
 from tests.contract.native_image_task_barriers import EarlyOperationCompletion, OwnedTaskAtReadiness
+from tests.runtime_helpers import Arguments, Run
 from tests.unit.test_native_image_policy import AT
 from tests.unit.test_native_image_policy import authority as authority
 from tests.unit.test_native_image_policy import collector as collector
@@ -1286,3 +1297,252 @@ def test_SelectedConfigExpectationIsBoundToImmutablePlan():
     )
     with pytest.raises(AttributeError):
         intent.expected_image_identity = None
+
+
+@pytest.fixture(name="dockerImageUse")
+def DockerImageUse(authority):
+    """Save one authentic inert scan receipt and an acknowledged Docker runtime original."""
+
+    summary = RunNativeWithCompletion(authority)
+    receipt = summary.completion_record_reference
+    assert summary.snapshot.state is JobState.COMPLETED and receipt is not None, summary.ToDict()
+    image = ImageIdentity(json.loads(summary.captures[1].outcome.stdout)["Metadata"]["ImageID"])
+    root = authority.root
+    modelStore = LocalModelStore(root)
+    model = modelStore.Open()
+    LocalScopeStore(root).Create(ScopeSnapshot("owned", model.workspace_id))
+    hostProvenance = ModelProvenance("synthetic.host", "run:host", AT.isoformat(),
+                                    "scope:owned", "host:owned")
+    host = SecurityObject(ObjectIdentity(model.workspace_id, ObjectKind.HOST, "192.0.2.1"), {},
+                          (hostProvenance,))
+    proposed, _ = model.Apply(objects=(host,))
+    modelStore.Save(proposed, expected_revision=model.revision)
+    otherImage = ImageIdentity("sha256:" + "e" * 64)
+    payload = [
+        {"Id": "b" * 64, "Image": image.digest, "Name": "INERT_PRIVATE_NAME",
+         "State": {"Running": True, "Status": "running", "Health": {"Status": "healthy"}}},
+        {"Id": "c" * 64, "Image": otherImage.digest},
+        {"Id": "a" * 64, "Image": image.digest},
+    ]
+    source = root / "docker-inspect.json"
+    source.write_bytes(CanonicalModelJson(payload))
+    evidence = LocalEvidenceStore(root / "evidence")
+    context = root, proposed, host, evidence, source
+    status, imported = Run(Arguments(context), clock=lambda: AT + timedelta(seconds=1))
+    assert status == 0 and imported["workspace_commit"] == "confirmed", imported
+    record = evidence.Get(imported["evidence_id"])
+
+    return SimpleNamespace(root=root, modelStore=modelStore, context=context, image=image,
+        otherImage=otherImage, receipt=receipt, record=record, payload=payload)
+
+
+def test_ExactDockerScanCorrelationPreservesOriginalSourceOrderAndStateAfterRelocation(
+    dockerImageUse, authority, monkeypatch,
+):
+    """Historic originals survive later state and relocation under live-access tripwires."""
+
+    selected = dockerImageUse
+    root, _, host, evidence, source = selected.context
+    laterReport = {**selected.payload[0], "State": {"Running": False, "Status": "exited"}}
+    source.write_bytes(CanonicalModelJson([laterReport]))
+    status, later = Run(Arguments(selected.context), clock=lambda: AT + timedelta(seconds=2))
+    assert status == 0, f"Later original failed to update the reported container state: {later}"
+    source.unlink()
+    archive = root / authority.collector.selection.archive
+    archive.unlink()
+    authority.collector.selection.executable.unlink()
+    laterRecord = evidence.Get(later["evidence_id"])
+    (evidence.root / laterRecord.reference.locator).unlink()
+    relocated = root.with_name("relocated-docker-correlation")
+    root.rename(relocated)
+    workspace = LocalWorkspaceStore(relocated).Open()
+    model = LocalModelStore(relocated).Open()
+    before = {path: path.read_bytes() for path in relocated.rglob("*") if path.is_file()}
+
+    def Refuse(*args, **kwargs):
+        """Reject attempts to connect, launch or write during an offline projection."""
+
+        raise AssertionError("Docker scan correlation attempted network, execution or persistence")
+
+    with monkeypatch.context() as guard:
+        guard.setattr(socket, "socket", Refuse)
+        guard.setattr(socket, "create_connection", Refuse)
+        guard.setattr(subprocess, "Popen", Refuse)
+        guard.setattr(LocalWorkspaceStore, "Save", Refuse)
+        guard.setattr(LocalModelStore, "Save", Refuse)
+        guard.setattr(LocalEvidenceStore, "Put", Refuse)
+        view = dockerView.ViewRetainedDockerImageUse(relocated, selected.record.evidence_id,
+                                                   selected.receipt, selected.image)
+        assert view == dockerView.ViewRetainedDockerImageUse(relocated, selected.record.evidence_id,
+            selected.receipt, selected.image), "Relocated original selection was nondeterministic"
+
+    sourceFact = next(item for item in model.observations if item.kind == "runtime-import-source"
+                      and item.attributes["evidence_id"] == selected.record.evidence_id)
+    objects = {item.attributes.get("container_id"): item for item in model.objects}
+    first = objects["b" * 64]
+    last = objects["a" * 64]
+    imageReference = selected.image.Object(workspace.workspace_id).Reference()
+    edges = {(item.source_reference, item.target_reference): item.Reference()
+             for item in model.relations}
+    expected = [
+        {"source_index": index, "container_reference": item.Reference(),
+         "host_containment_relation_reference": edges[host.Reference(), item.Reference()],
+         "image_use_relation_reference": edges[imageReference, item.Reference()],
+         "reported_running": running, "reported_status": status, "reported_health": health}
+        for index, item, running, status, health in (
+            (0, first, True, "running", "healthy"), (2, last, None, None, None),
+        )
+    ]
+    assert first.attributes["reported_status"] == "exited", "Current status fixture did not change"
+    assert view["containers"] == expected, "View lost exact source positions or historical state"
+    assert view == {
+        "schema_version": 1, "workspace_id": workspace.workspace_id,
+        "workspace_revision": workspace.revision, "model_revision": model.revision,
+        "snapshot_sha256": ReportSnapshot(model).SnapshotDigest(),
+        "image_reference": imageReference, "image_config_id": selected.image.digest,
+        "inspect_record_reference": selected.record.evidence_id,
+        "inspect_source_sha256": selected.record.reference.sha256,
+        "inspect_source_observation_reference": sourceFact.Reference(),
+        "inspect_host_reference": host.Reference(),
+        "scan_completion_record_reference": selected.receipt,
+        "containers": expected,
+    }, "View omitted exact original evidence or current saved basis pins"
+    assert b"INERT_PRIVATE_NAME" not in CanonicalModelJson(view), "View exposed a raw source field"
+    assert before == {path: path.read_bytes() for path in relocated.rglob("*") if path.is_file()}, (
+        "Offline original verification changed saved owner bytes"
+    )
+
+
+def test_DockerScanCorrelationRequiresSelectedConfigAndOriginalManifest(dockerImageUse):
+    """Scan selection, raw bytes and equal-content independent acquisitions are distinct pins."""
+
+    selected = dockerImageUse
+    root, _, _, evidence, source = selected.context
+    record = selected.record
+    imageCases = [(ImageIdentity(selected.image.digest, "manifest"), "exact selected config image"),
+                  (selected.otherImage, "scan completion differs")]
+
+    for image, failure in imageCases:
+        with pytest.raises(ValueError, match=failure):
+            dockerView.ViewRetainedDockerImageUse(root, record.evidence_id, selected.receipt, image)
+
+    raw = evidence.Read(record.reference)
+    unacknowledged = evidence.Put(raw, "docker-inspect", "application/json",
+        replace(record.provenance, started_at=AT.isoformat()))
+    assert unacknowledged.evidence_id != record.evidence_id, "Different manifest IDs collapsed"
+
+    with pytest.raises(ValueError, match="manifest is absent"):
+        dockerView.ViewRetainedDockerImageUse(root, unacknowledged.evidence_id, selected.receipt,
+                                             selected.image)
+
+    originalPath = evidence.root / record.reference.locator
+    originalPath.write_bytes(raw.replace(b"INERT", b"ALTER"))
+    with pytest.raises(EvidenceError, match="digest or length"):
+        dockerView.ViewRetainedDockerImageUse(root, record.evidence_id, selected.receipt,
+                                             selected.image)
+
+    originalPath.write_bytes(raw)
+    status, acknowledged = Run(Arguments(selected.context, evidence_id=unacknowledged.evidence_id))
+    assert status == 0, f"Second equal-content manifest was not acknowledged: {acknowledged}"
+    view = dockerView.ViewRetainedDockerImageUse(root, unacknowledged.evidence_id,
+                                               selected.receipt, selected.image)
+    assert view["inspect_record_reference"] == unacknowledged.evidence_id, (
+        "Projection silently substituted another acknowledged manifest with the same raw bytes"
+    )
+    moved = {**selected.payload[0], "Image": selected.otherImage.digest}
+    source.write_bytes(CanonicalModelJson([moved]))
+    status, other = Run(Arguments(selected.context), clock=lambda: AT + timedelta(seconds=2))
+    assert status == 0, f"Independent no-match original was not acknowledged: {other}"
+
+    with pytest.raises(ValueError, match="original has no occurrence"):
+        dockerView.ViewRetainedDockerImageUse(root, other["evidence_id"], selected.receipt,
+                                             selected.image)
+
+    with pytest.raises(ValueError, match="lacks exact saved object membership"):
+        dockerView.ViewRetainedDockerImageUse(root, record.evidence_id, selected.receipt,
+                                             selected.image)
+
+
+def test_DockerScanCorrelationRequiresExactSavedSourceAndCanonicalMembership(dockerImageUse):
+    """Existing graph associations never substitute for exact selected owner facts."""
+
+    selected = dockerImageUse
+    model = selected.modelStore.Open()
+    workspaceStore = LocalWorkspaceStore(selected.root)
+    workspace = workspaceStore.Open()
+    sourceFact = next(item for item in model.observations if item.kind == "runtime-import-source")
+    container = next(item for item in model.objects
+                     if item.attributes.get("container_id") == "b" * 64)
+    association = next(item for item in model.relations
+                       if item.target_reference == container.Reference()
+                       and item.attributes.get("association") == "configured-image-use")
+    wrongSource = replace(sourceFact, provenance=replace(sourceFact.provenance,
+                                                         observed_at=AT.isoformat()))
+    otherProvenance = replace(sourceFact.provenance, run_reference="run:other")
+    wrongAssociation = replace(association, provenance=(otherProvenance,))
+    patches = [
+        ({"observations": tuple(item for item in model.observations if item != sourceFact)},
+         "requires one saved source observation"),
+        ({"observations": tuple(wrongSource if item == sourceFact else item
+                               for item in model.observations)}, "differs from original custody"),
+        ({"relations": tuple(wrongAssociation if item == association else item
+                             for item in model.relations)},
+         "lacks exact saved relation membership"),
+        ({"observations": tuple(item for item in model.observations
+                                if item.subject_reference != association.Reference())},
+         "lacks exact saved source observations"),
+    ]
+    revision = model.revision
+
+    for fields, failure in patches:
+        saved = selected.modelStore.Save(replace(model, revision=revision + 1, **fields),
+                                         expected_revision=revision)
+        revision = saved.revision
+
+        with pytest.raises(ValueError, match=failure):
+            dockerView.ViewRetainedDockerImageUse(selected.root, selected.record.evidence_id,
+                                                 selected.receipt, selected.image)
+
+    selected.modelStore.Save(replace(model, revision=revision + 1), expected_revision=revision)
+    reference = selected.record.reference
+    alias = replace(reference, role="other")
+    withoutOriginal = tuple(item for item in workspace.evidence_references if item != reference)
+    ownerCases = [((*withoutOriginal, alias), "differs from its saved workspace"),
+                  ((*workspace.evidence_references, alias), "raw reference has a saved alias")]
+
+    for references, failure in ownerCases:
+        workspaceStore.Save(replace(workspaceStore.Open(), evidence_references=references))
+
+        with pytest.raises(ValueError, match=failure):
+            dockerView.ViewRetainedDockerImageUse(selected.root, selected.record.evidence_id,
+                                                 selected.receipt, selected.image)
+
+
+def test_DockerScanCorrelationRejectsAnObservedFinalBasisChange(dockerImageUse, monkeypatch):
+    """A cooperating owner advancing after receipt verification invalidates the projection."""
+
+    selected = dockerImageUse
+    original = dockerView.VerifyNativeImageScanCompletion
+
+    def VerifyAndSave(root, receipt):
+        """Advance exactly one real owner after the unchanged receipt verifier succeeds."""
+
+        verified = original(root, receipt)
+
+        if owner == "workspace":
+            store = LocalWorkspaceStore(root)
+            store.Save(store.Open())
+
+        else:
+            state = selected.modelStore.Open()
+            selected.modelStore.Save(replace(state, revision=state.revision + 1),
+                                     expected_revision=state.revision)
+
+        return verified
+
+    monkeypatch.setattr(dockerView, "VerifyNativeImageScanCompletion", VerifyAndSave)
+
+    for owner in ("workspace", "model"):
+        with pytest.raises(ValueError, match="saved basis changed"):
+            dockerView.ViewRetainedDockerImageUse(selected.root, selected.record.evidence_id,
+                                                 selected.receipt, selected.image)

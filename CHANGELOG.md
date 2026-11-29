@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 82 — v0.4.82 — 2026-11-29
+
+#### Digest
+
+- Correlate a retained Docker inspect original with a native image scan result.
+
+#### Added
+
+- Verify the explicitly selected config image in both retained sources and
+  show original inspect positions and attributed container relationships.
+
 ### Patch 81 — v0.4.81 — 2026-11-29
 
 #### Digest

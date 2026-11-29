@@ -388,15 +388,17 @@ def FiniteFloat(value: str) -> float:
     return number
 
 
-def Decode(raw: bytes, limits: DockerInventoryLimits) -> list[dict[str, object]]:
+def Decode(raw: bytes, limits: DockerInventoryLimits, *,
+           sourceOrder: bool = False) -> list[dict[str, object]]:
     """Parse original bounded bytes with fixed depth/node/string limits before interpretation.
 
     Args:
         raw: Exact original evidence bytes verified by the evidence owner.
         limits: Explicit immutable positive collection/byte budgets.
+        sourceOrder: Preserve original array positions for a retained source projection.
 
     Returns:
-        Nonempty list of unique full-ID container records.
+        Nonempty list of unique full-ID container records in the selected order.
     """
 
     if not 1 <= len(raw) <= limits.max_bytes:
@@ -434,6 +436,9 @@ def Decode(raw: bytes, limits: DockerInventoryLimits) -> list[dict[str, object]]
 
     if not records or len(set(identifiers)) != len(identifiers):
         raise ValueError("Docker inspect requires nonempty unique containers")
+
+    if sourceOrder:
+        return records
 
     return sorted(records, key=lambda item: cast(str, item["Id"]))
 
@@ -540,15 +545,18 @@ class InventoryBatch:
             summary, (self.provenance,), severity, 1.0))
 
 
-def Container(batch: InventoryBatch, record: dict[str, object], host: str,
-              limits: DockerInventoryLimits) -> None:
-    """Normalize one selected record and its direct configuration conditions without live access.
+def ContainerFacts(batch: InventoryBatch, record: dict[str, object], host: str,
+                   limits: DockerInventoryLimits) -> SecurityObject:
+    """Describe one container, config image and their supplied host and image associations.
 
     Args:
         batch: Verified in-memory batch builder.
         record: Complete selected container inspect object.
         host: Existing explicit literal HOST reference.
         limits: Byte/collection budgets already validated by the input boundary.
+
+    Returns:
+        Canonical container object with whitelisted attributed configuration.
     """
 
     identifier = FullId(record.get("Id"))
@@ -586,6 +594,24 @@ def Container(batch: InventoryBatch, record: dict[str, object], host: str,
     batch.Edge(host, container.Reference(), "reported-host-container", kind=RelationKind.CONTAINS)
     batch.Edge(image.Reference(), container.Reference(), "configured-image-use")
 
+    return container
+
+
+def Container(batch: InventoryBatch, record: dict[str, object], host: str,
+              limits: DockerInventoryLimits) -> None:
+    """Normalize one selected record and its direct configuration conditions without live access.
+
+    Args:
+        batch: Verified in-memory batch builder.
+        record: Complete selected container inspect object.
+        host: Existing explicit literal HOST reference.
+        limits: Byte/collection budgets already validated by the input boundary.
+    """
+
+    container = ContainerFacts(batch, record, host, limits)
+    fields = container.attributes
+    settings = OptionalFields(record.get("NetworkSettings"))
+
     if fields["privileged"] is True:
         batch.Finding(container, "privileged", "HostConfig.Privileged",
             "Container is configured in privileged mode; effective access is unverified.",
@@ -604,13 +630,15 @@ def Container(batch: InventoryBatch, record: dict[str, object], host: str,
                 "Container uses a configured host namespace; physical isolation is unverified.",
                 FindingSeverity.MEDIUM)
 
-    if fields["cap_add"] is not None and _POWERFUL.intersection(cast(list[str], fields["cap_add"])):
+    capAdd = cast(tuple[str, ...] | None, fields["cap_add"])
+
+    if capAdd is not None and _POWERFUL.intersection(capAdd):
         batch.Finding(container, "powerful-capability", "HostConfig.CapAdd",
             "Container configuration adds a powerful capability; effective access is unverified.",
             FindingSeverity.HIGH)
 
     Networks(batch, container, settings.get("Networks"), host, limits)
-    Ports(batch, container, settings.get("Ports"), host, identifier, limits)
+    Ports(batch, container, settings.get("Ports"), host, cast(str, fields["container_id"]), limits)
     Mounts(batch, container, record.get("Mounts"), host, limits)
 
 

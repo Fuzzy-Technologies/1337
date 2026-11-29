@@ -411,6 +411,21 @@ mode = "authored"
 page = "api/fuzzy1337.docker_inventory.md"
 
 [[surfaces]]
+# Internal correlation of original Docker inspect and native completion evidence.
+module = "fuzzy1337.docker_runtime_view"
+source = "src/fuzzy1337/docker_runtime_view.py"
+mode = "authored"
+page = "api/fuzzy1337.docker_runtime_view.md"
+
+[[exclusions]]
+symbol = "fuzzy1337.docker_runtime_view.ReadSelectedInspect"
+reason = "Internal source helper behind ViewRetainedDockerImageUse."
+
+[[exclusions]]
+symbol = "fuzzy1337.docker_runtime_view.RetainedContainerOccurrences"
+reason = "Internal occurrence helper behind ViewRetainedDockerImageUse."
+
+[[surfaces]]
 module = "fuzzy1337.image_evidence"
 source = "src/fuzzy1337/image_evidence.py"
 mode = "authored"

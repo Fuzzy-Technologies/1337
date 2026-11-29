@@ -1212,6 +1212,16 @@ The independent file and package outcomes report a verified coordinate or a
 fixed unknown reason. The view applies the same limits to original and
 relocated workspaces. See [ADR 0162](adr/0162-verified-offline-image-layer-attribution.md).
 
+## Retained Docker inspect image use
+
+`fuzzy1337.docker_runtime_view.ViewRetainedDockerImageUse` is an Internal
+projection over one explicit Docker inspect acquisition, one explicit native
+scan completion and the selected config image. Its schema-one result includes
+saved workspace and model pins, exact original source references and
+source-ordered container rows. Membership uses the current saved model and
+state attributes describe the selected original inspect observation.
+See [ADR 0165](adr/0165-retained-docker-image-use.md).
+
 ## Native directory-index observation
 
 The additive Experimental profile-one check `native.directory-index`, capability
