@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="{{ page.description | default: site.description }}" />
     <meta name="keywords" content="{{ page.keywords | default: '1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies' }}" />
-    <meta name="theme-color" content="#0d0d0d" />
 
     <meta property="og:title" content="{{ page.title | default: site.title }}" />
     <meta property="og:description" content="{{ page.description | default: site.description }}" />
@@ -27,14 +26,19 @@
     <link rel="alternate" hreflang="zh-CN" href="{{ '/zh-cn/' | absolute_url }}" />
     <link rel="alternate" hreflang="x-default" href="{{ '/' | absolute_url }}" />
     <link rel="stylesheet" href="{{ '/static/style.css' | relative_url }}" />
+    <link id="light-palette" rel="stylesheet" href="{{ '/static/light.css' | relative_url }}" media="(prefers-color-scheme: light)" />
     <script defer src="{{ '/static/main.js' | relative_url }}"></script>
     <title>{{ page.title | default: site.title }}</title>
   </head>
   <body>
-    <nav aria-label="API reference" class="documentation-links">
+    <nav aria-label="{{ page.utility_label }}" class="documentation-links">
       <a href="{{ '/api/latest/en/' | relative_url }}">API EN</a>
       <a href="{{ '/api/latest/ru/' | relative_url }}">API RU</a>
       <a href="{{ '/api/latest/zh-cn/' | relative_url }}">API 简中</a>
+      <label class="theme-toggle" title="{{ page.light_label }}" hidden>
+        <input id="light-theme" type="checkbox" aria-label="{{ page.light_label }}" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
     </nav>
     <main>
       {{ content }}
