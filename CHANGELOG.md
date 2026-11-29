@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 81 — v0.4.81 — 2026-11-29
+
+#### Digest
+
+- Order source timestamps across explicitly selected saved syslog files.
+
+#### Added
+
+- Read two to four original RFC 5424 selections with receipt and digest pins.
+  Show known UTC in order and preserve other records with their source positions.
+
 ### Patch 80 — v0.4.80 — 2026-11-29
 
 #### Digest

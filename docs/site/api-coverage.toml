@@ -1157,6 +1157,13 @@ mode = "authored"
 page = "api/fuzzy1337.syslog_artifacts.md"
 
 [[surfaces]]
+# Experimental chronology over explicitly pinned saved RFC 5424 originals.
+module = "fuzzy1337.syslog_order"
+source = "src/fuzzy1337/syslog_order.py"
+mode = "authored"
+page = "api/fuzzy1337.syslog_order.md"
+
+[[surfaces]]
 # Internal CLI transport for explicit saved RFC 5424 originals.
 module = "fuzzy1337.syslog_commands"
 source = "src/fuzzy1337/syslog_commands.py"
