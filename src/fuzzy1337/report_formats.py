@@ -22,6 +22,7 @@ from fuzzy1337.adapters.native_web import (
 )
 from fuzzy1337.assessments import InterpretSeverity
 from fuzzy1337.findings import Finding, FindingSeverity, FindingStatus
+from fuzzy1337.html_report_theme import REPORT_THEME_CSS, REPORT_THEME_TOOLBAR
 from fuzzy1337.intelligence import IntelligenceFeed
 from fuzzy1337.model import CanonicalModelJson, ObjectKind, Observation, SecurityObject
 from fuzzy1337.reporting import (
@@ -48,40 +49,49 @@ _FINDING_INDEX_PRINT_CSS = (
     "@media print {.findings-severity-index[data-paginated] {display:none}}\n"
 )
 _CSS = """
-:root {color-scheme:dark;--bg:#07090d;--panel:#0b1117;--text:#b9dce8;
---muted:#7f9da8;--cyan:#55e7ff;--pink:#ff5bd8;--green:#5dff8d;--border:#00eaff4d}
-* {box-sizing:border-box} body {margin:0;background:var(--bg);color:var(--text);
+* {box-sizing:border-box} body {margin:0;background:var(--report-bg);color:var(--report-text);
 font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main {max-width:1180px;margin:auto;padding:2rem 1rem} h1,h2,h3 {color:var(--cyan)}
-a {color:var(--pink);overflow-wrap:anywhere} .brand {color:var(--green)}
-.muted {color:var(--muted)} nav {display:flex;gap:1rem;flex-wrap:wrap}
-.cards {display:flex;flex-wrap:wrap;gap:1rem}.card,details {background:var(--panel);
-border:1px solid var(--border);border-radius:8px;padding:1rem;margin:1rem 0}
-.card {flex:1;min-width:160px} .count {font-size:2rem;color:var(--green)}
-.finding {background:var(--panel);border:1px solid var(--border);border-left:4px solid
-var(--pink);border-radius:8px;padding:1.2rem;margin:1rem 0}.finding > h4 {margin-top:0;""" \
-    """color:var(--cyan)}
+main {max-width:1180px;margin:auto;padding:2rem 1rem} h1,h2,h3 {color:var(--report-cyan)}
+a {color:var(--report-pink);overflow-wrap:anywhere} .brand {color:var(--report-green)}
+.muted {color:var(--report-muted)} nav {display:flex;gap:1rem;flex-wrap:wrap}
+.cards {display:flex;flex-wrap:wrap;gap:1rem}.card,details {background:var(--report-panel);
+border:1px solid var(--report-border);border-radius:8px;padding:1rem;margin:1rem 0}
+.card {flex:1;min-width:160px} .count {font-size:2rem;color:var(--report-green)}
+.finding {background:var(--report-panel);border:1px solid var(--report-border);border-left:4px
+solid var(--level-color,var(--report-muted));border-radius:8px;padding:1.2rem;margin:1rem 0}
+.finding > h4 {margin-top:0;color:var(--report-cyan)}
 .finding h5,.finding h6 {font-size:1em}
-.badge {display:inline-block;padding:.1rem .5rem;border:1px solid var(--border);
-border-radius:4px;font-size:.85rem}.notice {border-left:3px solid var(--cyan);padding-left:1rem}
+.badge {display:inline-block;padding:.1rem .5rem;border:1px solid var(--report-border);
+border-radius:4px;font-size:.85rem}
+.notice {border-left:3px solid var(--report-cyan);padding-left:1rem}
+[data-ufs-level="Min"],[data-report-severity="informational"] {--level-color:var(--ufs-min)}
+[data-ufs-level="Low"],[data-report-severity="low"] {--level-color:var(--ufs-low)}
+[data-ufs-level="Med"],[data-report-severity="medium"] {--level-color:var(--ufs-med)}
+[data-ufs-level="High"],[data-report-severity="high"] {--level-color:var(--ufs-high)}
+[data-ufs-level="Max"],[data-report-severity="critical"] {--level-color:var(--ufs-max)}
+.severity {color:var(--level-color,var(--report-muted))}
 .meter {display:flex;gap:.25rem;align-items:end;min-height:3rem;margin:1rem 0}
-.meter div {flex:1;text-align:center;background:#15212b;padding:.4rem;font-size:.85rem}
-.meter strong {display:block;font-size:1.3rem;color:var(--green)}
-.meter meter {display:block;width:100%;accent-color:var(--green)}
+.meter div {flex:1;text-align:center;background:var(--report-panel-strong);padding:.4rem;
+font-size:.85rem}
+.meter strong {display:block;font-size:1.3rem}
+.meter meter {display:block;width:100%;accent-color:var(--level-color)}
+.meter meter::-webkit-meter-optimum-value {background:var(--level-color)}
+.meter meter::-moz-meter-bar {background:var(--level-color)}
 code,pre {font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-caption {text-align:left;color:var(--muted);margin:.5rem 0}
+caption {text-align:left;color:var(--report-muted);margin:.5rem 0}
 @media(max-width:600px) {main {padding:1rem .7rem}th,td {padding:.4rem}
 .cards {gap:.4rem}.card {padding:.7rem}.meter {flex-wrap:wrap}.meter div {min-width:70px}}
-summary {cursor:pointer;color:var(--green)} code,pre {overflow-wrap:anywhere}
+summary {cursor:pointer;color:var(--report-green)} code,pre {overflow-wrap:anywhere}
 .findings-severity-index > summary h3 {display:inline;font-size:1em}
-pre {white-space:pre-wrap;background:#101820;padding:1rem;border-radius:6px}
+pre {white-space:pre-wrap;background:var(--report-panel-strong);padding:1rem;border-radius:6px}
 .table {overflow:auto} table {border-collapse:collapse;width:100%}
-th,td {text-align:left;vertical-align:top;padding:.65rem;border-bottom:1px solid var(--border)}
-thead th {color:var(--cyan)} th[scope="row"] {font-weight:inherit}
-a:focus-visible,summary:focus-visible,.table:focus-visible {outline:2px solid var(--cyan)}
-@media screen {#evidence tbody tr:target > * {background:#15212b}
-#evidence tbody tr:target > th[scope="row"] {outline:2px solid var(--cyan);outline-offset:-2px}}
-@media print {body {background:white;color:black} a,h1,h2,h3,.finding > h4,summary {color:black}}
+th,td {text-align:left;vertical-align:top;padding:.65rem;
+border-bottom:1px solid var(--report-border)}
+thead th {color:var(--report-cyan)} th[scope="row"] {font-weight:inherit}
+a:focus-visible,summary:focus-visible,.table:focus-visible {outline:2px solid var(--report-cyan)}
+@media screen {#evidence tbody tr:target > * {background:var(--report-panel-strong)}
+#evidence tbody tr:target > th[scope="row"] {outline:2px solid var(--report-cyan);
+outline-offset:-2px}}
 """
 _ASSET_WITHOUT_FINDINGS = ' data-asset-findings="none"'
 _ASSET_WITH_FINDINGS = ' data-asset-findings="present"'
@@ -429,7 +439,8 @@ def FindingIndexTable(
         lines.append(
             f'<tr><th scope="row"><a href="#{FindingId(row.reference)}">'
             f"{Html(finding.summary)}</a></th>"
-            f"<td>{finding.severity.value.title()}</td><td>{finding.status.value.title()}</td>"
+            f'<td class="severity" data-report-severity="{finding.severity.value}">'
+            f"{finding.severity.value.title()}</td><td>{finding.status.value.title()}</td>"
             f"<td>{subjectLink}</td></tr>"
         )
 
@@ -804,7 +815,9 @@ def SeverityScale(value: object) -> str:
 
     for membership in assessment.memberships:
         grade = "Unknown" if membership.grade is None else f"{membership.grade:.3f}"
-        lines.append("<div>" + Html(membership.label) + "<strong>" + grade + "</strong>")
+        lines.append(f'<div data-ufs-level="{membership.library_term}">'
+                     + f'<span class="severity">{Html(membership.label)}</span>'
+                     + "<strong>" + grade + "</strong>")
 
         if membership.grade is not None:
             lines.append(f'<meter min="0" max="1" value="{membership.grade}" '
@@ -970,9 +983,10 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
         '<meta name="color-scheme" content="dark">',
         '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; '
         'style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">',
-        f"<title>1337 Evidence report</title><style>{_CSS}{findingIndexPrintCss}"
+        f"<title>1337 Evidence report</title><style>{REPORT_THEME_CSS}{_CSS}{findingIndexPrintCss}"
         f"{_ASSET_FINDINGS_CSS}{assetPageCss}{_FINDING_SEVERITY_CSS}</style>"
         "</head><body><main>",
+        REPORT_THEME_TOOLBAR,
         '<p class="brand">Fuzzy Technologies · Security Workbench</p>'
         '<h1>Security assessment report</h1>',
         f"<p>Workspace: {Html(report.state.workspace_id)} · "
@@ -1084,8 +1098,9 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
             }[finding.status]
             lines.extend([
                 f'<article class="finding" id="{FindingId(reference)}" tabindex="-1" '
+                f'data-report-severity="{finding.severity.value}" '
                 f'data-finding-severities="{finding.severity.value}">'
-                + f'<span class="badge">{Html(finding.severity.value.upper())}</span> '
+                + f'<span class="badge severity">{Html(finding.severity.value.upper())}</span> '
                 + f'<span class="badge">{Html(finding.status.value)}</span>'
                 + f"<h4>{Html(finding.summary)}</h4>",
                 "<p>Subject: "

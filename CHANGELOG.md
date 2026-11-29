@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 87 — v0.4.87 — 2026-11-29
+
+#### Digest
+
+- Add an offline light and dark appearance control to HTML reports.
+
+#### Changed
+
+- Share the Fuzzy Technologies dark palette and a light theme across HTML reports.
+- Use the FuzzyRoutines scale colors for five-level memberships and finding severity.
+
 ### Patch 86 — v0.4.86 — 2026-11-29
 
 #### Digest

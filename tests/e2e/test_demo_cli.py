@@ -390,6 +390,9 @@ def test_SavedWebDemoConsoleReopensVerifiedKnownAnswersAfterRelocation(tmp_path)
     assert "Offline analysis of pre-redacted evidence." in visible, (
         "The overview must identify the scope of the offline assessment."
     )
+    assert ("content", "dark") in parsed.attributes and (
+        "aria-label", "Light theme",
+    ) in parsed.attributes, "The portable overview must open dark and expose its theme control."
     scope = overview.split('id="scope"', 1)[1].split("</section>", 1)[0]
     assert dict(re.findall(r"<dt>([^<]+)</dt>\s*<dd>(\d+)</dd>", scope)) == {
         "Saved inputs": "7", "Assessed": "6", "Unknown": "1", "Findings": "7",

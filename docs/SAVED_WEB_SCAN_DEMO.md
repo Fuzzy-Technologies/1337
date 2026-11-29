@@ -23,6 +23,7 @@ Use a fresh output root for each run. On success, the CLI JSON includes an
    **Scope** and **Outcomes**. Three inputs were assessed with policy
    observations, three with zero observations, and one remains unknown.
    The seven policy observations produce seven informational Findings.
+   Use the moon or sun at the top to switch themes for the room or screen.
 2. In **Scenarios**, compare redirect inputs 1 and 2, sign-in inputs 3 and 4,
    and cache inputs 6 and 7. Check why input 5 stays unknown. The Findings
    describe posture in the saved fixtures, including form actions from the
@@ -95,6 +96,18 @@ as a source observation. The command identifiers `demo.saved-web` and
   in the CLI outcome. Match input positions and digests to the model report
   when checking the corresponding Findings. Apply your own policy to the
   reported unknowns and Findings for supplied observations.
+
+## Show how CI can compare two observations
+
+Use input 02 as the baseline and input 01 as the candidate. The comparison
+records the change from a same-origin redirect to an HTTPS downgrade.
+Its input digests match the corresponding entries in the overview's
+**Evidence** section.
+
+```sh
+1337 response compare-posture artifacts/saved-web-demo/inputs/02.json \
+  artifacts/saved-web-demo/inputs/01.json --json
+```
 
 Reopen the demo workspace or export its saved model again without rerunning
 the scan. Copy the complete `workspace/` directory to move the model and
