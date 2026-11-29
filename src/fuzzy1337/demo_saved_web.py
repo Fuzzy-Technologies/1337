@@ -95,7 +95,9 @@ def RunSavedWebScan(
         workspace = root / "workspace"
         receipt = PersistSavedWebScan(workspace, scan)
         phase = "report"
-        artifacts = PublishSavedWebScanReports(root, workspace, scan, receipt)
+        artifacts = PublishSavedWebScanReports(
+            root, workspace, scan, receipt, bundledDemo=observations is None,
+        )
 
     except ReportFailure as failure:
         raise DemoFailure(phase, failure.status) from None

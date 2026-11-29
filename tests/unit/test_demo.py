@@ -181,6 +181,20 @@ def test_SavedWebDemoRequiresTheExactPersistedScanForReports(tmp_path) -> None:
         with pytest.raises(demo.DemoFailure, match="reopen"):
             ReopenSavedWebScan(root / "workspace", selected, acknowledgement)
 
+    from fuzzy1337.web_saved_overview import BuildSavedWebOverview
+
+    first, second, *remainder = scan["inputs"]
+    reordered = [
+        {**first, "input_sha256": second["input_sha256"]},
+        {**second, "input_sha256": first["input_sha256"]},
+        *remainder,
+    ]
+    unrelated = [{**first, "input_sha256": "1" * 64}, second, *remainder]
+
+    for substituted in (reordered, unrelated):
+        with pytest.raises(ValueError, match="verified scan and matching receipt"):
+            BuildSavedWebOverview({**scan, "inputs": substituted}, receipt, bundledDemo=True)
+
 
 def test_SavedWebDemoKeepsInvalidOutputAndInterruptionDistinct(tmp_path, monkeypatch) -> None:
     """Present refusal or cancellation without exposing selected paths or claiming completion."""

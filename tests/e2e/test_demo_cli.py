@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shlex
 import signal
 import socket
@@ -30,6 +31,7 @@ from fuzzy1337.report_commands import ReportFailure
 from fuzzy1337.scope import AuthorizationState, LocalScopeStore, ScopeAuthorization
 from fuzzy1337.shell import InteractiveShell
 from fuzzy1337.workspace import LocalWorkspaceStore
+from tests.contract.reporting_fixture import Dom
 
 
 def Files(root: Path) -> dict[str, bytes]:
@@ -370,6 +372,70 @@ def test_SavedWebDemoConsoleReopensVerifiedKnownAnswersAfterRelocation(tmp_path)
     assert outcome["reports"] == ["reports/model.json", "reports/model.html"], (
         "The command must identify both standard report formats it published."
     )
+    assert outcome["overview"] == "reports/overview.html", (
+        "The command must list the separate human overview at its portable location."
+    )
+    overview = (root / outcome["overview"]).read_text(encoding="utf-8")
+    parsed = Dom()
+    parsed.feed(overview)
+    parsed.close()
+    visible = " ".join(" ".join(parsed.primary_text).split())
+    origins = (
+        "account.invalid · Source host for the account and sign-in pages",
+        "identity.invalid · Declared destination of a sign-in form",
+    )
+    assert "Synthetic account portal" in visible and all(role in visible for role in origins), (
+        "The overview must distinguish the recorded source from the declared form destination."
+    )
+    assert "Offline analysis of pre-redacted evidence." in visible, (
+        "The overview must identify the scope of the offline assessment."
+    )
+    scope = overview.split('id="scope"', 1)[1].split("</section>", 1)[0]
+    assert dict(re.findall(r"<dt>([^<]+)</dt>\s*<dd>(\d+)</dd>", scope)) == {
+        "Saved inputs": "7", "Assessed": "6", "Unknown": "1", "Findings": "7",
+        "Policy observations": "7",
+    }, "The scorecard must show the independently verified totals."
+    outcomes = overview.split('id="outcomes"', 1)[1].split("</section>", 1)[0]
+    legend = re.findall(r"</span>\s*([^<]+?)\s*<strong>(\d+)</strong>", outcomes)
+    assert dict(legend) == {
+        "Assessed, flagged": "3", "Assessed, no observation": "3", "Unknown": "1",
+    }, "The outcome graphic must distinguish flagged, assessed without observations and unknown."
+    sections = {"scope", "outcomes", "scenarios", "findings", "evidence"}
+    anchors = [f"input-{position}" for position in range(1, 8)]
+    assert sections <= set(parsed.ids) and [
+        identifier for identifier in parsed.ids if identifier.startswith("input-")
+    ] == anchors, "The standalone report must have navigable sections and seven ordered cases."
+    assert {f"#{target}" for target in (*sections, *anchors)} <= set(parsed.links) and all(
+        link.startswith("#") and link[1:] in parsed.ids for link in parsed.links
+    ), (
+        "The standalone report must link to each named section and case without remote targets."
+    )
+    expectedRows = (
+        ("HTTPS-to-HTTP redirect", "Assessed, flagged"),
+        ("Same-origin redirect", "Assessed, no observation"),
+        ("Cross-origin sign-in form", "Assessed, flagged"),
+        ("Same-origin sign-in form", "Assessed, no observation"),
+        ("Unknown cookie applicability", "Unknown"),
+        ("Public caching of a sensitive response", "Assessed, flagged"),
+        ("No-store policy for a sensitive response", "Assessed, no observation"),
+    )
+    for anchor, (caption, status) in zip(anchors, expectedRows, strict=True):
+        row = overview.split(f'id="{anchor}"', 1)[1].split("</tr>", 1)[0]
+        assert caption in row and f">{status}</span>" in row, (
+            f"{anchor} must identify its actual synthetic scenario and assessment outcome."
+        )
+
+    assert "details" in parsed.tags and all(name != "open" for name, _ in parsed.attributes), (
+        "Technical evidence must be collapsed by default."
+    )
+    evidenceText = " ".join(parsed.text)
+    evidenceValues = [outcome["evidence_record_id"], *(row["input_sha256"] for row in rows)]
+    assert all(value in evidenceText and value not in visible for value in evidenceValues), (
+        "The evidence disclosure must retain exact receipt and input digests."
+    )
+    assert "script" not in parsed.tags and '"schema_version"' not in evidenceText, (
+        "The human overview must remain standalone and omit embedded model JSON."
+    )
     before = Files(root)
     assert Console(arguments, expected=2)["state"] == "failed" and Files(root) == before, (
         "An existing result must retain its original bytes on replay."
@@ -447,11 +513,28 @@ def test_SavedWebDemoConsoleReopensVerifiedKnownAnswersAfterRelocation(tmp_path)
             )), f"Retained projection exposed supplied URL or markup in {path}"
 
     assert Files(moved) == before, "Workspace reopening may not rewrite the portable result."
-    exported = moved / "reports/reopened.html"
-    Console(["report", "export", str(workspace), "--format", "html", "--output", str(exported)])
-    assert exported.read_bytes() == before["reports/model.html"], (
-        "Standard HTML export must independently reproduce the retained report."
+
+    for formatName in ("json", "html"):
+        exported = moved / f"reports/reopened.{formatName}"
+        Console(["report", "export", str(workspace), "--format", formatName,
+                 "--output", str(exported)])
+        assert exported.read_bytes() == before[f"reports/model.{formatName}"], (
+            f"Standard {formatName.upper()} export must reproduce the exact retained bytes."
+        )
+
+    supplied = tmp_path / "selected bundled bytes"
+    suppliedOutcome = Console([
+        "response", "scan-saved", str(supplied),
+        *(str(moved / "inputs" / path.name) for path in selected),
+    ])
+    assert json.loads((supplied / suppliedOutcome["scan_summary"]).read_bytes()) == scan, (
+        "Explicitly selecting the same bundled bytes must retain the same verified scan."
     )
+    suppliedOverview = (supplied / suppliedOutcome["overview"]).read_text(encoding="utf-8")
+    assert "Selected saved responses" in suppliedOverview and not any(
+        label in suppliedOverview for label in ("Synthetic account portal", "account.invalid",
+                                                "identity.invalid")
+    ), "Bundled labels require demo invocation, even when selected files have identical bytes."
 
 
 def test_ActualPolicyDenialStopsTheOwnedTargetWithoutAcquisition(tmp_path, monkeypatch) -> None:

@@ -1,9 +1,9 @@
 # Saved web response scan demo
 
-Use this offline demo to assess redirect, session-cookie, credential-form and
-sensitive-cache posture from seven synthetic, pre-redacted response
-observations. The command interprets saved metadata and HTML form declarations
-locally.
+Use this offline demo to assess seven pre-redacted inputs that depict a
+synthetic account portal. The recorded redirect and form sources use
+`account.invalid`. One sign-in form declares an HTTPS POST to `identity.invalid`.
+The cache fixtures supply sensitivity and cache directives only.
 
 ## Run the demo
 
@@ -14,37 +14,42 @@ mkdir -p artifacts
 1337 demo saved-web artifacts/saved-web-demo --json
 ```
 
-The root contains the seven JSON inputs, a canonical workspace and reports
-derived from the saved model. Use a fresh output root for each run.
+Use a fresh output root for each run. On success, the CLI JSON includes an
+`overview` key with the relative path `reports/overview.html`.
 
-| Path                                      | Contents                                               |
-| ----------------------------------------- | ------------------------------------------------------ |
-| `inputs/01.json` through `inputs/07.json` | The exact bundled synthetic observations in scan order |
-| `workspace/`                              | Canonical workspace, model and derived evidence        |
-| `scan-summary.json`                       | Saved scan result and assessment counts                |
-| `reports/model.json`                      | Model report for automated review                      |
-| `reports/model.html`                      | Model report for reading in a browser                  |
+## Walk through the results in 1–2 minutes
 
-## Read the results
+1. Open `artifacts/saved-web-demo/reports/overview.html` locally. Read
+   **Scope** and **Outcomes**. Three inputs were assessed with policy
+   observations, three with zero observations, and one remains unknown.
+   The seven policy observations produce seven informational Findings.
+2. In **Scenarios**, compare redirect inputs 1 and 2, sign-in inputs 3 and 4,
+   and cache inputs 6 and 7. Check why input 5 stays unknown. The Findings
+   describe posture in the saved fixtures, including form actions from the
+   recorded markup.
+3. Pick a result in **Findings** and note its input position. Expand the
+   **Evidence** details to check the input SHA-256 digest. Use the position
+   and digest to find the input in `scan-summary.json` and its Findings in
+   the model report.
 
-The demo assesses six inputs and leaves one unknown. It records seven policy
-observations and produces one informational Finding for each. The saved model
-also records each input as a source observation.
+| Input | Saved case                                                   | Result                                                                                                    |
+| ----- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| 1     | HTTPS redirect to HTTP                                       | HTTPS downgrade                                                                                           |
+| 2     | Same-origin HTTPS redirect                                   | Assessed, zero policy observations                                                                        |
+| 3     | Applicable cookie and cross-origin credential-form POST      | Three missing attributes (`Secure`, `HttpOnly`, explicit `SameSite`) and one declared cross-origin action |
+| 4     | `Secure`, `HttpOnly`, `SameSite=Strict` and same-origin POST | Assessed, zero policy observations                                                                        |
+| 5     | Unresolved cookie applicability                              | Unknown, zero Findings                                                                                    |
+| 6     | Sensitive response with `public, max-age=60`                 | Explicit shared caching and missing `no-store`                                                            |
+| 7     | Sensitive response with `private, no-store`                  | Assessed, zero policy observations                                                                        |
 
-| Input     | Saved evidence                                                | Result                                                                      |
-| --------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `01.json` | HTTPS response with an HTTP Location                          | One HTTPS downgrade observation                                             |
-| `02.json` | HTTPS response with a same-origin Location                    | Assessed with no policy observation                                         |
-| `03.json` | Applicable cookie and a declared cross-origin HTTPS POST      | Three missing cookie attributes and one cross-origin credential-form action |
-| `04.json` | Secure, HttpOnly, SameSite Strict cookie and same-origin POST | Assessed with no policy observation                                         |
-| `05.json` | Cookie with unknown applicability                             | Unknown with no policy observation                                          |
-| `06.json` | Sensitive response with `public, max-age=60`                  | Two cache observations for missing `no-store` and explicit shared caching   |
-| `07.json` | Sensitive response with `private, no-store`                   | Assessed with no policy observation                                         |
-
-For `03.json`, the omitted attributes are `Secure`, `HttpOnly` and an
-explicit `SameSite` policy. The form observations describe the recorded markup.
-For `06.json`, sensitivity is a supplied fact. The Findings describe posture
-within the selected data, and the unknown input identifies a gap in the evidence.
+| Path                                      | Contents                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `reports/overview.html`                   | Standalone browser entry point for reviewing the saved inputs and their Findings |
+| `reports/model.html`                      | Standard HTML report with the saved model and evidence references                |
+| `reports/model.json`                      | Standard JSON report for automated model and evidence review                     |
+| `scan-summary.json`                       | Derived scan result with per-input status, policy observations and counts        |
+| `workspace/`                              | Canonical workspace, model and retained derived evidence                         |
+| `inputs/01.json` through `inputs/07.json` | Exact bundled synthetic inputs in scan order                                     |
 
 ## Assess your own saved observations
 
@@ -66,27 +71,30 @@ strings, one per recorded field value. Supply cookie attribute facts without
 cookie names or values. Remove credentials, tokens and personal data from
 URLs, headers and HTML before running the command.
 
-The command creates a workspace, scan summary and both model reports in the
-new root. It persists redacted derived facts. The original files stay at their
-supplied locations.
+The command creates the overview, workspace, scan summary and standard model
+reports in the new root. Its CLI JSON also includes `overview`. The overview
+identifies selected inputs by position and SHA-256 digest. The command persists
+redacted derived facts. The original files stay at their supplied locations.
 
 Both commands identify the inputs as `operator-supplied` and record the
-exact-byte SHA-256 digest as `input_sha256`. The command identifiers
-`demo.saved-web` and `response.scan-saved` identify which workflow ran. The
-workspace uses the `saved-web-inputs` scope for local provenance.
+exact-byte SHA-256 digest as `input_sha256`. The saved model records each input
+as a source observation. The command identifiers `demo.saved-web` and
+`response.scan-saved` identify which workflow ran. The workspace uses the
+`saved-web-inputs` scope for local provenance.
 
 ## Review in a browser, with an AI assistant or in CI
 
-- Open `reports/model.html` locally and use `scan-summary.json` to review
-  totals and unknowns. Use the recorded source position and digest to identify
-  the corresponding saved input.
+- Open `reports/overview.html` for input statuses and Findings. Use
+  `reports/model.html` to inspect the associated model and evidence references.
 - Give an AI assistant the derived JSON summary and model report. Ask it to
-  cite input positions and Finding references as it explains the results and
-  to preserve unknowns in its answer.
-- In CI, check the command's exit status before reading the summary. For the
-  fixed demo, check `counts.assessed == 6`, `counts.unknown == 1`,
-  `counts.observations == 7` and `finding_count == 7`. For supplied observations,
-  apply your own policy to the reported unknowns and Findings.
+  cite input positions, digests and Finding references from the same saved
+  evidence and to preserve unknowns in its answer.
+- In CI, check the command's exit status before reading the JSON. For the fixed
+  demo, check `counts.assessed == 6`, `counts.unknown == 1` and
+  `counts.observations == 7` in `scan-summary.json`, and `finding_count == 7`
+  in the CLI outcome. Match input positions and digests to the model report
+  when checking the corresponding Findings. Apply your own policy to the
+  reported unknowns and Findings for supplied observations.
 
 Reopen the demo workspace or export its saved model again without rerunning
 the scan. Copy the complete `workspace/` directory to move the model and

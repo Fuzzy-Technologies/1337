@@ -372,6 +372,24 @@ mode = "authored"
 page = "api/fuzzy1337.web_saved_scan_report.md"
 
 [[surfaces]]
+module = "fuzzy1337.saved_web_demo_context"
+source = "src/fuzzy1337/saved_web_demo_context.py"
+mode = "authored"
+page = "api/fuzzy1337.saved_web_demo_context.md"
+
+[[surfaces]]
+module = "fuzzy1337.web_saved_overview"
+source = "src/fuzzy1337/web_saved_overview.py"
+mode = "authored"
+page = "api/fuzzy1337.web_saved_overview.md"
+
+[[surfaces]]
+module = "fuzzy1337.web_saved_overview_html"
+source = "src/fuzzy1337/web_saved_overview_html.py"
+mode = "authored"
+page = "api/fuzzy1337.web_saved_overview_html.md"
+
+[[surfaces]]
 # Internal syntax-only native configuration selections and fixed nonauthority recipes.
 module = "fuzzy1337.native_configuration"
 source = "src/fuzzy1337/native_configuration.py"
@@ -1712,3 +1730,35 @@ reason = "Internal part of the saved web scan workflow."
 [[exclusions]]
 symbol = "fuzzy1337.web_saved_scan_report.ExportSavedWebScanReport"
 reason = "Internal part of the saved web scan workflow."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_overview.OverviewFinding"
+reason = "Internal saved-web overview presentation detail."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_overview.ApplyDemoContext"
+reason = "Internal saved-web overview presentation detail."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_overview_html.EscapeHtml"
+reason = "Internal saved-web overview presentation detail."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_overview_html.RenderScope"
+reason = "Internal saved-web overview presentation detail."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_overview_html.RenderOutcomes"
+reason = "Internal saved-web overview presentation detail."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_overview_html.RenderScenarios"
+reason = "Internal saved-web overview presentation detail."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_overview_html.RenderFindings"
+reason = "Internal saved-web overview presentation detail."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_saved_overview_html.RenderEvidence"
+reason = "Internal saved-web overview presentation detail."
