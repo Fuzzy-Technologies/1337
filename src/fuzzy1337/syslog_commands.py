@@ -19,6 +19,7 @@ from fuzzy1337.syslog_artifacts import (
     SyslogAcquisition,
     SyslogSource,
 )
+from fuzzy1337.syslog_records import SYSLOG_FRAMING_VERSIONS
 
 __all__ = ["RunSyslogCommands"]
 
@@ -63,7 +64,7 @@ def SyslogParser(action: str | None = None) -> argparse.ArgumentParser:
                  "scope", "owner", "read-consent-reference"):
         importer.add_argument("--" + name, required=True)
 
-    importer.add_argument("--framing", choices=("single", "lines"), required=True)
+    importer.add_argument("--framing", choices=tuple(SYSLOG_FRAMING_VERSIONS), required=True)
     importer.add_argument("--source-tool-version")
     inspector = actions.add_parser("inspect", add_help=False, allow_abbrev=False)
     inspector.add_argument("workspace", type=Path)

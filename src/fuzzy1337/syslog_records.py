@@ -15,7 +15,7 @@ __all__ = ["ParseSavedSyslog"]
 
 SYSLOG_PROFILE = "saved-rfc5424-v1"
 SYSLOG_PARSER = "syslog-rfc5424"
-SYSLOG_PARSER_VERSION = "1"
+SYSLOG_FRAMING_VERSIONS = {"single": "1", "lines": "1", "octet-counted": "2"}
 MAX_SYSLOG_SOURCE_BYTES = 1024 * 1024
 MAX_SYSLOG_RECORDS = 256
 MAX_SYSLOG_RECORD_BYTES = 16 * 1024
@@ -23,6 +23,7 @@ MAX_SYSLOG_ELEMENTS = 32
 MAX_SYSLOG_PARAMETERS = 64
 MAX_SYSLOG_VALUE_BYTES = 4096
 MAX_SYSLOG_DOCUMENT_BYTES = 4 * 1024 * 1024
+_COUNT_PREFIX = re.compile(rb"([1-9][0-9]*) ")
 _TIMESTAMP = re.compile(
     rb"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})"
     rb"(\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})"
@@ -92,17 +93,17 @@ def RequireSyslogDigest(value: object) -> str:
 
 
 def RequireSyslogFraming(value: object) -> str:
-    """Keep single-message bytes distinct from an explicitly selected line export.
+    """Validate the saved file framing selected by the caller.
 
     Args:
-        value: Exactly single or lines; there is no auto-detection.
+        value: An explicit single, lines or octet-counted selection.
 
     Returns:
         Unchanged selected saved-file framing.
     """
 
-    if type(value) is not str or value not in {"single", "lines"}:
-        raise ValueError("Syslog framing must be explicitly single or lines")
+    if type(value) is not str or value not in SYSLOG_FRAMING_VERSIONS:
+        raise ValueError("Unsupported saved syslog framing")
 
     return value
 
@@ -330,7 +331,7 @@ def ParseSyslogRecord(frame: bytes, base: int, ordinal: int, lineNumber: int,
     """Decode one complete record without message interpretation or entity inference.
 
     Args:
-        frame: Exact message bytes excluding only explicitly selected line framing.
+        frame: Exact message bytes excluding any saved-file framing.
         base: Original zero-based record offset.
         ordinal: One-based source-order record index.
         lineNumber: One-based physical header line.
@@ -411,13 +412,45 @@ def ParseSyslogRecord(frame: bytes, base: int, ordinal: int, lineNumber: int,
     return result
 
 
+def OctetCountedSpan(payload: bytes, start: int) -> tuple[int, int]:
+    """Locate a complete RFC 6587 counted message within the bounded saved original.
+
+    Args:
+        payload: Complete original including the count prefixes.
+        start: Zero-based offset of the next decimal count.
+
+    Returns:
+        Half-open message span following the count and its single ASCII space.
+
+    Raises:
+        SyslogDecodeError: A decimal prefix, size or declared span is invalid.
+    """
+
+    prefix = _COUNT_PREFIX.match(payload, start, start + len(str(MAX_SYSLOG_RECORD_BYTES)) + 1)
+
+    if prefix is None:
+        raise SyslogDecodeError("length-prefix")
+
+    length = int(prefix[1])
+
+    if length > MAX_SYSLOG_RECORD_BYTES:
+        raise SyslogDecodeError("record-limit")
+
+    end = prefix.end() + length
+
+    if end > len(payload):
+        raise SyslogDecodeError("incomplete-frame")
+
+    return prefix.end(), end
+
+
 def ParseSavedSyslog(payload: bytes, *, expectedSha256: str, framing: str = "single") -> bytes:
     """Parse an explicit saved original into canonical source-only JSON without custody or I/O.
 
     Args:
         payload: Complete caller-supplied original bytes, never a path or network source.
         expectedSha256: Independent exact original byte checksum.
-        framing: Single message bytes or explicit LF/CRLF one-message-per-line saved export.
+        framing: Single message bytes, an LF/CRLF line export, or an octet-counted saved file.
 
     Returns:
         Immutable canonical JSON containing source fields, NILs and original byte coordinates.
@@ -445,6 +478,7 @@ def ParseSavedSyslog(payload: bytes, *, expectedSha256: str, framing: str = "sin
             raise SyslogDecodeError("record-limit", len(records) + 1, position)
 
         terminator = None
+        start = position
         end = len(payload)
         following = end
 
@@ -461,18 +495,27 @@ def ParseSavedSyslog(payload: bytes, *, expectedSha256: str, framing: str = "sin
                     terminator = "CRLF"
 
         try:
-            record = ParseSyslogRecord(payload[position:end], position,
+            if framing == "octet-counted":
+                start, end = OctetCountedSpan(payload, position)
+                following = end
+
+            record = ParseSyslogRecord(payload[start:end], start,
                                        len(records) + 1, lineNumber, terminator)
 
         except SyslogDecodeError as error:
             raise SyslogDecodeError(error.code, len(records) + 1, position) from error
 
+        if framing == "octet-counted":
+            record["length_prefix"] = {
+                "byte_offset": position, "byte_length": start - position,
+            }
+
         records.append(record)
+        lineNumber += payload.count(b"\n", position, following)
         position = following
-        lineNumber += 1
 
     document = SyslogJson({"schema_version": 1, "profile": SYSLOG_PROFILE,
-        "parser_id": SYSLOG_PARSER, "parser_version": SYSLOG_PARSER_VERSION,
+        "parser_id": SYSLOG_PARSER, "parser_version": SYSLOG_FRAMING_VERSIONS[framing],
         "source_sha256": expectedSha256, "source_bytes": len(payload), "framing": framing,
         "limits": SyslogLimits(), "records": records})
 

@@ -11,7 +11,10 @@ helpers, limits and diagnostic implementation, are Internal.
 The explicit `single` framing preserves the whole message, including binary
 unmarked MSG and LF/control bytes. `lines` is a separate saved-export restriction:
 only byte LF or CRLF delimiters separate messages; significant spaces and Unicode
-line separators remain data. Duplicate SD IDs refuse, repeated parameter names
+line separators remain data. `octet-counted` uses adjacent decimal-length-prefixed
+messages, including embedded newlines. Each record reports its original prefix
+span, message span and physical header line. Counted originals use parser
+revision 2, while `single` and `lines` retain revision 1. Duplicate SD IDs refuse, repeated parameter names
 remain ordered, unknown escapes retain their backslash, and UTF-8 controls in
 parameter values remain data. BOM-marked MSG requires valid UTF-8; unmarked MSG
 is opaque octets. Original timestamp/NIL and offset spelling remain source facts.

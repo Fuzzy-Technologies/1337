@@ -563,3 +563,22 @@ def test_SelectedFileMutationDuringActualGuardedReadNeverPublishes(tmp_path, mon
         Acquire(root, path)
 
     assert Files(root) == before, "Unstable selected file published source or receipt evidence"
+
+
+def test_CountedReceiptRejectsLineParserRevisionEvenUnderAnIndependentPin(tmp_path):
+    """Verify that the declared parser revision was capable of handling the selected framing."""
+
+    payload = b"16 <0>1 - - - - - -"
+    root, path = Owned(tmp_path, payload)
+    acquired = Acquire(root, path, payload, "octet-counted")
+    store = LocalEvidenceStore(root / "evidence")
+    metadata = json.loads(store.Read(acquired.receipt.reference))
+    metadata["parser_version"] = "1"
+    forged = store.Put(SyslogJson(metadata), artifacts.RECEIPT_ROLE,
+                       "application/json", acquired.receipt.provenance)
+    before = Files(root)
+
+    with pytest.raises(ValueError, match="Syslog receipt metadata is invalid"):
+        artifacts.LoadSavedSyslog(root, forged.evidence_id, hashlib.sha256(payload).hexdigest())
+
+    assert Files(root) == before, "Refusing the wrong parser provenance changed the evidence store"

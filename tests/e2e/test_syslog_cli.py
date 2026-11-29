@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ from pathlib import Path
 from fuzzy1337.evidence import LocalEvidenceStore
 from tests.syslog_helpers import (
     ORIGINAL,
+    SECOND,
     Files,
     ImportArguments,
     InspectArguments,
@@ -99,3 +101,61 @@ def test_InstalledConsoleReopensCopiedOriginalWithoutInputAndRefusesCorruption(t
         "Installed replay presented unverified source records after original corruption"
     )
     assert Files(copied) == damaged, "Corruption refusal changed retained store bytes"
+
+
+def test_InstalledConsoleReplaysSavedCountedFramesAndRefusals(tmp_path):
+    """Reopen good and truncated counted originals after removing both external files."""
+
+    message = b"first\r\nsecond\n\xc3\xa9"
+    first = b'<0>1 - - - - - [meta detail="fixture-private"] ' + message
+    original = str(len(first)).encode("ascii") + b" " + first + b"16 " + SECOND
+    root, path = Owned(tmp_path, original)
+    status, acquired = Console(ImportArguments(root, path, original, "octet-counted"))
+    assert status == 0 and acquired["record_count"] == 2, "The counted original was not retained"
+
+    truncated = original[:-1]
+    other = tmp_path / "truncated.log"
+    other.write_bytes(truncated)
+    status, rejected = Console(ImportArguments(root, other, truncated, "octet-counted"))
+    assert status == 4 and rejected["acquisition_state"] == "parse-rejected" and (
+        rejected["raw_ack"] == rejected["receipt_ack"] == "confirmed"
+        and "records" not in rejected
+    ), "A truncated final message must preserve the original without yielding partial records"
+    path.unlink()
+    other.unlink()
+    copied = tmp_path / "relocated"
+    root.rename(copied)
+    before = Files(copied)
+    owner = LocalEvidenceStore(copied / "evidence")
+
+    for data, payload, expected in ((acquired, original, 0), (rejected, truncated, 4)):
+        pin = hashlib.sha256(payload).hexdigest()
+        arguments = ["inspect", str(copied), "--receipt", data["receipt_id"],
+                     "--expected-sha256", pin]
+        status, inspected = Console(arguments)
+        raw = owner.Get(data["raw_id"])
+        receipt = json.loads(owner.Read(owner.Get(data["receipt_id"]).reference))
+        assert owner.Read(raw.reference) == payload and inspected["provenance"] == (
+            data["provenance"]
+        ) and receipt["parser_version"] == "2" and receipt["source"]["framing"] == (
+            "octet-counted"
+        ), "Replay lost original octets, parser revision, framing or acquisition provenance"
+        assert inspected["receipt_id"] == data["receipt_id"] and inspected["ack_basis"] == (
+            "verified-present"
+        ), "Replay must identify the independently selected original acquisition"
+
+        if expected == 4:
+            assert status == 4 and "records" not in inspected and receipt["parse_error"] == {
+                "code": "incomplete-frame", "record_index": 2,
+                "byte_offset": original.rindex(b"16 "),
+            }, "The relocated refusal exposed partial records or changed the original coordinates"
+
+        else:
+            assert status == 0 and inspected["records"][1]["line_number"] == 3 and (
+                inspected["records"][0]["message"]["sha256"] == hashlib.sha256(message).hexdigest()
+            ), "The installed command discarded embedded line breaks or miscounted source bytes"
+            assert "fixture-private" not in json.dumps(inspected) and "first" not in (
+                json.dumps(inspected["records"])
+            ), "Default inspection printed a structured value or arbitrary multiline MSG"
+
+    assert Files(copied) == before, "Inspection of the relocated files changed retained evidence"
