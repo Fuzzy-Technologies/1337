@@ -287,7 +287,41 @@
     reducedMotion.addEventListener('change', startTextGlitches);
   }
 
+  function initializeTheme() {
+    const palette = document.getElementById('light-palette');
+    const control = document.getElementById('light-theme');
+    const preference = window.matchMedia(palette.media);
+    const storageKey = '1337.product.theme';
+    let selected = null;
+
+    try {
+      const stored = window.localStorage.getItem(storageKey);
+      if (stored === 'light' || stored === 'dark') selected = stored;
+    } catch {
+      // A blocked store still permits a choice for this page.
+    }
+
+    function applyTheme() {
+      control.checked = selected === null ? preference.matches : selected === 'light';
+      palette.media = selected === null ? preference.media : (control.checked ? 'all' : 'not all');
+    }
+
+    applyTheme();
+    control.parentElement.hidden = false;
+    preference.addEventListener('change', applyTheme);
+    control.addEventListener('change', () => {
+      selected = control.checked ? 'light' : 'dark';
+      applyTheme();
+      try {
+        window.localStorage.setItem(storageKey, selected);
+      } catch {
+        // The current page already reflects the choice.
+      }
+    });
+  }
+
   function initialize() {
+    initializeTheme();
     document.querySelectorAll(targetSelectors.join(',')).forEach(createTarget);
     start();
     reducedMotion.addEventListener('change', start);

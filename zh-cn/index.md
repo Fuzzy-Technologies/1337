@@ -1,6 +1,8 @@
 ---
 layout: default
 lang: zh-CN
+utility_label: API 参考和外观
+light_label: 浅色主题
 title: 1337 Security Workbench
 description: Fuzzy Technologies 打造的开源、本地优先安全工作台。执行经过授权的检查，保留原始证据，并离线复核结果。
 ---
@@ -54,6 +56,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 </article>
 </div>
 <p class="model-handoff">如果 CI 检查阻止了发布，AI 智能体可以指出哪一项发现触发了规则。工程师可以离线打开同一个模型，核对原始证据后决定如何处理。</p>
+<p><a href="#saved-web-demo">在离线演示中追溯一项发现的来源 →</a></p>
 </div>
 </section>
 
@@ -86,6 +89,13 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <p>0.4 开发分支加入了分步评估流程和更易阅读的离线 HTML 报告。指定的 CVE、CWE 和 EPSS 记录可为发现项补充背景信息。FuzzyRoutines 提供 CVSS 分数的五级解读，报告同时保留原始分数。</p>
 <p>开发分支扩展了内置 Web 检查，能够离线导入 CycloneDX 软件物料清单（SBOM）、SARIF 报告和 syslog 日志，并可基于已保存的工作空间分析选定路径、比较其状态。</p>
 <p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">查看 develop 分支更新记录 →</a></p>
+<h3 id="saved-web-demo">在 develop 分支复核已保存的门户响应</h3>
+<p>演示读取七份模拟数据，涵盖重定向、登录表单、Cookie 和缓存设置。打开 <code>reports/overview.html</code> 即可从一项发现追溯到对应的输入记录。其中一项 Cookie 检查的结果为未知，因为现有记录不足以判断该 Cookie 是否适用。AI 助手可以在 JSON 报告中引用同一条记录，CI 则可以核对 <code>scan-summary.json</code> 中的统计数据。</p>
+<p>比较示例中的基准记录始终使用 HTTPS，待比较的记录则从 HTTPS 重定向到 HTTP。打开 <code>reports/comparison.html</code> 即可并排查看两条记录。CI 可以从 JSON 中读取相同的比较结果和两个输入文件的摘要。</p>
+<div class="links">
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">运行已保存响应的演示（英文）</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">比较两条重定向记录（英文）</a>
+</div>
 </section>
 
 <section class="content-section">
@@ -141,7 +151,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 
 <section class="content-section">
 <h2 id="project">开源社区核心</h2>
-<p>Fuzzy Technologies 公开开发 1337。社区版核心采用 Apache 2.0 许可。</p>
+<p><a href="https://fuzzy-technologies.com/zh-cn/">Fuzzy Technologies</a> 公开开发 1337。社区版核心采用 Apache 2.0 许可。</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">GitHub 源代码</a>
 <a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/VISION.md">项目愿景</a>

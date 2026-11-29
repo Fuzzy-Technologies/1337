@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+from collections import Counter
 from collections.abc import Callable, Collection, Iterable
 from functools import cache
 from http import HTTPStatus
@@ -130,6 +131,27 @@ _ASSET_PAGE_CSS = (
     ".asset-table-page > tr:target > th[scope=\"row\"]"
     " {outline:2px solid var(--cyan);outline-offset:-2px}\n"
     "}\n}\n"
+)
+_FINDING_MATRIX_CSS = (
+    ".finding-matrix a[hidden],.finding-matrix-selection[hidden] {display:none}\n"
+    "@media screen {\n"
+    "@supports selector(:target ~ [data-finding-severities]"
+    ':not([data-finding-severities~="x"])) {\n'
+    ".finding-matrix a[hidden] {display:inline-block;min-width:2ch}\n"
+    ".finding-matrix .static-count {display:none}\n"
+    ".finding-matrix-selection[hidden]:target {display:block}\n"
+    ".finding-matrix-selection:focus-visible {outline:2px solid var(--report-cyan)}\n"
+    + "".join(
+        f'.finding-matrix-selection[data-status="{status}"]:target ~ [data-finding-status]'
+        f':not([data-finding-status="{status}"]) {{display:none}}\n'
+        for status in FindingStatus
+    )
+    + "".join(
+        f'.finding-matrix-selection[data-severity="{severity}"]:target ~ [data-finding-severities]'
+        f':not([data-finding-severities~="{severity}"]) {{display:none}}\n'
+        for severity in FindingSeverity
+    )
+    + "}\n}\n"
 )
 _FINDING_SEVERITY_SELECTOR = (
     "#findings-severity-{severity}:target ~ [data-finding-severities]"
@@ -498,6 +520,72 @@ def FindingSeverityIndex(
     lines.append("</details>")
 
     return "\n".join(lines)
+
+
+def FindingMatrix(
+    byStatus: dict[FindingStatus, list[RetainedFindingRow]],
+    bySeverity: dict[FindingSeverity, list[RetainedFindingRow]],
+) -> tuple[str, str]:
+    """Count findings at each intersection of saved disposition and severity.
+
+    Args:
+        byStatus: Canonical finding rows grouped by their retained disposition.
+        bySeverity: The same rows grouped by their normalized saved severity.
+
+    Returns:
+        A static summary table and bounded fragment selectors for its nonempty cells.
+        Single-axis and empty reports retain their existing navigation.
+    """
+
+    statuses = [status for status, group in byStatus.items() if group]
+    severities = [severity for severity, group in reversed(bySeverity.items()) if group]
+
+    if len(statuses) < 2 or len(severities) < 2:
+        return "", ""
+
+    headingId = "finding-matrix-heading"
+    lines = [
+        f'<div class="finding-matrix"><h3 id="{headingId}">Findings by disposition '
+        'and saved severity</h3>',
+        TableStart(headingId) + '<th scope="col">Disposition</th>',
+    ]
+    lines.extend(f'<th scope="col">{severity.value.title()}</th>' for severity in severities)
+    lines.append("</tr></thead><tbody>")
+    selections = []
+
+    for status in statuses:
+        counts = Counter(row.finding.severity for row in byStatus[status])
+        label = status.value.title()
+        lines.append(f'<tr><th scope="row">{label}</th>')
+
+        for severity in severities:
+            count = counts[severity]
+
+            if not count:
+                lines.append("<td>0</td>")
+
+                continue
+
+            fragment = f"findings-{status}-{severity}"
+            noun = "finding" if count == 1 else "findings"
+            description = f"{count} {status} {noun} with {severity} saved severity"
+            lines.append(
+                f'<td><span class="static-count">{count}</span>'
+                f'<a href="#{fragment}" aria-label="Show {description}" hidden="hidden">'
+                f'{count}</a></td>'
+            )
+            selections.append(
+                f'<p class="finding-matrix-selection" id="{fragment}" tabindex="-1" '
+                f'data-status="{status}" data-severity="{severity}" hidden="hidden">'
+                f'Showing {description}. Disposition totals cover the full snapshot. '
+                '<a href="#findings">Show all findings</a></p>'
+            )
+
+        lines.append("</tr>")
+
+    lines.append("</tbody></table></div></div>")
+
+    return "\n".join(lines), "\n".join(selections)
 
 
 def RetainedIntegerSortKey(value: object, *, descending: bool) -> tuple[int, int]:
@@ -973,6 +1061,19 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
     assetPageCss = _ASSET_PAGE_CSS if paginatedAssets else ""
     paginatedFindings = len(rows.findings) > _FINDING_INDEX_RANGE_SIZE
     findingIndexPrintCss = _FINDING_INDEX_PRINT_CSS if paginatedFindings else ""
+    findingsByStatus: dict[FindingStatus, list[RetainedFindingRow]] = {
+        status: [] for status in FindingStatus
+    }
+    findingsBySeverity: dict[FindingSeverity, list[RetainedFindingRow]] = {
+        severity: [] for severity in FindingSeverity
+    }
+
+    for row in rows.findings:
+        findingsByStatus[row.finding.status].append(row)
+        findingsBySeverity[row.finding.severity].append(row)
+
+    matrix, matrixSelections = FindingMatrix(findingsByStatus, findingsBySeverity)
+    matrixCss = _FINDING_MATRIX_CSS if matrix else ""
     evidenceNumbers = {
         reference: number for number, reference in enumerate(report.EvidenceReferences(), 1)
     }
@@ -984,7 +1085,7 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
         '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; '
         'style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">',
         f"<title>1337 Evidence report</title><style>{REPORT_THEME_CSS}{_CSS}{findingIndexPrintCss}"
-        f"{_ASSET_FINDINGS_CSS}{assetPageCss}{_FINDING_SEVERITY_CSS}</style>"
+        f"{_ASSET_FINDINGS_CSS}{assetPageCss}{matrixCss}{_FINDING_SEVERITY_CSS}</style>"
         "</head><body><main>",
         REPORT_THEME_TOOLBAR,
         f'<p class="brand">{REPORT_BRAND_LINK} · Security Workbench</p>'
@@ -1035,27 +1136,20 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
         '<section id="findings"><h2>Findings and next actions</h2>',
     ])
 
-    findingsByStatus: dict[FindingStatus, list[RetainedFindingRow]] = {
-        status: [] for status in FindingStatus
-    }
-    findingsBySeverity: dict[FindingSeverity, list[RetainedFindingRow]] = {
-        severity: [] for severity in FindingSeverity
-    }
-
-    for row in rows.findings:
-        findingsByStatus[row.finding.status].append(row)
-        findingsBySeverity[row.finding.severity].append(row)
-
     findingGroups = [
-        (f"findings-{status.value}", f"{status.value.title()} ({len(group)})", group)
+        (status, f"{status.value.title()} ({len(group)})", group)
         for status, group in findingsByStatus.items() if group
     ]
 
     if findingGroups:
+        if matrix:
+            lines.append(matrix)
+
         rankedFindings = (row for group in reversed(findingsBySeverity.values()) for row in group)
         lines.append(FindingSeverityIndex(rows, rankedFindings, paginated=paginatedFindings))
         lines.append('<nav aria-label="Finding dispositions">')
-        lines.extend(f'<a href="#{groupId}">{label}</a>' for groupId, label, _ in findingGroups)
+        lines.extend(f'<a href="#findings-{status}">{label}</a>'
+                     for status, label, _ in findingGroups)
         lines.append("</nav>")
         severityFilters = [
             (f"findings-severity-{severity.value}", f"{severity.value.title()} ({len(group)})")
@@ -1073,14 +1167,19 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
             for filterId, label in severityFilters
         )
 
+        if matrixSelections:
+            lines.append(matrixSelections)
+
     else:
         lines.append("<p>No finding records were retained. To assess a vulnerability, run an "
                      "appropriate authorized check and retain its evidence; opening this "
                      "report does not perform one.</p>")
 
-    for groupId, label, findings in findingGroups:
+    for status, label, findings in findingGroups:
+        statusMarker = f' data-finding-status="{status}"' if matrix else ""
         severities = " ".join(sorted({row.finding.severity.value for row in findings}))
-        lines.append(f'<h3 id="{groupId}" tabindex="-1" data-finding-severities="{severities}">'
+        lines.append(f'<h3 id="findings-{status}" tabindex="-1"{statusMarker} '
+                     f'data-finding-severities="{severities}">'
                      f"{label}</h3>")
 
         for row in findings:
@@ -1097,7 +1196,7 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
                                         "disposition alone.",
             }[finding.status]
             lines.extend([
-                f'<article class="finding" id="{FindingId(reference)}" tabindex="-1" '
+                f'<article class="finding" id="{FindingId(reference)}" tabindex="-1"{statusMarker} '
                 f'data-report-severity="{finding.severity.value}" '
                 f'data-finding-severities="{finding.severity.value}">'
                 + f'<span class="badge severity">{Html(finding.severity.value.upper())}</span> '

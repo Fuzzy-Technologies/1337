@@ -37,7 +37,8 @@ being checked. For an explicitly selected LF/CRLF export:
 The locator is descriptive and is never opened. Source version is your declared
 export/source version. Optional `--source-tool-version DECLARED` records an
 explicitly known original producer version; omitted remains unknown. Neither is
-the actual parser ID `syslog-rfc5424` or parser version `1`.
+the actual parser ID `syslog-rfc5424`. The receipt records parser revision `1`
+for `single` and `lines`, and revision `2` for `octet-counted`.
 
 Successful import returns exit `0`, count, actual source SHA-256, original
 `raw_id`, original `receipt_id`, original provenance/read declaration and two
@@ -103,10 +104,21 @@ can be read from the original or a relocated workspace.
 The grammar is [RFC 5424](https://www.rfc-editor.org/rfc/rfc5424.html), version `1`.
 RFC 5424 does not define saved-file framing. Select one explicitly:
 
-| Framing  | Saved-file contract                                                                                                                                                                                                                                                                        |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `single` | The entire file is exactly one RFC message. LF, CR, NUL and arbitrary unmarked MSG octets remain data. No final newline is trimmed.                                                                                                                                                        |
-| `lines`  | An explicit storage restriction: one message per byte LF or CRLF delimiter. Only that delimiter is excluded from the record span. No embedded LF is representable within a message. Final EOF without a delimiter is accepted. Unicode line separators are data. Blank frames are refused. |
+| Framing         | Saved-file contract                                                                                                                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `single`        | One RFC message occupies the whole file. LF, CR, NUL and arbitrary unmarked MSG octets are data, including a final newline.                                                               |
+| `lines`         | LF or CRLF separates messages. An embedded LF ends a record. The final delimiter is optional, Unicode line separators are data, and an empty frame is refused.                            |
+| `octet-counted` | A nonzero decimal byte length and one ASCII space precede each complete RFC message. Counted messages are adjacent. LF, CRLF and arbitrary unmarked MSG octets inside a message are data. |
+
+For example, the 38-byte file `16 <0>1 - - - - - -16 <0>1 - - - - - -`
+contains two messages with offsets 3 and 22 on the same physical line. Use
+`--framing octet-counted` with the import command above. The source SHA-256
+covers every byte, including both prefixes. Each `length_prefix` span includes
+the separating space. A record's `byte_offset` and `byte_length` select only the
+RFC message. Its one-based `line_number` is one plus the number of LF bytes
+before its header.
+A malformed or incomplete frame produces a refusal at its prefix offset and
+record ordinal. The framing grammar follows [RFC 6587 section 3.4.1](https://www.rfc-editor.org/rfc/rfc6587.html#section-3.4.1).
 
 NILVALUE `-` becomes JSON `null`; an absent MSG is `null`, while a present-empty
 MSG after a significant final SP has a zero-length span. Headers remain opaque

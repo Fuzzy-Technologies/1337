@@ -1,6 +1,8 @@
 ---
 layout: default
 lang: en
+utility_label: API reference and appearance
+light_label: Light theme
 title: 1337 Security Workbench
 description: An open, local-first security workbench from Fuzzy Technologies. Run approved checks, keep the evidence, and review the results offline.
 ---
@@ -54,6 +56,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 </article>
 </div>
 <p class="model-handoff">If a CI check blocks a release, an AI agent can show which finding matched the rule. An engineer can then open the same model offline, review the original evidence, and decide what to do.</p>
+<p><a href="#saved-web-demo">Follow a finding through the offline demo →</a></p>
 </div>
 </section>
 
@@ -86,6 +89,13 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <p>The 0.4 development branch adds guided assessment and more readable offline HTML reports. Selected CVE, CWE, and EPSS records add context to a finding. FuzzyRoutines offers a five-level interpretation of the source CVSS score, which stays visible in the report.</p>
 <p>The branch expands native web checks and adds offline import of CycloneDX SBOMs, SARIF reports, and syslog records. Early graph tools can analyze selected paths and compare their state from saved workspace data.</p>
 <p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">Follow changes in develop →</a></p>
+<h3 id="saved-web-demo">Review saved portal responses in a development build</h3>
+<p>The demo reads seven synthetic inputs covering redirects, sign-in forms, cookies, and caching. Open <code>reports/overview.html</code> to trace a finding to its input. One cookie result stays unknown because the saved data cannot establish whether the cookie applies. An AI assistant can cite the same input in the JSON report, and CI can check the counts in <code>scan-summary.json</code>.</p>
+<p>The comparison example shows a redirect that stays on HTTPS in the baseline and drops to HTTP in the candidate. Open <code>reports/comparison.html</code> to see the two redirects side by side. CI can read the same result and both input digests from JSON.</p>
+<div class="links">
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">Run the saved-response demo</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Compare the two redirects</a>
+</div>
 </section>
 
 <section class="content-section">
@@ -141,7 +151,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 
 <section class="content-section">
 <h2 id="project">Open Community core</h2>
-<p>Fuzzy Technologies develops 1337 in the open. The Community core is available under Apache 2.0.</p>
+<p><a href="https://fuzzy-technologies.com/">Fuzzy Technologies</a> develops 1337 in the open. The Community core is available under Apache 2.0.</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">Source on GitHub</a>
 <a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/VISION.md">Project vision</a>

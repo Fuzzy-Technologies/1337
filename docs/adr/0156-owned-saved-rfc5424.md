@@ -62,3 +62,16 @@ There is no live input, remote acquisition/provider, network transport, actor
 authentication, signing, retention policy, scanner or operation execution.
 The physical owner excludes hostile concurrent writers under the existing
 filesystem contract. No new runtime dependency is required.
+
+## Saved octet-counted files, 2026-11-29
+
+Accept an explicit `octet-counted` framing selection for saved files using the
+decimal length and space defined in RFC 6587 section 3.4.1. Count message bytes
+against the existing per-message budget, and include each prefix in the original
+file budget and checksum. Record positions and physical header lines refer to
+the complete original. A defective frame invalidates the document and retains
+the ordinary parse-refusal receipt with the frame's prefix offset and ordinal.
+
+Select parser revision 2 for counted files. Keep revision 1 and its exact
+canonical bytes for the existing single-message and line-export selections so
+their independently pinned receipts still reopen.

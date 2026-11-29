@@ -11,7 +11,13 @@ import pytest
 
 from fuzzy1337 import report_formats, reporting
 from fuzzy1337.adapters.contracts import AdapterExecution, ExecutionState
-from fuzzy1337.findings import ApplyFindings, Finding, FindingSeverity
+from fuzzy1337.findings import (
+    ApplyFindings,
+    Finding,
+    FindingSeverity,
+    FindingStatus,
+    TransitionFinding,
+)
 from fuzzy1337.intelligence import IntelligenceFeed
 from fuzzy1337.model import (
     CanonicalModelJson,
@@ -236,7 +242,8 @@ def test_HtmlTablesExposeNamedKeyboardScrollRegions():
 
     assert labels == [
         "operations-table-heading", "model-host-table-heading",
-        "findings-severity-table-heading", "evidence-table-heading", "relationships-table-heading",
+        "finding-matrix-heading", "findings-severity-table-heading", "evidence-table-heading",
+        "relationships-table-heading",
     ], (
         'Each retained table must share a real visible heading with its '
         'keyboard-addressable scroll region'
@@ -495,6 +502,146 @@ def test_HtmlFindingIndexPaginatesAboveFiftyWithNativeDisclosures():
     assert "@media print {.findings-severity-index[data-paginated] {display:none}}" in stylesheet, (
         'Finding pages must preserve bounded row counts, canonical links and '
         'accessible native disclosures'
+    )
+
+
+def test_HtmlFindingMatrixLinksNonemptyIntersectionsToTheirExactCards():
+    """Compare each count and filter target with saved findings across both axes."""
+
+    report = Fixture()
+    host, = report.state.Objects(ObjectKind.HOST)
+    extra = tuple(
+        Finding(host.Reference(), "synthetic.matrix", severity.value, "Retained <label>",
+                host.provenance, severity=severity)
+        for severity in (FindingSeverity.HIGH, FindingSeverity.CRITICAL, FindingSeverity.MEDIUM)
+    )
+    state, _ = ApplyFindings(report.state, extra)
+    rendered = RenderHtml(replace(report, state=state)).decode("utf-8")
+    section = rendered.split('<section id="findings">', 1)[1].split("</section>", 1)[0]
+    findings = ElementTree.fromstring(f"<section>{section}</section>")
+    matrix, = findings.findall('div[@class="finding-matrix"]')
+    table, = matrix.findall("div/table")
+    columns = [header.text for header in table.findall('thead/tr/th[@scope="col"]')]
+
+    assert columns == ["Disposition", "Critical", "High", "Medium", "Low",
+                       "Informational", "Unknown"], "The matrix must order saved severity"
+    rows = table.findall("tbody/tr")
+    assert [row.findtext('th[@scope="row"]') for row in rows] == [
+        "Open", "Confirmed", "Dismissed", "Resolved",
+    ], "Closed operator dispositions must remain distinct in the summary"
+    original = state.Objects(ObjectKind.FINDING)
+    cards = findings.findall("article")
+    selected = findings.findall('p[@class="finding-matrix-selection"]')
+    linked = set()
+
+    for row in rows:
+        status = row.findtext("th").lower()
+
+        for severity, cell in zip(columns[1:], row.findall("td"), strict=True):
+            rank = severity.lower()
+            expected = {f"finding-{record.Reference()[7:]}" for record in original
+                        if record.attributes["status"] == status
+                        and record.attributes["severity"] == rank}
+            fragment = f"findings-{status}-{rank}"
+
+            if not expected:
+                assert not list(cell) and cell.text == "0", "An empty intersection must be inert"
+                assert all(item.get("id") != fragment for item in selected), (
+                    "Empty and unknown hashes must not activate a partial filter"
+                )
+
+                continue
+
+            link, = cell.findall("a")
+            noun = "finding" if len(expected) == 1 else "findings"
+            label = f"{len(expected)} {status} {noun} with {rank} saved severity"
+            assert cell.findtext("span") == link.text == str(len(expected)), (
+                "Static and actionable counts must both describe exact saved findings"
+            )
+            assert link.attrib == {
+                "href": f"#{fragment}", "aria-label": f"Show {label}", "hidden": "hidden",
+            }, "Every actionable count must identify its destination without table context"
+            target, = [item for item in selected if item.get("id") == fragment]
+            assert target.get("tabindex") == "-1" and target.get("hidden") == "hidden", (
+                "A selected cell needs a focusable summary adjacent to its cards"
+            )
+            assert target.text.startswith(f"Showing {label}.") and (
+                target.find("a").get("href") == "#findings"
+            ), "A filter must describe its selection and provide a working reset"
+            assert {card.get("id") for card in cards
+                    if card.get("data-finding-status") == target.get("data-status")
+                    and card.get("data-finding-severities") == target.get("data-severity")} == (
+                expected
+            ), "Filter metadata must select exactly the original canonical cards"
+            headings = [heading.get("id") for heading in findings.findall("h3")
+                        if heading.get("data-finding-status") == status
+                        and rank in heading.get("data-finding-severities").split()]
+            assert headings == [f"findings-{status}"], "Only the matching heading should remain"
+            linked.add(fragment)
+
+    assert {item.get("id") for item in selected} == linked, "An orphaned filter can hide cards"
+    assert len(original) == len(cards), "The summary must never duplicate canonical finding cards"
+    assert list(findings).index(selected[-1]) < list(findings).index(cards[0]), (
+        "Selection targets must precede the cards for sibling filtering and keyboard navigation"
+    )
+
+
+def test_HtmlFindingMatrixProgressivelyEnhancesOnlyTheScreenView():
+    """Verify the full static view, screen-only controls and supported selector contracts."""
+
+    rendered = RenderHtml(Fixture()).decode("utf-8")
+    css = rendered.split("<style>", 1)[1].split("</style>", 1)[0]
+    matrixCss = css.split(".finding-matrix a[hidden]", 1)[1].split(".finding-severity-filter", 1)[0]
+    guard = ('@media screen {\n@supports selector(:target ~ [data-finding-severities]'
+             ':not([data-finding-severities~="x"])) {\n')
+    defaults, boundary, rules = matrixCss.partition(guard)
+
+    assert defaults.strip() == ",.finding-matrix-selection[hidden] {display:none}" and boundary, (
+        "Counts and canonical cards must remain visible in print and without filter support"
+    )
+    assert rules.endswith("}\n}\n") and (
+        ".finding-matrix a[hidden] {display:inline-block;" in rules
+        and ".finding-matrix .static-count {display:none}" in rules
+        and ".finding-matrix-selection[hidden]:target {display:block}" in rules
+    ), "Only a supported screen view may replace static counts with links and show a selection"
+
+    for status in ("open", "confirmed", "dismissed", "resolved"):
+        assert (f'.finding-matrix-selection[data-status="{status}"]:target ~ [data-finding-status]'
+                f':not([data-finding-status="{status}"]) {{display:none}}') in rules, (
+            "Each selected disposition must exclude every other disposition"
+        )
+
+    for severity in ("critical", "high", "medium", "low", "informational", "unknown"):
+        assert (f'.finding-matrix-selection[data-severity="{severity}"]:target ~ '
+                f'[data-finding-severities]:not([data-finding-severities~="{severity}"]) '
+                '{display:none}') in rules, "Each selected severity must exclude nonmatching cards"
+
+
+@pytest.mark.parametrize("severities,includeConfirmed", [
+    ((), False), ((FindingSeverity.HIGH,), False),
+    ((FindingSeverity.HIGH, FindingSeverity.UNKNOWN), False),
+    ((FindingSeverity.UNKNOWN,), True),
+], ids=["empty", "one-finding", "one-disposition", "one-severity"])
+def test_HtmlFindingMatrixOmitsRedundantSingleAxisControls(severities, includeConfirmed):
+    """Keep small snapshots on existing finding and severity navigation."""
+
+    host, = Fixture().state.Objects(ObjectKind.HOST)
+    state, _ = ModelState("synthetic").Apply(objects=(host,))
+    records = tuple(Finding(host.Reference(), "synthetic.single-axis", severity.value,
+                            "Retained finding", host.provenance, severity=severity)
+                    for severity in severities)
+    state, _ = ApplyFindings(state, records)
+
+    if includeConfirmed:
+        decision = replace(records[0], location_key="second")
+        state, _ = ApplyFindings(state, (decision,))
+        state, _ = TransitionFinding(state, decision.ToObject("synthetic").Reference(),
+                                     FindingStatus.CONFIRMED, host.provenance[0], "Retained review")
+
+    rendered = RenderHtml(ReportSnapshot(state))
+
+    assert b"finding-matrix" not in rendered and b"data-finding-status=" not in rendered, (
+        "An empty or single-axis snapshot should not publish redundant matrix controls"
     )
 
 
@@ -1015,7 +1162,7 @@ def test_HtmlInventoryShowsRetainedFieldsAndKeepsUntrustedAddressesInert():
     assert labels == [
         "operations-table-heading", "model-host-table-heading", "model-port-table-heading",
         "model-service-table-heading", "model-endpoint-table-heading",
-        "findings-severity-table-heading", "evidence-table-heading",
+        "finding-matrix-heading", "findings-severity-table-heading", "evidence-table-heading",
         "relationships-table-heading",
     ], (
         'Inventory must preserve saved identities and values in accessible canonical '

@@ -20,6 +20,30 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 - Keep known non-session cookies distinct from expired or unresolved cookies in reviews
   and comparison counts.
 
+### Patch 90 — v0.4.90 — 2026-11-29
+
+#### Digest
+
+- Import saved octet-counted RFC 5424 logs containing multiline and binary messages.
+
+#### Added
+
+- Select `--framing octet-counted` during offline syslog import. Verified replay
+  reports the original length prefix, message byte ranges and physical header
+  line. A truncated frame retains the original and its refusal receipt.
+
+### Patch 89 — v0.4.89 — 2026-11-29
+
+#### Digest
+
+- Compare finding dispositions and saved severities in the offline HTML report.
+
+#### Added
+
+- Show counts for each populated disposition and severity in a summary table.
+  Select a nonzero count to read the matching finding cards and follow their
+  saved subject and evidence links.
+
 ### Patch 88 — v0.4.88 — 2026-11-29
 
 #### Digest

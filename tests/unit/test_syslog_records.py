@@ -253,3 +253,73 @@ def test_IncompleteHeaderAndStructuredDataCannotYieldPartialRecords(payload):
 
     with pytest.raises(records.SyslogDecodeError):
         Decode(payload)
+
+
+@pytest.mark.parametrize(("framing", "payload", "document_digest"), [
+    ("single", SECOND, "07aeb0558a67254255ff7a258f63291d087a7e76a5af4c2c2176e430f0dc7956"),
+    ("lines", ORIGINAL, "5e10153502cea21ea16d6df7be01e71b7268e859dd428513b18b0890eaacb982"),
+])
+def test_ExistingSavedFramingsKeepCanonicalReplayBytes(framing, payload, document_digest):
+    """Retained receipts from parser revision one still verify against their original digests."""
+
+    document = records.ParseSavedSyslog(payload, expectedSha256=hashlib.sha256(payload).hexdigest(),
+                                        framing=framing)
+    assert hashlib.sha256(document).hexdigest() == document_digest, (
+        "A framing extension changed the original canonical bytes of a revision-one receipt"
+    )
+
+
+def test_CountFramesPreservePhysicalCoordinatesAndArbitraryMessageOctets():
+    """Adjacent length-prefixed records can share a physical line or contain embedded LF."""
+
+    first = SECOND + b" a\r\nb\n\x00\xff"
+    original = b"24 " + first + b"16 " + SECOND + b"16 " + SECOND
+    document = Decode(original, "octet-counted")
+    assert document["parser_version"] == "2", "The counted framing lost its parser provenance"
+    items = document["records"]
+    assert [(item["byte_offset"], item["byte_length"], item["line_number"]) for item in items] == [
+        (3, 24, 1), (30, 16, 3), (49, 16, 3),
+    ], "Counted framing confused wire bytes, physical lines and record ordinals"
+    assert [item["length_prefix"] for item in items] == [
+        {"byte_offset": 0, "byte_length": 3}, {"byte_offset": 27, "byte_length": 3},
+        {"byte_offset": 46, "byte_length": 3},
+    ], "Prefix spans must include the original count and its single separating space"
+    assert items[0]["message"]["sha256"] == hashlib.sha256(b"a\r\nb\n\x00\xff").hexdigest() and (
+        all(item["terminator"] is None for item in items)
+    ), "Message bytes or terminator facts changed during octet-counted intake"
+
+
+@pytest.mark.parametrize("tail", [
+    b"0 ", b"016 " + SECOND, b"+16 " + SECOND, b"16\t" + SECOND, b"16", b"17 " + SECOND,
+    b"16385 ", b"9" * 16000 + b" ", b"16  " + SECOND, b"16 " + b"x" * 16, b"\n",
+])
+def test_CountFramesRejectInvalidTailAtItsExactOriginalPrefix(tail):
+    """A bad prefix, truncated payload or malformed RFC record invalidates the entire file."""
+
+    original = b"16 " + SECOND + tail
+
+    with pytest.raises(records.SyslogDecodeError) as caught:
+        Decode(original, "octet-counted")
+
+    assert (caught.value.recordIndex, caught.value.byteOffset) == (2, 19), (
+        "A rejected frame must identify its one-based ordinal and original zero-based prefix"
+    )
+
+
+def test_CountFramesEnforceExactRecordSizeAndCountCeilings():
+    """Message length excludes its decimal prefix and the retained original has a record cap."""
+
+    message = SECOND + b" " + b"." * (16384 - len(SECOND) - 1)
+    item = Decode(b"16384 " + message, "octet-counted")["records"][0]
+    assert item["byte_length"] == 16384, "The finite message ceiling incorrectly counted framing"
+    frame = b"16 " + SECOND
+    assert len(Decode(frame * 256, "octet-counted")["records"]) == 256, (
+        "The exact counted-record ceiling was refused"
+    )
+
+    with pytest.raises(records.SyslogDecodeError, match="record-limit") as caught:
+        Decode(frame * 257, "octet-counted")
+
+    assert (caught.value.recordIndex, caught.value.byteOffset) == (257, 4864), (
+        "Count overrun must stop on the first unadmitted prefix"
+    )

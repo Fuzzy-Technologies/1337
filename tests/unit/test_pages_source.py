@@ -24,6 +24,7 @@ SITE_SOURCE_FILES = {
     "ru/index.md",
     "sitemap.xml",
     "static/images/1337-logo.png",
+    "static/light.css",
     "static/main.js",
     "static/style.css",
     "zh-cn/index.md",
@@ -213,6 +214,40 @@ def test_LanguageRoutesArePresentOnAllPages() -> None:
         assert 'class="lang-button active"' in content, (
             "language routes are present on all pages invariant failed."
         )
+
+
+@pytest.mark.parametrize("page", PAGES, ids=("en", "ru", "zh-cn"))
+def test_DevelopmentDemoLinksReachTheWalkthrough(page: Path) -> None:
+    """Keep the shared-model example and its developer guide reachable in every locale."""
+
+    content = Read(page)
+    guide = "docs/SAVED_WEB_SCAN_DEMO.md"
+    url = f"https://github.com/Fuzzy-Technologies/1337/blob/develop/{guide}"
+    comparison = "show-how-ci-can-compare-two-observations"
+    section = content.split('<h2 id="development">')[1].split("</section>")[0]
+    model = content.split('<h2 id="ai-agents">')[1].split("</section>")[0]
+    assert 'href="#saved-web-demo"' in model, "The shared model lost its demo entry point"
+    assert content.count('id="saved-web-demo"') == 1 and 'id="saved-web-demo"' in section, (
+        "The demo must have one destination inside the development-build section"
+    )
+    assert f'href="{url}"' in section and f'href="{url}#{comparison}"' in section, (
+        "The development demo must link to the run instructions and the comparison example"
+    )
+    headings = re.findall(r"^## (.+)$", Read(ROOT / guide), re.MULTILINE)
+    assert comparison in {title.lower().replace(" ", "-") for title in headings}, (
+        "The GitHub comparison link no longer resolves to a guide heading"
+    )
+
+
+def test_ProductThemePreference() -> None:
+    """Exercise the shared theme script against OS preferences and persisted user choices."""
+
+    node = shutil.which("node")
+
+    if node is None:
+        pytest.skip("Node.js is unavailable for the product theme interaction check")
+
+    subprocess.run([node, "tests/unit/product_theme.cjs"], cwd=ROOT, check=True)
 
 
 def test_PagesPublishBoundaryMatchesCanonicalExcludes() -> None:
