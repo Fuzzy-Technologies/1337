@@ -1069,6 +1069,18 @@ See [CI scanning](CI_SCAN.md) and
 [ADR 0101](adr/0101-native-trivy-ci-predicate.md).
 
 
+## Retained native image CI review
+
+The additive Experimental `ci review-native` command accepts the exact selected
+original completion and the original acknowledged model revision and SHA-256.
+It reads an existing saved workspace whose current model still matches that
+pair. The schema-one `ci.review-native` reply names the job and receipt, retains
+`scan_completeness: not-assessed`, and records the selected predicate and each
+report publication independently. JSON, SARIF and JUnit use that full saved
+model. The Internal gate reads the original SCAN detections with saved
+dispositions and performs offline verification. This selection grants no
+current execution authority. See [the command contract](CI_SCAN.md#offline-review-of-a-retained-native-image-scan).
+
 ## CVE affected-product source statements
 
 `fuzzy1337.intelligence_applicability` is an additive Experimental profile-one

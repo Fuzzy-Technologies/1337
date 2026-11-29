@@ -11,7 +11,7 @@ import json
 import os
 import stat
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Never, TextIO
@@ -379,12 +379,14 @@ def CheckReportSnapshot(root: Path, original: ReportInput) -> None:
         raise ReportFailure("input-changed")
 
 
-def PublishReport(destination: Path, payload: bytes) -> None:
+def PublishReport(destination: Path, payload: bytes, *,
+                  onConfirmed: Callable[[], None] | None = None) -> None:
     """Publish complete selected bytes without clobbering, retaining post-link failure truth.
 
     Args:
         destination: Validated new selected file in an existing physical parent.
         payload: Complete bounded report bytes serialized before publication.
+        onConfirmed: Optional caller acknowledgement recorded after directory synchronization.
     """
 
     temporary: Path | None = None
@@ -408,6 +410,9 @@ def PublishReport(destination: Path, payload: bytes) -> None:
         temporary.unlink()
         temporary = None
         SyncStorageDirectory(destination.parent)
+
+        if onConfirmed is not None:
+            onConfirmed()
 
     except KeyboardInterrupt as error:
         if not published:

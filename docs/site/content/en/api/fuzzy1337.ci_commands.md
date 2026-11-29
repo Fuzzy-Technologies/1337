@@ -39,4 +39,11 @@ the original in-process acceptance association before the predicate and after
 exports. No new grant, material observation or database update extends success.
 The handle never enters the command's machine output or report artifacts.
 
+`RunRetainedNativeCiCommands` adapts the separate explicit
+`1337 ci review-native` action for historical replay. It matches the selected
+completion receipt and original revision/SHA-256 against the full saved model,
+then exports JSON, SARIF and JUnit from that basis. Its outcome keeps the
+historical criterion and each artifact acknowledgement independent. The
+adapter does not acquire current scanner authority.
+
 ::: fuzzy1337.ci_commands
