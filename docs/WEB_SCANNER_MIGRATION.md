@@ -85,6 +85,8 @@ The [saved-response scanner demo](SAVED_WEB_SCAN_DEMO.md) runs the passive
 checks on bundled synthetic observations or explicitly selected saved files.
 It retains the reduced evidence and informational posture findings in the
 shared model, verifies the saved result, and exports standard reports.
+Its human overview shows the saved target context, assessed and unknown
+inputs, findings by source and the verified evidence basis.
 
 ## MCP declaration inventory and review
 

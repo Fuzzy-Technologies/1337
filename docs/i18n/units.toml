@@ -30180,7 +30180,7 @@ state = "missing"
 id = "page:api.fuzzy1337.demo-saved-web"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.demo_saved_web.md"
-sourceHash = "sha256:9792d60373ad915b82b1856fb18014a575975ecf7bbb4ff5edb106751d76ad43"
+sourceHash = "sha256:dc680d582225843d53a1e2ecb2c2182b282119b1efe00dc273797e6d82bdb978"
 reviewClass = "technical"
 
 [units.translations.ru]
@@ -30245,7 +30245,7 @@ state = "missing"
 id = "page:api.fuzzy1337.web-saved-scan-report"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.web_saved_scan_report.md"
-sourceHash = "sha256:fad1b166ff31ff6bde5f6c8c8f8f350cffcc4e43780d56b580bdec342506fe99"
+sourceHash = "sha256:3a81f96e1e383372e66788564aa21230e92554fb2f423dad08fcbbe0beff2f9a"
 reviewClass = "technical"
 
 [units.translations.ru]
@@ -30336,7 +30336,85 @@ state = "missing"
 id = "symbol:fuzzy1337.web_saved_scan_report.PublishSavedWebScanReports"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_saved_scan_report.py"
-sourceHash = "sha256:e95c98b1a65181746b243b930175ad44a81c47fb676efe4ebc1d79c89ec43213"
+sourceHash = "sha256:e51b90b2d764681d445a8d1432f00c01b6514cf47f747521152a69f446c4e9c8"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.saved-web-demo-context"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.saved_web_demo_context.md"
+sourceHash = "sha256:6f87085a824cb31dcd9c30553a5f87a474e37016a38a32a7d57baab3ac767e16"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.web-saved-overview"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.web_saved_overview.md"
+sourceHash = "sha256:71951a10482e853550bd33381d268edce8997b6671200a948472a1c8178cf017"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.web-saved-overview-html"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.web_saved_overview_html.md"
+sourceHash = "sha256:d6378cbf37ca1f03f33f35b016ff14c0d6455e4ac60c5f66d8b572707b28f1c0"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.saved_web_demo_context.SavedWebDemoContext"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/saved_web_demo_context.py"
+sourceHash = "sha256:a4e84989f03f7f06c702c0653615200f4f342ded60a058aa282210784e69955f"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.web_saved_overview.BuildSavedWebOverview"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_saved_overview.py"
+sourceHash = "sha256:efc1a8115d21d11345c12ce1f8d48f34b7fac205657dcee607aae18b4cdf5aa1"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.web_saved_overview_html.RenderSavedWebOverview"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_saved_overview_html.py"
+sourceHash = "sha256:999865cfc03227ab73ade5320c02b395cddf93ec268670b046edc4f16521edc5"
 reviewClass = "technical"
 
 [units.translations.ru]

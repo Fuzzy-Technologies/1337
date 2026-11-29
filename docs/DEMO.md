@@ -15,9 +15,10 @@ The complete M4 attack-path-mini showcase #118–#125 remains separate work.
 Use a reviewed source checkout or wheel containing the selected action;
 these development instructions do not establish a new published release.
 
-The [saved-response scanner demo](SAVED_WEB_SCAN_DEMO.md) exercises a separate
-offline path from selected response observations through the shared model
-to verified JSON and HTML reports.
+The `demo saved-web` action reviews redirect, sign-in and cache posture from
+saved inputs for a synthetic account portal. Start with `reports/overview.html`
+in the output root, then use the same saved evidence for AI and CI review.
+[Run the saved web response scan demo](SAVED_WEB_SCAN_DEMO.md)
 
 ## Run SAFE discovery from the development source
 

@@ -18,6 +18,7 @@ from fuzzy1337.model import CanonicalModelJson, ObjectKind
 from fuzzy1337.report_commands import (
     BoundedReportEvidenceStore,
     OpenReportInput,
+    PublishReport,
     ReportFailure,
     ReportInput,
     RequireReportPath,
@@ -25,6 +26,8 @@ from fuzzy1337.report_commands import (
 )
 from fuzzy1337.report_formats import RenderHtml, SerializeJson
 from fuzzy1337.scope import LocalScopeStore, ScopeSnapshot
+from fuzzy1337.web_saved_overview import BuildSavedWebOverview
+from fuzzy1337.web_saved_overview_html import RenderSavedWebOverview
 from fuzzy1337.web_saved_scan_model import (
     SAVED_WEB_OBSERVATION_KIND,
     SAVED_WEB_RESULT_ROLE,
@@ -178,6 +181,7 @@ def ExportSavedWebScanReport(
 
 def PublishSavedWebScanReports(
     outputRoot: Path, workspace: Path, scan: dict[str, object], receipt: dict[str, object],
+    *, bundledDemo: bool = False,
 ) -> dict[str, object]:
     """Replay verified offline state and publish the saved scan summary and standard reports.
 
@@ -186,9 +190,11 @@ def PublishSavedWebScanReports(
         workspace: Exact ``outputRoot/workspace`` child populated by the persistence phase.
         scan: Validated reduced scan containing only redacted facts and attribution.
         receipt: Exact acknowledgement returned by the original persistence phase.
+        bundledDemo: Require exact bundled source digests for synthetic target labels.
 
     Returns:
-        Verified evidence flag and root-relative paths to both reports and the scan summary.
+        Verified evidence flag and relative paths to the standard reports, human overview,
+        and scan summary.
 
     Raises:
         DemoFailure: Reopen or report publication failed. Completed earlier files may remain.
@@ -209,11 +215,15 @@ def PublishSavedWebScanReports(
 
     artifacts: list[str] = []
     summaryName = "scan-summary.json"
+    overviewName = "reports/overview.html"
 
     try:
         if StoragePathInfo(root / summaryName) is not None:
             raise DemoFailure("report")
 
+        overview = RenderSavedWebOverview(BuildSavedWebOverview(
+            scan, receipt, bundledDemo=bundledDemo,
+        ))
         (root / "reports").mkdir(mode=0o700)
 
         for formatName, renderer in (("json", SerializeJson), ("html", RenderHtml)):
@@ -222,6 +232,7 @@ def PublishSavedWebScanReports(
                                      renderer(original.report))
             artifacts.append(name)
 
+        PublishReport(root / overviewName, overview)
         SaveDemoArtifact(root, summaryName, scan, [])
 
     except ReportFailure as error:
@@ -230,4 +241,7 @@ def PublishSavedWebScanReports(
     except (OSError, ValueError, TypeError, OverflowError, RecursionError) as error:
         raise DemoFailure("report") from error
 
-    return {"evidence_verified": True, "reports": artifacts, "scan_summary": summaryName}
+    return {
+        "evidence_verified": True, "reports": artifacts, "scan_summary": summaryName,
+        "overview": overviewName,
+    }

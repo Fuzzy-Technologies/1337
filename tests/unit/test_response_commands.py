@@ -23,6 +23,7 @@ from fuzzy1337.command_registry import COMMAND_REGISTRY
 from fuzzy1337.model import LocalModelStore, ObjectKind
 from fuzzy1337.shell import InteractiveShell
 from fuzzy1337.workspace import LocalWorkspaceStore
+from tests.contract.reporting_fixture import Dom
 from tests.unit.test_owned_response_parent import AT, URL
 from tests.unit.test_owned_response_parent import private_system as private_system
 from tests.unit.test_owned_response_parent import runner as runner
@@ -296,11 +297,15 @@ def test_ResponseCliScansOnlySelectedSavedInputsAndKeepsUnknownFacts(tmp_path, c
 
     sourceMarker = "operator-file-label"
     bodyMarker = "operator-locator-sentinel"
+    hostMarker = "selected-source.example.invalid"
+    routeMarker = "operator-destination-sentinel"
+    markupMarker = "operator-markup-sentinel"
     root = tmp_path / "saved result"
     cases = (
-        ("redirect", {"status": 302, "source_url": f"https://example.invalid/{bodyMarker}",
-                      "location_values": ["/account"]}, "assessed", {}),
-        ("session", {"document_url": None, "html": None, "cookie_facts": [
+        ("redirect", {"status": 302, "source_url": f"https://{hostMarker}/{bodyMarker}",
+                      "location_values": [f"/{routeMarker}"]}, "assessed", {}),
+        ("session", {"document_url": f"https://{hostMarker}/{bodyMarker}",
+                     "html": f"<p>{markupMarker}</p>", "cookie_facts": [
             {"secure": False, "http_only": None, "same_site": "unknown",
              "applicability": "applicable"},
         ]}, "unknown", {"missing-secure": 1}),
@@ -357,14 +362,36 @@ def test_ResponseCliScansOnlySelectedSavedInputsAndKeepsUnknownFacts(tmp_path, c
     assert (root / "reports/model.html").is_file() and not (root / "inputs").exists(), (
         "Selected inputs must produce the report without copying their source files."
     )
+    assert outcome["reports"] == ["reports/model.json", "reports/model.html"] and (
+        outcome["overview"] == "reports/overview.html"
+    ), "The receipt must keep the overview separate from the standard export paths."
+    overview = (root / outcome["overview"]).read_text(encoding="utf-8")
+    parsed = Dom()
+    parsed.feed(overview)
+    parsed.close()
+    visible = " ".join(" ".join(parsed.primary_text).split())
+    assert "Selected saved responses" in visible and not any(
+        marker in overview for marker in (
+            "Synthetic account portal", "account.invalid", "identity.invalid", "cookie_facts",
+        )
+    ), "The generic overview must include the supplied scope without invented origin context."
+    unknownRow = overview.split('id="input-2"', 1)[1].split("</tr>", 1)[0]
+    assert "Unknown" in unknownRow and "Secure" in unknownRow, (
+        "An independently known cookie Finding must stay visible on the unknown input."
+    )
+    findings = overview.split('id="findings"', 1)[1].split("</section>", 1)[0]
+    assert 'href="#input-2"' in findings, (
+        "The overview must link the independently observed Finding to its unknown source."
+    )
     assert all(path.read_bytes() == raw for path, raw in sources), (
         "Scanning a selected input may not rewrite the original bytes."
     )
     retained = [path.read_bytes() for path in root.rglob("*") if path.is_file()]
+    excluded = (sourceMarker, bodyMarker, hostMarker, routeMarker, markupMarker, str(tmp_path))
     assert not console.err and all(
-        sourceMarker.encode() not in data and bodyMarker.encode() not in data
-        for data in [console.out.encode(), *retained]
-    ), "The outcome and every saved artifact must omit operator filenames and supplied URLs."
+        marker.encode() not in data for data in [console.out.encode(), *retained]
+        for marker in excluded
+    ), "The outcome and retained artifacts must omit source paths, URLs and supplied markup."
 
 
 def test_ResponseCliRefusesUnverifiedSavedInputsBeforePublication(tmp_path, capsys):

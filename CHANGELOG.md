@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 86 — v0.4.86 — 2026-11-29
+
+#### Digest
+
+- Show the tested scope and findings in the saved-web demo overview.
+
+#### Added
+
+- Publish a standalone human overview with the verified pipeline, outcome chart,
+  scenario table and evidence references.
+- Show demo target roles and scenario labels when the bundled input digests match.
+
 ### Patch 85 — v0.4.85 — 2026-11-29
 
 #### Digest
