@@ -20,7 +20,7 @@ _MAX_URL = 2048
 _ASCII_SPACE = "\t\n\f\r "
 _COOKIE_FIELDS = frozenset({"secure", "http_only", "same_site", "applicability"})
 _SAME_SITE = ("strict", "lax", "none", "omitted", "invalid", "unknown")
-_APPLICABILITY = ("applicable", "expired", "unknown")
+_APPLICABILITY = ("applicable", "expired", "unrelated", "unknown")
 _TAG = re.compile(r"<(/?)([a-z][a-z0-9:-]*)(?=[\t\n\f\r />])(.*)>\Z",
                   re.IGNORECASE | re.ASCII | re.DOTALL)
 _ATTRIBUTE = re.compile(
@@ -53,7 +53,7 @@ class PostureRow(TypedDict):
     """One redacted observation row in the caller's original input or source order."""
 
     position: int
-    status: Literal["assessed", "expired", "unknown"]
+    status: Literal["assessed", "expired", "unrelated", "unknown"]
     observations: list[str]
 
 
@@ -76,12 +76,14 @@ def AssessSessionCookiePosture(cookieFacts: object) -> CookiePosture:
     Args:
         cookieFacts: A list of at most 128 pre-redacted objects. Each contains only
             secure and http_only (true, false or null), same_site (strict, lax, none,
-            omitted, invalid or unknown), and applicability (applicable, expired or unknown).
+            omitted, invalid or unknown), and applicability (applicable, expired, unrelated
+            or unknown). Unrelated denotes a known non-session purpose.
 
     Returns:
-        One position-only row per selected cookie. Expired or applicability-unknown
-        records have no policy observations. Null or unknown attributes make the row
-        unknown while preserving any separately observable policy omissions.
+        One position-only row per selected cookie. Expired, unrelated and applicability-unknown
+        rows have no observations. For applicable cookies, SameSite=None with an explicitly
+        absent Secure flag is reported alongside the flag omission. Unknown attributes keep
+        the row unknown while preserving any independently observable policy facts.
 
     Raises:
         ValueError: The supplied facts do not match the closed, bounded attribute contract.
@@ -114,6 +116,9 @@ def AssessSessionCookiePosture(cookieFacts: object) -> CookiePosture:
         if applicability == "expired":
             row["status"] = "expired"
 
+        elif applicability == "unrelated":
+            row["status"] = "unrelated"
+
         if applicability != "applicable":
             continue
 
@@ -122,6 +127,9 @@ def AssessSessionCookiePosture(cookieFacts: object) -> CookiePosture:
 
         if secure is False:
             row["observations"].append("missing-secure")
+
+            if sameSite == "none":
+                row["observations"].append("same-site-none-without-secure")
 
         if httpOnly is False:
             row["observations"].append("missing-http-only")

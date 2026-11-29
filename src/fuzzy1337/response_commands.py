@@ -102,11 +102,26 @@ def ReviewSuppliedResponse(path: Path) -> dict[str, object]:
         OSError: The selected artifact cannot be read.
     """
 
+    review, _ = ReviewSelectedResponse(path)
+
+    return review
+
+
+def ReviewSelectedResponse(path: Path) -> tuple[dict[str, object], bool | None]:
+    """Read one stable file and bind its cache designation to the same bytes as its review.
+
+    Args:
+        path: Explicit operator-selected physical observation file.
+
+    Returns:
+        The original review envelope and the optional cache sensitivity declaration.
+    """
+
     with BytesIO() as buffer:
         ReadArtifactFile(path.absolute(), "response-posture.json", buffer,
                          max_bytes=MAX_RESPONSE_REVIEW_BYTES)
 
-        return ReviewResponseObservationBytes(buffer.getvalue())
+        return ReviewSelectedBytes(buffer.getvalue())
 
 
 def ReviewResponseObservationBytes(raw: bytes) -> dict[str, object]:
@@ -122,6 +137,21 @@ def ReviewResponseObservationBytes(raw: bytes) -> dict[str, object]:
         ValueError: The observation exceeds the bounds or has unsupported data.
     """
 
+    review, _ = ReviewSelectedBytes(raw)
+
+    return review
+
+
+def ReviewSelectedBytes(raw: bytes) -> tuple[dict[str, object], bool | None]:
+    """Interpret selected bytes while preserving the original review envelope.
+
+    Args:
+        raw: Bounded saved observation bytes, including the original sensitivity declaration.
+
+    Returns:
+        A redacted, byte-identified review and the declared sensitivity for cache inputs.
+    """
+
     if type(raw) is not bytes or len(raw) > MAX_RESPONSE_REVIEW_BYTES:
         raise ValueError("response posture requires bounded observation bytes")
 
@@ -133,6 +163,7 @@ def ReviewResponseObservationBytes(raw: bytes) -> dict[str, object]:
         raise ValueError("response posture requires schema version one")
 
     profile = document.get("profile")
+    designation = None
 
     if profile == "redirect":
         from fuzzy1337.web_redirect_posture import ViewSavedRedirectPosture
@@ -186,6 +217,7 @@ def ReviewResponseObservationBytes(raw: bytes) -> dict[str, object]:
         if type(sensitive) is not bool or any(type(value) is not str for value in controls):
             raise ValueError("cache posture requires explicit sensitivity and header values")
 
+        designation = sensitive
         result = AssessSavedCachePosture(sensitive, cast(list[str], controls))
 
     else:
@@ -193,7 +225,29 @@ def ReviewResponseObservationBytes(raw: bytes) -> dict[str, object]:
 
     return {"schema_version": 1, "state": "completed", "review": profile,
         "source_kind": "operator-supplied", "input_sha256": hashlib.sha256(raw).hexdigest(),
-        "result": result}
+        "result": result}, designation
+
+
+def CacheComparisonSide(
+    review: dict[str, object], designation: bool | None,
+) -> tuple[dict[str, object], bool]:
+    """Summarize cache observations and their applicability to sensitive content.
+
+    Args:
+        review: Completed cache review from the selected original.
+        designation: Sensitivity declared in the same original as the reviewed policy.
+
+    Returns:
+        Redacted cache facts and whether the sensitive-response checks apply.
+    """
+
+    from fuzzy1337.web_saved_scan import SummarizeCacheReview
+
+    assessed, observations = SummarizeCacheReview(review["result"])
+    applicable = assessed and designation is True
+
+    return {"sensitive": designation, "status": "assessed" if assessed else "unknown",
+            "observations": observations if applicable else None}, applicable
 
 
 def CompareSuppliedResponsePosture(baseline: Path, candidate: Path) -> dict[str, object]:
@@ -201,7 +255,7 @@ def CompareSuppliedResponsePosture(baseline: Path, candidate: Path) -> dict[str,
 
     Args:
         baseline: Operator-selected baseline observation file.
-        candidate: Operator-selected candidate using the same redirect or session profile.
+        candidate: Operator-selected candidate using the same redirect, session or cache profile.
 
     Returns:
         Aggregate observed changes for comparable sections and explicit unknowns,
@@ -212,19 +266,25 @@ def CompareSuppliedResponsePosture(baseline: Path, candidate: Path) -> dict[str,
         OSError: Either observation cannot be read.
     """
 
-    from fuzzy1337.web_posture_comparison import ComparePostureFacts
+    from fuzzy1337.web_posture_comparison import ComparePostureFacts, ComparePostureSection
 
-    baselineReview = ReviewSuppliedResponse(baseline)
-    candidateReview = ReviewSuppliedResponse(candidate)
+    baselineReview, baselineDesignation = ReviewSelectedResponse(baseline)
+    candidateReview, candidateDesignation = ReviewSelectedResponse(candidate)
     profile = baselineReview["review"]
 
-    if type(profile) is not str or profile not in {"redirect", "session"} or (
+    if type(profile) is not str or profile not in {"redirect", "session", "cache"} or (
         profile != candidateReview["review"]
     ):
-        raise ValueError("response comparison requires one shared redirect or session profile")
+        raise ValueError("response comparison requires one shared saved posture profile")
 
-    result = ComparePostureFacts(profile, IntelligenceObject(baselineReview["result"]),
-        IntelligenceObject(candidateReview["result"]))
+    if profile == "cache":
+        check = ComparePostureSection(CacheComparisonSide(baselineReview, baselineDesignation),
+                                     CacheComparisonSide(candidateReview, candidateDesignation))
+        result: dict[str, object] = {"outcome": check["outcome"], "checks": {"cache": check}}
+
+    else:
+        result = ComparePostureFacts(profile, IntelligenceObject(baselineReview["result"]),
+            IntelligenceObject(candidateReview["result"]))
 
     return {"schema_version": 1, "state": "completed", "review": "posture-comparison",
         "source_kind": "operator-supplied", "profile": profile,

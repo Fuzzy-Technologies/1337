@@ -59,12 +59,14 @@ the selected observation. See the
 
 ### Session cookies and credential forms
 
-Supply pre-redacted attribute facts for the session cookies selected by the
+Supply pre-redacted attribute facts for up to 128 cookies selected by the
 operator. Use JSON null for an unknown `secure` or `http_only` fact. Use one
 of `strict`, `lax`, `none`, `omitted`, `invalid` or `unknown` for
-`same_site` and one of `applicable`, `expired` or `unknown` for
-`applicability`. This example supplies a complete redacted HTML document
-alongside the cookie facts.
+`same_site` and one of `applicable`, `expired`, `unrelated` or `unknown` for
+`applicability`. Select `unrelated` only when the operator knows that a cookie
+serves another purpose, such as a public display preference. Use `unknown` when
+its session role or applicability cannot be established. This example supplies
+a complete redacted HTML document alongside the cookie facts.
 
 ```json
 {
@@ -79,8 +81,13 @@ alongside the cookie facts.
 ```
 
 Use null for both `document_url` and `html` in a cookie-only observation.
-The review reports fixed policy observations and positions. Applicable
-cookies, expired cookies and unknown applicability remain distinct. Forms
+The review reports a position and status for each selected cookie. Expired,
+unrelated and applicability-unknown cookies produce no policy observations.
+An applicable cookie with `same_site: "none"` and `secure: false` reports
+both `missing-secure` and `same-site-none-without-secure`. The second code
+identifies the specific attribute combination. A null `secure` leaves this
+combination unresolved. The result describes the supplied attributes and
+makes no claim about browser acceptance, delivery or authentication. Forms
 are interpreted from the selected markup. Results cover insecure transport,
 password controls in GET forms and an action declared for a different
 scheme, host or effective port. A cross-origin action can be expected for
@@ -100,7 +107,7 @@ See [HTTP caching directives](https://www.rfc-editor.org/rfc/rfc9111.html#sectio
 
 ## Compare two saved observations
 
-Select a baseline and a candidate from the same redirect or session profile. For meaningful
+Select a baseline and a candidate from the same redirect, session or cache profile. For meaningful
 aggregate changes, use the same selection criteria for the two observations.
 
 ```sh
@@ -112,11 +119,20 @@ file in an existing directory. The report shows the two sides and each
 section's outcome alongside the same JSON result on stdout.
 
 The command reassesses both original observation files and returns their
-separate SHA-256 digests. It compares redirect class and count or aggregate
-cookie and form observations. Cookie and form summaries count statuses and
+separate SHA-256 digests. It compares redirect class and count, aggregate
+cookie and form observations, or supported sensitive-response cache observations. Cookie and form summaries count statuses and
 observations. Reordering rows leaves the summaries equal. The comparison
 describes the selected sets as a whole, with locations and identities omitted
 from the result.
+
+For cache observations, both sides must designate sensitive content and have an
+assessed policy to establish a change. Each side reports the original
+`sensitive` designation and its policy assessment status. An applicable side
+lists its observed codes with counts of one, or an empty object when none apply.
+An unknown policy or a non-sensitive selection returns `observations: null`.
+The HTML shows the two observation codes separately. Reordering directives or
+changing only a max-age value can leave the supported observations unchanged.
+The comparison describes the supplied policy and does not test cache behavior.
 
 Each requested comparison reports its own outcome.
 

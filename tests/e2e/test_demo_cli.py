@@ -893,3 +893,99 @@ def test_InterruptAfterActualFirstModelDeltaRetainsPartialStateAndStopsTarget(tm
         if process.poll() is None:
             process.kill()
             process.communicate(timeout=5)
+
+
+def test_InstalledCacheComparisonUsesDemoFilesAndPreservesAssessmentBasis(tmp_path):
+    """Compare the shipped sensitive-response fixtures and preserve honest cache coverage."""
+
+    def Console(arguments, expected=0):
+        """Exercise the installed command from outside the checkout and decode its one result."""
+
+        launcher = "1337.exe" if sys.platform == "win32" else "1337"
+        executable = Path(sys.executable).with_name(launcher)
+        result = subprocess.run([str(executable), *arguments, "--json"], cwd=tmp_path,
+                                capture_output=True, text=True, timeout=20, check=False)
+        assert result.returncode == expected and not result.stderr, (result.stdout, result.stderr)
+
+        return json.loads(result.stdout)
+
+    demo = tmp_path / "demo"
+    Console(["demo", "saved-web", str(demo)])
+    baseline = demo / "inputs/06.json"
+    candidate = demo / "inputs/07.json"
+    destination = tmp_path / "cache.html"
+    arguments = ["response", "compare-posture", str(baseline), str(candidate)]
+    received = Console([*arguments, "--output-html", str(destination)])
+    observations = {"sensitive-cache-missing-no-store": 1, "sensitive-cache-explicit-shared": 1}
+    before = {"status": "assessed", "sensitive": True, "observations": observations}
+    after = {"status": "assessed", "sensitive": True, "observations": {}}
+    assert received["result"] == {"outcome": "changed", "checks": {"cache": {
+        "outcome": "changed", "baseline": before, "candidate": after,
+    }}}, "The shipped public-cache and no-store facts must compare as observed"
+    report = destination.read_text(encoding="utf-8")
+
+    for name, path in (("baseline", baseline), ("candidate", candidate)):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert received[name + "_sha256"] == digest and digest in report, (
+            "Both report forms must identify the exact selected input bytes"
+        )
+
+    assert '<th scope="row">Missing no-store</th><td>Yes</td><td>No</td>' in report and (
+        '<th scope="row">Explicit shared cache</th><td>Yes</td><td>No</td>' in report
+    ), "HTML must display both cache measures in baseline/candidate order"
+    assert Console([*arguments, "--output-html", str(destination)], 2)["output_published"] is (
+        False
+    ) and destination.read_text(encoding="utf-8") == report, "A repeat overwrote the existing file"
+
+    for path, expected in ((baseline, observations), (candidate, {})):
+        review = Console(["response", "review-posture", str(path)])
+        assert set(review) == {"schema_version", "state", "review", "source_kind",
+                               "input_sha256", "result"} and review["result"] == {
+            "status": "assessed", "observations": list(expected),
+        }, "The original version-one single-review result changed"
+
+    variant = tmp_path / "variant.json"
+    original = json.loads(baseline.read_bytes())
+    changes = (
+        (True, ["MAX-AGE=90", "PUBLIC"], "unchanged", "assessed", observations),
+        (True, ["private", "public"], "unassessed", "unknown", None),
+        (True, ["private-fixture-marker"], "unassessed", "unknown", None),
+        (False, original["cache_control_values"], "unassessed", "assessed", None),
+    )
+
+    for index, (designation, fields, outcome, status, counts) in enumerate(changes):
+        variant.write_text(json.dumps({**original, "sensitive": designation,
+                                       "cache_control_values": fields}), encoding="utf-8")
+        output = tmp_path / f"variant-{index}.html"
+        result = Console([*arguments[:-1], str(variant), "--output-html", str(output)])
+        section = result["result"]["checks"]["cache"]
+        assert result["result"]["outcome"] == section["outcome"] == outcome and (
+            section["candidate"] == {"sensitive": designation, "status": status,
+                                     "observations": counts}
+        ), "A different TTL, sensitivity selection or unknown policy changed the comparison basis"
+        shown = output.read_text(encoding="utf-8")
+        assert "private-fixture-marker" not in shown + json.dumps(result), (
+            "Unrecognized policy text must stay out of both output formats"
+        )
+
+        if counts is None:
+            display = "Unknown" if designation else "Not applicable"
+            row = f'<th scope="row">Missing no-store</th><td>Yes</td><td>{display}</td>'
+            assert row in shown, (
+                "Unsupported or inapplicable observations were displayed as observed absences"
+            )
+
+    both = Console(["response", "compare-posture", str(variant), str(variant)])
+    assert both["result"]["outcome"] == "unassessed", (
+        "Two non-sensitive selections cannot establish sensitive-content posture"
+    )
+    missing = dict(original)
+    del missing["sensitive"]
+    variant.write_text(json.dumps(missing), encoding="utf-8")
+
+    for path in (variant, demo / "inputs/01.json"):
+        output = tmp_path / "refused.html"
+        failure = Console([*arguments[:-1], str(path), "--output-html", str(output)], 2)
+        assert failure["failure"]["code"] == "invalid_configuration" and not output.exists(), (
+            "An absent designation or incompatible profile published an HTML comparison"
+        )

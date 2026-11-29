@@ -24,6 +24,7 @@ _REDIRECT_COUNT_BOUNDS = {
 _ROW_STATUSES = ("assessed", "expired", "unknown")
 _COOKIE_OBSERVATIONS = (
     "missing-secure", "missing-http-only", "missing-explicit-same-site", "invalid-same-site",
+    "same-site-none-without-secure",
 )
 _FORM_OBSERVATIONS = ("http-document", "http-submit", "password-in-get", "cross-origin-submit")
 
@@ -88,7 +89,7 @@ def SummarizeRedirectPosture(value: object) -> tuple[dict[str, object], bool]:
 
 
 def CountPostureRows(
-    value: object, codes: tuple[str, ...], limit: int, allowExpired: bool,
+    value: object, codes: tuple[str, ...], limit: int, cookieRows: bool,
 ) -> tuple[dict[str, int], dict[str, int]]:
     """Count exact statuses and supported observations without retaining row positions.
 
@@ -96,7 +97,7 @@ def CountPostureRows(
         value: Generated posture rows.
         codes: Fixed observation codes for the selected kind of row.
         limit: Maximum supported count and source position.
-        allowExpired: Whether this row kind admits an expired status.
+        cookieRows: Whether rows may be expired or unrelated cookie records.
 
     Returns:
         Status counts and observation counts, including zero counts.
@@ -111,6 +112,9 @@ def CountPostureRows(
     statuses = dict.fromkeys(_ROW_STATUSES, 0)
     observations = dict.fromkeys(codes, 0)
 
+    if cookieRows:
+        statuses["unrelated"] = 0
+
     for item in value:
         row = RequirePostureFields(item, {"position", "status", "observations"})
         position, status, found = row["position"], row["status"], row["observations"]
@@ -119,7 +123,7 @@ def CountPostureRows(
             type(status) is not str or status not in statuses
         ) or (
             type(found) is not list or len(found) > len(codes)
-        ) or (status == "expired" and (not allowExpired or found)):
+        ) or (status in ("expired", "unrelated") and (not cookieRows or found)):
             raise ValueError(_INVALID_FACTS)
 
         statuses[status] += 1
@@ -131,6 +135,12 @@ def CountPostureRows(
 
             seen.add(code)
             observations[code] += 1
+
+        if "same-site-none-without-secure" in seen and (
+            "missing-secure" not in seen or
+            seen.intersection({"missing-explicit-same-site", "invalid-same-site"})
+        ):
+            raise ValueError(_INVALID_FACTS)
 
     return statuses, observations
 

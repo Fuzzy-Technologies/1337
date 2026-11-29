@@ -13,9 +13,10 @@ from fuzzy1337.web_posture_comparison import PostureCheck
 __all__ = ["RenderSavedWebComparisonHtml"]
 
 _TITLE = "Saved-response posture comparison"
-_PROFILES = {"redirect": "Redirect", "session": "Session"}
+_PROFILES = {"redirect": "Redirect", "session": "Session", "cache": "Cache"}
 _OUTCOMES = {"changed": "Changed", "unchanged": "Unchanged", "unassessed": "Unassessed"}
-_SECTIONS = {"redirect": "Redirect posture", "cookies": "Cookie posture", "forms": "Form posture"}
+_SECTIONS = {"redirect": "Redirect posture", "cookies": "Cookie posture", "forms": "Form posture",
+             "cache": "Cache posture"}
 _REDIRECT_CLASSIFICATIONS = {
     "not_redirect": "Non-redirect response",
     "absent": "Missing Location header",
@@ -27,13 +28,17 @@ _REDIRECT_CLASSIFICATIONS = {
 }
 _DOCUMENT_STATUSES = {"assessed": "Assessed", "unknown": "Unknown"}
 _REDIRECT_ROWS = ("Classification", "Location header count")
+_CACHE_ROWS = ("Designated sensitive", "Policy assessment", "Missing no-store",
+               "Explicit shared cache")
 _COUNT_ROWS = {
     "cookies": (
         ("assessed", "Assessed cookies"), ("expired", "Expired cookies"),
+        ("unrelated", "Unrelated cookies"),
         ("unknown", "Unknown cookie status"), ("missing-secure", "Missing Secure"),
         ("missing-http-only", "Missing HttpOnly"),
         ("missing-explicit-same-site", "Missing explicit SameSite"),
         ("invalid-same-site", "Invalid SameSite"),
+        ("same-site-none-without-secure", "SameSite=None without Secure"),
     ),
     "forms": (
         ("assessed", "Assessed forms"), ("unknown", "Unknown form status"),
@@ -134,15 +139,39 @@ def SideValues(
 
         return (classification, f'{summary["location_count"]:d}')
 
+    if section == "cache":
+        sensitive = summary["sensitive"]
+        designation = "Yes" if sensitive is True else "No"
+        status = _DOCUMENT_STATUSES[cast(str, summary["status"])]
+        counts = cast(dict[str, int] | None, summary["observations"])
+
+        if counts is None:
+            absent = "Not applicable" if sensitive is False else "Unknown"
+
+            return (designation, status, absent, absent)
+
+        missing = "Yes" if "sensitive-cache-missing-no-store" in counts else "No"
+        shared = "Yes" if "sensitive-cache-explicit-shared" in counts else "No"
+
+        return (designation, status, missing, shared)
+
     statuses = cast(dict[str, int], summary["status_counts"])
     observations = cast(dict[str, int], summary["observation_counts"])
     counts = statuses | observations
-    values = tuple(f"{counts[key]:d}" for key, _ in _COUNT_ROWS[section])
+    # Earlier schema-one comparison results did not count these two cookie facts.
+    values = []
+
+    for key, _ in _COUNT_ROWS[section]:
+        if key in {"unrelated", "same-site-none-without-secure"} and key not in counts:
+            values.append("Not recorded")
+
+        else:
+            values.append(f"{counts[key]:d}")
 
     if section == "forms":
         return (_DOCUMENT_STATUSES[cast(str, summary["status"])], *values)
 
-    return values
+    return tuple(values)
 
 
 def RenderSection(section: str, check: PostureCheck) -> str:
@@ -160,6 +189,9 @@ def RenderSection(section: str, check: PostureCheck) -> str:
 
     if section == "redirect":
         labels = _REDIRECT_ROWS
+
+    elif section == "cache":
+        labels = _CACHE_ROWS
 
     else:
         labels = tuple(label for _, label in _COUNT_ROWS[section])

@@ -30097,7 +30097,7 @@ state = "missing"
 id = "page:api.fuzzy1337.web-session-posture"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.web_session_posture.md"
-sourceHash = "sha256:3a3e59e45ad3ab91260d4244e530037791e961e6d6c1d8bfd349c603b0c0fadd"
+sourceHash = "sha256:b0ff1038fe5060042912117478166d0d9566af33fe888d471239f134e94d3da9"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30152,7 +30152,7 @@ state = "missing"
 id = "symbol:fuzzy1337.web_session_posture.AssessSessionCookiePosture"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_session_posture.py"
-sourceHash = "sha256:b3fd5392c5f367ae05153e02568fa16403fffab3abcdf4f01f54b9a549900d16"
+sourceHash = "sha256:0a28383badcee4f020ae64fde15e32a850e31bd46c0f9567f4a5895ef3f9a3bc"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30173,10 +30173,49 @@ state = "missing"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.response_commands.CacheComparisonSide"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/response_commands.py"
+sourceHash = "sha256:795357265fbf8499b7eadcdc490faee984b4d2c41e0607e7a995eaa86e6410b6"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.response_commands.ReviewSelectedBytes"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/response_commands.py"
+sourceHash = "sha256:6359eba7dd5d2b1b5ed1bf8e6e2b4e1cd8ca17ff5d430cdf429f46564c5fd8de"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.response_commands.ReviewSelectedResponse"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/response_commands.py"
+sourceHash = "sha256:ed23e7b80d83f14a7eb24b889a48d71c093fe072ed9ad839d3ffcab93b47207a"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.response_commands.CompareSuppliedResponsePosture"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/response_commands.py"
-sourceHash = "sha256:0cb1fc09ff0a10831b035a4a617337433204ec05df5177386df9460b6fd5a83c"
+sourceHash = "sha256:057207f760a8e049e7d336cfac567dcd06754e067f61e09029c2122f718eca0e"
 reviewClass = "technical"
 
 [units.translations.ru]

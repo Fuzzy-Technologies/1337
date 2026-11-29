@@ -24,3 +24,13 @@ Verify both original input digests and an independently observable change
 through the CLI. Confirm that reordering cookies leaves aggregates equal,
 one-sided or unknown coverage stays explicit, mixed profiles are refused,
 and the output carries only bounded posture facts.
+
+## Sensitive-response cache policy
+
+For saved cache inputs, compare the fixed observations produced by the existing
+cache assessor. Carry the explicitly supplied sensitivity designation alongside
+the review from the same bytes. Preserve the original single-review and batch
+result contracts. Compare only two sensitive selections with assessed policies.
+An unknown policy or a selection outside the sensitive-response checks has no
+observation counts for comparison. Keep those cases distinct from an assessed
+sensitive selection with zero observations.

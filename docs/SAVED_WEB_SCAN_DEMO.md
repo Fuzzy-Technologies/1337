@@ -110,6 +110,16 @@ The input digests in the comparison match the overview's **Evidence** section.
   --output-html artifacts/saved-web-demo/reports/comparison.html --json
 ```
 
+Inputs 06 and 07 both designate sensitive responses. Compare the public-cache
+example with the no-store example to see the missing no-store and explicit
+shared-cache observations change from Yes to No.
+
+```sh
+1337 response compare-posture artifacts/saved-web-demo/inputs/06.json \
+  artifacts/saved-web-demo/inputs/07.json \
+  --output-html artifacts/saved-web-demo/reports/cache-comparison.html --json
+```
+
 CI receives the same JSON result with or without the HTML option. Use a new
 filename in an existing directory for each report.
 

@@ -51,6 +51,11 @@ _OBSERVATIONS = {
             "Invalid SameSite", "An applicable cookie has an unsupported SameSite value.",
             _MAX_COOKIE_OCCURRENCES,
         ),
+        "same-site-none-without-secure": (
+            "SameSite=None without Secure",
+            "An applicable cookie declares SameSite=None and omits the required Secure flag.",
+            _MAX_COOKIE_OCCURRENCES,
+        ),
         "http-document": (
             "HTTP form document", "The supplied document URL for a saved form uses HTTP.",
             MAX_MARKUP_TOKENS,
