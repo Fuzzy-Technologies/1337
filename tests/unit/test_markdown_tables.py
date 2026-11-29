@@ -16,27 +16,22 @@ TOOL_PATH = Path(__file__).resolve().parents[2] / "tools/markdown_tables.py"
 DRIFTING_TABLE = "| Short | Longer heading |\n| --- | --- |\n| Value | Result |\n"
 
 
-def InitializeRepository(tmp_path: Path, name: str = "README.md") -> Path:
-    """Create a tracked UTF-8 table fixture without requiring Git author settings.
-
-    Args:
-        tmp_path: Isolated directory for a disposable Git repository.
-        name: Repository-relative Markdown filename, including Unicode if needed.
-
-    Returns:
-        Tracked source file whose original table deliberately needs formatting.
-
-    Raises:
-        pytest.skip.Exception: Git is unavailable in a runtime-only environment.
-    """
+def TrackMarkdown(root: Path, *names: str) -> None:
+    """Initialize an isolated Git index containing exactly the named Markdown fixtures."""
 
     if shutil.which("git") is None:
         pytest.skip("Git-backed formatter tests require an installed Git executable")
 
-    subprocess.run(["git", "init", "--quiet", str(tmp_path)], check=True)
-    page = tmp_path / name
+    subprocess.run(["git", "init", "--quiet", str(root)], check=True)
+    subprocess.run(["git", "add", "--", *names], cwd=root, check=True)
+
+
+def InitializeRepository(tmp_path: Path) -> Path:
+    """Create a single tracked UTF-8 page whose table deliberately needs formatting."""
+
+    page = tmp_path / "README.md"
     page.write_bytes(DRIFTING_TABLE.encode("utf-8"))
-    subprocess.run(["git", "add", "--", name], cwd=tmp_path, check=True)
+    TrackMarkdown(tmp_path, page.name)
 
     return page
 
@@ -137,39 +132,51 @@ def test_RelativeRepositoryRoot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert page.read_bytes() == DRIFTING_TABLE.encode(), "Relative-root checks must be read-only"
 
 
-@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
-@pytest.mark.parametrize("final_newline", [False, True])
-def test_WritePreservesLineEndingsAndOtherSource(
-    tmp_path: Path, newline: str, final_newline: bool,
-) -> None:
-    """The real CLI changes table padding while preserving surrounding source bytes."""
+def test_WritePreservesLineEndingsAndOtherSource(tmp_path: Path) -> None:
+    """Check, repair and recheck all six byte layouts through one real CLI checkout."""
 
-    page = InitializeRepository(tmp_path, "café.md")
-    source = (
-        "Intro: café and a trailing space. \n\n" + DRIFTING_TABLE
-        + "\n```markdown\n" + DRIFTING_TABLE + "```\n\nLast line"
-        + ("\n" if final_newline else "")
-    ).replace("\n", newline)
-    original = source.encode("utf-8")
-    page.write_bytes(original)
+    alignedTable = (
+        "| Short | Longer heading |\n| ----- | -------------- |\n| Value | Result         |\n"
+    )
+    intro = "Intro: café and a trailing space. \n\n"
+    surrounding = "\n```markdown\n" + DRIFTING_TABLE + "```\n\nLast line"
+    originals: dict[Path, bytes] = {}
+    expected: dict[Path, bytes] = {}
+
+    for label, newline in (("lf", "\n"), ("crlf", "\r\n"), ("cr", "\r")):
+        for ending, suffix in (("final", "\n"), ("no-final", "")):
+            page = tmp_path / f"café-{label}-{ending}.md"
+            source = intro + DRIFTING_TABLE + surrounding + suffix
+            originals[page] = source.replace("\n", newline).encode("utf-8")
+            expected[page] = source.replace(DRIFTING_TABLE, alignedTable, 1).replace(
+                "\n", newline).encode("utf-8")
+            page.write_bytes(originals[page])
+
+    TrackMarkdown(tmp_path, *(page.name for page in originals))
     command = [sys.executable, str(TOOL_PATH), "--project-root", str(tmp_path)]
     check = subprocess.run(command, capture_output=True, text=True, check=False)
 
     assert check.returncode == 1, "The default CLI must fail on source drift"
-    assert page.read_bytes() == original, "A CI check must never modify source"
+    assert check.stdout.count("Markdown table columns need alignment") == len(originals), (
+        "The default CLI must report drift in every tracked fixture"
+    )
     assert "--write" in check.stdout, "The failure must explain the local repair command"
 
-    write = subprocess.run([*command, "--write"], capture_output=True, text=True, check=False)
-    expected = AlignMarkdown(source).encode("utf-8")
+    for page, original in originals.items():
+        assert page.read_bytes() == original, f"The read-only check changed {page.name}"
 
+    write = subprocess.run([*command, "--write"], capture_output=True, text=True, check=False)
     assert write.returncode == 0, "Explicit formatting must repair tracked table drift"
-    assert expected != original, "The fixture must exercise an actual table edit"
-    assert page.read_bytes() == expected, "The CLI must preserve exact source line endings"
+
+    for page, formatted in expected.items():
+        assert page.read_bytes() == formatted, f"The CLI must preserve source bytes in {page.name}"
 
     repeated = subprocess.run([*command, "--write"], capture_output=True, text=True, check=False)
-
     assert repeated.returncode == 0, "Repeated formatting must pass"
-    assert page.read_bytes() == expected, "Repeated formatting must not change any bytes"
+
+    for page, formatted in expected.items():
+        assert page.read_bytes() == formatted, f"Repeated formatting changed {page.name}"
+
     assert repeated.stdout.strip() == "Markdown table alignment: PASS", (
         "A second write must report no changed paths"
     )
