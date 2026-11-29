@@ -1139,6 +1139,13 @@ score in tenths. The caller selects calculations separately from any
 source-attributed score or Finding. See [the calculation guide](INTELLIGENCE_CVSS31_BASE.md)
 and [ADR 0160](adr/0160-cvss31-base-calculations.md).
 
+`fuzzy1337.intelligence_cvss31_comparison.CompareRetainedCvss31Base` is an
+Experimental read-only comparison over a caller-selected retained snapshot
+manifest, original SHA-256 and CVE identifier. Its schema-one reply preserves
+each v3.1 assessor and original assertion alongside a distinct calculated
+Base result and agreement flag. It uses the verified original snapshot and
+applies the same contract after workspace relocation.
+
 
 ## Local Docker reference export
 
