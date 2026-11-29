@@ -306,6 +306,26 @@ def test_OutputResolvesDirectoryAbsoluteAndExternalLinks(tmp_path: Path) -> None
     )
 
 
+def test_SharedDirectoryLookupStillChecksEveryAnchorAndOriginalPath(tmp_path: Path) -> None:
+    """A valid cached destination must not admit a bad fragment or a missing directory."""
+
+    (tmp_path / "search").mkdir()
+    (tmp_path / "search/search_index.json").write_text("{}")
+    (tmp_path / "linked").mkdir()
+    (tmp_path / "linked/index.html").write_text('<h1 id="exists">Page</h1>')
+    page = tmp_path / "index.html"
+    valid = '<a href="linked/#exists">Valid</a>'
+    page.write_text(valid + '<a href="linked/#absent">Missing anchor</a>')
+
+    with pytest.raises(ValueError, match="Broken generated anchor"):
+        API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
+
+    page.write_text(valid + '<a href="missing/../linked/#exists">Missing directory</a>')
+
+    with pytest.raises(ValueError, match="Broken generated local link"):
+        API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
+
+
 def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
