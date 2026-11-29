@@ -126,9 +126,11 @@ def RetainOwnedState(root: Path, *, findings: bool = True
     if findings:
         dispositions = (FindingStatus.OPEN, FindingStatus.CONFIRMED,
                         FindingStatus.DISMISSED, FindingStatus.RESOLVED)
+        severities = (FindingSeverity.HIGH, FindingSeverity.UNKNOWN,
+                      FindingSeverity.UNKNOWN, FindingSeverity.HIGH)
         interpreted = tuple(Finding(host.Reference(), "synthetic.report-oracle-check",
-            "owned/" + status.value, HOSTILE_SUMMARY, (provenance,), FindingSeverity.HIGH, 0.75)
-            for status in dispositions)
+            "owned/" + status.value, HOSTILE_SUMMARY, (provenance,), severity, 0.75)
+            for status, severity in zip(dispositions, severities, strict=True))
         model, delta = ApplyVerifiedFindings(model, interpreted, root)
         LocalModelStore(root).Save(model, expected_revision=delta.previous_revision)
 
@@ -196,6 +198,14 @@ def CheckLiteralOracle(payload: bytes, format_name: str, model: ModelState,
             assert "<script>run()</script>" in "".join(parser.text) and (
                 b"\\u0001" in payload and b"\\u202e" in payload and b"\x01" not in payload
             ), "HTML displays hostile text and controls inertly rather than changing model data"
+            selected = {href for _, href in parser.hrefs if href.startswith((
+                "#findings-open-", "#findings-confirmed-", "#findings-dismissed-",
+                "#findings-resolved-",
+            ))}
+            assert selected == {
+                "#findings-open-high", "#findings-confirmed-unknown",
+                "#findings-dismissed-unknown", "#findings-resolved-high",
+            }, "CLI HTML must link exactly the populated saved disposition and severity cells"
             expected = {
                 f"finding-{entity.Reference()[7:]}"
                 for entity in model.Objects(ObjectKind.FINDING)

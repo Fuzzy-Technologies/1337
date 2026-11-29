@@ -102,6 +102,13 @@ Use the Findings disposition links to jump to open, confirmed, dismissed or
 resolved findings. Each populated group shows its count and keeps its findings
 in canonical order.
 
+When the snapshot contains several dispositions and saved severities, the
+summary table shows the finding count at each intersection. Select a nonzero
+count to read the corresponding cards and follow their subject or evidence
+links. Zero counts describe the saved records only. Show all findings clears
+the selection. Printed reports and readers without filter support retain the
+counts and the full set of cards.
+
 Expand Findings by saved severity to compare findings across dispositions.
 The index lists critical through informational findings before Unknown and
 keeps canonical order within each severity. Each row links to the finding card
