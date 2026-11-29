@@ -152,6 +152,31 @@ deletes evidence, removes someone else's writer lock or rolls back another
 owner's state. Separate model/workspace CAS does not promise one atomic global
 transaction.
 
+## Correlate a retained Docker inspect with a native scan
+
+Use the Internal SDK view with the exact original Docker inspect evidence
+manifest and successful native image completion receipt. Both acquisitions
+must belong to the selected workspace and can have separate original scopes.
+Supply the config image identity explicitly.
+
+```python
+from fuzzy1337.docker_runtime_view import ViewRetainedDockerImageUse
+
+view = ViewRetainedDockerImageUse(
+    workspace_root, inspect_record_reference, scan_completion_record_reference, config_image,
+)
+```
+
+The SDK verifies the original import source observation, the original native
+scan completion and the same config digest. It also verifies current saved
+canonical container and image memberships and exact original observations.
+If a container now references a different image, an old relationship alone
+cannot establish the selected membership. Rows carry original inspect array
+positions, containment and image-use references, and the original reported
+running, status and health fields. These fields describe the selected inspect
+acquisition. The same view supports the retained originals after workspace
+relocation. See [ADR 0165](adr/0165-retained-docker-image-use.md).
+
 ## Functional proof and remaining scope
 
 Tests exercise the actual installed console subprocess and public handler with

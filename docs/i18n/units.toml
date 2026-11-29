@@ -9666,7 +9666,7 @@ state = "missing"
 id = "symbol:fuzzy1337.docker_inventory.Decode"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/docker_inventory.py"
-sourceHash = "sha256:3ae7c9fa858b9b7a4411f91a2c9ee8bd1a529e90a3577a44fd560a389c1040ab"
+sourceHash = "sha256:ea029286ba863915731ca2d1ac9fd9512d45da51679ab4c0dc72ec7f30502d2a"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30010,6 +30010,39 @@ id = "symbol:fuzzy1337.syslog_order.ViewRetainedSyslogOrder"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/syslog_order.py"
 sourceHash = "sha256:54d81fd44e7945fbad92db87ad48fe37c7e59bd1867eed36045973793ba6aba3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.docker-runtime-view"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.docker_runtime_view.md"
+sourceHash = "sha256:1ae834225f0795a623073a9ab51b95d3679b069e63f0dbb9f3b2efd02bde1114"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_inventory.ContainerFacts"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_inventory.py"
+sourceHash = "sha256:465e426de0e4056e8545257081be6231a35fe2f562818f47b2b15e370303e5c4"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_runtime_view.ViewRetainedDockerImageUse"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_runtime_view.py"
+sourceHash = "sha256:381082bfb3d00ab1bc12acd991bba6d552f01ce1528d18a2b0921a3b959a9dcc"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
