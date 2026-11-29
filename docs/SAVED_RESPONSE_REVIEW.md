@@ -107,7 +107,7 @@ See [HTTP caching directives](https://www.rfc-editor.org/rfc/rfc9111.html#sectio
 
 ## Compare two saved observations
 
-Select a baseline and a candidate from the same redirect or session profile. For meaningful
+Select a baseline and a candidate from the same redirect, session or cache profile. For meaningful
 aggregate changes, use the same selection criteria for the two observations.
 
 ```sh
@@ -119,11 +119,20 @@ file in an existing directory. The report shows the two sides and each
 section's outcome alongside the same JSON result on stdout.
 
 The command reassesses both original observation files and returns their
-separate SHA-256 digests. It compares redirect class and count or aggregate
-cookie and form observations. Cookie and form summaries count statuses and
+separate SHA-256 digests. It compares redirect class and count, aggregate
+cookie and form observations, or supported sensitive-response cache observations. Cookie and form summaries count statuses and
 observations. Reordering rows leaves the summaries equal. The comparison
 describes the selected sets as a whole, with locations and identities omitted
 from the result.
+
+For cache observations, both sides must designate sensitive content and have an
+assessed policy to establish a change. Each side reports the original
+`sensitive` designation and its policy assessment status. An applicable side
+lists its observed codes with counts of one, or an empty object when none apply.
+An unknown policy or a non-sensitive selection returns `observations: null`.
+The HTML shows the two observation codes separately. Reordering directives or
+changing only a max-age value can leave the supported observations unchanged.
+The comparison describes the supplied policy and does not test cache behavior.
 
 Each requested comparison reports its own outcome.
 

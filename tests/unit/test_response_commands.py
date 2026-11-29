@@ -669,3 +669,57 @@ def test_SavedResponsePostureComparisonRejectsInvalidReviewedFacts():
     for profile, baseline, malformed in cases:
         with pytest.raises(ValueError, match="response posture comparison received unsupported"):
             ComparePostureFacts(profile, baseline, malformed)
+
+
+@pytest.mark.parametrize(("designation", "controls", "outcome", "known", "expected"), [
+    (True, ["no-store"], "changed", True, {}),
+    (True, ["s-maxage=10"], "unchanged", True,
+     {"sensitive-cache-missing-no-store": 1, "sensitive-cache-explicit-shared": 1}),
+    (True, [], "changed", True, {"sensitive-cache-missing-no-store": 1}),
+    (True, ["private, public"], "unassessed", False, None),
+    (False, ["public"], "unassessed", True, None),
+])
+def test_CacheComparisonBindsDesignationAndFactsToOneFileRead(
+    tmp_path, monkeypatch, designation, controls, outcome, known, expected,
+):
+    """Bind both digests and sensitivity selections to bytes read before path replacement."""
+
+    from fuzzy1337.web_saved_comparison_html import RenderSavedWebComparisonHtml
+
+    baseline, candidate = tmp_path / "baseline.json", tmp_path / "candidate.json"
+    original = {"schema_version": 1, "profile": "cache", "sensitive": True,
+                "cache_control_values": ["public, max-age=30"]}
+    previous = json.dumps(original).encode()
+    current = json.dumps({**original, "sensitive": designation,
+                          "cache_control_values": controls}).encode()
+    baseline.write_bytes(previous)
+    candidate.write_bytes(current)
+    reads = []
+    reader = commands.ReadArtifactFile
+
+    def ReplaceAfterRead(path, *args, **kwargs):
+        """Replace each selected file after its guarded read returns the original bytes."""
+
+        retained = reader(path, *args, **kwargs)
+        reads.append(path)
+        path.write_bytes(b"original removed")
+
+        return retained
+
+    monkeypatch.setattr(commands, "ReadArtifactFile", ReplaceAfterRead)
+    envelope = commands.CompareSuppliedResponsePosture(baseline, candidate)
+    assert reads == [baseline, candidate] and envelope["baseline_sha256"] == (
+        hashlib.sha256(previous).hexdigest()
+    ) and envelope["candidate_sha256"] == hashlib.sha256(current).hexdigest(), (
+        "Comparison reopened a mutable file or identified a different set of bytes"
+    )
+    result = envelope["result"]
+    section = result["checks"]["cache"]
+    assert result["outcome"] == section["outcome"] == outcome and section["candidate"] == {
+        "sensitive": designation, "status": "assessed" if known else "unknown",
+        "observations": expected,
+    }, "The supported cache observations must have compatible designations and complete coverage"
+    shown = RenderSavedWebComparisonHtml(envelope)
+    assert b'aria-labelledby="cache-title"' in shown and b"max-age=" not in shown, (
+        "The cache section must expose redacted facts only"
+    )

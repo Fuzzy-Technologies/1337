@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 92 — v0.4.92 — 2026-11-29
+
+#### Digest
+
+- Compare cache policy observations from two saved sensitive responses.
+
+#### Added
+
+- `response compare-posture` includes the caller's sensitivity designations,
+  assessment coverage and both original input hashes in cache comparisons.
+  Its HTML view shows missing no-store and explicit shared-cache observations.
+
 ### Patch 91 — v0.4.91 — 2026-11-29
 
 #### Digest
