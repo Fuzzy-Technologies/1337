@@ -1118,6 +1118,16 @@ publisher authentication or Finding/severity/risk mutation. See
 [ADR 0107](adr/0107-separate-cvss2-base-calculations.md).
 
 
+## CVSS 3.1 Base calculations
+
+`fuzzy1337.intelligence_cvss31_base.CalculateCvss31Base` is an Experimental
+calculation for one explicitly supplied, complete CVSS 3.1 Base vector. The
+result carries the canonical vector, the algorithm identity and an integer
+score in tenths. The caller selects calculations separately from any
+source-attributed score or Finding. See [the calculation guide](INTELLIGENCE_CVSS31_BASE.md)
+and [ADR 0160](adr/0160-cvss31-base-calculations.md).
+
+
 ## Local Docker reference export
 
 The additive Experimental product command `image export-local` exports one exact

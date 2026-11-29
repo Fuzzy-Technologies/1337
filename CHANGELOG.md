@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 77 — v0.4.77 — 2026-11-29
+
+#### Digest
+
+- Calculate CVSS 3.1 Base scores from explicitly supplied vectors.
+
+#### Added
+
+- Validate the eight Base metrics, return a canonical vector and report the
+  calculated score as exact integer tenths.
+
 ### Patch 76 — v0.4.76 — 2026-11-29
 
 #### Digest
