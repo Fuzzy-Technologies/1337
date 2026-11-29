@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 91 — v0.4.91 — 2026-11-29
+
+#### Digest
+
+- Distinguish unrelated cookies and incompatible SameSite settings in saved session reviews.
+
+#### Added
+
+- Report an applicable cookie's explicit SameSite=None and missing Secure combination.
+- Keep known non-session cookies distinct from expired or unresolved cookies in reviews
+  and comparison counts.
+
 ### Patch 88 — v0.4.88 — 2026-11-29
 
 #### Digest

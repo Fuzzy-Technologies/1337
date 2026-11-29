@@ -59,12 +59,14 @@ the selected observation. See the
 
 ### Session cookies and credential forms
 
-Supply pre-redacted attribute facts for the session cookies selected by the
+Supply pre-redacted attribute facts for up to 128 cookies selected by the
 operator. Use JSON null for an unknown `secure` or `http_only` fact. Use one
 of `strict`, `lax`, `none`, `omitted`, `invalid` or `unknown` for
-`same_site` and one of `applicable`, `expired` or `unknown` for
-`applicability`. This example supplies a complete redacted HTML document
-alongside the cookie facts.
+`same_site` and one of `applicable`, `expired`, `unrelated` or `unknown` for
+`applicability`. Select `unrelated` only when the operator knows that a cookie
+serves another purpose, such as a public display preference. Use `unknown` when
+its session role or applicability cannot be established. This example supplies
+a complete redacted HTML document alongside the cookie facts.
 
 ```json
 {
@@ -79,8 +81,13 @@ alongside the cookie facts.
 ```
 
 Use null for both `document_url` and `html` in a cookie-only observation.
-The review reports fixed policy observations and positions. Applicable
-cookies, expired cookies and unknown applicability remain distinct. Forms
+The review reports a position and status for each selected cookie. Expired,
+unrelated and applicability-unknown cookies produce no policy observations.
+An applicable cookie with `same_site: "none"` and `secure: false` reports
+both `missing-secure` and `same-site-none-without-secure`. The second code
+identifies the specific attribute combination. A null `secure` leaves this
+combination unresolved. The result describes the supplied attributes and
+makes no claim about browser acceptance, delivery or authentication. Forms
 are interpreted from the selected markup. Results cover insecure transport,
 password controls in GET forms and an action declared for a different
 scheme, host or effective port. A cross-origin action can be expected for

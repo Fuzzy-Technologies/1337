@@ -30,10 +30,12 @@ _REDIRECT_ROWS = ("Classification", "Location header count")
 _COUNT_ROWS = {
     "cookies": (
         ("assessed", "Assessed cookies"), ("expired", "Expired cookies"),
+        ("unrelated", "Unrelated cookies"),
         ("unknown", "Unknown cookie status"), ("missing-secure", "Missing Secure"),
         ("missing-http-only", "Missing HttpOnly"),
         ("missing-explicit-same-site", "Missing explicit SameSite"),
         ("invalid-same-site", "Invalid SameSite"),
+        ("same-site-none-without-secure", "SameSite=None without Secure"),
     ),
     "forms": (
         ("assessed", "Assessed forms"), ("unknown", "Unknown form status"),
@@ -137,12 +139,20 @@ def SideValues(
     statuses = cast(dict[str, int], summary["status_counts"])
     observations = cast(dict[str, int], summary["observation_counts"])
     counts = statuses | observations
-    values = tuple(f"{counts[key]:d}" for key, _ in _COUNT_ROWS[section])
+    # Earlier schema-one comparison results did not count these two cookie facts.
+    values = []
+
+    for key, _ in _COUNT_ROWS[section]:
+        if key in {"unrelated", "same-site-none-without-secure"} and key not in counts:
+            values.append("Not recorded")
+
+        else:
+            values.append(f"{counts[key]:d}")
 
     if section == "forms":
         return (_DOCUMENT_STATUSES[cast(str, summary["status"])], *values)
 
-    return values
+    return tuple(values)
 
 
 def RenderSection(section: str, check: PostureCheck) -> str:
