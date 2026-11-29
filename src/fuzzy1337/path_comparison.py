@@ -10,7 +10,7 @@ import json
 from html import escape
 from typing import Any, cast
 
-from fuzzy1337.html_report_theme import REPORT_THEME_CSS, REPORT_THEME_TOOLBAR
+from fuzzy1337.html_report_theme import REPORT_BRAND_LINK, REPORT_THEME_CSS, REPORT_THEME_TOOLBAR
 from fuzzy1337.model import CanonicalModelJson, ModelState
 from fuzzy1337.path_rendering import (
     MAX_RENDER_NODES,
@@ -196,7 +196,7 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
         'padding:12px;overflow:hidden}'
         'img{display:block;width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;'
         'max-height:480px;overflow:auto}a.download{display:inline-block;margin:8px}'
-        '</style></head><body>' + REPORT_THEME_TOOLBAR +
+        '</style></head><body>' + REPORT_THEME_TOOLBAR + REPORT_BRAND_LINK +
         '<h1>Selected-path state comparison</h1><p>' + stateText
         + '. Before/after are caller-selected roles. Chronology, one changed control, causality, '
         'physical access, global completeness, risk and remediation efficacy are unassessed.</p>'

@@ -6,7 +6,7 @@
 from html import escape
 from typing import cast
 
-from fuzzy1337.html_report_theme import REPORT_THEME_CSS, REPORT_THEME_TOGGLE
+from fuzzy1337.html_report_theme import REPORT_BRAND_LINK, REPORT_THEME_CSS, REPORT_THEME_TOGGLE
 
 _OUTCOMES = {
     "flagged": "Assessed, flagged",
@@ -439,7 +439,7 @@ def RenderSavedWebOverview(view: dict[str, object]) -> bytes:
         f'<style>{REPORT_THEME_CSS}{_STYLE}</style>'
         '</head><body><a class="skip" href="#report">Skip to report</a>'
         '<header class="masthead"><div class="wrap masthead-inner">'
-        '<div class="brand"><span class="brand-mark">1337</span> Fuzzy Technologies</div>'
+        f'<div class="brand"><span class="brand-mark">1337</span>{REPORT_BRAND_LINK}</div>'
         '<nav aria-label="Report sections"><a href="#scope">Scope</a>'
         '<a href="#outcomes">Outcomes</a><a href="#scenarios">Scenarios</a>'
         '<a href="#findings">Findings</a><a href="#evidence">Evidence</a></nav>'
@@ -447,6 +447,6 @@ def RenderSavedWebOverview(view: dict[str, object]) -> bytes:
         '<main id="report" class="wrap" tabindex="-1">'
         f'{RenderScope(context, metrics)}{RenderOutcomes(distribution, profiles)}'
         f'{RenderScenarios(rows)}{RenderFindings(findings)}{RenderEvidence(evidence, rows)}'
-        '</main><footer class="wrap">1337 Security Workbench · Fuzzy Technologies</footer>'
+        f'</main><footer class="wrap">1337 Security Workbench · {REPORT_BRAND_LINK}</footer>'
         '</body></html>'
     ).encode("utf-8")

@@ -55,6 +55,8 @@ def test_DeterministicSvgRetainsStatesOriginalRefsAndScriptHash():
     document, model = Presentation()
     html = rendering.RenderPathHtml(document, model)
     assert html == rendering.RenderPathHtml(document, model), "Presentation is not deterministic"
+    assert html.count('<a class="report-brand" href="https://fuzzy-technologies.com/">'
+                      'Fuzzy Technologies</a>') == 1, "Report lost its canonical company link"
     embedded = re.search(r'<script id="analysis-json" type="application/json">(.*?)</script>',
                          html, re.DOTALL).group(1)
     assert json.loads(embedded) == document, "Embedded JSON changed original explanation values"

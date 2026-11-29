@@ -24,6 +24,18 @@ LIGHT_REPORT_PALETTE = """
 
 REPORT_THEME_CSS = f"""
 :root {{color-scheme:dark;{DARK_REPORT_PALETTE}}}
+.report-brand {{
+  display:inline-block;padding:.3rem .65rem;border:1px solid var(--report-border);
+  border-radius:.5rem;background:var(--report-panel-strong);color:var(--report-cyan);
+  box-shadow:0 0 .85rem color-mix(in srgb,var(--report-cyan) 14%,transparent);
+  font:700 .875rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  text-decoration:none;
+}}
+.report-brand:hover,.report-brand:focus-visible {{
+  border-color:var(--report-pink);color:var(--report-pink);text-decoration:underline;
+  text-underline-offset:.2em;
+}}
+.report-brand:focus-visible {{outline:2px solid var(--report-cyan);outline-offset:2px}}
 .report-theme {{display:none}}
 .report-toolbar {{display:flex;justify-content:flex-end}}
 @supports selector(html:has(*)) {{
@@ -46,10 +58,14 @@ REPORT_THEME_CSS = f"""
 }}
 @media print {{
   :root {{color-scheme:light;{LIGHT_REPORT_PALETTE}--report-bg:#fff}}
+  .report-brand {{box-shadow:none}}
   .report-theme {{display:none}}
 }}
 """
 
+REPORT_BRAND_LINK = (
+    '<a class="report-brand" href="https://fuzzy-technologies.com/">Fuzzy Technologies</a>'
+)
 REPORT_THEME_TOGGLE = (
     '<label class="report-theme"><input type="checkbox" aria-label="Light theme" '
     'autocomplete="off">'

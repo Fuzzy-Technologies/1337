@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import re
 import shlex
 import socket
 import sys
@@ -428,11 +429,12 @@ def test_ResponseCliRefusesUnverifiedSavedInputsBeforePublication(tmp_path, caps
 
 
 def test_ResponseCliComparesSavedPostureWithIndependentCoverage(tmp_path, capsys):
-    """Compare real observations and keep unknown or one-sided sections separate from change."""
+    """Preserve the machine contract and display independently assessed sections offline."""
 
     marker = "private-input-label"
     baseline = tmp_path / f"{marker}-baseline.json"
     candidate = tmp_path / f"{marker}-candidate.json"
+    arguments = ["response", "compare-posture", str(baseline), str(candidate)]
     documentUrl = "https://example.invalid/" + marker
     redirect = {"schema_version": 1, "profile": "redirect", "status": 302,
         "source_url": documentUrl, "location_values": ["/login"]}
@@ -462,13 +464,15 @@ def test_ResponseCliComparesSavedPostureWithIndependentCoverage(tmp_path, capsys
          "changed", {"cookies": "changed"}),
     )
     results = {}
+    companyUrl = "https://fuzzy-technologies.com/"
+    brandedLink = re.compile(rf'<a\b[^>]*\bhref="{re.escape(companyUrl)}"[^>]*>(.*?)</a>', re.S)
 
     for name, first, second, expectedOutcome, expectedChecks in cases:
         firstBytes = json.dumps(first, indent=2).encode()
         secondBytes = json.dumps(second).encode()
         baseline.write_bytes(firstBytes)
         candidate.write_bytes(secondBytes)
-        assert Main(["response", "compare-posture", str(baseline), str(candidate)]) == 0, (
+        assert Main(arguments) == 0, (
             f"Comparing two valid observations must complete for {name}"
         )
         output = capsys.readouterr().out
@@ -490,6 +494,83 @@ def test_ResponseCliComparesSavedPostureWithIndependentCoverage(tmp_path, capsys
         } == expectedChecks, f"Each independent posture section must preserve coverage for {name}"
         results[name] = result["checks"]
 
+        report = tmp_path / f"{name}.html"
+        assert Main([*arguments, "--json", "--output-html", str(report)]) == 0, (
+            f"A valid comparison must also publish the requested HTML for {name}"
+        )
+        console = capsys.readouterr()
+        assert console.out == output and not console.err, (
+            f"HTML publication must preserve the exact completed machine JSON for {name}"
+        )
+        rendered = report.read_text(encoding="utf-8")
+        parsed = Dom()
+        parsed.feed(rendered)
+        parsed.close()
+        visible = " ".join(parsed.primary_text)
+        assert "Saved-response posture comparison" in visible and all(
+            f'<th scope="col">{label}</th>' in rendered for label in ("Baseline", "Candidate")
+        ), f"The report must identify which selected snapshot is which for {name}"
+        brand = brandedLink.search(rendered.split("</header>", 1)[0])
+        assert brand is not None and "Fuzzy Technologies" in brand.group(1), (
+            "The linked company name must identify the report publisher."
+        )
+        assert {link for link in parsed.links if not link.startswith("#")} == {companyUrl} and all(
+            link[1:] in parsed.ids for link in parsed.links if link.startswith("#")
+        ), (
+            "The comparison must link only to report fragments and the company website."
+        )
+        outcomes = {"overall": expectedOutcome, **expectedChecks}
+
+        for section, outcome in outcomes.items():
+            assert re.search(rf'id="{section}-outcome"[^>]*>\s*{outcome.title()}\s*<', rendered), (
+                f"The {section} badge must report its independent outcome for {name}"
+            )
+
+        evidence = re.search(r'<details\b[^>]*\bid="evidence"[^>]*>(.*?)</details>', rendered, re.S)
+        digests = (comparison["baseline_sha256"], comparison["candidate_sha256"])
+        assert evidence is not None and "Input SHA-256" in evidence.group(1) and all(
+            digest in evidence.group(1) and digest not in visible for digest in digests
+        ) and evidence.group(1).index(digests[0]) < evidence.group(1).index(digests[1]), (
+            f"Collapsed evidence must bind the original baseline and candidate bytes for {name}"
+        )
+        assert all(name != "open" for name, _ in parsed.attributes), (
+            "Technical evidence must be collapsed by default."
+        )
+        assert ("content", "dark") in parsed.attributes and (
+            "aria-label", "Light theme",
+        ) in parsed.attributes, "The comparison must open dark and expose its theme control."
+        externalTags = {"script", "iframe", "img", "form", "object", "embed", "link"}
+        assert externalTags.isdisjoint(parsed.tags), (
+            f"The report must remain inert and stand alone for {name}"
+        )
+        excluded = (marker, str(tmp_path), "example.invalid", "/login", "<form", "cookie_facts",
+                    "location_values", "document_url", '"schema_version"')
+        assert all(value not in rendered for value in excluded) and (
+            baseline.read_bytes(), candidate.read_bytes()
+        ) == (firstBytes, secondBytes), f"HTML must redact and preserve supplied data for {name}"
+
+        if name == "downgrade":
+            assert "Same-origin redirect" in visible and "HTTPS downgrade" in visible and (
+                visible.index("Same-origin redirect") < visible.index("HTTPS downgrade")
+            ), "The baseline redirect classification must precede the candidate downgrade."
+
+        if name == "one-form-input":
+            assert "Not supplied" in visible, "Missing candidate evidence must remain visible."
+
+        if name == "partial":
+            assert "Unknown cookie status" in visible and "Cross-origin submission" in visible, (
+                "The assessed form observation must remain visible beside unknown cookie evidence."
+            )
+            repeated = tmp_path / "another output name.html"
+            assert Main([*arguments, "--json", "--output-html", str(repeated)]) == 0, (
+                "The same observations must publish to another selected path."
+            )
+            assert capsys.readouterr().out == output and (
+                repeated.read_bytes() == report.read_bytes()
+            ), (
+                "A new destination must preserve both comparison JSON and exact report bytes."
+            )
+
     assert results["downgrade"]["redirect"]["candidate"]["classification"] == "https_downgrade", (
         "The redirect comparison must retain the observed direction of transport change"
     )
@@ -505,11 +586,13 @@ def test_ResponseCliComparesSavedPostureWithIndependentCoverage(tmp_path, capsys
 
 
 def test_ResponseCliComparisonRefusesMixedOrUnverifiedInput(tmp_path, capsys):
-    """Refuse incompatible, malformed and inaccessible observations with bounded diagnostics."""
+    """Refuse invalid inputs and occupied report paths with bounded diagnostics."""
 
     marker = "unverified-input-label"
     baseline = tmp_path / "baseline.json"
     candidate = tmp_path / f"{marker}.json"
+    report = tmp_path / f"{marker}.html"
+    arguments = ["response", "compare-posture", str(baseline), str(candidate), "--json"]
     baseline.write_text(json.dumps({"schema_version": 1, "profile": "redirect", "status": 302,
         "source_url": "https://example.invalid/", "location_values": ["/account"]}),
         encoding="utf-8")
@@ -529,13 +612,39 @@ def test_ResponseCliComparisonRefusesMixedOrUnverifiedInput(tmp_path, capsys):
         else:
             candidate.write_text(serialized, encoding="utf-8")
 
-        assert Main(["response", "compare-posture", str(baseline), str(candidate),
-                     "--json"]) == status, "Invalid sources must fail independently of presentation"
+        assert Main(arguments) == status, "Invalid sources must fail before selecting an export."
         output = capsys.readouterr().out
         document = json.loads(output)
         assert marker not in output and document["state"] == "failed" and (
             document["failure"]["code"] == failure
         ), "Keep paths and supplied content out of the fixed comparison diagnostic"
+        assert Main([*arguments, "--output-html", str(report)]) == status, (
+            "Selecting an HTML destination must preserve refusal for invalid sources."
+        )
+        captured = capsys.readouterr()
+        assert json.loads(captured.out)["failure"]["code"] == failure and not report.exists(), (
+            "Rejected observations must not publish a report."
+        )
+        assert marker not in captured.out + captured.err, "Refusal must redact all selected paths."
+
+    candidate.write_bytes(baseline.read_bytes())
+    report.write_bytes(b"existing report bytes")
+    assert Main([*arguments, "--output-html", str(report)]) == 2, (
+        "A valid comparison must refuse publication to an occupied report path."
+    )
+    captured = capsys.readouterr()
+    document = json.loads(captured.out)
+    assert document["state"] == "failed" and (
+        document["failure"]["code"] == "invalid_configuration"
+    ), (
+        "An occupied path must produce the bounded configuration failure."
+    )
+    assert document["output_published"] is False and (
+        report.read_bytes() == b"existing report bytes"
+    ), (
+        "An occupied report path must preserve the other writer's exact bytes."
+    )
+    assert marker not in captured.out + captured.err, "Publication refusal must redact its path."
 
 
 def test_SavedResponsePostureComparisonRejectsInvalidReviewedFacts():

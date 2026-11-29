@@ -89,6 +89,8 @@ def test_PureDetachedPairAndStaticArtifactRetainEveryOriginalWithoutIo(monkeypat
     monkeypatch.setattr(socket, "socket", Refuse)
     result = comparison.ComparePathOutcomes(before, after, model, focus_transition=focus)
     html = comparison.RenderPathComparisonHtml(result, model)
+    assert html.count('<a class="report-brand" href="https://fuzzy-technologies.com/">'
+                      'Fuzzy Technologies</a>') == 1, "Report lost its canonical company link"
     assert result["before"] == before and result["after"] == after, "Original outcomes changed."
     assert result["state_changes"] == [{"relation_reference": focus, "before_state": "UNKNOWN",
                                         "after_state": "BLOCKED"}], "Focus labels were composed."

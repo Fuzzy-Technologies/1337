@@ -408,11 +408,23 @@ def test_SavedWebDemoConsoleReopensVerifiedKnownAnswersAfterRelocation(tmp_path)
     assert sections <= set(parsed.ids) and [
         identifier for identifier in parsed.ids if identifier.startswith("input-")
     ] == anchors, "The standalone report must have navigable sections and seven ordered cases."
-    assert {f"#{target}" for target in (*sections, *anchors)} <= set(parsed.links) and all(
-        link.startswith("#") and link[1:] in parsed.ids for link in parsed.links
-    ), (
-        "The standalone report must link to each named section and case without remote targets."
+    fragments = [link[1:] for link in parsed.links if link.startswith("#")]
+    assert sections.union(anchors) <= set(fragments) <= set(parsed.ids), (
+        "The standalone report must link to each named section and case with resolvable fragments."
     )
+    companyUrl = "https://fuzzy-technologies.com/"
+    assert {link for link in parsed.links if not link.startswith("#")} == {companyUrl}, (
+        "The company website must be the overview's only external link target."
+    )
+    modelHtml = (root / outcome["reports"][1]).read_text(encoding="utf-8")
+    brandedLink = re.compile(rf'<a\b[^>]*\bhref="{re.escape(companyUrl)}"[^>]*>(.*?)</a>', re.S)
+
+    for reportHeading in (overview.split("</header>", 1)[0], modelHtml.split("<h1", 1)[0]):
+        brand = brandedLink.search(reportHeading)
+        assert brand is not None and "Fuzzy Technologies" in brand.group(1), (
+            "The linked company name must identify the report publisher."
+        )
+
     expectedRows = (
         ("HTTPS-to-HTTP redirect", "Assessed, flagged"),
         ("Same-origin redirect", "Assessed, no observation"),

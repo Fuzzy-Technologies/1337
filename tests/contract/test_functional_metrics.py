@@ -211,6 +211,10 @@ def test_SharedMatrixProjectionsRetainComparisonsMissingRunsAndEscapedText():
     assert "img" not in parser.tags and "script" not in parser.tags, (
         "Supplied text must never become executable HTML."
     )
+    assert parser.tags.count("a") == 1 and (
+        '<a class="report-brand" href="https://fuzzy-technologies.com/">Fuzzy Technologies</a>'
+        in html
+    ), "The matrix must expose only the fixed company link."
     assert "\\[click\\]" in markdown and "&#124;" in markdown, (
         "Markdown markup and column separators in metadata must be escaped."
     )

@@ -74,6 +74,8 @@ def ResponseParser() -> ProductArgumentParser:
         help="Compare posture across two saved response observations.")
     comparison.add_argument("baseline", type=Path)
     comparison.add_argument("candidate", type=Path)
+    comparison.add_argument("--output-html", type=Path,
+        help="Publish a standalone comparison to a new file.")
     scan = actions.add_parser("scan-saved",
         help="Assess selected saved responses and retain redacted findings and reports.")
     scan.add_argument("output_root", type=Path)
@@ -333,7 +335,25 @@ def RunResponseCommands(argv: Sequence[str], output: TextIO, *, json_output: boo
             return 0
 
         elif args.action == "compare-posture":
-            WriteJson(output, CompareSuppliedResponsePosture(args.baseline, args.candidate))
+            comparison = CompareSuppliedResponsePosture(args.baseline, args.candidate)
+
+            if args.output_html is not None:
+                from fuzzy1337.report_commands import PublishReport, ReportFailure, ReportOutputPath
+                from fuzzy1337.web_saved_comparison_html import RenderSavedWebComparisonHtml
+
+                try:
+                    destination = ReportOutputPath(args.output_html)
+                    PublishReport(destination, RenderSavedWebComparisonHtml(comparison))
+
+                except ReportFailure as error:
+                    code = "invalid_configuration" if error.status == 2 else error.kind
+                    WriteJson(output, {"schema_version": 1, "state": "failed",
+                        "failure": {"code": code, "message": "Comparison HTML could not complete"},
+                        "output_published": error.published})
+
+                    return error.status
+
+            WriteJson(output, comparison)
 
             return 0
 

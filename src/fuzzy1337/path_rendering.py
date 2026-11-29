@@ -14,6 +14,7 @@ from typing import Any, cast
 from fuzzy1337.html_report_theme import (
     DARK_REPORT_PALETTE,
     LIGHT_REPORT_PALETTE,
+    REPORT_BRAND_LINK,
     REPORT_THEME_CSS,
     REPORT_THEME_TOOLBAR,
 )
@@ -353,7 +354,7 @@ def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
         '<meta name="color-scheme" content="dark">'
         f'<meta http-equiv="Content-Security-Policy" content="{escape(csp, quote=True)}">'
         '<title>1337 selected-path analysis</title><style>' + REPORT_THEME_CSS + STYLE +
-        '</style></head><body>' + REPORT_THEME_TOOLBAR +
+        '</style></head><body>' + REPORT_THEME_TOOLBAR + REPORT_BRAND_LINK +
         '<h1>Selected-path analysis</h1><p>Original hop attestations and structural cuts only. '
         'Physical access, global completeness and remediation efficacy remain unassessed.</p>'
         '<section class="panel"><h2>Analysis bounds</h2><p>Returned candidate paths: '
