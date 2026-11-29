@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "base_commit": "3087b3008948c8c98d5237d6ca976eb7cc8a8de5",
+  "head_ref": "feature/passive-batch-saved-posture-html",
+  "changes": [
+    {
+      "path": "CHANGELOG.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "d8035d9f3e43c64253dae1e49b1ba7edd350a05c",
+      "new_blob": "dd34a5497a5f8450e1f0911fb321ba1946bdacf0"
+    },
+    {
+      "path": "docs/SAVED_RESPONSE_REVIEW.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "04cda2e54c124046a70a7579a7def44d885e2d92",
+      "new_blob": "89c98f4d6d5f485fe5e78e59bddaf933dc809088"
+    },
+    {
+      "path": "docs/SAVED_WEB_SCAN_DEMO.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "5e30a619443d4dca30534ca91a58475a2b8b3bf8",
+      "new_blob": "65c9b4f899edc0bde598e13600bf96e8f8848fe7"
+    },
+    {
+      "path": "docs/i18n/units.toml",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "28c8fddb789d9df2629b63f5e81a103436d1ee40",
+      "new_blob": "0cb3859e9a20b168a77c0bb70ec6a46bfc4c6b44"
+    },
+    {
+      "path": "docs/site/api-coverage.toml",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "3f2ccd0bcfd6133c5fad982de3d0bdac91e44521",
+      "new_blob": "f5607331b89afc34e345f7b39c468bb4f610e694"
+    },
+    {
+      "path": "docs/site/content/en/api/fuzzy1337.response_commands.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "052767f9fc8a7b3e2646cdcd8dabb879be10928c",
+      "new_blob": "02e1785341c4f6257991ff3d95261fb4fafa5d5a"
+    },
+    {
+      "path": "docs/site/content/en/api/fuzzy1337.web_saved_comparison_html.md",
+      "old_mode": "000000",
+      "new_mode": "100644",
+      "old_blob": "0000000000000000000000000000000000000000",
+      "new_blob": "e2566c0fd87dc507c6e28af09ea0e648a6cf3816"
+    },
+    {
+      "path": "index.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "be300527ac0ac810231211368ac57c14d41be0ff",
+      "new_blob": "5ee6135df5f7ea8b641df51bcb9274ea27bbc684"
+    },
+    {
+      "path": "ru/index.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "5993b527281b6f6d4b2039fdeb9db9c88578d9e8",
+      "new_blob": "5b7723b0c0a7f00c68ca4e85ff1ae8498d4d9af4"
+    },
+    {
+      "path": "src/fuzzy1337/functional_metrics.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "f51fd015f274ce7fb1b2917e3404aee6acb9da43",
+      "new_blob": "75c14722c39c612cce42d15489c9a4c76ae6268a"
+    },
+    {
+      "path": "src/fuzzy1337/html_report_theme.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "d5606ace748bcd200026b2172ea1080cab9e7931",
+      "new_blob": "2c9792706f4c6353842b30f4d2ca12f929d9447f"
+    },
+    {
+      "path": "src/fuzzy1337/path_comparison.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "026ed0e570ff65b9c06dd36b666ff65209de4c78",
+      "new_blob": "30c991a37cc82338f3aa33cb0a4cf46dea855eb6"
+    },
+    {
+      "path": "src/fuzzy1337/path_rendering.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "c1d3708e5550b9cbbfc05b61c1cad819749ffc0d",
+      "new_blob": "0f57fb120b3b8486f720ba3085bd20b43602fc1a"
+    },
+    {
+      "path": "src/fuzzy1337/report_commands.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "6429d8c14cabe11cb4b88b5bc7b668701eca938b",
+      "new_blob": "ac38c2aa519415b4b7cc833617e313c538ee5386"
+    },
+    {
+      "path": "src/fuzzy1337/report_formats.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "db36e1ccb44b2dd504246294c2aad1c71db2503c",
+      "new_blob": "b4517c856ffe4507cd528d74688d14d13baf052d"
+    },
+    {
+      "path": "src/fuzzy1337/response_commands.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "c6dedaf0d2a015c4fb825c19e4974e381f573167",
+      "new_blob": "0f6ddb934274573300b2417385baa5c90b3ff848"
+    },
+    {
+      "path": "src/fuzzy1337/web_saved_comparison_html.py",
+      "old_mode": "000000",
+      "new_mode": "100644",
+      "old_blob": "0000000000000000000000000000000000000000",
+      "new_blob": "0e22f6664575985117573a4827e8241e278abd35"
+    },
+    {
+      "path": "src/fuzzy1337/web_saved_overview_html.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "e111b312bbe0438bda003e0717dcee5d6740bd6b",
+      "new_blob": "460f96824eea251d70f40f7b75cbf3758ab534c2"
+    },
+    {
+      "path": "tests/contract/fixtures/reporting/snapshot.html",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "c3d8f03ed0b083a3900d98678220c9f768a29428",
+      "new_blob": "c79ff374c399af283abb77bbe98fea589bb6d500"
+    },
+    {
+      "path": "tests/contract/test_functional_metrics.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "76b69655637fb095501a2e34d8c9af0ad36d7d63",
+      "new_blob": "675d0b765921883fbcdbffce7dbf498c9940f23a"
+    },
+    {
+      "path": "tests/e2e/test_demo_cli.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "a7fa6860c7152fd93bc49f18c14c3f4cf22a6be4",
+      "new_blob": "f8d1348d7d0b1c346fa3fdfd9cde82ce1b722a57"
+    },
+    {
+      "path": "tests/e2e/test_html_junit_cli_exports.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "84be816bcd03ce7effe44e0d6ef280ce0bd9482f",
+      "new_blob": "ec3d04bad2a94d5e79f620bdac8b26d1e638daf5"
+    },
+    {
+      "path": "tests/unit/test_path_comparison.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "d3f52727ed5a88e1ba9426e3ccb61dcd44d1c487",
+      "new_blob": "893179577b313d425e05e56b25961623a327679a"
+    },
+    {
+      "path": "tests/unit/test_path_rendering.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "6f4c72b49f326f612193b3ec96f3c39fbeaef593",
+      "new_blob": "ddbb3830263f3a0c6efed0adc556c72125ef25f7"
+    },
+    {
+      "path": "tests/unit/test_reporting.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "7f03b3f42574538c60d7299efe9f21500c631a88",
+      "new_blob": "342bb50f1043ce1af31069f663b3a69507603aa9"
+    },
+    {
+      "path": "tests/unit/test_response_commands.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "c1d7e4068d9057663e550dab847d173773a1d943",
+      "new_blob": "c021fd9b19d5c44b2388ad70360fae467a9843e6"
+    },
+    {
+      "path": "tools/build_api_reference.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "055256180202a77923aaf3a35f6717b77f52be6b",
+      "new_blob": "57cedce61d200b978bd08aba61d86abc3b397dbb"
+    },
+    {
+      "path": "zh-cn/index.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "b689fb31103d9bb5f9a899693e8aa85863cc00b2",
+      "new_blob": "ea3aa1d105968168f7caf0e5a9ef424b025465e1"
+    }
+  ]
+}
