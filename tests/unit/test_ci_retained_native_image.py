@@ -113,39 +113,63 @@ def test_RelocatedRetainedNativeReviewPublishesExactReportsOffline(
     monkeypatch.setattr(socket.socket, "connect", Unexpected)
     arguments = ReviewArguments(relocated, summary, tmp_path)
     arguments[arguments.index("--max-matches") + 1] = str(limit)
-    assert Main(["ci", *arguments, "--json"]) == expected
+    assert Main(["ci", *arguments, "--json"]) == expected, (
+        "The relocated review must return the explicit predicate result for the selected limit."
+    )
     outcome = json.loads(capsys.readouterr().out)
     finding, = Findings(original)
     reference = finding.ToObject(original.workspace_id).Reference()
-    assert outcome["command"] == "ci.review-native" and outcome["exit_code"] == expected
-    assert outcome["completion_record_reference"] == summary.completion_record_reference
-    assert outcome["job_reference"] == summary.snapshot.spec.job_id
-    assert outcome["model_revision"] == original.revision
-    assert outcome["criterion"]["selected_findings"] == [reference]
-    assert outcome["criterion"]["matched_findings"] == [reference]
-    assert outcome["criterion"]["run_reference"] == finding.provenance[0].run_reference
+    assert outcome["command"] == "ci.review-native" and outcome["exit_code"] == expected, (
+        "The machine result must identify the review action and agree with the CLI exit."
+    )
+    assert outcome["completion_record_reference"] == summary.completion_record_reference, (
+        "The result must identify the exact caller-selected completion receipt."
+    )
+    assert outcome["job_reference"] == summary.snapshot.spec.job_id, (
+        "The review must identify the original completed job after relocation."
+    )
+    assert outcome["model_revision"] == original.revision, (
+        "The review must report the original acknowledged saved model revision."
+    )
+    assert outcome["criterion"]["selected_findings"] == [reference], (
+        "The gate must select the one finding detected in the original scan."
+    )
+    assert outcome["criterion"]["matched_findings"] == [reference], (
+        "The original high and open finding must match at either count limit."
+    )
+    assert outcome["criterion"]["run_reference"] == finding.provenance[0].run_reference, (
+        "The criterion must retain the exact original native run attribution."
+    )
     assert outcome["scan_completeness"] == outcome["criterion"]["scan_completeness"] == (
         "not-assessed"
-    ) and outcome["acknowledge_unassessed_completeness"] is True
+    ) and outcome["acknowledge_unassessed_completeness"] is True, (
+        "The review and criterion must record acknowledged unassessed scan completeness."
+    )
     exported = json.loads((tmp_path / "review.json").read_bytes())
     sarif = json.loads((tmp_path / "review.sarif").read_bytes())
     junit = ElementTree.parse(tmp_path / "review.xml").getroot()
     pinned = ReportSnapshot(original).SnapshotDigest()
-    assert exported["model"] == original.ToDict()
+    assert exported["model"] == original.ToDict(), (
+        "JSON must preserve the complete canonical saved model."
+    )
     assert pinned == exported["snapshot_sha256"] == outcome["snapshot_sha256"] == (
         sarif["runs"][0]["properties"]["canonicalSnapshotSha256"]
-    ) == junit.find("properties/property[@name='snapshot_sha256']").attrib["value"]
-    assert not attempts and len(authority.collector.state.calls) == 2
+    ) == junit.find("properties/property[@name='snapshot_sha256']").attrib["value"], (
+        "The machine result and all three reports must bind to the same saved snapshot digest."
+    )
+    assert not attempts and len(authority.collector.state.calls) == 2, (
+        "The two original controlled provider calls must be the only execution attempts."
+    )
     assert ownerFiles == {
         path: path.read_bytes() for path in relocated.rglob("*") if path.is_file()
-    }
+    }, "Offline review must leave the relocated owner files byte-for-byte unchanged."
 
     for name, suffix in (("json", ".json"), ("sarif", ".sarif"), ("junit", ".xml")):
         contents = (tmp_path / ("review" + suffix)).read_bytes()
         assert outcome["reports"][name] == {"model_revision": original.revision,
             "snapshot_sha256": pinned, "report_sha256": hashlib.sha256(contents).hexdigest(),
             "size_bytes": len(contents), "status": "completed", "output_published": True,
-            "failure": None}
+            "failure": None}, f"The {name} ledger must match the bytes actually published."
 
 
 def test_RetainedReviewUsesOnlyOriginalDetectionsAndSavedTriage(retained_native, tmp_path):
@@ -168,10 +192,12 @@ def test_RetainedReviewUsesOnlyOriginalDetectionsAndSavedTriage(retained_native,
     latest = Complete(authority)
     status, outcome = InvokeCi(ReviewArguments(authority.root, latest, tmp_path))
     assert status == 0 and outcome["criterion"]["selected_findings"] == [reference], outcome
-    assert outcome["criterion"]["matched_findings"] == []
+    assert outcome["criterion"]["matched_findings"] == [], (
+        "Saved dismissal must exclude the original detection from the open-finding predicate."
+    )
     assert len(Findings(store.Open())) == 2 and len(
         ElementTree.parse(tmp_path / "review.xml").getroot().findall("testcase")
-    ) == 2
+    ) == 2, "The saved model and full report must retain both the selected and unrelated finding."
 
 
 @pytest.mark.parametrize("invalid", ["acknowledgement", "executable", "duplicate", "syntax",
@@ -242,10 +268,18 @@ def test_RetainedNativeReviewRefusesInvalidOrUnownedSelection(retained_native, t
 
     status, result = InvokeCi(arguments)
     assert status == result["exit_code"] == expected, result
-    assert result["status"] == "failed" and result["criterion"] == {"status": "indeterminate"}
-    assert result["completion_record_reference"] is None and "private-path" not in str(result)
-    assert all(not report["output_published"] for report in result["reports"].values())
-    assert list(tmp_path.glob("review.*")) == []
+    assert result["status"] == "failed" and result["criterion"] == {"status": "indeterminate"}, (
+        f"The {invalid} selection must leave the finding criterion indeterminate."
+    )
+    assert result["completion_record_reference"] is None and "private-path" not in str(result), (
+        "A refused review must withhold unverified receipt identity and private flag values."
+    )
+    assert all(not report["output_published"] for report in result["reports"].values()), (
+        f"The {invalid} selection must acknowledge no publication."
+    )
+    assert list(tmp_path.glob("review.*")) == [], (
+        f"The {invalid} selection must create no report files."
+    )
 
 
 @pytest.mark.parametrize("fault", ["publication", "receipt", "snapshot", "interrupt",
@@ -287,14 +321,24 @@ def test_RetainedNativeReviewPreservesPerFilePublicationTruth(retained_native, t
     status, outcome = InvokeCi(ReviewArguments(root, summary, tmp_path))
     expected = 130 if fault.startswith("interrupt") else 4
     assert status == outcome["exit_code"] == expected, outcome
-    assert outcome["criterion"] == {"status": "indeterminate"}
-    assert outcome["reports"]["json"]["output_published"] is True
-    assert outcome["reports"]["json"]["status"] == "completed"
-    assert outcome["reports"]["sarif"]["output_published"] == (fault == "receipt")
-    assert outcome["reports"]["junit"]["output_published"] == (fault == "receipt")
+    assert outcome["criterion"] == {"status": "indeterminate"}, (
+        f"The {fault} fault must leave the overall criterion indeterminate."
+    )
+    assert outcome["reports"]["json"]["output_published"] is True, (
+        f"The {fault} fault must preserve acknowledgement of the committed JSON file."
+    )
+    assert outcome["reports"]["json"]["status"] == "completed", (
+        "A completed JSON publication must retain its file-level status after a later fault."
+    )
+    assert outcome["reports"]["sarif"]["output_published"] == (fault == "receipt"), (
+        "Only the final receipt fault occurs after SARIF publication."
+    )
+    assert outcome["reports"]["junit"]["output_published"] == (fault == "receipt"), (
+        "Only the final receipt fault occurs after JUnit publication."
+    )
     assert {path.suffix for path in tmp_path.glob("review.*")} == (
         {".json", ".sarif", ".xml"} if fault == "receipt" else {".json"}
-    )
+    ), f"The output files left after {fault} must agree with the publication ledger."
 
 
 def test_RetainedNativeReviewRevalidatesOutputParentAfterRendering(
@@ -327,29 +371,45 @@ def test_RetainedNativeReviewRevalidatesOutputParentAfterRendering(
     monkeypatch.setattr(ci_commands, "SerializeJunit", Serialize)
     status, outcome = InvokeCi(ReviewArguments(authority.root, summary, parent))
     assert status == outcome["exit_code"] == 4 and outcome["failure"] == "publication", outcome
-    assert outcome["reports"]["json"]["status"] == "failed"
-    assert outcome["reports"]["json"]["output_published"] is False
-    assert not list(authority.root.glob("review.*"))
+    assert outcome["reports"]["json"]["status"] == "failed", (
+        "The first artifact must record the refused output parent."
+    )
+    assert outcome["reports"]["json"]["output_published"] is False, (
+        "A substituted output parent must leave the JSON artifact unpublished."
+    )
+    assert not list(authority.root.glob("review.*")), (
+        "The publisher must leave the owner workspace free of reports through its new alias."
+    )
 
 
 def test_RetainedNativeOptionsKeepLegacyCiHelpVisibility(capsys):
     """Keep legacy scan help while the explicit historical action has its own options."""
 
-    assert Main(["ci", "--help"]) == 0
+    assert Main(["ci", "--help"]) == 0, "Group help must succeed without selecting a CI action."
     legacy = capsys.readouterr().out
-    assert Main(["ci", "scan", "--help"]) == 0
+    assert Main(["ci", "scan", "--help"]) == 0, "Legacy scan help must succeed without a workspace."
     assert capsys.readouterr().out == legacy and "--profile" in legacy and (
         "1337 ci review-native --help" in legacy
+    ), "Scan and group help must preserve profile options and point to the review action."
+    assert Main(["ci", "review-native", "--help"]) == 0, (
+        "Review help must succeed without a receipt or saved-model selection."
     )
-    assert Main(["ci", "review-native", "--help"]) == 0
     review = capsys.readouterr().out
-    assert "--completion-record-reference" in review and "--executable" not in review
-    assert Main(["ci", "review-native", "unopened workspace", "-h", "--json"]) == 0
-    assert capsys.readouterr().out == review
+    assert "--completion-record-reference" in review and "--executable" not in review, (
+        "Review help must describe retained completion selection and omit the provider executable."
+    )
+    assert Main(["ci", "review-native", "unopened workspace", "-h", "--json"]) == 0, (
+        "Review help must still succeed when a workspace and JSON flag are supplied."
+    )
+    assert capsys.readouterr().out == review, "Short help must display the same review options."
     output = StringIO()
     shell = InteractiveShell(stdout=output)
     shell.do_help("ci")
-    assert "ci scan <workspace>" in output.getvalue()
-    assert "ci review-native --help" in output.getvalue()
+    assert "ci scan <workspace>" in output.getvalue(), "Shell help must preserve scan guidance."
+    assert "ci review-native --help" in output.getvalue(), (
+        "Shell CI help must point readers to the retained review action."
+    )
     shell.onecmd('ci review-native "unopened workspace" --help')
-    assert "--completion-record-reference" in output.getvalue()
+    assert "--completion-record-reference" in output.getvalue(), (
+        "The shell must show the review options with a quoted workspace and no source reads."
+    )
