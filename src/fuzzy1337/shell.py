@@ -286,8 +286,8 @@ class NativeInputHistory:
 
             if command in {
                 "workspace", "scope", "scan", "report", "demo", "intel", "ci", "runtime",
-                "paths", "sbom", "api", "trace", "raw", "image", "extension", "business",
-                "bridge"
+                "paths", "sbom", "api", "trace", "response", "raw", "image", "extension",
+                "business", "bridge"
             }:
                 position = index - firstIndex
 
@@ -458,7 +458,8 @@ class InteractiveShell(cmd.Cmd):
             self._history.append(
                 command if command in {
                     "workspace", "scope", "scan", "report", "demo", "intel", "ci", "runtime",
-                    "paths", "sbom", "api", "trace", "raw", "image", "extension", "business",
+                    "paths", "sbom", "api", "trace", "response", "raw", "image", "extension",
+                    "business",
                     "bridge"
                 }
                 else normalized

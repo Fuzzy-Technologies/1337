@@ -69,6 +69,14 @@ need their own governed producer, independent positive/fixed/decoy targets and
 actual detector acceptance. Neither an injection coordinate nor a target-only
 mechanism establishes that coverage.
 
+## Saved response review
+
+The [offline response review](SAVED_RESPONSE_REVIEW.md) compares verified saved
+missing-page observations with a candidate response. It also reports posture
+from explicitly supplied redacted Location, session-cookie and credential-form
+facts. These are the passive slices of #410, #414 and #417. The JSON results
+identify each input by its original custody or supplied-observation basis.
+
 ## MCP declaration inventory and review
 
 The [MCP bridge workflow](MCP_CLI_WORKFLOW.md) accepts explicitly selected

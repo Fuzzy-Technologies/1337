@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 83 — v0.4.83 — 2026-11-29
+
+#### Digest
+
+- Review saved web responses for fallback behavior and passive security posture.
+
+#### Added
+
+- Compare an acknowledged original response against two retained missing-page
+  observations using independently verified body identity.
+- Review redacted redirect, session-cookie, and credential-form facts from an
+  explicitly selected saved observation.
+
 ### Patch 82 — v0.4.82 — 2026-11-29
 
 #### Digest

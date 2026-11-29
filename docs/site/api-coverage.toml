@@ -312,6 +312,24 @@ mode = "authored"
 page = "api/fuzzy1337.response_commands.md"
 
 [[surfaces]]
+module = "fuzzy1337.web_response_calibration"
+source = "src/fuzzy1337/web_response_calibration.py"
+mode = "authored"
+page = "api/fuzzy1337.web_response_calibration.md"
+
+[[surfaces]]
+module = "fuzzy1337.web_redirect_posture"
+source = "src/fuzzy1337/web_redirect_posture.py"
+mode = "authored"
+page = "api/fuzzy1337.web_redirect_posture.md"
+
+[[surfaces]]
+module = "fuzzy1337.web_session_posture"
+source = "src/fuzzy1337/web_session_posture.py"
+mode = "authored"
+page = "api/fuzzy1337.web_session_posture.md"
+
+[[surfaces]]
 # Internal syntax-only native configuration selections and fixed nonauthority recipes.
 module = "fuzzy1337.native_configuration"
 source = "src/fuzzy1337/native_configuration.py"
@@ -1524,3 +1542,67 @@ reason = "Internal projection helper behind ViewRetainedImagePackages."
 [[exclusions]]
 symbol = "fuzzy1337.image_package_layer_view.PackageOccurrences"
 reason = "Internal projection helper behind ViewRetainedImagePackages."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_response_calibration.FallbackSource"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_response_calibration.FallbackSource.BodyIdentity"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_response_calibration.ReadFallbackSource"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_redirect_posture.ReferenceAuthority"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_redirect_posture.CanonicalHost"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_redirect_posture.HttpOrigin"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_redirect_posture.ClassifyLocation"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.PostureRow"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.CookiePosture"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.FormPosture"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.PostureUrlScheme"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.PostureAttributeValue"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.PostureAttributes"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.PostureMarkup"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.CredentialFormFacts"
+reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.CollectCredentialForms"
+reason = "Internal implementation detail of the saved response review."

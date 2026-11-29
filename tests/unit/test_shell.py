@@ -527,7 +527,7 @@ def test_ShellNeverRetainsRejectedProductCredentialsOrMalformedArguments(capsys)
 
 @pytest.mark.parametrize("namespace", [
     "workspace", "scope", "scan", "report", "demo", "ci", "runtime", "paths", "sbom", "api",
-    "trace", "raw", "bridge",
+    "trace", "response", "raw", "bridge",
 ])
 @pytest.mark.parametrize("separator", [";", "--format=", "/", ":"])
 def test_ProductHistoryAndReplayUseActualDispatchGrammar(monkeypatch, namespace, separator):
@@ -610,7 +610,7 @@ def NativeEditor(entries):
 
 
 @pytest.mark.parametrize("namespace", [
-    "report", "demo", "ci", "runtime", "paths", "sbom", "api", "trace", "raw", "bridge",
+    "report", "demo", "ci", "runtime", "paths", "sbom", "api", "trace", "response", "raw", "bridge",
 ])
 def test_NativeHistoryOwnershipHandlesAdvancedCappedIndicesAndOnlyNewInput(namespace):
     """A native cap advances absolute base; matching prior/command-time entries remain unowned."""

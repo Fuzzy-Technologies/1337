@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -15,33 +16,40 @@ import pytest
 from fuzzy1337 import owned_response_capture as parent
 from fuzzy1337 import owned_response_custody as custody
 from fuzzy1337 import owned_response_workflow as product
+from fuzzy1337 import web_response_calibration as calibration
 from fuzzy1337.adapters import ImpactLevel
 from fuzzy1337.adapters.owned_content_response import BytePart, RequestBytes
-from fuzzy1337.evidence import EvidenceRecord, EvidenceReference
+from fuzzy1337.cli import Main
+from fuzzy1337.evidence import EvidenceRecord, EvidenceReference, LocalEvidenceStore
 from fuzzy1337.model import LocalModelStore
 from fuzzy1337.policy import CapabilityPermission, GovernedLocalExecutor, ImpactPolicy
 from fuzzy1337.scope import LocalScopeStore, Target, TargetKind
 from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
-from tests.unit.test_owned_response_parent import AT, URL, Authority, Result
+from tests.unit.test_owned_response_parent import AT, URL, Authority, Record, Result
 from tests.unit.test_owned_response_parent import private_system as private_system
 from tests.unit.test_owned_response_parent import runner as runner
 
 CONTENT_URL = 'http://127.0.0.1:32123/content/original'
+MISSING_CONTENT_URLS = ('http://127.0.0.1:32123/content/absent-one',
+                        'http://127.0.0.1:32123/content/absent-two')
+OTHER_PORT_CONTENT_URL = 'http://127.0.0.1:32124/content/original'
 
 
-def OriginalRecord(url=CONTENT_URL, *, error=None, body=b'original arbitrary text'):
+def OriginalRecord(url=CONTENT_URL, *, error=None, body=b'original arbitrary text',
+                   mediaType=b'text/plain', extraHeaders=b'', port=32123):
     """Encode hand-selected response bytes, not a producer fixture or expected detector result."""
 
     if error is not None:
         return custody.Canonical({'schema_version': 1,
             'profile': 'owned-content-response-capture.v1', 'outcome': 'refused', 'error': error})
 
-    headers = (b'HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\n'
-        b'Connection: close\r\nContent-Length: ' + str(len(body)).encode() + b'\r\n\r\n')
+    headers = (b'HTTP/1.1 200 OK\r\nContent-Type: ' + mediaType + b'; charset=utf-8\r\n'
+        b'Connection: close\r\nContent-Length: ' + str(len(body)).encode() + b'\r\n'
+        + extraHeaders + b'\r\n')
 
     return custody.Canonical({'schema_version': 1, 'profile': 'owned-content-response-capture.v1',
-        'outcome': 'captured', 'url': url, 'address': '127.0.0.1', 'port': 32123,
-        'media_type': 'text/plain', 'request': BytePart(RequestBytes(url)),
+        'outcome': 'captured', 'url': url, 'address': '127.0.0.1', 'port': port,
+        'media_type': mediaType.decode(), 'request': BytePart(RequestBytes(url)),
         'response_headers': BytePart(headers), 'response_body': BytePart(body),
         'response': {'size_bytes': len(headers + body),
             'sha256': hashlib.sha256(headers + body).hexdigest()}})
@@ -81,15 +89,202 @@ def content(tmp_path, monkeypatch, private_system):
     return state
 
 
-def Capture(content, runner, **kwargs):
+def Capture(content, runner, *, selectedUrl=CONTENT_URL, scopeId='lab', **kwargs):
     """Compose the actual owner with a deterministic executor double and explicit two opt-ins."""
 
     options = {'approve_safe_content_response_capture': True, 'retain_response': True,
                'clock': lambda: AT}
     options.update(kwargs)
 
-    return runner.run(product.RunOwnedContentResponseCapture(content.root, 'lab', CONTENT_URL,
+    return runner.run(product.RunOwnedContentResponseCapture(content.root, scopeId, selectedUrl,
         'operator:execution', lambda: content.policy, **options))
+
+
+@pytest.fixture(name='fallback')
+def Fallback(content, runner):
+    """Produce genuine saved owner facts with a deterministic executor double."""
+
+    scopeStore = LocalScopeStore(content.root)
+    targets = tuple(Target(TargetKind.URL, url) for url in
+        (*MISSING_CONTENT_URLS, CONTENT_URL, OTHER_PORT_CONTENT_URL, URL))
+    targets += (Target(TargetKind.IP, '127.0.0.1'),)
+    scope = scopeStore.Save(replace(scopeStore.Open('lab'), targets=targets, allow=targets))
+
+    def SaveCapture(selectedUrl, *, scopeId='lab', **options):
+        """Send finite original fixture output through the existing acknowledgment owners."""
+
+        content.raw = OriginalRecord(selectedUrl, **options)
+        summary = Capture(content, runner, selectedUrl=selectedUrl, scopeId=scopeId)
+        assert summary.ExitCode() == 0, summary.ToDict()
+
+        return summary.original_receipt_id
+
+    return scope, SaveCapture
+
+
+def test_RetainedFallbackComparesOriginalBodyAndMediaOffline(
+    content, fallback, monkeypatch, capsys,
+):
+    """Exact body identity survives wire changes and relocation, with no output beyond pins."""
+
+    _, saveCapture = fallback
+    firstPath, secondPath = MISSING_CONTENT_URLS
+    first = saveCapture(firstPath, extraHeaders=b'Date: Sat, 24 Oct 2026 00:00:00 GMT\r\n')
+    second = saveCapture(secondPath)
+    candidate = saveCapture(CONTENT_URL, extraHeaders=b'Date: Sat, 24 Oct 2026 00:00:01 GMT\r\n')
+    selections = [
+        (first, second, candidate, 'matches-fallback', None),
+        (first, second, saveCapture(CONTENT_URL, body=b'original different text'),
+         'differs-from-fallback', None),
+        (first, second, saveCapture(CONTENT_URL, body=b''), 'differs-from-fallback', None),
+        (first, second, saveCapture(CONTENT_URL, mediaType=b'text/html'),
+         'differs-from-fallback', None),
+        (first, saveCapture(secondPath, body=b'original different text'), candidate,
+         'unassessed', 'unstable-baseline'),
+        (first, saveCapture(secondPath, mediaType=b'text/html'), candidate,
+         'unassessed', 'unstable-baseline'),
+        (saveCapture(firstPath, body=b''), second, candidate, 'unassessed', 'empty-body'),
+    ]
+    moved = content.root.parent / 'saved-workspace'
+    shutil.move(content.root, moved)
+    workspace = LocalWorkspaceStore(moved).Open()
+    model = LocalModelStore(moved).Open()
+
+    def Refuse(*args, **kwargs):
+        """Fail if offline comparison attempts current authority, execution, or persistence."""
+
+        pytest.fail('Retained comparison may only read acknowledged saved facts')
+
+    monkeypatch.setattr(GovernedLocalExecutor, 'Execute', Refuse)
+    monkeypatch.setattr(LocalScopeStore, 'Open', Refuse)
+    monkeypatch.setattr(LocalEvidenceStore, 'Put', Refuse)
+    monkeypatch.setattr(LocalWorkspaceStore, 'Save', Refuse)
+    monkeypatch.setattr(LocalModelStore, 'Save', Refuse)
+    prefix = ['response', 'review-fallback', str(moved)]
+
+    for left, right, selected, outcome, reason in selections:
+        arguments = [*prefix, '--missing-receipt', left, '--missing-receipt', right,
+                     '--candidate-receipt', selected]
+        assert Main(arguments) == 0, 'Verified retained responses must reach the offline review'
+        document = json.loads(capsys.readouterr().out)
+        assert document == {
+            'schema_version': 1, 'state': 'completed', 'review': 'retained-fallback',
+            'source_kind': 'verified-originals', 'result': {
+                'schema_version': 1, 'outcome': outcome, 'reason': reason,
+                'missing_receipt_ids': [left, right], 'candidate_receipt_id': selected,
+                'workspace_revision': workspace.revision, 'model_revision': model.revision,
+            },
+        }, 'Only fixed comparison facts and original receipt pins may be projected'
+
+    controls = [*prefix, '--missing-receipt', first, '--missing-receipt', second]
+    with pytest.raises(SystemExit) as caught:
+        Main([*controls, '--candidate-receipt', candidate, '--candidate-receipt', second])
+
+    assert caught.value.code == 2, 'Multiple candidate flags must not substitute an original'
+    assert Main([*controls, '--candidate-receipt', 'unbound-selection']) == 2, (
+        'Malformed receipt selectors must fail as invalid configuration'
+    )
+    assert Main([*controls, '--candidate-receipt', 'sha256:' + '0' * 64]) == 4, (
+        'A well-formed unknown receipt must fail original verification'
+    )
+    assert 'unbound-selection' not in repr(capsys.readouterr()), (
+        'Rejected selectors must be excluded from CLI diagnostics'
+    )
+    assert LocalWorkspaceStore(moved).Open() == workspace and (
+        LocalModelStore(moved).Open() == model
+    ), 'An offline comparison may not alter saved workspace or model state'
+
+
+@pytest.mark.parametrize('change,message', [
+    ('invalid-receipt', 'distinct original receipt'),
+    ('duplicate-receipt', 'distinct original receipt'),
+    ('duplicate-path', 'distinct original paths and jobs'),
+    ('mixed-origin', 'one original origin and scope'),
+    ('mixed-scope', 'one original origin and scope'),
+    ('catalog-profile', 'could not be verified'),
+    ('unknown-receipt', 'could not be verified'),
+    ('missing-body', 'could not be verified'),
+    ('missing-scope', 'lacks a saved source association'),
+    ('missing-raw-reference', 'differs from the saved basis'),
+])
+def test_RetainedFallbackRejectsUnrelatedOrIncompleteSavedOriginals(
+    content, runner, fallback, change, message,
+):
+    """Selection requires three content originals with coherent saved attribution."""
+
+    scope, saveCapture = fallback
+    first = saveCapture(MISSING_CONTENT_URLS[0])
+    second = saveCapture(MISSING_CONTENT_URLS[1])
+    candidate = saveCapture(CONTENT_URL, body=b'original different text')
+    workspaceStore = LocalWorkspaceStore(content.root)
+
+    if change == 'invalid-receipt':
+        candidate = 'not-an-original-receipt'
+
+    elif change == 'duplicate-receipt':
+        candidate = first
+
+    elif change == 'duplicate-path':
+        candidate = saveCapture(MISSING_CONTENT_URLS[0])
+
+    elif change == 'mixed-origin':
+        candidate = saveCapture(OTHER_PORT_CONTENT_URL, port=32124)
+
+    elif change == 'mixed-scope':
+        LocalScopeStore(content.root).Create(replace(scope, scope_id='other', revision=0))
+        candidate = saveCapture(CONTENT_URL, scopeId='other')
+
+    elif change == 'catalog-profile':
+        authority = Authority(URL)
+        content.raw = Record()
+        catalog = runner.run(product.RunOwnedResponseCapture(content.root, 'lab', URL,
+            'operator:execution', lambda: authority.context.policy,
+            approve_safe_response_capture=True, clock=lambda: AT))
+        assert catalog.ExitCode() == 0, catalog.ToDict()
+        candidate = catalog.original_receipt_id
+
+    elif change == 'unknown-receipt':
+        candidate = 'sha256:' + '0' * 64
+
+    elif change == 'missing-body':
+        replay = product.ReplayOwnedContentResponse(content.root, candidate)
+        body = next(item for item in replay.records if item.reference.role == 'owned-response-body')
+        (content.root / 'evidence' / body.reference.locator).unlink()
+
+    elif change == 'missing-scope':
+        workspaceStore.Save(replace(workspaceStore.Open(), scope_references=()))
+
+    else:
+        workspaceStore.Save(replace(workspaceStore.Open(), evidence_references=()))
+
+    with pytest.raises(ValueError, match=message):
+        calibration.ViewRetainedResponseFallback(content.root, first, second, candidate)
+
+
+def test_RetainedFallbackRejectsBasisChangeAfterVerifiedReads(
+    content, fallback, monkeypatch,
+):
+    """A writer changing saved attribution during replay prevents publishing the view."""
+
+    _, saveCapture = fallback
+    first, second = (saveCapture(url) for url in MISSING_CONTENT_URLS)
+    candidate = saveCapture(CONTENT_URL)
+
+    def ReplayThenChange(root, receiptId):
+        """Change workspace state immediately after actual original verification."""
+
+        replay = product.ReplayOwnedContentResponse(root, receiptId)
+
+        if receiptId == candidate:
+            store = LocalWorkspaceStore(root)
+            store.Save(replace(store.Open(), scope_references=()))
+
+        return replay
+
+    monkeypatch.setattr(calibration, 'ReplayOwnedContentResponse', ReplayThenChange)
+
+    with pytest.raises(ValueError, match='saved basis changed'):
+        calibration.ViewRetainedResponseFallback(content.root, first, second, candidate)
 
 
 def test_ContentPlanDescribesRetentionWithoutGrantOrWork(content):

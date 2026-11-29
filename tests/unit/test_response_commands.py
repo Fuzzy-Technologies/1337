@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import shlex
@@ -215,12 +216,69 @@ def test_ResponseHelpAndRegistryDistinguishAcquisitionFromOfflineHeaderCapabilit
     helpText = capsys.readouterr().out
     descriptor = COMMAND_REGISTRY.Resolve("response")
     assert caught.value.code == 0 and all(action in helpText for action in (
-        "capture", "replay", "check-headers", "replay-headers"
+        "capture", "replay", "check-headers", "replay-headers", "review-fallback", "review-posture"
     )), (
         "Every distinct source/check/replay operation must remain discoverable."
     )
     assert descriptor.capabilities == (
         "http.synthetic-response-capture", "http.owned-response-header-check"
     ), (
-        "Only actual original capture and the separate native offline header check are advertised."
+        "The policy capability registry must still describe the two policy-gated operations."
     )
+
+
+def test_ResponseCliReviewsSavedPostureWithoutDisclosingInput(tmp_path, capsys):
+    """Run both accepted posture profiles through the actual CLI and verify their redaction."""
+
+    path = tmp_path / "saved-response.json"
+    marker = "redaction-example-marker"
+    redirect = {"schema_version": 1, "profile": "redirect", "status": 302,
+        "source_url": "https://example.invalid/start",
+        "location_values": ["http://example.invalid/" + marker]}
+    session = {"schema_version": 1, "profile": "session",
+        "document_url": "https://example.invalid/" + marker,
+        "html": '<form action="http://example.invalid/" method="get">'
+                '<input name="secret" type="password"></form>',
+        "cookie_facts": [{"secure": False, "http_only": False, "same_site": "omitted",
+                          "applicability": "applicable"}]}
+    results = []
+
+    for document in (redirect, session):
+        raw = json.dumps(document).encode()
+        path.write_bytes(raw)
+        assert Main(["response", "review-posture", str(path)]) == 0, (
+            "A valid explicitly selected posture input must run through the installed CLI grammar"
+        )
+        output = capsys.readouterr().out
+        review = json.loads(output)
+        assert review["source_kind"] == "operator-supplied" and review["input_sha256"] == (
+            hashlib.sha256(raw).hexdigest()
+        ), "A review must identify the exact bytes and supplied source basis"
+        assert marker not in output and path.read_bytes() == raw, (
+            "A posture review must neither disclose selected locator text nor modify input bytes"
+        )
+        results.append(review["result"])
+
+    observedCookies = results[1]["cookie_posture"]["cookies"]
+    observedForms = results[1]["form_posture"]["forms"]
+    assert results[0]["classification"] == "https_downgrade", (
+        "Saved HTTP redirect metadata must reach the same transport posture predicate"
+    )
+    assert "missing-secure" in observedCookies[0]["observations"] and {
+        "http-submit", "password-in-get",
+    }.issubset(observedForms[0]["observations"]), (
+        "The shared CLI must preserve passive credential and cookie policy observations"
+    )
+
+    for rejected in (
+        json.dumps({**redirect, "unknown_field": marker}),
+        '{"schema_version":1,"profile":"redirect","profile":"' + marker + '"}',
+    ):
+        path.write_text(rejected, encoding="utf-8")
+        assert Main(["response", "review-posture", str(path), "--json"]) == 2, (
+            "Unexpected or duplicated fields must not be accepted as a posture input"
+        )
+        output = capsys.readouterr().out
+        assert marker not in output and json.loads(output)["state"] == "failed", (
+            "Configuration failure must not echo the selected bytes"
+        )
