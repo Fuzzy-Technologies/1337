@@ -283,7 +283,8 @@ COMMAND_REGISTRY = CommandRegistry(
             identifier="response",
             summary="Capture and replay original responses, or review saved responses.",
             usage=("1337 response "
-                   "<capture|replay|check-headers|replay-headers|review-fallback|review-posture>"),
+                   "<capture|replay|check-headers|replay-headers|"
+                   "review-fallback|review-posture|compare-posture>"),
             capabilities=("http.synthetic-response-capture", "http.owned-response-header-check"),
         ),
         CommandDescriptor(

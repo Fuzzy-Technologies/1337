@@ -18,8 +18,9 @@ permission or accepts caller headers. Historical integrity refusal returns 4.
 
 `review-fallback` compares three explicitly selected retained content receipts.
 `review-posture` reads a saved redacted observation and returns its exact
-input SHA-256, supplied provenance and a fixed posture result. Both reviews
-return JSON. See
+input SHA-256, supplied provenance and a fixed posture result.
+`compare-posture` uses two inputs of the same profile and shows their exact
+digests and comparable aggregate sections. These actions return JSON. See
 [Saved response review](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_RESPONSE_REVIEW.md).
 
 See `docs/OWNED_RESPONSE_CAPTURE_CONTRACT.md`.

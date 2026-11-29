@@ -1,9 +1,8 @@
 # Saved response review
 
-`1337 response` exposes two offline reviews. Each prints one JSON result.
-Both can run in a local shell or as a CI step over explicitly selected saved
-inputs. The output identifies its input basis and reports the observed
-condition or an unresolved comparison.
+`1337 response` reviews and compares explicitly selected saved inputs.
+Each operation prints one JSON result for local inspection or CI. The
+output identifies the input basis and preserves unresolved observations.
 
 ## Review an original response against a retained fallback
 
@@ -38,7 +37,7 @@ The input limit is 512 KiB.
 
 ### Redirect
 
-A redirect input contains exactly these fields:
+The redirect profile requires the five fields shown below.
 
 ```json
 {
@@ -64,8 +63,8 @@ Supply pre-redacted attribute facts for the session cookies selected by the
 operator. Use JSON null for an unknown `secure` or `http_only` fact. Use one
 of `strict`, `lax`, `none`, `omitted`, `invalid` or `unknown` for
 `same_site` and one of `applicable`, `expired` or `unknown` for
-`applicability`. The following input selects a complete redacted HTML document
-as well:
+`applicability`. This example supplies a complete redacted HTML document
+alongside the cookie facts.
 
 ```json
 {
@@ -82,12 +81,46 @@ as well:
 Use null for both `document_url` and `html` in a cookie-only observation.
 The review reports fixed policy observations and positions. Applicable
 cookies, expired cookies and unknown applicability remain distinct. Forms
-are interpreted from the selected markup. Relevant results concern insecure
-document or submission transport and a password control in a GET form.
-When static interpretation cannot establish the posture, the form result
-is unknown. See [Set-Cookie attributes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)
-and the [HTML form standard](https://html.spec.whatwg.org/multipage/forms.html#the-form-element).
+are interpreted from the selected markup. Results cover insecure transport,
+password controls in GET forms and an action declared for a different
+scheme, host or effective port. A cross-origin action can be expected for
+an identity provider. Ambiguous markup or behavior gives an unknown result.
+See [Set-Cookie attributes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie),
+the [HTML form standard](https://html.spec.whatwg.org/multipage/forms.html#the-form-element)
+and the [URL origin rules](https://url.spec.whatwg.org/#origin).
 
-Exit 0 means that the selected review completed. Read its outcome to decide
-the appropriate CI policy. Exit 2 identifies invalid arguments or observation
-data. Exit 4 identifies unverified retained custody or a storage failure.
+## Compare two saved observations
+
+Select a baseline and a candidate from the same profile. For meaningful
+aggregate changes, use the same selection criteria for the two observations.
+
+```sh
+1337 response compare-posture "$BASELINE" "$CANDIDATE"
+```
+
+The command reassesses both original observation files and returns their
+separate SHA-256 digests. It compares redirect class and count or aggregate
+cookie and form observations. Cookie and form summaries count statuses and
+observations. Reordering rows leaves the summaries equal. The comparison
+describes the selected sets as a whole, with locations and identities omitted
+from the result.
+
+Each requested comparison reports its own outcome.
+
+| Outcome      | Meaning                                                         |
+| ------------ | --------------------------------------------------------------- |
+| `changed`    | Both sides are comparable and their observed summaries differ.  |
+| `unchanged`  | Both sides are comparable and their observed summaries agree.   |
+| `unassessed` | One or both sides lack enough supported information to compare. |
+
+Ambiguous or malformed redirects and unknown cookie or form observations
+make their respective comparisons unassessed. Two cookie-only inputs omit
+the form comparison. A missing form input on only one side is reported with
+a null summary for that side. The aggregate outcome is `changed` when any
+comparable section changed, `unassessed` when remaining unknowns prevent an
+unchanged conclusion, and `unchanged` when all requested comparisons agree.
+CI can inspect the individual results when its policy requires complete coverage.
+
+Exit 0 means that the selected operation completed. Exit 2 identifies invalid
+arguments or observation data, including a missing observation file or mixed
+profiles. Exit 4 identifies unverified retained custody or a storage failure.
