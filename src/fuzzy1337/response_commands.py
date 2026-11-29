@@ -8,11 +8,15 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import Sequence
+from io import BytesIO
 from pathlib import Path
-from typing import TextIO
+from typing import TextIO, cast
 
 from fuzzy1337.adapters import SerializeContract
-from fuzzy1337.evidence import EvidenceError
+from fuzzy1337.artifact_inputs import ReadArtifactFile
+from fuzzy1337.evidence import EvidenceError, RequireEvidenceDigest
+from fuzzy1337.intel_references import ReferenceFields
+from fuzzy1337.intelligence import BoundedJson, IntelligenceArray, IntelligenceObject
 from fuzzy1337.jobs import JobEvent
 from fuzzy1337.nucleiscan import ReadNucleiPolicy
 from fuzzy1337.owned_response_workflow import (
@@ -24,6 +28,8 @@ from fuzzy1337.owned_response_workflow import (
 from fuzzy1337.policy import ImpactPolicy, PolicyDenialReason, PolicyDeniedError
 from fuzzy1337.scan_commands import ProductArgumentParser, WriteJson
 from fuzzy1337.workspace import WorkspaceBusyError, WorkspaceConflictError
+
+MAX_RESPONSE_REVIEW_BYTES = 512 * 1024
 
 
 def ResponseParser() -> ProductArgumentParser:
@@ -61,8 +67,87 @@ def ResponseParser() -> ProductArgumentParser:
         help="Verify a retained original-header assessment offline; no Save.")
     headerReplay.add_argument("workspace", type=Path)
     headerReplay.add_argument("--assessment", required=True)
+    posture = actions.add_parser("review-posture", help="Review one saved response observation.")
+    posture.add_argument("observation", type=Path)
+    fallback = actions.add_parser("review-fallback", help="Compare retained response receipts.")
+    fallback.add_argument("workspace", type=Path)
+    fallback.add_argument("--missing-receipt", required=True, action="append")
+    fallback.add_argument("--candidate-receipt", required=True, action="append")
 
     return parser
+
+
+def ReviewSuppliedResponse(path: Path) -> dict[str, object]:
+    """Interpret one explicitly selected pre-redacted response observation offline.
+
+    Args:
+        path: Operator-selected physical JSON file with only the selected profile's metadata.
+
+    Returns:
+        Safe posture result tied to the exact supplied bytes and identified as supplied input.
+
+    Raises:
+        ValueError: The profile, saved artifact, or exact input schema is invalid.
+        OSError: The selected artifact cannot be read.
+    """
+
+    with BytesIO() as buffer:
+        artifact = ReadArtifactFile(path.absolute(), "response-posture.json", buffer,
+                                    max_bytes=MAX_RESPONSE_REVIEW_BYTES)
+        document = IntelligenceObject(BoundedJson(buffer.getvalue()))
+
+    version = document.get("schema_version")
+
+    if type(version) is not int or version != 1:
+        raise ValueError("response posture requires schema version one")
+
+    profile = document.get("profile")
+
+    if profile == "redirect":
+        from fuzzy1337.web_redirect_posture import ViewSavedRedirectPosture
+
+        fields = ReferenceFields(document, {
+            "schema_version", "profile", "source_url", "status", "location_values",
+        })
+        sourceUrl, status = fields["source_url"], fields["status"]
+        locations = IntelligenceArray(fields["location_values"], 64)
+
+        if type(sourceUrl) is not str or type(status) is not int or any(
+            type(value) is not str for value in locations
+        ):
+            raise ValueError("redirect metadata requires an exact source, status and locations")
+
+        locationValues = cast(tuple[str, ...], tuple(locations))
+        result = ViewSavedRedirectPosture(sourceUrl, status, locationValues)
+
+    elif profile == "session":
+        from fuzzy1337.web_session_posture import (
+            AssessCredentialFormPosture,
+            AssessSessionCookiePosture,
+        )
+
+        fields = ReferenceFields(document, {
+            "schema_version", "profile", "document_url", "html", "cookie_facts",
+        })
+        url, html = fields["document_url"], fields["html"]
+        cookies = IntelligenceArray(fields["cookie_facts"], 128)
+
+        if url is None and html is None:
+            forms = None
+
+        elif type(url) is str and type(html) is str:
+            forms = AssessCredentialFormPosture(url, html)
+
+        else:
+            raise ValueError("form posture requires a supplied URL and HTML together")
+
+        result = {"cookie_posture": AssessSessionCookiePosture(cookies), "form_posture": forms}
+
+    else:
+        raise ValueError("response posture requires a supported profile")
+
+    return {"schema_version": 1, "state": "completed", "review": profile,
+        "source_kind": "operator-supplied", "input_sha256": artifact.sha256, "result": result}
 
 
 def CheckOriginalHeaders(workspace_root: Path, scope_id: str, receipt_id: str, target_url: str,
@@ -161,6 +246,44 @@ def RunResponseCommands(argv: Sequence[str], output: TextIO, *, json_output: boo
             document, status = CheckOriginalHeaders(args.workspace, args.scope, args.receipt,
                 args.target, args.owner, args.policy, args.analysis_reference,
                 args.approve_passive_header_check)
+
+        elif args.action == "review-posture":
+            WriteJson(output, ReviewSuppliedResponse(args.observation))
+
+            return 0
+
+        elif args.action == "review-fallback":
+            from fuzzy1337.web_response_calibration import ViewRetainedResponseFallback
+
+            if len(args.missing_receipt) != 2 or len(args.candidate_receipt) != 1:
+                parser.error("Select exactly two missing-page receipts and one candidate receipt.")
+
+            first, second = args.missing_receipt
+            candidate, = args.candidate_receipt
+            receipts = (first, second, candidate)
+
+            if len(set(receipts)) != len(receipts) or any(
+                not item.startswith("sha256:") for item in receipts
+            ):
+                raise ValueError("fallback review requires three different receipt IDs")
+
+            for item in receipts:
+                RequireEvidenceDigest(item[7:])
+
+            try:
+                result = ViewRetainedResponseFallback(args.workspace, first, second, candidate)
+
+            except ValueError:
+                WriteJson(output, {"schema_version": 1, "state": "failed", "failure": {
+                    "code": "integrity", "message": "Selected response originals are unverified"}})
+
+                return 4
+
+            WriteJson(output, {"schema_version": 1, "state": "completed",
+                "review": "retained-fallback", "source_kind": "verified-originals",
+                "result": result})
+
+            return 0
 
         else:
             def ReadPolicy() -> ImpactPolicy:

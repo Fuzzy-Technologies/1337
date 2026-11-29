@@ -19396,7 +19396,7 @@ state = "missing"
 id = "page:api.fuzzy1337.response-commands"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.response_commands.md"
-sourceHash = "sha256:90ae650469fea83a40ea79925cccedd54c59437787e5a695e0ccc6c22d85ff95"
+sourceHash = "sha256:4dddf1e204298b092f53f2fdae5228f2fbcbb04c58ca78691b56534199e13f54"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30043,6 +30043,94 @@ id = "symbol:fuzzy1337.docker_runtime_view.ViewRetainedDockerImageUse"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/docker_runtime_view.py"
 sourceHash = "sha256:381082bfb3d00ab1bc12acd991bba6d552f01ce1528d18a2b0921a3b959a9dcc"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.web-redirect-posture"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.web_redirect_posture.md"
+sourceHash = "sha256:1a1e784f21d08e972866af7867cd4bb6e26053b17cca22523f22856f7294e3fd"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.web-response-calibration"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.web_response_calibration.md"
+sourceHash = "sha256:0bb29b768385c4a5f68dfe0b85ddf03273f85fc6098f26e2943e7c15ad7143ba"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.web-session-posture"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.web_session_posture.md"
+sourceHash = "sha256:952e5b8d27ba5accd5a2b49b3e8121c20f17a8ac414d6c7c6ae593fb1ea8aa96"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.response_commands.ReviewSuppliedResponse"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/response_commands.py"
+sourceHash = "sha256:464f06a879c9ff4286f419f5c2032e8b1205bbb3b7f8facc75503340c90a81ea"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.web_redirect_posture.ViewSavedRedirectPosture"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_redirect_posture.py"
+sourceHash = "sha256:0241a4b1c3e9ce5bd908c94fcdb5689567f48653c61e01ed614ecb923e06596d"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.web_response_calibration.ViewRetainedResponseFallback"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_response_calibration.py"
+sourceHash = "sha256:2e9e6fa3ba1e614c0807d07be38a197a95f803330ad9b91ecf5027980007990a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.web_session_posture.AssessCredentialFormPosture"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_session_posture.py"
+sourceHash = "sha256:818d626292091bcde8e3b6767c8f63dc00d60460b85a04187fb0106980a5851a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.web_session_posture.AssessSessionCookiePosture"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_session_posture.py"
+sourceHash = "sha256:b3fd5392c5f367ae05153e02568fa16403fffab3abcdf4f01f54b9a549900d16"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
