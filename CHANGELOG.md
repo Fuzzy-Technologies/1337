@@ -8,7 +8,7 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
-### Patch 78 — v0.4.78 — 2026-11-29
+### Patch 79 — v0.4.79 — 2026-11-29
 
 #### Digest
 
@@ -20,6 +20,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
   evaluate a finding criterion offline and export JSON, SARIF and JUnit.
 - Preserve the individual results of report publication on partial failure or
   interruption.
+
+### Patch 78 — v0.4.78 — 2026-11-29
+
+#### Digest
+
+- Attribute original image package occurrences to verified layers.
+
+#### Added
+
+- Join two explicitly selected completion receipts by the exact archive and
+  config and report separate file suppliers and package layer decisions.
+- Preserve original occurrence coordinates and return fixed reasons for
+  unknown attribution.
 
 ### Patch 77 — v0.4.77 — 2026-11-29
 

@@ -289,26 +289,38 @@ def test_ExecutionUsesDisjointRealSelectionsFreshMeasurementAndSerialAppend(
 
 
 @pytest.mark.parametrize("failure", [False, True])
-def test_MainRecordsScopedTruthWithoutClaimingTheGlobalMasterGate(tmp_path, monkeypatch, failure):
+@pytest.mark.parametrize("module", [None, "src/fuzzy1337/reporting.py", "src/fuzzy1337/ci_gate.py"])
+def test_MainRecordsScopedTruthWithoutClaimingTheGlobalMasterGate(
+    tmp_path, monkeypatch, failure, module,
+):
     """The CLI preserves raw evidence and cannot turn an execution error into scoped success."""
 
     monkeypatch.chdir(tmp_path)
     Path("coverage").mkdir()
     Path("coverage/coverage.json").write_text(json.dumps({"meta": {"branch_coverage": True}}))
     monkeypatch.setattr(gate, "ChangedFiles", lambda base: ("b" * 40, ()))
-    monkeypatch.setattr(gate, "ChangedModules", lambda base, **settings: ())
+    monkeypatch.setattr(gate, "ChangedModules",
+                        lambda base, **settings: (Path(module),) if module else ())
     monkeypatch.setattr(gate, "TestOnlySelection", lambda *values: ((), "full-fixture"))
     monkeypatch.setattr(gate, "ChangedCoverage", lambda report, modules: {})
+    boundaries = gate.BOUNDARIES
+
+    if module == "src/fuzzy1337/ci_gate.py":
+        boundaries += ("tests/integration/test_ci_configuration_command.py",
+                       "tests/integration/test_ci_image_command.py")
+
+    calls = []
 
     def Run(selection, options, **settings):
         """Keep the production CLI's complete fixed selection visible without executing it."""
 
-        assert selection in (("tests/unit",), gate.BOUNDARIES), (
+        calls.append(selection)
+        assert selection in (("tests/unit",), boundaries), (
             'The passive CLI must retain complete reviewed selections and measured scoped '
             'truth without a global gate claim'
         )
 
-        if selection == gate.BOUNDARIES:
+        if selection == boundaries:
             assert settings["append"] is True and settings["label"] == "boundaries", (
                 'The passive CLI must retain complete reviewed selections and measured scoped '
                 'truth without a global gate claim'
@@ -340,6 +352,9 @@ def test_MainRecordsScopedTruthWithoutClaimingTheGlobalMasterGate(tmp_path, monk
     )
 
     if not failure:
+        assert calls == [("tests/unit",), boundaries], (
+            "Only a changed CI gate must extend the default boundaries with synthetic consumers."
+        )
         assert json.loads(receipt.read_bytes())["global_module_gate"] == "not-claimed", (
             'The passive CLI must retain complete reviewed selections and measured scoped '
             'truth without a global gate claim'

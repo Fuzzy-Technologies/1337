@@ -1194,6 +1194,17 @@ exact saved acknowledgements exposes the optional
 the original VERSION/SCAN records in an existing or relocated workspace.
 
 
+## Offline attribution of image packages
+
+`fuzzy1337.image_package_layer_view.ViewRetainedImagePackages` is an Internal
+read-only SDK view over explicitly selected export and native image completion
+records for one config image. The schema-one result uses the verified archive
+layer order and original report occurrence coordinates. Canonical package
+membership retains exact source provenance in the saved workspace and model.
+The independent file and package outcomes report a verified coordinate or a
+fixed unknown reason. The view applies the same limits to original and
+relocated workspaces. See [ADR 0162](adr/0162-verified-offline-image-layer-attribution.md).
+
 ## Native directory-index observation
 
 The additive Experimental profile-one check `native.directory-index`, capability

@@ -55,6 +55,11 @@ BOUNDARIES = (
     "tests/integration/test_report_export.py",
     "tests/integration/test_security_model_integration.py",
 )
+# These existing predicate consumers run only fixed, local Python fixture producers.
+CI_GATE_BOUNDARIES = (
+    "tests/integration/test_ci_configuration_command.py",
+    "tests/integration/test_ci_image_command.py",
+)
 # These exact documentation fixtures execute separately with the hashed docs lock.
 DOCUMENTATION_SKIPS = frozenset({
     "test_StaticRenderNeverImportsAndKeepsFallbackExplicit",
@@ -614,6 +619,11 @@ def Main(argv: Sequence[str] | None = None) -> int:
                      else RunSelection(("tests/unit",), options)}
 
         if not selection:
+            boundaries = BOUNDARIES
+
+            if Path("src/fuzzy1337/ci_gate.py") in modules:
+                boundaries += CI_GATE_BOUNDARIES
+
             configuration = Path("coverage/passive-boundaries.coveragerc")
             configuration.write_text(
                 "[run]\nbranch = True\nsource = fuzzy1337\nrelative_files = True\n"
@@ -621,7 +631,7 @@ def Main(argv: Sequence[str] | None = None) -> int:
                 "[report]\nfail_under = 0\nexclude_lines =\npartial_branches =\n", encoding="utf-8",
             )
             summaries["boundaries"] = RunSelection(
-                BOUNDARIES, options, label="boundaries", append=True, configuration=configuration,
+                boundaries, options, label="boundaries", append=True, configuration=configuration,
             )
 
         report = json.loads(Path("coverage/coverage.json").read_text(encoding="utf-8"))

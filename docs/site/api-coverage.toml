@@ -64,6 +64,13 @@ mode = "authored"
 page = "api/fuzzy1337.image_layer_view.md"
 
 [[surfaces]]
+# Internal original package and file attribution from selected retained completions.
+module = "fuzzy1337.image_package_layer_view"
+source = "src/fuzzy1337/image_package_layer_view.py"
+mode = "authored"
+page = "api/fuzzy1337.image_package_layer_view.md"
+
+[[surfaces]]
 # Experimental attributed CVSS 2 source inspection; scores are never calculated.
 module = "fuzzy1337.intelligence_cvss2"
 source = "src/fuzzy1337/intelligence_cvss2.py"
@@ -1476,3 +1483,15 @@ reason = "Internal bridge transport helper excluded from module __all__."
 [[exclusions]]
 symbol = "fuzzy1337.mcp_commands.WriteMcpReceipt"
 reason = "Internal bridge transport helper excluded from module __all__."
+
+[[exclusions]]
+symbol = "fuzzy1337.image_package_layer_view.FileAttribution"
+reason = "Internal projection helper behind ViewRetainedImagePackages."
+
+[[exclusions]]
+symbol = "fuzzy1337.image_package_layer_view.PackageAttribution"
+reason = "Internal projection helper behind ViewRetainedImagePackages."
+
+[[exclusions]]
+symbol = "fuzzy1337.image_package_layer_view.PackageOccurrences"
+reason = "Internal projection helper behind ViewRetainedImagePackages."
