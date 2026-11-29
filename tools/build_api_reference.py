@@ -18,6 +18,7 @@ import sys
 import tarfile
 import tempfile
 import tomllib
+from functools import cache
 from html.parser import HTMLParser
 from pathlib import Path, PureWindowsPath
 from urllib.parse import unquote, urlsplit
@@ -317,6 +318,11 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
     ):
         raise ValueError("Formula markup and locally hosted SVG renderer must be present")
 
+    # The rendered tree is private and complete. Sidebar links share parent directories
+    # and destinations across pages, while an individual link can name its own fragment.
+    resolvePath = cache(Path.resolve)
+    siteRoot = resolvePath(site)
+
     for path, parsed in pages.items():
         for link in parsed.links:
             url = urlsplit(link)
@@ -335,12 +341,14 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
             else:
                 target = path.parent / route if route else path
 
+            candidate = resolvePath(target.parent) / target.name
+
             if target.is_dir():
-                target = target / "index.html"
+                candidate = candidate / "index.html"
 
-            target = target.resolve()
+            target = resolvePath(candidate)
 
-            if not target.is_relative_to(site.resolve()) or not target.is_file():
+            if not target.is_relative_to(siteRoot) or not target.is_file():
                 raise ValueError(f"Broken generated local link: {path.name}: {link}")
 
             if (
