@@ -390,6 +390,12 @@ mode = "authored"
 page = "api/fuzzy1337.web_saved_overview_html.md"
 
 [[surfaces]]
+module = "fuzzy1337.html_report_theme"
+source = "src/fuzzy1337/html_report_theme.py"
+mode = "authored"
+page = "api/fuzzy1337.html_report_theme.md"
+
+[[surfaces]]
 # Internal syntax-only native configuration selections and fixed nonauthority recipes.
 module = "fuzzy1337.native_configuration"
 source = "src/fuzzy1337/native_configuration.py"

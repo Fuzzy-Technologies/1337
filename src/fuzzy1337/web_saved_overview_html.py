@@ -6,6 +6,8 @@
 from html import escape
 from typing import cast
 
+from fuzzy1337.html_report_theme import REPORT_THEME_CSS, REPORT_THEME_TOGGLE
+
 _OUTCOMES = {
     "flagged": "Assessed, flagged",
     "no-observation": "Assessed, no observation",
@@ -30,16 +32,15 @@ _FLOW = (
 )
 _STYLE = """
 :root {
-  color-scheme: dark;
-  --base: #07090d;
-  --panel: #10151e;
-  --text: #f0f5fb;
-  --muted: #acbacb;
-  --border: #2c384a;
-  --cyan: #70dfec;
-  --green: #81e6b1;
-  --pink: #ffa0be;
-  --amber: #f3ca87;
+  --base: var(--report-bg);
+  --panel: var(--report-panel);
+  --text: var(--report-text);
+  --muted: var(--report-muted);
+  --border: var(--report-border);
+  --cyan: var(--report-cyan);
+  --green: var(--report-green);
+  --pink: var(--report-pink);
+  --amber: var(--ufs-med);
 }
 * { box-sizing: border-box; }
 body {
@@ -56,7 +57,8 @@ a:hover { color: var(--text); }
 .skip:not(:focus) { clip-path: inset(50%); }
 .masthead { border-bottom: 1px solid var(--border); }
 .masthead-inner, nav, .brand { display: flex; align-items: center; flex-wrap: wrap; }
-.masthead-inner { justify-content: space-between; gap: .7rem 2rem; padding-block: .9rem; }
+.masthead-inner { gap: .7rem 1.25rem; padding-block: .9rem; }
+.masthead nav { margin-left: auto; }
 .brand { gap: .7rem; font-weight: 650; }
 .brand-mark {
   padding: .1rem .45rem; border: 1px solid var(--border); border-radius: .3rem;
@@ -169,17 +171,14 @@ footer { margin-bottom: 2.5rem; color: var(--muted); font-size: .9rem; }
 }
 @media (max-width: 32rem) {
   .wrap { width: calc(100% - 1.5rem); }
+  .masthead nav { order: 1; width: 100%; margin-left: 0; }
+  .masthead .report-theme { margin-left: auto; }
   .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
   .metrics div { padding: .55rem .45rem; }
   .findings { grid-template-columns: 1fr; }
   nav { gap: .4rem .8rem; }
 }
 @media print {
-  :root {
-    color-scheme: light; --base: white; --panel: #f0f2f5; --text: #111;
-    --muted: #303841; --border: #acb3ba; --cyan: #005565; --green: #135c30;
-    --pink: #8a2849; --amber: #664200;
-  }
   .wrap { width: 100%; }
   nav, .skip { display: none; }
   section { margin-block: 1.4rem; }
@@ -436,13 +435,15 @@ def RenderSavedWebOverview(view: dict[str, object]) -> bytes:
         '<meta name="color-scheme" content="dark">'
         '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; '
         'style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">'
-        f'<title>Web Scanner NG · Saved-response posture report</title><style>{_STYLE}</style>'
+        f'<title>Web Scanner NG · Saved-response posture report</title>'
+        f'<style>{REPORT_THEME_CSS}{_STYLE}</style>'
         '</head><body><a class="skip" href="#report">Skip to report</a>'
         '<header class="masthead"><div class="wrap masthead-inner">'
         '<div class="brand"><span class="brand-mark">1337</span> Fuzzy Technologies</div>'
         '<nav aria-label="Report sections"><a href="#scope">Scope</a>'
         '<a href="#outcomes">Outcomes</a><a href="#scenarios">Scenarios</a>'
-        '<a href="#findings">Findings</a><a href="#evidence">Evidence</a></nav></div></header>'
+        '<a href="#findings">Findings</a><a href="#evidence">Evidence</a></nav>'
+        f'{REPORT_THEME_TOGGLE}</div></header>'
         '<main id="report" class="wrap" tabindex="-1">'
         f'{RenderScope(context, metrics)}{RenderOutcomes(distribution, profiles)}'
         f'{RenderScenarios(rows)}{RenderFindings(findings)}{RenderEvidence(evidence, rows)}'

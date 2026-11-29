@@ -2,7 +2,7 @@
 
 `fuzzy1337.reporting` and `fuzzy1337.report_formats` are Experimental library
 contracts implementing [ADR 0039](adr/0039-evidence-linked-report-projections.md).
-They render one canonical model revision as dark offline HTML, schema-v1 JSON,
+They render one canonical model revision as offline HTML, schema-v1 JSON,
 SARIF 2.1.0, or JUnit XML. No exporter scans, authorizes execution, saves model
 state, invents paths, or establishes compliance.
 The three report/context dataclasses and their methods, `VerifyReportEvidence`,
@@ -166,10 +166,18 @@ relations by parsing finding summaries or traversing a mapping pack.
 
 | Output | Contract                                                                                                                                                                                                                                                                                         |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| HTML   | Self-contained dark Fuzzy Technologies palette; readable results, retained operations, inventory, finding/advice/source cards, five-level UFS meters for source CVSS scores, evidence/relationship links and disclosed technical metadata. No scripts, remote assets or raw artifact links.      |
+| HTML   | Self-contained report with light and dark themes, readable findings and five-level UFS meters. Native disclosures expose recorded operations, inventory and evidence links. The report works offline without scripts or remote assets.                                                           |
 | JSON   | Exact schema-v1 projection at `contracts/report.schema.json`, including original model content and integrity/context metadata.                                                                                                                                                                   |
 | SARIF  | Version `2.1.0`; only open/confirmed findings become results. Dismissed/resolved findings remain in run properties. Snapshot, context, outcomes, and byte-integrity metadata stay attached. No passed checks, physical source coordinates, successful invocation, or fixed baseline is inferred. |
 | JUnit  | One case per retained finding; open/confirmed dispositions fail, dismissed/resolved dispositions skip. Zero findings mean zero cases, not a completed clean scan. Snapshot, context, outcomes, and integrity properties accompany the XML.                                                       |
+
+HTML opens in dark mode. The moon or sun at the top switches the current
+document's appearance. The dark theme follows the
+[Fuzzy Technologies site palette](https://github.com/Fuzzy-Technologies/fuzzy-technologies.github.io/blob/3fe02cccada207a1326be4dbebc6d67694cc4ec6/static/style.css).
+Membership colors follow the `Min`, `Low`, `Med`, `High`, `Max` order of the
+[FuzzyRoutines scale figure](https://github.com/Fuzzy-Technologies/FuzzyRoutines/blob/e57fc720068743b24d667d3d0e3e4cc3012c963c/tools/generate_guide_figures.py#L110-L129).
+The light palette uses darker versions of those hues. Finding severity uses
+the same sequence from informational to critical, with a neutral unknown.
 
 SARIF severity adapts unknown/medium to `warning`, informational/low to `note`, and
 high/critical to `error`; original normalized severity/confidence remains in result

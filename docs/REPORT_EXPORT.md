@@ -55,9 +55,10 @@ non-secret input contract; this reader does not discover or redact secrets.
 See [report semantics](REPORTING.md) for the distinction between byte integrity,
 source claims and finding interpretations.
 
-HTML is the existing self-contained dark report with escaped text, native
-disclosures and canonical evidence/object fragments. It includes no scripts,
-remote assets or acquired raw bytes. Selected native HTML reflection and SQL
+The self-contained HTML opens in dark mode with a light theme control.
+Escaped text, native disclosures and canonical evidence fragments work
+offline without scripts, remote assets or acquired raw bytes. Selected
+native HTML reflection and SQL
 sampling observations link to their retained response evidence. These rows
 report lexical marker observations and individual samples separately from
 browser execution and injection assessment. JUnit XML retains one case per Finding:

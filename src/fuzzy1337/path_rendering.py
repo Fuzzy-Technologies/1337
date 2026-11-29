@@ -11,6 +11,12 @@ from collections import deque
 from html import escape
 from typing import Any, cast
 
+from fuzzy1337.html_report_theme import (
+    DARK_REPORT_PALETTE,
+    LIGHT_REPORT_PALETTE,
+    REPORT_THEME_CSS,
+    REPORT_THEME_TOOLBAR,
+)
 from fuzzy1337.model import CanonicalModelJson, ModelState
 
 __all__: tuple[str, ...] = ()
@@ -68,30 +74,42 @@ document.querySelectorAll("a.inspect").forEach(link => {
 });
 '''
 
-SVG_STYLE = '''text{font:13px system-ui,sans-serif;fill:#14233b}
-.node rect{fill:#f1f5fb;stroke:#334e70;stroke-width:2}
+SVG_STYLE = (
+    f'#path-graph:root{{{DARK_REPORT_PALETTE}background:var(--report-panel)}}\n'
+    f'@media (prefers-color-scheme:light){{#path-graph:root{{{LIGHT_REPORT_PALETTE}}}}}\n'
+    f'@media print{{#path-graph:root{{{LIGHT_REPORT_PALETTE}}}}}\n'
+    '''#path-graph text{font:13px system-ui,sans-serif;fill:var(--report-text)}
+.node rect{fill:var(--report-panel-strong);stroke:var(--report-muted);stroke-width:2}
 .node.cut rect{stroke-width:5}.edge path{fill:none;stroke-width:3}
-.edge text{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
-.CONFIRMED path{stroke:#176b46}.LIKELY path{stroke:#2456a4;stroke-dasharray:14 5}
-.POTENTIAL path{stroke:#875a16;stroke-dasharray:10 4 2 4}
-.BLOCKED path{stroke:#a51d35;stroke-dasharray:4 4}
-.UNKNOWN path{stroke:#555;stroke-dasharray:1 6}
-a:focus rect,a:focus path{stroke:#7a22c8;stroke-width:6}
+.edge text{paint-order:stroke;stroke:var(--report-panel);stroke-width:5px;stroke-linejoin:round}
+#path-graph #arrow path{fill:var(--report-muted)}
+.CONFIRMED path{stroke:var(--ufs-max)}.LIKELY path{stroke:var(--ufs-low);stroke-dasharray:14 5}
+.POTENTIAL path{stroke:var(--ufs-med);stroke-dasharray:10 4 2 4}
+.BLOCKED path{stroke:var(--ufs-high);stroke-dasharray:4 4}
+.UNKNOWN path{stroke:var(--report-muted);stroke-dasharray:1 6}
+a:focus rect,a:focus path{stroke:var(--report-pink);stroke-width:6}
 '''
+)
 
-STYLE = '''body{font:16px system-ui,sans-serif;color:#14233b;background:#f7f9fc;
+STYLE = '''body{font:16px system-ui,sans-serif;color:var(--report-text);background:var(--report-bg);
 margin:0 auto;max-width:1180px;padding:24px;line-height:1.5}
-h1,h2,h3{line-height:1.2}a{color:#2456a4}button,a.download{font:inherit;padding:8px 12px;
-margin:4px;border:1px solid #63738a;border-radius:6px;background:white;color:#14233b}
-.panel,details{background:white;border:1px solid #c8d2df;border-radius:8px;padding:14px;
+h1,h2,h3{line-height:1.2}a{color:var(--report-cyan)}button,a.download{font:inherit;padding:8px 12px;
+margin:4px;border:1px solid var(--report-border);border-radius:6px;background:var(--report-panel);
+color:var(--report-text)}
+.panel,details{background:var(--report-panel);border:1px solid var(--report-border);
+border-radius:8px;padding:14px;
 margin:12px 0}#path-graph{display:block;width:100%;height:520px;touch-action:none;
-border:1px solid #a7b5c7;background:white;cursor:grab}
+border:1px solid var(--report-border);background:var(--report-panel);cursor:grab}
 summary{cursor:pointer;font-weight:600}pre,code{overflow-wrap:anywhere;white-space:pre-wrap;
 font-size:13px}pre{max-height:440px;overflow:auto}li{margin:6px 0}
 .legend{display:flex;flex-wrap:wrap;gap:12px;padding:0;list-style:none}
-.legend span{border-bottom:3px solid;padding:4px}.legend .unknown{border-style:dotted}
-.legend .likely,.legend .blocked{border-style:dashed}.legend .potential{border-style:double}
-:target{outline:3px solid #7a22c8}noscript{display:block;padding:12px;background:#fff4cd}
+.legend span{border-bottom:3px solid var(--ufs-max);padding:4px}
+.legend .unknown{border-bottom:3px dotted var(--report-muted)}
+.legend .likely{border-bottom:3px dashed var(--ufs-low)}
+.legend .blocked{border-bottom:3px dashed var(--ufs-high)}
+.legend .potential{border-bottom:3px double var(--ufs-med)}
+:target{outline:3px solid var(--report-pink)}
+noscript{display:block;padding:12px;background:var(--report-panel-strong)}
 '''
 
 
@@ -251,8 +269,8 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
            'explanation.</desc>',
            '<style>' + SVG_STYLE + '</style>',
            '<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" '
-           'orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" '
-           'fill="#334e70"/></marker></defs>']
+           'orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9"/>'
+           '</marker></defs>']
     details = []
 
     for transition in transitions:
@@ -332,8 +350,10 @@ def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
     summary = {key: value for key, value in document.items() if key != "analysis"}
     html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' + (
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<meta name="color-scheme" content="dark">'
         f'<meta http-equiv="Content-Security-Policy" content="{escape(csp, quote=True)}">'
-        '<title>1337 selected-path analysis</title><style>' + STYLE + '</style></head><body>'
+        '<title>1337 selected-path analysis</title><style>' + REPORT_THEME_CSS + STYLE +
+        '</style></head><body>' + REPORT_THEME_TOOLBAR +
         '<h1>Selected-path analysis</h1><p>Original hop attestations and structural cuts only. '
         'Physical access, global completeness and remediation efficacy remain unassessed.</p>'
         '<section class="panel"><h2>Analysis bounds</h2><p>Returned candidate paths: '

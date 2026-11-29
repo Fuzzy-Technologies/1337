@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass
 from enum import StrEnum
 
 from fuzzy1337.adapters.contracts import RequireIdentifier, RequireText, UniqueIdentifiers
+from fuzzy1337.html_report_theme import REPORT_THEME_CSS, REPORT_THEME_TOOLBAR
 
 FUNCTIONAL_REPORT_VERSION = 1
 
@@ -475,7 +476,20 @@ def RenderHtml(report: dict[str, object]) -> str:
 
     return (
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
-        "<title>Functional capability matrix</title></head><body>"
-        f"<table><caption>Functional capability matrix</caption><thead><tr>{header}</tr>"
-        f"</thead><tbody>{body}</tbody></table></body></html>\n"
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<meta name="color-scheme" content="dark">'
+        '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; '
+        'style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">'
+        f"<title>Functional capability matrix</title><style>{REPORT_THEME_CSS}"
+        "body{margin:0;background:var(--report-bg);color:var(--report-text);"
+        "font:16px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:1rem}"
+        ".matrix{overflow:auto}table{border-collapse:collapse}"
+        ".matrix:focus-visible{outline:2px solid var(--report-cyan)}"
+        "caption{text-align:left;color:var(--report-cyan);font-size:1.5rem;font-weight:700;"
+        "margin-bottom:.7rem}th,td{text-align:left;vertical-align:top;padding:.5rem;"
+        "border:1px solid var(--report-border)}thead th{background:var(--report-panel-strong)}"
+        f"</style></head><body><main>{REPORT_THEME_TOOLBAR}"
+        '<div class="matrix" role="region" tabindex="0" aria-labelledby="matrix-title">'
+        '<table><caption id="matrix-title">Functional capability matrix</caption>'
+        f"<thead><tr>{header}</tr></thead><tbody>{body}</tbody></table></div></main></body></html>\n"
     )

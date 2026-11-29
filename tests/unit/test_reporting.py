@@ -206,6 +206,9 @@ def test_HtmlIsDarkOfflineInertAndEveryCanonicalFragmentResolves():
         "Report introduced executable event handlers"
     )
     assert ("content", "dark") in dom.attributes, "Report lost its explicit dark default"
+    assert dom.tags.count("input") == 1 and ("aria-label", "Light theme") in dom.attributes, (
+        "The report must expose a single labelled offline theme control."
+    )
     assert len(dom.ids) == len(set(dom.ids)), "Canonical report fragments were duplicated"
     assert all(link[1:] in dom.ids for link in dom.links if link.startswith("#")), (
         "A canonical report reference points to a missing fragment"
@@ -375,6 +378,9 @@ def test_HtmlFindingIndexOrdersSavedSeverityAndRetainsSubjects():
         ], (
             'Severity index must retain saved ordering, accessible headers, canonical '
             'cards and subject links'
+        )
+        assert severity.get("data-report-severity") == entity.attributes["severity"], (
+            "Presentation must use the saved severity's color without modifying its label."
         )
         reference = str(entity.attributes["subject_reference"])
         subjectLink, = subject.findall("a")
@@ -650,10 +656,10 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
     )
     stylesheet = rendered.split("<style>", 1)[1].split("</style>", 1)[0]
     assert (
-        '@media screen {#evidence tbody tr:target > * {background:#15212b}\n'
-        '#evidence tbody tr:target > th[scope="row"] '
-        '{outline:2px solid var(--cyan);outline-offset:-2px}}\n'
-        in stylesheet
+        '@media screen {#evidence tbody tr:target > *' in stylesheet
+        and 'background:var(--report-panel-strong)' in stylesheet
+        and '#evidence tbody tr:target > th[scope="row"]' in stylesheet
+        and 'outline:2px solid var(--report-cyan)' in stylesheet
     ), "The linked evidence row needs a visible screen-only marker"
 
 
@@ -1757,6 +1763,9 @@ def test_HtmlScaleUsesExplicitCvssInputsAndKeepsMissingScoresUnknown(value, labe
     assert dom.tags.count("meter") == (0 if label == "Unknown" else 5), (
         "Missing or invalid source scores cannot become numeric zero memberships"
     )
+    assert [term for field, term in dom.attributes if field == "data-ufs-level"] == [
+        "Min", "Low", "Med", "High", "Max",
+    ], "Each membership must use its actual FuzzyRoutines term for color."
     assert "fuzzyroutines" in " ".join(dom.text) and "scale_profile" in " ".join(dom.text), (
         "Saved HTML must retain library, scale and full rule metadata for offline reproduction"
     )

@@ -30422,3 +30422,16 @@ state = "missing"
 
 [units.translations.zh-cn]
 state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.html-report-theme"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.html_report_theme.md"
+sourceHash = "sha256:c668c26402e69f0c9b32a0b586067e90aed2d2349d9e140853666996f85c24b5"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[units.translations.zh-cn]
+state = "missing"

@@ -10,6 +10,7 @@ import json
 from html import escape
 from typing import Any, cast
 
+from fuzzy1337.html_report_theme import REPORT_THEME_CSS, REPORT_THEME_TOOLBAR
 from fuzzy1337.model import CanonicalModelJson, ModelState
 from fuzzy1337.path_rendering import (
     MAX_RENDER_NODES,
@@ -185,14 +186,18 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
            "base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'")
     html = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<meta name="color-scheme" content="dark">'
         '<meta http-equiv="Content-Security-Policy" content="' + escape(csp, quote=True) + '">'
-        '<title>1337 selected-path state comparison</title><style>'
-        'body{font:16px system-ui,sans-serif;margin:24px;line-height:1.5;color:#14233b}'
+        '<title>1337 selected-path state comparison</title><style>' + REPORT_THEME_CSS +
+        'body{font:16px system-ui,sans-serif;margin:24px;line-height:1.5;'
+        'color:var(--report-text);background:var(--report-bg)}a{color:var(--report-cyan)}'
         '.phases{display:flex;flex-wrap:wrap;gap:20px}.phase{flex:1;min-width:280px;'
-        'max-width:100%;border:1px solid #a7b5c7;padding:12px;overflow:hidden}'
+        'max-width:100%;border:1px solid var(--report-border);background:var(--report-panel);'
+        'padding:12px;overflow:hidden}'
         'img{display:block;width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;'
         'max-height:480px;overflow:auto}a.download{display:inline-block;margin:8px}'
-        '</style></head><body><h1>Selected-path state comparison</h1><p>' + stateText
+        '</style></head><body>' + REPORT_THEME_TOOLBAR +
+        '<h1>Selected-path state comparison</h1><p>' + stateText
         + '. Before/after are caller-selected roles. Chronology, one changed control, causality, '
         'physical access, global completeness, risk and remediation efficacy are unassessed.</p>'
         '<p>Focus: <code>' + escape(str(comparison["focus_transition"])) + '</code></p>'
