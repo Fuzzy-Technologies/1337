@@ -29,16 +29,25 @@ Incorrect CLI argument combinations return argparse's exit status 2.
 API input must contain exactly the locale trees `en/`, `ru/`, and `zh-cn/`, each
 with `index.html`. The product input must contain `index.html`.
 
-| Input subtree | Composed artifact location |
-| :------------ | :------------------------- |
-| Product site  | `/`                        |
-| `en/`         | `/api/latest/en/`          |
-| `ru/`         | `/api/latest/ru/`          |
-| `zh-cn/`      | `/api/latest/zh-cn/`       |
+| Input subtree  | Composed artifact location |
+| :------------- | :------------------------- |
+| Product site   | `/`                        |
+| Locale chooser | `/api/latest/`             |
+| `en/`          | `/api/latest/en/`          |
+| `ru/`          | `/api/latest/ru/`          |
+| `zh-cn/`       | `/api/latest/zh-cn/`       |
 
 The tool preserves every existing product file byte for byte. API renderers
 must generate relative links or links rooted at their final `/1337/api/latest/`
 locale mount. Composition does not rewrite HTML, marketing pages, or URLs.
+
+To add the initial immutable 0.4.0 render, supply `--version-root` and the
+previous 0.3.0 archive with its independently verified SHA-256. For
+publications after tagging, supply both published archive/digest pairs. Repeat
+`--retained-api-archive` and `--retained-api-sha256` in corresponding order.
+Each version gets its own `/api/X.Y.Z/{en,ru,zh-cn}/` routes and original
+embedded provenance. The version selection and build commands are in the
+[API publication guide](site/README.md#versioned-api-publication-and-release-transfer).
 
 ## Safety and failure contract
 

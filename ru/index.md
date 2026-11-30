@@ -25,7 +25,7 @@ description: Открытая рабочая среда для задач инф
 <h2 class="hero-hook" id="intro">Проверяйте системы.<br><strong>Сохраняйте доказательства.</strong></h2>
 <p>1337 собирает согласованные проверки, их результаты и исходные доказательства в одном локальном рабочем пространстве. К результатам можно вернуться, проверить, на чём основан каждый вывод, и передать отчёт коллегам, даже если проверенная система уже недоступна.</p>
 <div class="links hero-actions">
-<a class="primary-action" href="#get-started">Попробовать демо</a>
+<a class="primary-action" href="#get-started">Попробовать офлайн-демо</a>
 <a href="#roadmap">Планы развития</a>
 </div>
 </div>
@@ -79,22 +79,23 @@ description: Открытая рабочая среда для задач инф
 </section>
 
 <section class="content-section">
-<h2 id="community">Доступно в Community v0.3.0</h2>
-<p>Начать можно с демо, которое целиком работает на вашем компьютере. В релизе есть интерактивная консоль, базовые HTTP-проверки и собственные веб-проверки, а также сценарии с Nmap, Nuclei и Trivy. Рабочее пространство можно сохранить, а отчёты выгрузить в HTML, JSON, SARIF или JUnit. В CI можно запускать согласованные проверки и принимать решение по заданным критериям.</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">Что вошло в релиз →</a></p>
+<h2 id="community">Community v0.4.0</h2>
+<p>У одной находки может быть несколько источников сведений. В учебном примере детектор присваивает находке об открытых метаданных Git низкую серьёзность (LOW). Балл CVSS 8.1/10 взят из отдельной вымышленной записи CVE. Офлайн-отчёт показывает источник каждой оценки и интерпретацию балла по пятиуровневой шкале FuzzyRoutines.</p>
+<p>Для выбранных записей CVE, CWE, CISA KEV и EPSS можно сверить источник и версию каталога. Можно также разобрать поддерживаемые записи из перечня компонентов CycloneDX 1.6, отчёта SARIF 2.1.0 или журнала syslog в формате RFC 5424. При импорте сохраняется исходный файл для последующей сверки.</p>
+<div class="links">
+<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">Что вошло в 0.4.0 (EN)</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/GUIDED_ASSESSMENT.md">Откуда взялись две оценки (EN)</a>
+</div>
 </section>
 
-<section class="content-section">
-<h2 id="development">Уже в ветке develop</h2>
-<p>В ветке 0.4 появился пошаговый сценарий оценки и более наглядные офлайн-отчёты в HTML. Выбранные записи CVE, CWE и EPSS дополняют сведения о найденной проблеме. FuzzyRoutines даёт пятиуровневую интерпретацию оценки CVSS, а исходный балл виден в отчёте.</p>
-<p>Добавились собственные веб-проверки и офлайн-импорт перечней компонентов в формате CycloneDX (SBOM), отчётов SARIF и журналов syslog. Первые инструменты анализа графа позволяют исследовать отдельные пути и сравнивать их состояние по сохранённым данным.</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">История изменений develop →</a></p>
-<h3 id="saved-web-demo">Разбор сохранённых ответов портала в ветке develop</h3>
-<p>Демо разбирает семь синтетических примеров с перенаправлениями, формами входа, cookie и настройками кеширования. Откройте <code>reports/overview.html</code> и проследите находку до исходной записи. В одном случае данных недостаточно, чтобы определить, применима ли cookie, поэтому результат проверки остаётся неизвестным. ИИ-помощник может сослаться на ту же запись в JSON-отчёте, а CI — сверить число результатов в <code>scan-summary.json</code>.</p>
-<p>В примере сравнения исходное перенаправление сохраняет HTTPS, а новое ведёт на HTTP. Откройте <code>reports/comparison.html</code>, чтобы увидеть оба варианта рядом. CI может прочитать тот же результат и контрольные суммы входных файлов в формате JSON.</p>
+<section class="content-section" id="development">
+<h2 id="saved-web-demo">Разберите семь сохранённых ответов портала</h2>
+<p>После установки 1337 выполните <code>1337 demo saved-web portal-review --json</code> в каталоге, где ещё нет папки <code>portal-review</code>. Демо читает подготовленные примеры с перенаправлениями, формами входа, cookie и настройками кеширования. Всё работает офлайн.</p>
+<p>Откройте <code>portal-review/reports/overview.html</code>, чтобы проследить любую из семи информационных находок до исходной записи. Шесть примеров удалось оценить. В одном случае данных недостаточно, чтобы определить, применима ли cookie, и результат помечен как неизвестный. CI может сверить те же числа в <code>scan-summary.json</code>.</p>
+<p>В примере сравнения одно перенаправление сохраняет HTTPS, а другое ведёт на HTTP. В <code>reports/comparison.html</code> оба ответа видны рядом. Чтобы передать разбор коллеге, скопируйте <code>portal-review/</code> целиком вместе с примерами, отчётами и рабочим пространством.</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">Запустить демо по сохранённым ответам (EN)</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Сравнить два перенаправления (EN)</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/SAVED_WEB_SCAN_DEMO.md">Запустить офлайн-демо (EN)</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Сравнить перенаправления (EN)</a>
 </div>
 </section>
 
@@ -141,11 +142,11 @@ description: Открытая рабочая среда для задач инф
 
 <section class="content-section">
 <h2 id="get-started">Попробуйте 1337 на своём компьютере</h2>
-<p>Быстрый старт покажет, как запустить локальное демо, сохранить доказательства и открыть готовый отчёт офлайн. Инструкции на английском.</p>
+<p>Для запуска нужен CPython 3.13 или новее. В кратком руководстве на русском показано, как установить 0.4.0 из PyPI или файлов выпуска на GitHub, открыть первый отчёт и передать результаты коллеге.</p>
 <div class="links">
-<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md">Быстрый старт</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md">Для ИИ-агентов</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md">Для CI</a>
+<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/README.ru.md">Быстрый старт на русском</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/AGENT_QUICKSTART.md">Для ИИ-агентов (EN)</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/CI_QUICKSTART.md">Для CI (EN)</a>
 </div>
 </section>
 
@@ -154,7 +155,8 @@ description: Открытая рабочая среда для задач инф
 <p><a href="https://fuzzy-technologies.com/ru/">Fuzzy Technologies</a> разрабатывает 1337 открыто. Ядро Community распространяется по лицензии Apache 2.0.</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">Код на GitHub</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/VISION.md">Видение проекта</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/VISION.md">Видение проекта</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">Предыдущий выпуск · v0.3.0</a>
 </div>
 </section>
 

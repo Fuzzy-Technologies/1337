@@ -130,20 +130,12 @@ own persistence; there is no provider-specific or second authoritative findings 
 - [FIRST CVSS 3.1 specification](https://www.first.org/cvss/v3.1/specification-document).
 - [FIRST CVSS 4.0 specification](https://www.first.org/cvss/v4.0/specification-document).
 
-This delivery covers explicitly supplied offline artifacts and verified observation
-integration. Current-schema expansion, live acquisition/synchronization, publisher
-signature authentication, license decisions, applicability/version/CPE matching,
-risk calculations and CVSS 2 conversion are separate capabilities. No current
-official-corpus completeness or production feed acquisition is claimed.
-
-The separately versioned Experimental
-[snapshot acquisition boundary](INTELLIGENCE_ACQUISITION.md) now imports explicitly
-supplied bytes or one pinned official CISA KEV mirror revision into the owning
-immutable evidence store. It
-retains independent terminal receipts and observed receiver times, supports
-verified portable replay, and never changes this pure parser or finding consumer.
-Automatic live refresh, broader source providers, and live official-feed
-acceptance remain separate scope.
+The schema-v1 parser consumes explicitly supplied bytes. The separately
+versioned Experimental acquisition SDK stores supplied sources or retrieves a
+pinned CISA KEV revision. It records original evidence, independent terminal
+receipts and observed receiver times for portable replay. CVE, CWE and EPSS
+have additional profiles with their own inputs, limits and receipts.
+[Schema-v1 snapshot acquisition](INTELLIGENCE_ACQUISITION.md)
 
 The [local CLI and shell](INTELLIGENCE_CLI.md) now provide explicit
 `intel import|inspect|preview|apply`. Optional `inspect --identifier` exposes selected
@@ -161,6 +153,7 @@ emits no candidate preview. See
 [ADR 0149](adr/0149-read-only-finding-intelligence-preview.md) for this read-only
 contract over the existing original local snapshot family.
 
-A [selected official KEV catalog acceptance](INTELLIGENCE_SOURCE_ACCEPTANCE.md)
-records the exact source revision, byte digest, actual offline product import
-and selected inspection, and the separately failed isolated HTTPS attempt.
+The [M3 support matrix](INTELLIGENCE_SOURCE_ACCEPTANCE.md#m3-source-support-and-acceptance)
+lists each feed's SDK and CLI surfaces, original-source HTTPS checkpoints and
+offline replay evidence. It also identifies the separate CVSS 2 and 3.1 Base
+calculations available for retained source assertions.

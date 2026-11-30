@@ -104,9 +104,11 @@ acknowledgements. Reopen each successful selection with its own receipt through
 `LoadHttpsCveSelection`. Batch output has no persistent aggregate receipt or
 model write. Fetch remains a single-record CLI operation.
 
-The [batch design](adr/0145-pinned-selected-cve-https-batch.md) records the
-ownership and interruption boundaries. Genuine batch HTTPS acceptance remains
-pending.
+The hosted checkpoint accepted on 2026-11-04 used the installed batch SDK to
+retrieve both records from the pinned commit. Both HTTP 200 responses matched
+their original byte counts and SHA-256 pins. After relocation, each member
+reopened against its own source and receipt. The [batch design and hosted checkpoint](adr/0145-pinned-selected-cve-https-batch.md)
+record the source identities and the ownership and interruption boundaries.
 
 ## Reopen an explicit saved selection offline
 
@@ -167,5 +169,5 @@ probability, and source severity is not M5 contextual risk.
 See [ADR 0130](adr/0130-pinned-selected-cve-https-custody.md) and the
 [source acceptance record](INTELLIGENCE_SOURCE_ACCEPTANCE.md). Owned fixtures,
 retrieved research bytes, genuine isolated HTTPS and final integration CI remain
-distinct evidence. The wider #43/#47 batch/delta, CWE/archive and assurance scope
-stays open.
+distinct evidence. The [M3 support matrix](INTELLIGENCE_SOURCE_ACCEPTANCE.md#m3-source-support-and-acceptance)
+identifies the accepted source profiles and their limits.

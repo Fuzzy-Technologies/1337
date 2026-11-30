@@ -31,17 +31,20 @@ CARD = ("## Digest\n\nA bounded installed preview.\n\n## What's Changed\n\n"
         "None.\n\n## Try it from source\n\nUse the exact tag.\n\n## Notes\n\nExperimental.\n")
 
 
-def SourceInputs(root, monkeypatch):
+def SourceInputs(root, monkeypatch, version=VERSION, requiresPython=">=3.11"):
     """Create marked metadata and replace only Git observations, not source validation."""
 
+    tag = "v" + version
     (root / "docs/releases").mkdir(parents=True)
     (root / "pyproject.toml").write_text(
-        '[project]\nname="1337"\nversion="0.3.0"\nrequires-python=">=3.11"\n', encoding="utf-8")
-    (root / "uv.lock").write_text('[[package]]\nname="1337"\nversion="0.3.0"\n', encoding="utf-8")
-    (root / "CHANGELOG.md").write_text("### Patch 0 — v0.3.0\n", encoding="utf-8")
-    (root / "docs/releases/v0.3.0.md").write_text(CARD, encoding="utf-8")
-    facts = {("rev-parse", "HEAD"): SHA, ("cat-file", "-t", "refs/tags/v0.3.0"): "tag",
-        ("rev-parse", "refs/tags/v0.3.0^{commit}"): SHA,
+        f'[project]\nname="1337"\nversion="{version}"\nrequires-python="{requiresPython}"\n',
+        encoding="utf-8")
+    (root / "uv.lock").write_text(f'[[package]]\nname="1337"\nversion="{version}"\n',
+                                  encoding="utf-8")
+    (root / "CHANGELOG.md").write_text(f"### Patch 0 — {tag}\n", encoding="utf-8")
+    (root / "docs/releases" / (tag + ".md")).write_text(CARD, encoding="utf-8")
+    facts = {("rev-parse", "HEAD"): SHA, ("cat-file", "-t", "refs/tags/" + tag): "tag",
+        ("rev-parse", "refs/tags/" + tag + "^{commit}"): SHA,
         ("rev-parse", SHA + "^{commit}"): SHA,
         ("rev-parse", "refs/remotes/origin/master"): SHA,
         ("status", "--porcelain"): "", ("rev-parse", "HEAD^{tree}"): TREE,
@@ -65,6 +68,20 @@ def test_AnnotatedMasterSourceKeepsExactMetadata(tmp_path, monkeypatch):
     SourceInputs(tmp_path, monkeypatch)
     assert delivery.SourceFacts(tmp_path, "v0.3.0", SHA) == SOURCE, (
         "Release source must bind exact source and version without claiming publication")
+
+
+def test_AnnotatedSourceRetainsDeclaredRuntime(tmp_path, monkeypatch):
+    """Bind nonempty package requirements into source evidence before reading distributions."""
+
+    SourceInputs(tmp_path, monkeypatch, "0.4.0", ">=3.13")
+    source = tmp_path / "pyproject.toml"
+
+    with source.open("a", encoding="utf-8") as stream:
+        stream.write('dependencies=["fuzzyroutines==2.1.0"]\n')
+
+    assert delivery.SourceFacts(tmp_path, "v0.4.0", SHA)["runtime_requirements"] == [
+        "fuzzyroutines==2.1.0",
+    ]
 
 
 @pytest.mark.parametrize("key", ["lightweight", "tag-target", "event-target", "master", "dirty",
@@ -290,12 +307,15 @@ def test_MasterEvidenceRejectsMissingSkippedOrForeignExecution(fault):
 
 
 def Distributions(root, *, version=VERSION, wheel_version=None, sdist_name="1337",
-                  duplicate=False):
+                  duplicate=False, requiresPython=">=3.11", wheelRequirements=(),
+                  sdistRequirements=()):
     """Build tiny marked metadata archives; these are never installed or uploaded."""
 
     root.mkdir()
     wheel = root / f"1337-{version}-py3-none-any.whl"
-    metadata = f"Name: 1337\nVersion: {wheel_version or version}\nRequires-Python: >=3.11\n"
+    metadata = f"Name: 1337\nVersion: {wheel_version or version}\n"
+    metadata += f"Requires-Python: {requiresPython}\n"
+    metadata += "".join(f"Requires-Dist: {item}\n" for item in wheelRequirements)
 
     with zipfile.ZipFile(wheel, "w") as archive:
         name = f"1337-{version}.dist-info/METADATA"
@@ -306,7 +326,8 @@ def Distributions(root, *, version=VERSION, wheel_version=None, sdist_name="1337
                 archive.writestr(name, metadata)
 
     with tarfile.open(root / f"1337-{version}.tar.gz", "w:gz") as archive:
-        raw = f"Name: {sdist_name}\nVersion: {version}\nRequires-Python: >=3.11\n".encode()
+        text = f"Name: {sdist_name}\nVersion: {version}\nRequires-Python: {requiresPython}\n"
+        raw = (text + "".join(f"Requires-Dist: {item}\n" for item in sdistRequirements)).encode()
         member = tarfile.TarInfo(f"1337-{version}/PKG-INFO")
         member.size = len(raw)
         archive.addfile(member, io.BytesIO(raw))
@@ -550,6 +571,69 @@ def test_DistributionMetadataMustMatchTheAnnotatedRelease(tmp_path, fault):
 
     with pytest.raises(ValueError):
         delivery.DistributionMetadata(root, VERSION, ">=3.12" if fault == "python" else ">=3.11")
+
+
+@pytest.mark.parametrize("fault", [
+    None, "missing-wheel", "missing-sdist", "wrong-pin", "duplicate", "optional-only",
+    "additional-runtime", "conditional-runtime",
+])
+def test_BothDistributionsDeclareTheReviewedReportRuntime(tmp_path, fault):
+    """The ordinary install needs its pinned report dependency in both archive formats."""
+
+    requirement = "fuzzyroutines==2.1.0"
+    extras = ("PyYAML==6.0.3; extra == 'openapi-yaml'", 'pytest==9.2.0; extra == "dev"')
+    changed = {
+        "missing-wheel": (), "missing-sdist": (), "wrong-pin": ("fuzzyroutines==2.0.0",),
+        "duplicate": (requirement, requirement), "optional-only": (requirement + "; extra=='dev'",),
+        "additional-runtime": (requirement, "other==1"),
+        "conditional-runtime": (requirement, "other==1; extra == 'dev' or python_version >= '3'"),
+    }
+    expected = (requirement,)
+    wheel = changed.get(fault, expected) if fault != "missing-sdist" else expected
+    sdist = () if fault == "missing-sdist" else expected
+    Distributions(tmp_path / "dist", version="0.4.0", requiresPython=">=3.13",
+                  wheelRequirements=(*wheel, *extras), sdistRequirements=(*sdist, *extras))
+
+    if fault is not None:
+        with pytest.raises(ValueError, match="runtime requirements"):
+            delivery.DistributionMetadata(tmp_path / "dist", "0.4.0", ">=3.13", expected)
+
+        return
+
+    receipt = delivery.DistributionMetadata(tmp_path / "dist", "0.4.0", ">=3.13", expected)
+    assert receipt["runtime_requirements"] == [requirement]
+
+
+def test_SealRefusesAnAbsentSourceRuntimeBeforeWritingEvidence(tmp_path):
+    """A source declaration reaches the real archive validator before evidence files exist."""
+
+    dist = tmp_path / "dist"
+    Distributions(dist, version="0.4.0", requiresPython=">=3.13")
+    source = {**SOURCE, "version": "0.4.0", "requires_python": ">=3.13",
+              "runtime_requirements": ["fuzzyroutines==2.1.0"]}
+    smoke = {"version": "0.4.0", "state": "verified-installed-demo"}
+
+    with pytest.raises(ValueError, match="runtime requirements"):
+        delivery.Seal(tmp_path, source, {"commit": SHA}, smoke, CARD.encode(), tmp_path / "docs")
+
+    assert list(tmp_path.iterdir()) == [dist]
+
+
+def test_DependencyFreeReleasePreservesOriginalMetadataReceipt(tmp_path):
+    """Historical recovery must reproduce the published 0.3.0 metadata receipt exactly."""
+
+    dist = tmp_path / "dist"
+    Distributions(dist)
+    metadata = delivery.DistributionMetadata(dist, VERSION, ">=3.11")
+    assert metadata == {
+        "schema_version": 1, "project": "1337", "version": VERSION, "requires_python": ">=3.11",
+        "artifacts": ["sdist", "wheel"],
+    }
+    receipt = tmp_path / "distribution-metadata.json"
+    delivery.WriteJson(receipt, metadata)
+    assert hashlib.sha256(receipt.read_bytes()).hexdigest() == (
+        "fec50bc6bf3809e56237ed4c4368e00564ddff5e19a71916509c591ee9b81860"
+    ), "The metadata receipt must retain the published v0.3.0 release asset digest"
 
 
 def IndexInstall(manifest):

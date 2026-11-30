@@ -788,7 +788,7 @@ locators nor activates extensions.
 An installed consumer can also opt into structural validation:
 
 ```sh
-python -m pip install './1337-0.3.0-py3-none-any.whl[validate]'
+python -m pip install './1337-0.4.0-py3-none-any.whl[validate]'
 1337 extension validate ./extension-manifest.json --json
 python -m fuzzy1337 extension validate ./extension-manifest.json
 ```

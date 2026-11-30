@@ -6,6 +6,7 @@
 import re
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -217,21 +218,20 @@ def test_LanguageRoutesArePresentOnAllPages() -> None:
 
 
 @pytest.mark.parametrize("page", PAGES, ids=("en", "ru", "zh-cn"))
-def test_DevelopmentDemoLinksReachTheWalkthrough(page: Path) -> None:
-    """Keep the shared-model example and its developer guide reachable in every locale."""
+def test_ReleaseDemoLinksReachTheWalkthrough(page: Path) -> None:
+    """Keep every product page linked to the saved demo at its release tag."""
 
     content = Read(page)
     guide = "docs/SAVED_WEB_SCAN_DEMO.md"
-    url = f"https://github.com/Fuzzy-Technologies/1337/blob/develop/{guide}"
+    version = tomllib.loads(Read(ROOT / "pyproject.toml"))["project"]["version"]
+    url = f"https://github.com/Fuzzy-Technologies/1337/blob/v{version}/{guide}"
     comparison = "show-how-ci-can-compare-two-observations"
-    section = content.split('<h2 id="development">')[1].split("</section>")[0]
+    section = content.split('<h2 id="saved-web-demo">')[1].split("</section>")[0]
     model = content.split('<h2 id="ai-agents">')[1].split("</section>")[0]
     assert 'href="#saved-web-demo"' in model, "The shared model lost its demo entry point"
-    assert content.count('id="saved-web-demo"') == 1 and 'id="saved-web-demo"' in section, (
-        "The demo must have one destination inside the development-build section"
-    )
+    assert content.count('id="saved-web-demo"') == 1, "The demo needs one destination"
     assert f'href="{url}"' in section and f'href="{url}#{comparison}"' in section, (
-        "The development demo must link to the run instructions and the comparison example"
+        "The release demo must link to the run instructions and the comparison example"
     )
     headings = re.findall(r"^## (.+)$", Read(ROOT / guide), re.MULTILINE)
     assert comparison in {title.lower().replace(" ", "-") for title in headings}, (

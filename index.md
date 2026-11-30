@@ -25,7 +25,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <h2 class="hero-hook" id="intro">Run security checks.<br><strong>Keep the evidence.</strong></h2>
 <p>1337 brings approved checks, findings, and original evidence into one local workspace. Reopen the results, see what supports each finding, and share a report even after the target goes offline.</p>
 <div class="links hero-actions">
-<a class="primary-action" href="#get-started">Try the local demo</a>
+<a class="primary-action" href="#get-started">Try the offline demo</a>
 <a href="#roadmap">See the roadmap</a>
 </div>
 </div>
@@ -79,22 +79,23 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 </section>
 
 <section class="content-section">
-<h2 id="community">Available in Community v0.3.0</h2>
-<p>Start with a demo that runs entirely on your machine. The release includes an interactive shell, selected HTTP and native web checks, and optional workflows with Nmap, Nuclei, and Trivy. Save a workspace and export HTML, JSON, SARIF, or JUnit reports. CI can run approved checks and apply explicit rules to their results.</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">View the Community release →</a></p>
+<h2 id="community">Community v0.4.0</h2>
+<p>A finding can have more than one source of information. In the guided example, the detector rates a Git metadata exposure LOW. A separate, fictional CVE record supplies a CVSS score of 8.1/10. The offline report shows who supplied each assessment and how FuzzyRoutines interprets the source score on a five-level scale.</p>
+<p>Review selected CVE, CWE, CISA KEV and EPSS records with their source and catalog version. You can also read supported records from a CycloneDX 1.6 inventory, a SARIF 2.1.0 report or an RFC 5424 syslog file. Each importer retains the original for later verification.</p>
+<div class="links">
+<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">Read the 0.4.0 release notes</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/GUIDED_ASSESSMENT.md">See how the scores are attributed</a>
+</div>
 </section>
 
-<section class="content-section">
-<h2 id="development">Already in development builds</h2>
-<p>The 0.4 development branch adds guided assessment and more readable offline HTML reports. Selected CVE, CWE, and EPSS records add context to a finding. FuzzyRoutines offers a five-level interpretation of the source CVSS score, which stays visible in the report.</p>
-<p>The branch expands native web checks and adds offline import of CycloneDX SBOMs, SARIF reports, and syslog records. Early graph tools can analyze selected paths and compare their state from saved workspace data.</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">Follow changes in develop →</a></p>
-<h3 id="saved-web-demo">Review saved portal responses in a development build</h3>
-<p>The demo reads seven synthetic inputs covering redirects, sign-in forms, cookies, and caching. Open <code>reports/overview.html</code> to trace a finding to its input. One cookie result stays unknown because the saved data cannot establish whether the cookie applies. An AI assistant can cite the same input in the JSON report, and CI can check the counts in <code>scan-summary.json</code>.</p>
-<p>The comparison example shows a redirect that stays on HTTPS in the baseline and drops to HTTP in the candidate. Open <code>reports/comparison.html</code> to see the two redirects side by side. CI can read the same result and both input digests from JSON.</p>
+<section class="content-section" id="development">
+<h2 id="saved-web-demo">Review seven saved portal responses</h2>
+<p>With 1337 installed, run <code>1337 demo saved-web portal-review --json</code> in a directory where <code>portal-review</code> is new. The demo reads bundled examples of redirects, sign-in forms, cookies and caching entirely offline.</p>
+<p>Open <code>portal-review/reports/overview.html</code> to follow any of the seven informational findings back to its input. Six inputs could be assessed. One cookie result stays unknown because the record does not establish whether the cookie applies. CI can read the same counts from <code>scan-summary.json</code>.</p>
+<p>In the comparison example, one redirect stays on HTTPS and the other drops to HTTP. Open <code>reports/comparison.html</code> to see them side by side. To hand off the review, copy the entire <code>portal-review/</code> directory with its inputs, reports and workspace.</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">Run the saved-response demo</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Compare the two redirects</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/SAVED_WEB_SCAN_DEMO.md">Run the saved-response demo</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Compare the two redirects</a>
 </div>
 </section>
 
@@ -141,11 +142,11 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 
 <section class="content-section">
 <h2 id="get-started">Try 1337 on your machine</h2>
-<p>The Community quickstart runs a self-contained demo, saves its evidence, and walks you through opening the resulting report offline.</p>
+<p>Use CPython 3.13 or newer. The quickstart shows how to install 0.4.0 from PyPI or its GitHub release files, then open your first saved report.</p>
 <div class="links">
-<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md">Quickstart</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md">AI agent guide</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md">CI guide</a>
+<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/QUICKSTART.md">Quickstart</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/AGENT_QUICKSTART.md">AI agent guide</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/CI_QUICKSTART.md">CI guide</a>
 </div>
 </section>
 
@@ -154,7 +155,8 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <p><a href="https://fuzzy-technologies.com/">Fuzzy Technologies</a> develops 1337 in the open. The Community core is available under Apache 2.0.</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">Source on GitHub</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/VISION.md">Project vision</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/VISION.md">Project vision</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">Previous release · v0.3.0</a>
 </div>
 </section>
 

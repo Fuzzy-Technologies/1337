@@ -75,6 +75,24 @@ whitespace, control/non-ASCII characters and interior padding refuse before
 transport. Credentials still travel only through private child stdin to the
 fixed API request header and never to asset/CDN requests or child argv/environment.
 
+### Extension for the 0.4.0 release
+
+Register 0.3.0 and 0.4.0 as the two immutable API versions. A 0.4.0
+candidate must acquire the original published 0.3.0 pair. Only a 404 for the
+current version's exact tag can select a new 0.4.0 render and transfer archive.
+Once both versions are tagged, every later checkout mounts both original
+archives beside fresh latest locales. The `/1337/api/latest/` entry point
+links all three current locales. Adding a future immutable version requires
+an explicit update to the registration and retention policy.
+
+Retained source selection verifies the annotated tag, its commit and tree,
+commit timestamp, both release asset digests and the complete transfer
+inventory. The two released 0.3.0 asset digests are fixed in the selector.
+Each release has its own 120-second acquisition budget. The selector publishes
+its retained directory only after every required release passes verification.
+Release delivery continues to select the original archive and manifest by the
+exact accepted master Documentation run and attempt.
+
 ## Consequences
 
 - The release freeze prevents another master publication between first tag

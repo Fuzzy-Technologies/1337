@@ -85,70 +85,65 @@ without remote font or CDN dependencies. Preserve the license during upgrades.
 
 ## Versioned API publication and release transfer
 
-[ADR 0116](../adr/0116-immutable-versioned-api-artifacts.md) defines the finite
-first-0.3 publication. After package metadata is 0.3.0, explicitly request both
-independent channels:
+The Pages language chooser at `/1337/api/latest/` links the current English,
+Russian and Simplified Chinese renders. Release 0.4.0 also has an immutable
+`/1337/api/0.4.0/{en,ru,zh-cn}/` reference. Its publication preserves every
+file in `/1337/api/0.3.0/{en,ru,zh-cn}/` from the original 0.3.0 release.
+
+On a clean committed 0.4.0 checkout, before the product tag exists, render
+the current reference and a separate versioned reference from the same installed wheel:
 
 ```bash
-python tools/build_api_reference.py --release-version 0.3.0
+python tools/build_api_reference.py --release-version 0.4.0
 ```
 
-Latest stays in `_build/api-reference/{locale}/`. Immutable output is
-`_build/api-versions/0.3.0/{locale}/`, with version-specific canonical URLs,
-language links, sitemap, search and relative assets. Source links select the
-release tag. The builder rejects mismatched versions and uncommitted source
-inputs. It seals the second reproducible render's original bytes in
-`_build/docs/1337-0.3.0-api-docs.tar.gz`, with a separate
-`1337-0.3.0-api-docs.manifest.json`; it does not create another render for delivery.
+Latest is written to `_build/api-reference/{locale}/`. The immutable render in
+`_build/api-versions/0.4.0/{locale}/` has version-specific canonical URLs, language
+navigation, sitemap and source links. The builder verifies repeatability and seals
+the original bytes in `_build/docs/1337-0.4.0-api-docs.tar.gz` and
+`_build/docs/1337-0.4.0-api-docs.manifest.json`.
 
-Compose the independently rendered current route explicitly:
+Select the verified historical pair, then compose the three channels:
 
 ```bash
+python tools/compose_documentation.py --select-version-source . > _build/docs/api-selection.json
 python tools/compose_documentation.py \
   --product-site _build/product-site --api-root _build/api-reference \
-  --version-root _build/api-versions/0.3.0 \
-  --output _build/pages/site --revision FULL_SOURCE_COMMIT --base-path /1337
+  --retained-api-archive _build/docs/retained-api/1337-0.3.0-api-docs.tar.gz \
+  --retained-api-sha256 cb6be49340862ff2fef1319124f17962299b162fc0e83b6b2f5d480b3016ebca \
+  --version-root _build/api-versions/0.4.0 \
+  --output _build/pages/site --revision "$(git rev-parse HEAD)" --base-path /1337
 ```
 
-For a later publication, add a selected original archive using
-`--retained-api-archive PATH --retained-api-sha256 VERIFIED_SHA256`. Both arguments
-are required together. The composer validates the closed archive, complete
-provenance/inventory and final links, preserving the original retained bytes.
-A differing same-version tree is refused. Archive bounds are 128 MiB compressed,
-512 MiB expanded tar and 20,000 regular files. Symlinks, hardlinks, traversal,
-duplicate paths, extra versions and changed inventory are rejected before the
-retained destination is published.
+After the annotated `v0.4.0` tag and both GitHub Release assets exist, the
+selector returns two verified archive/digest pairs. The workflow builds latest
+and supplies both pairs to the composer with repeated `--retained-api-archive`
+and `--retained-api-sha256` arguments, in matching order. A missing prior tag,
+missing asset, changed digest or source mismatch fails the selection. Later
+checkouts retain every registered release up to their package version. To publish a
+new immutable route, register its version under the policy in
+[ADR 0116](../adr/0116-immutable-versioned-api-artifacts.md).
 
-The standalone transfer verifier additionally binds a downloaded asset to a
-caller-selected exact tag or accepted master-run commit, tree and timestamp:
+The transfer verifier checks a sealed pair against an independently selected
+commit, tree and timestamp:
 
 ```bash
 python tools/compose_documentation.py \
-  --verify-version-archive 1337-0.3.0-api-docs.tar.gz \
-  --archive-manifest 1337-0.3.0-api-docs.manifest.json \
-  --expected-version 0.3.0 --expected-revision FULL_MASTER_COMMIT \
-  --expected-tree FULL_MASTER_TREE --expected-epoch COMMIT_UNIX_TIMESTAMP
+  --verify-version-archive _build/docs/1337-0.4.0-api-docs.tar.gz \
+  --archive-manifest _build/docs/1337-0.4.0-api-docs.manifest.json \
+  --expected-version 0.4.0 --expected-revision "$(git rev-parse HEAD)" \
+  --expected-tree "$(git rev-parse 'HEAD^{tree}')" --expected-epoch "$(git show -s --format=%ct HEAD)"
 ```
 
-The Documentation workflow uploads the sealed pair in the distinct
-`api-docs-COMMIT-RUN_ATTEMPT` artifact. Release delivery must select the exact
-accepted master run and attempt, reject missing/ambiguous/expired artifacts and
-transfer these bytes to GitHub release assets. They are never PyPI distributions.
-Once v0.3.0 exists, subsequent 0.3.0 documentation publications fetch that explicit
-release pair and verify it against the tag before composing a fresh latest route.
-Missing assets fail closed: the release freeze/recovery procedure restores the
-original accepted artifact rather than generating replacement version bytes.
-There is no automatic multi-version hosting catalog; extend the selection policy
-explicitly before the next product version.
+Release delivery transfers the sealed pair from the accepted master Documentation
+run's `api-docs-COMMIT-RUN_ATTEMPT` artifact into the GitHub Release.
+The verifier binds the archive to the annotated tag, transfer manifest, complete
+three-locale file inventory and per-file hashes. The original 0.3.0 archive
+and manifest also have independently recorded published SHA-256 digests.
 
-Retained acquisition uses the finite `--select-version-source` composer mode.
-Only the exact repository's v0.3.0 tag/annotation/commit and release metadata are
-admitted. Metadata reads stop at 1 MiB, the transfer manifest at 16 KiB and the
-archive at 128 MiB while streaming, before any asset is written. Each original
-HTTP read runs in an isolated child with a thirty-second parent-owned wall
-deadline; the entire acquisition shares one 120-second monotonic allowance.
-At most three explicit official asset-CDN redirects are followed. Metadata
-redirects and other hosts/release paths are refused, and API credentials travel
-only through private child stdin and API headers, never asset requests or argv.
-Original bytes enter the retained directory only after tag-derived source and
-transfer verification. Other package versions make no GitHub request.
+Each release acquisition has a 120-second deadline. Individual HTTP reads are
+limited to 30 seconds, 1 MiB of metadata, 16 KiB per manifest and 128 MiB per
+archive. Asset redirects are limited to three official CDN hops. Only GitHub
+metadata requests can carry the API credential. The composer allows 512 MiB
+of expanded tar and 20,000 regular files per archive. Both originals must pass
+before the retained directory becomes available.

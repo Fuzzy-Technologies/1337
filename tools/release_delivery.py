@@ -274,11 +274,16 @@ def SourceFacts(root: Path, tag: str, event_sha: str) -> dict:
 
     project = SourceMetadata(root, version)
 
-    return {"schema_version": 1, "repository": REPOSITORY, "project": PROJECT,
+    source = {"schema_version": 1, "repository": REPOSITORY, "project": PROJECT,
         "version": version, "tag": tag, "commit": head,
         "tree": Git(root, "rev-parse", "HEAD^{tree}"), "tag_type": "tag",
         "source_date_epoch": int(Git(root, "show", "-s", "--format=%ct", "HEAD")),
         "requires_python": project["requires-python"]}
+
+    if project.get("dependencies"):
+        source["runtime_requirements"] = sorted(project["dependencies"])
+
+    return source
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -431,13 +436,35 @@ def Inventory(root: Path) -> dict[str, dict]:
     return result
 
 
-def DistributionMetadata(directory: Path, version: str, requires_python: str) -> dict:
+def RuntimeRequirements(headers: list[str]) -> tuple[str, ...]:
+    """Return every dependency except those activated solely by a named extra.
+
+    Args:
+        headers: Original Requires-Dist values from wheel or sdist metadata.
+    Returns:
+        Sorted requirements, preserving markers and duplicates for exact source comparison.
+    """
+
+    requirements = []
+
+    for header in headers:
+        marker = header.partition(";")[2].strip()
+
+        if not re.fullmatch(r"""extra\s*==\s*(["'])[a-z0-9]+(?:[-_.][a-z0-9]+)*\1""", marker):
+            requirements.append(header.strip())
+
+    return tuple(sorted(requirements))
+
+
+def DistributionMetadata(directory: Path, version: str, requires_python: str,
+                         runtimeRequirements: tuple[str, ...] = ()) -> dict:
     """Read bounded original wheel/sdist metadata without extraction or importing package code.
 
     Args:
         directory: Owned directory containing both original distributions.
         version: Exact final source version required in both archives.
         requires_python: Exact reviewed source Python compatibility declaration.
+        runtimeRequirements: Mandatory dependency declarations from the reviewed package source.
     Returns:
         Matching distribution metadata without importing or extracting content.
     """
@@ -489,8 +516,16 @@ def DistributionMetadata(directory: Path, version: str, requires_python: str) ->
                                    for key, value in expected.items()):
             raise ValueError("Release distribution metadata differs from its annotated source")
 
-    return {"schema_version": 1, "project": PROJECT, "version": version,
-            "requires_python": requires_python, "artifacts": sorted(texts)}
+        if RuntimeRequirements(metadata.get_all("Requires-Dist", [])) != runtimeRequirements:
+            raise ValueError("Release distribution runtime requirements differ from its source")
+
+    receipt = {"schema_version": 1, "project": PROJECT, "version": version,
+               "requires_python": requires_python, "artifacts": sorted(texts)}
+
+    if runtimeRequirements:
+        receipt["runtime_requirements"] = list(runtimeRequirements)
+
+    return receipt
 
 
 def VerifyDocumentationTransfer(directory: Path, source: dict) -> dict:
@@ -591,7 +626,8 @@ def Seal(root: Path, source: dict, checks: dict, smoke: dict, card: bytes,
     ):
         raise ValueError("Release sealing needs exact distributions and matching actual evidence")
 
-    metadata = DistributionMetadata(root / "dist", version, source["requires_python"])
+    metadata = DistributionMetadata(root / "dist", version, source["requires_python"],
+                                    tuple(source.get("runtime_requirements", ())))
     VerifyLocalInstall(smoke, root / "dist" / f"{PROJECT}-{version}-py3-none-any.whl", version)
 
     if set(path.name for path in documentation.iterdir()) != {
@@ -730,8 +766,7 @@ def ProvisionLocalWheelRuntime(wheel: Path, python: Path, root: Path) -> bool:
         with archive.open(members[0]) as source:
             metadata = BytesParser().parsebytes(source.read(262145))
 
-    requirements = tuple(item for item in metadata.get_all("Requires-Dist", [])
-        if "; extra ==" not in item)
+    requirements = RuntimeRequirements(metadata.get_all("Requires-Dist", []))
 
     if not requirements:
         return False

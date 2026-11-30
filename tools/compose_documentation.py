@@ -35,9 +35,23 @@ MAX_API_EXPANDED_BYTES = 512 * 1024 * 1024
 MAX_API_ARCHIVE_FILES = 20000
 SITE_ORIGIN = "https://fuzzy-technologies.github.io"
 RELEASE_API = "https://api.github.com/repos/Fuzzy-Technologies/1337"
-RELEASE_DOWNLOAD = "https://github.com/Fuzzy-Technologies/1337/releases/download/v0.3.0/"
-RELEASE_ARCHIVE = "1337-0.3.0-api-docs.tar.gz"
-RELEASE_TRANSFER = "1337-0.3.0-api-docs.manifest.json"
+RELEASE_WEB = "https://github.com/Fuzzy-Technologies/1337/releases"
+API_RELEASES = {"0.3.0": "retained", "0.4.0": "additional"}
+API_ASSETS = {"manifest": "manifest.json", "archive": "tar.gz"}
+PUBLISHED_DIGESTS = {
+    "0.3.0": {
+        "archive": "cb6be49340862ff2fef1319124f17962299b162fc0e83b6b2f5d480b3016ebca",
+        "manifest": "df18085c6f553a6506323b9a54be563df9948cb440175dd5b295df4f7b750142",
+    },
+}
+LATEST_INDEX = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>1337 API reference</title></head>
+<body><main><h1>1337 API reference</h1><ul>
+<li><a href="en/" hreflang="en">English</a></li>
+<li><a href="ru/" hreflang="ru" lang="ru">Русский</a></li>
+<li><a href="zh-cn/" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+</ul></main></body></html>
+""".encode("utf-8")
 MAX_RELEASE_METADATA_BYTES = 1024 * 1024
 MAX_RELEASE_TRANSFER_BYTES = 16384
 MAX_RELEASE_CONTROL_BYTES = 16384
@@ -84,7 +98,7 @@ class NoReleaseRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def ReleaseSource(kind: str, url: str) -> int:
-    """Admit only finite first-0.3 GitHub metadata and the two exact public release assets.
+    """Admit only registered API release metadata and the exact public transfer assets.
 
     Args:
         kind: Fixed metadata, archive or manifest role.
@@ -112,20 +126,22 @@ def ReleaseSource(kind: str, url: str) -> int:
     if kind == "metadata":
         suffix = url.removeprefix(RELEASE_API)
 
-        if not url.startswith(RELEASE_API + "/") or not re.fullmatch(
-            r"/git/ref/tags/v0\.3\.0|/git/(?:tags|commits)/[0-9a-f]{40}|/releases/tags/v0\.3\.0",
-            suffix,
+        tagPath = any(suffix in (f"/git/ref/tags/v{version}", f"/releases/tags/v{version}")
+                      for version in API_RELEASES)
+
+        if not url.startswith(RELEASE_API + "/") or not (
+            tagPath or re.fullmatch(r"/git/(?:tags|commits)/[0-9a-f]{40}", suffix)
         ):
             raise DocumentationError("Retained API metadata source is outside the closed release")
 
         return MAX_RELEASE_METADATA_BYTES
 
-    names = {"archive": RELEASE_ARCHIVE, "manifest": RELEASE_TRANSFER}
-
-    if kind not in names:
+    if kind not in API_ASSETS:
         raise DocumentationError("Unknown retained API acquisition role")
 
-    direct = url == RELEASE_DOWNLOAD + names[kind]
+    extension = API_ASSETS[kind]
+    direct = any(url == f"{RELEASE_WEB}/download/v{version}/1337-{version}-api-docs.{extension}"
+                 for version in API_RELEASES)
     cdn = parsed.netloc == "release-assets.githubusercontent.com" and (
         parsed.path.startswith("/github-production-release-asset/")
         and ".." not in PurePosixPath(parsed.path).parts and "%" not in parsed.path
@@ -335,10 +351,10 @@ def ReleaseJson(url: str, deadline: float, token: str | None) -> dict:
 
 
 def SelectVersionSource(root: Path) -> dict[str, str]:
-    """Select only initial 0.3 generation or verified original tagged release assets.
+    """Select registered immutable routes up to the checkout's package version.
 
     Args:
-        root: Explicit reviewed checkout. Other package versions perform no GitHub operation.
+        root: Explicit reviewed checkout containing package metadata.
 
     Returns:
         Closed workflow outputs after acquisition/source verification and exclusive publication.
@@ -346,17 +362,66 @@ def SelectVersionSource(root: Path) -> dict[str, str]:
 
     root = SafePath(root)
     package = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    current = ApiVersion(package["project"]["version"])
+    currentParts = tuple(map(int, current.split(".")))
+    versions = [version for version in API_RELEASES
+                if tuple(map(int, version.split("."))) <= currentParts]
     result = {"release_version": "", "retained_archive": "", "retained_sha256": ""}
 
-    if package["project"]["version"] != "0.3.0":
+    if not versions:
         return result
 
-    deadline = time.monotonic() + RELEASE_ACQUISITION_SECONDS
+    directory = SafePath(root / "_build/docs")
+    directory.mkdir(parents=True, exist_ok=True)
+    destination = directory / "retained-api"
     token = os.environ.get("GH_TOKEN")
-    status, raw = FetchRelease("metadata", RELEASE_API + "/git/ref/tags/v0.3.0", deadline, token)
+
+    if destination.exists():
+        raise DocumentationError("Retained API destination already exists")
+
+    with tempfile.TemporaryDirectory(prefix=".retained-api-", dir=directory) as temporary:
+        staging = Path(temporary) / "verified"
+        staging.mkdir()
+
+        for version in versions:
+            transfer = RetainRelease(staging, version, token)
+
+            if transfer is None:
+                if version != current:
+                    raise DocumentationError(f"Required retained API tag v{version} is missing")
+
+                result["release_version"] = version
+
+            else:
+                prefix = API_RELEASES[version]
+                result[f"{prefix}_archive"] = (destination / transfer["filename"]).relative_to(
+                    root).as_posix()
+                result[f"{prefix}_sha256"] = transfer["sha256"]
+
+        if result["retained_archive"]:
+            PublishDirectory(staging, destination)
+
+    return result
+
+
+def RetainRelease(staging: Path, version: str, token: str | None) -> dict | None:
+    """Obtain one release pair and verify its original bytes against the selected annotated tag.
+
+    Args:
+        staging: Private directory discarded if any selected release fails verification.
+        version: Registered version selected by the publication policy.
+        token: Optional credential for GitHub metadata reads.
+
+    Returns:
+        Verified transfer metadata, or None when this exact tag returned 404.
+    """
+
+    deadline = time.monotonic() + RELEASE_ACQUISITION_SECONDS
+    tagName = f"v{version}"
+    status, raw = FetchRelease("metadata", f"{RELEASE_API}/git/ref/tags/{tagName}", deadline, token)
 
     if status == 404:
-        return {**result, "release_version": "0.3.0"}
+        return None
 
     if status != 200:
         raise DocumentationError("Retained API tag query failed without proving tag absence")
@@ -367,10 +432,13 @@ def SelectVersionSource(root: Path) -> dict[str, str]:
     except (json.JSONDecodeError, UnicodeError):
         raise DocumentationError("Invalid retained API tag response encoding") from None
 
-    if type(tag) is not dict or tag.get("ref") != "refs/tags/v0.3.0":
+    if type(tag) is not dict or tag.get("ref") != f"refs/tags/{tagName}":
         raise DocumentationError("Retained API tag response differs from the selected exact tag")
 
     selected = tag.get("object")
+
+    if type(selected) is not dict or selected.get("type") != "tag":
+        raise DocumentationError("Retained API source requires an annotated product tag")
 
     for hop in range(5):
         if type(selected) is not dict or type(selected.get("sha")) is not str or not re.fullmatch(
@@ -388,7 +456,7 @@ def SelectVersionSource(root: Path) -> dict[str, str]:
 
         annotation = ReleaseJson(RELEASE_API + "/git/tags/" + revision, deadline, token)
 
-        if annotation.get("sha") != revision:
+        if annotation.get("sha") != revision or (hop == 0 and annotation.get("tag") != tagName):
             raise DocumentationError("Retained API annotation differs from its selected tag object")
 
         selected = annotation.get("object")
@@ -419,18 +487,19 @@ def SelectVersionSource(root: Path) -> dict[str, str]:
         raise DocumentationError("Retained API commit timestamp must have an explicit timezone")
 
     epoch = int(timestamp.timestamp())
-    release = ReleaseJson(RELEASE_API + "/releases/tags/v0.3.0", deadline, token)
+    release = ReleaseJson(f"{RELEASE_API}/releases/tags/{tagName}", deadline, token)
 
-    if release.get("tag_name") != "v0.3.0" or release.get("draft") is not False or (
+    if release.get("tag_name") != tagName or release.get("draft") is not False or (
         release.get("prerelease") is not False
-        or release.get("html_url") != "https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0"
+        or release.get("html_url") != f"{RELEASE_WEB}/tag/{tagName}"
         or type(release.get("assets")) is not list or len(release["assets"]) > 64
     ):
         raise DocumentationError("Retained API release differs from the selected public tag")
 
-    bodies = {}
+    files = {}
 
-    for kind, name in (("manifest", RELEASE_TRANSFER), ("archive", RELEASE_ARCHIVE)):
+    for kind, extension in API_ASSETS.items():
+        name = f"1337-{version}-api-docs.{extension}"
         assets = [item for item in release["assets"]
                   if type(item) is dict and item.get("name") == name]
 
@@ -438,7 +507,7 @@ def SelectVersionSource(root: Path) -> dict[str, str]:
             raise DocumentationError("Retained API release requires both exact unique assets")
 
         asset = assets[0]
-        url = RELEASE_DOWNLOAD + name
+        url = f"{RELEASE_WEB}/download/{tagName}/{name}"
         maximum = ReleaseSource(kind, url)
 
         if asset.get("browser_download_url") != url or asset.get("state") != "uploaded" or (
@@ -451,31 +520,25 @@ def SelectVersionSource(root: Path) -> dict[str, str]:
         if status != 200 or len(body) != asset["size"]:
             raise DocumentationError("Retained API original asset status/size differs")
 
-        bodies[name] = body
+        digest = hashlib.sha256(body).hexdigest()
 
-    directory = SafePath(root / "_build/docs")
-    destination = directory / "retained-api"
+        if asset.get("digest") != "sha256:" + digest or (
+            version in PUBLISHED_DIGESTS and digest != PUBLISHED_DIGESTS[version][kind]
+        ):
+            raise DocumentationError("Retained API bytes differ from the published asset digest")
 
-    if destination.exists() or time.monotonic() > deadline:
-        raise DocumentationError("Retained API destination or overall deadline is invalid")
+        files[kind] = staging / name
 
-    with tempfile.TemporaryDirectory(prefix=".retained-api-", dir=directory) as temporary:
-        staging = Path(temporary)
+        with files[kind].open("xb") as output:
+            output.write(body)
 
-        for name, body in bodies.items():
-            with (staging / name).open("xb") as output:
-                output.write(body)
+    transfer = VerifyVersionTransfer(files["archive"], files["manifest"], revision, tree,
+                                     version, epoch)
 
-        verified = VerifyVersionTransfer(staging / RELEASE_ARCHIVE, staging / RELEASE_TRANSFER,
-                                         revision, tree, "0.3.0", epoch)
+    if time.monotonic() > deadline:
+        raise DocumentationError("Retained API verification exceeded the overall deadline")
 
-        if time.monotonic() > deadline:
-            raise DocumentationError("Retained API verification exceeded the overall deadline")
-
-        staging.rename(destination)
-
-    return {**result, "retained_archive": "_build/docs/retained-api/" + RELEASE_ARCHIVE,
-            "retained_sha256": verified["sha256"]}
+    return transfer
 
 
 class HtmlReferences(HTMLParser):
@@ -1044,6 +1107,26 @@ def VerifyVersionTransfer(
     return transfer
 
 
+def PublishDirectory(staging: Path, destination: Path) -> None:
+    """Publish verified files to an exclusively reserved directory and clean up on failure.
+
+    Args:
+        staging: Owned directory containing the fully verified files.
+        destination: Absent destination with an existing parent.
+    """
+
+    destination.mkdir()
+
+    try:
+        for child in sorted(staging.iterdir()):
+            child.rename(destination / child.name)
+
+    except BaseException:
+        shutil.rmtree(destination)
+
+        raise
+
+
 def ComposeDocumentation(
     product_site: Path,
     api_root: Path,
@@ -1051,8 +1134,8 @@ def ComposeDocumentation(
     revision: str,
     base_path: str = "/1337",
     version_root: Path | None = None,
-    retained_archive: Path | None = None,
-    retained_sha256: str | None = None,
+    retained_archive: Path | Sequence[Path] | None = None,
+    retained_sha256: str | Sequence[str] | None = None,
 ) -> dict[str, object]:
     """Build and validate a complete artifact without replacing existing output.
 
@@ -1063,8 +1146,8 @@ def ComposeDocumentation(
         revision: Full Git commit identifier for publication traceability.
         base_path: Absolute GitHub Pages project mount.
         version_root: Current independently rendered immutable API version, if selected.
-        retained_archive: Optional closed archive for one previously published version.
-        retained_sha256: Independently pinned digest required with the retained archive.
+        retained_archive: One or two closed archives for previously published versions.
+        retained_sha256: Corresponding independently selected digests in the same order.
 
     Returns:
         Deterministic provenance including source inventories and artifact identity.
@@ -1075,8 +1158,16 @@ def ComposeDocumentation(
     """
 
     product_site, api_root, output = map(SafePath, (product_site, api_root, output))
-    if (retained_archive is None) != (retained_sha256 is None):
+    archives = ([retained_archive] if isinstance(retained_archive, Path)
+                else list(retained_archive or ()))
+    digests = ([retained_sha256] if isinstance(retained_sha256, str)
+               else list(retained_sha256 or ()))
+
+    if len(archives) != len(digests):
         raise DocumentationError("Retained API archive requires an independently selected checksum")
+
+    if len(archives) > len(API_RELEASES):
+        raise DocumentationError("Too many retained API archives for the registered releases")
 
     if version_root is not None:
         version_root = SafePath(version_root)
@@ -1099,7 +1190,7 @@ def ComposeDocumentation(
 
     base_path = BasePath(base_path)
 
-    if (version_root is not None or retained_archive is not None) and base_path != "/1337":
+    if (version_root is not None or archives) and base_path != "/1337":
         raise DocumentationError("Immutable API composition must retain the /1337 mount")
 
     productInventory = Inventory(product_site)
@@ -1137,6 +1228,7 @@ def ComposeDocumentation(
         for locale in LOCALES:
             shutil.copytree(api_root / locale, staging / "api/latest" / locale, symlinks=True)
 
+        (staging / "api/latest/index.html").write_bytes(LATEST_INDEX)
         versions = {}
         versionFiles = {}
 
@@ -1152,9 +1244,9 @@ def ComposeDocumentation(
                 **current["files"], VERSION_PROVENANCE: current["provenance_sha256"],
             }.items()})
 
-        if retained_archive is not None:
-            retained = Path(temporary) / "retained"
-            version, previous = ExtractVersionArchive(retained_archive, retained_sha256, retained)
+        for index, (archive, digest) in enumerate(zip(archives, digests, strict=True)):
+            retained = Path(temporary) / f"retained-{index}"
+            version, previous = ExtractVersionArchive(archive, digest, retained)
             target = staging / "api" / version
 
             if version in versions:
@@ -1175,7 +1267,7 @@ def ComposeDocumentation(
         files = Inventory(staging)
         expectedFiles = {**productInventory, **{
             f"api/latest/{path}": digest for path, digest in apiInventory.items()
-        }, **versionFiles}
+        }, "api/latest/index.html": hashlib.sha256(LATEST_INDEX).hexdigest(), **versionFiles}
 
         if files != dict(sorted(expectedFiles.items())):
             raise DocumentationError("Source artifacts changed while being copied")
@@ -1198,16 +1290,7 @@ def ComposeDocumentation(
         (staging / MANIFEST_NAME).write_text(
             json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8"
         )
-        # Exclusive reservation prevents overwriting a destination created during validation.
-        output.mkdir()
-
-        try:
-            for child in sorted(staging.iterdir()):
-                child.rename(output / child.name)
-
-        except BaseException:
-            shutil.rmtree(output)
-            raise
+        PublishDirectory(staging, output)
 
     return manifest
 
@@ -1238,8 +1321,8 @@ def Main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--base-path", default="/1337")
     parser.add_argument("--validate-only", type=Path)
     parser.add_argument("--version-root", type=Path)
-    parser.add_argument("--retained-api-archive", type=Path)
-    parser.add_argument("--retained-api-sha256")
+    parser.add_argument("--retained-api-archive", type=Path, action="append")
+    parser.add_argument("--retained-api-sha256", action="append")
     parser.add_argument("--verify-version-archive", type=Path)
     parser.add_argument("--archive-manifest", type=Path)
     parser.add_argument("--expected-revision")

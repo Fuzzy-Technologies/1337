@@ -8,6 +8,9 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+The [Community v0.4.0 release card](docs/releases/v0.4.0.md) summarizes this line's
+development checkpoints through v0.4.92. Public package versions follow the Git release tags.
+
 ### Patch 92 — v0.4.92 — 2026-11-29
 
 #### Digest

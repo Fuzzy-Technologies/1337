@@ -5,6 +5,74 @@ synthetic tests. It establishes acceptance only for the exact source bytes and
 executed product paths. The original downloaded corpus and workspace evidence are
 untracked; no official corpus is redistributed in this repository.
 
+## M3 source support and acceptance
+
+All four feeds support explicit local `intel import` and `intel inspect`. The
+SDK and CLI reparse retained source bytes against the original evidence. A
+caller can preview or apply a candidate association to an existing finding
+using these local snapshots. Source-specific selections have their own receipt
+and inspection commands. [Local snapshots and finding enrichment](INTELLIGENCE_CLI.md)
+
+| Source     | Original inputs                                                                               | Additional SDK or CLI access                                                                                                              | Hosted original                                                                      |
+| ---------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| CVE        | Local 5.0/5.1/5.2, `PUBLISHED` or `REJECTED`. Pinned HTTPS accepts `PUBLISHED` wire 5.2.      | SDK batches 2–4 IDs at one commit. CLI `cve https fetch` or `inspect` for one, `inspect-set` for saved pairs.                             | [One record][cve-single] and [a two-record batch][cve-batch] with separate receipts. |
+| CWE        | Local namespace-7 XML. Selected ZIP profiles admit catalogs 4.21 and 5.0 with 1–64 IDs.       | SDK and CLI support both. Local ZIPs use `cwe import`, `inspect` and `lookup`. The `cwe https` profile has `fetch` and offline `inspect`. | [Both MITRE archives][cwe-originals].                                                |
+| CISA KEV   | Local JSON with the exact catalog version, or one pinned official mirror revision.            | The SDK fetches the pinned revision. The CLI imports and inspects supplied JSON.                                                          | [Catalog 2026.10.30][kev-original], 1,766 records.                                   |
+| FIRST EPSS | Local daily CSV. Local and pinned HTTPS gzip profiles validate all rows and select 1–64 CVEs. | SDK and CLI support `epss import` and `inspect` locally, and `epss https fetch` and `inspect` for a pinned day.                           | [2026-11-02 gzip][epss-original], 398,815 rows and two matches plus one absent CVE.  |
+
+[cve-single]: #pinned-selected-cve-52-https-checkpoint
+[cve-batch]: adr/0145-pinned-selected-cve-https-batch.md#proposed-verification
+[cwe-originals]: #verified-cwe-https-checkpoint-for-the-two-pinned-archives
+[kev-original]: #hosted-isolated-receiver-acceptance
+[epss-original]: #pinned-selected-epss-https-checkpoint
+
+### Source scores and calculations
+
+| Metric           | Source assertion                                                                                                    | Derived result and verification                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CVSS 2           | The SDK and selected local CVE 5.2/5.2.0 inspection retain the assessor, metric wrapper, vector and asserted score. | The same inspection returns separate indexed Base calculations. [Five published anchors and all 729 Base vectors][cvss2-base]                             |
+| CVSS 3.1         | Local CVE inspection returns each assessor's vector and source Base score.                                          | SDK-only Base calculation and comparison preserve each original assertion. [SDK comparison][cvss31-base] and [four FIRST example checks][cvss31-examples] |
+| CVSS 3.0 and 4.0 | Supported vectors and Base scores retain their version and assessor.                                                | Source assertions only.                                                                                                                                   |
+
+[cvss2-base]: INTELLIGENCE_CVSS2_BASE.md
+[cvss31-base]: INTELLIGENCE_CVSS31_BASE.md
+[cvss31-examples]: ../tests/unit/test_intelligence_cvss31_base.py
+
+The CVE and CWE profiles retain their captured MITRE notices. The KEV selection
+records the mirror's same-revision CC0 license. The EPSS profile retains FIRST
+attribution and service terms, with `data_license=not-established`. Publisher
+authentication stays `not-assessed`. CVE 5.2 product and version declarations
+retain the CNA/ADP provider and its source status. Target applicability stays
+`not-evaluated`. CVE baseline and delta delivery, automatic refresh, publisher
+signatures, independent legal-rights determinations and contextual risk scoring
+are outside this acceptance.
+
+### Reproduce the offline checks
+
+From a checkout with the product and locked test dependencies installed, run
+the local CLI replay, corruption and score checks on synthetic inputs.
+
+```bash
+python -m pytest -q -o addopts= \
+  tests/e2e/test_intelligence_cli.py tests/e2e/test_intelligence_cwe_cli.py \
+  tests/e2e/test_intelligence_epss_cli.py \
+  tests/unit/test_intelligence.py::test_RetainedCvssComparisonPreservesAssertedAndCalculatedFactsAfterRelocation \
+  tests/unit/test_intelligence_cvss2_base.py tests/contract/test_intelligence_cvss2_base_contract.py \
+  tests/unit/test_intelligence_cvss31_base.py tests/contract/test_intelligence_cvss31_base_contract.py
+```
+
+On 2026-11-30 these 124 cases passed with an installed wheel whose 201 Python
+source files matched `d5aa615f35774bde7598c1121bcfcf70c80a1502`. A separate
+offline run used 35 installed CLI invocations with socket and child-process
+creation blocked. It reopened all four local feeds, both selected CWE ZIP
+profiles and the selected EPSS gzip after deleting the inputs and moving the
+workspace. Four altered original blobs, three altered receipts and one mixed
+receipt each produced exit 4 and left the workspace bytes unchanged.
+
+The historical checkpoints below identify the source pins, observed HTTP
+results and evidence from each execution. Scope statements in those records
+describe what had been verified at that point.
+
 ## Selected source
 
 | Fact                   | Observed value                                                     |

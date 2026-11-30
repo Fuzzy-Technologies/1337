@@ -1,172 +1,86 @@
 # 1337 Security Workbench
 
+**English** · [Русский](docs/README.ru.md) · [简体中文](docs/README.zh-cn.md)
+
 ![1337 Security Workbench by Fuzzy Technologies](docs/site/content/en/assets/images/1337-logo.png)
 
-**1337 Security Workbench by Fuzzy Technologies** is a local-first security
-workbench for human operators, CLI-capable AI agents and CI. Run explicitly
-approved checks, keep the original evidence in a portable workspace, reopen its
-Security Object Model, and export reports without contacting the target again.
+**1337 Security Workbench by Fuzzy Technologies** keeps security findings and
+the evidence behind them in a local workspace. An engineer can follow a finding
+back to its source, an AI assistant can cite the same record, and CI can keep
+the workspace with the build. You can reopen it after the target goes offline.
 
 > Models reason. 1337 keeps state, governs execution, and preserves evidence.
 
-**Version 0.3.0** is an early Community product. It contains
-workflows absent from the immutable [v0.2.1 release](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.2.1).
-See the [release card](docs/releases/v0.3.0.md) for capabilities, examples and
-validation, and [release delivery](docs/RELEASE_WORKFLOW.md) for artifact provenance.
-Apache-2.0 Community core. New development builds require CPython 3.13 or newer
-and pinned FuzzyRoutines 2.1.0; the published v0.3.0 keeps its original contracts.
+[Community 0.4.0 release notes](docs/releases/v0.4.0.md) ·
+[Product site and API reference](https://fuzzy-technologies.github.io/1337/) ·
+[Apache 2.0 license](LICENSE)
 
-The next M3 development slice adds [a guided assessment](docs/GUIDED_ASSESSMENT.md),
-[readable HTML](docs/REPORTING.md) and [five-level source severity](docs/FUZZY_ASSESSMENTS.md).
-Use its reviewed source wheel; these additions are not claims about the released wheel.
+## Try a saved assessment
 
-## What you can use now
+Use a fresh virtual environment with **CPython 3.13 or newer**. Install the
+exact version from PyPI and check it.
 
-| Task                             | Current interface                                                                | What you keep                                                                            |
-| -------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| First local run                  | [`1337 demo local`](docs/DEMO.md)                                                | Owned loopback target, live events, saved model, three acquisitions, JSON/SARIF          |
-| Discover selected HTTP endpoints | [`1337 scan quick`](docs/QUICK_SCAN.md)                                          | Status-only Host/Port/Service/Endpoint objects; explicit scope and SAFE approval         |
-| Discover selected TCP ports      | [`1337 scan ports`](docs/PORT_SCAN.md)                                           | Governed optional Nmap TCP-connect output and original XML; exact STANDARD confirmation  |
-| Check an owned web endpoint      | [`1337 scan web`](docs/OWNED_GIT_HEAD_RECIPE.md)                                 | Selected first-party checks, attributable Findings and evidence; exact plan confirmation |
-| Scan an owned image archive      | [`1337 scan image --profile native`](docs/NATIVE_IMAGE_WORKFLOW.md)              | Optional offline Trivy inventory/Findings with explicit material, scope and policy       |
-| Export an owned local image      | [`1337 image export-local`](docs/LOCAL_IMAGE_REFERENCE.md)                       | Immutable Docker-save archive and config identity; separate approval for a later scan    |
-| Check selected configuration     | [`1337 scan config --profile native`](docs/NATIVE_CONFIGURATION.md)              | Trivy Findings linked to the selected Dockerfile or already-rendered Kubernetes source   |
-| Inspect saved image inventory    | [`1337 sbom image`](docs/IMAGE_SBOM_VIEW.md)                                     | Verified nested packages, license declarations and supplied Docker-use associations      |
-| Use finite native Nmap arguments | [`1337 raw plan\|run\|replay`](docs/RAW_CLI.md)                                  | Original argument order, streams, status and a replayable evidence receipt               |
-| Inspect and report offline       | [`workspace open`](docs/WORKSPACES.md), [`report export`](docs/REPORT_EXPORT.md) | Verified saved evidence; JSON, SARIF, HTML and JUnit from one model snapshot             |
-| Gate a selected source           | [`1337 ci scan`](docs/CI_SCAN.md)                                                | Explicit finding predicate and separate execution/report outcomes                        |
-
-Checks are bounded and selected; 1337 does not infer permission from a reachable
-service. Discovery creates no vulnerability Finding merely because a port is open
-or an endpoint responds. `scan_completeness: not-assessed` remains explicit.
-
-The interactive `1337 shell` offers command discovery, history, model inspection
-and lens context over the same state. The complete split-pane TUI, general MCP
-service, autonomous target discovery, broad workflow lenses and M4 attack-path
-showcase remain roadmap work. Experimental interfaces and compatibility classes
-are documented in [Compatibility](docs/COMPATIBILITY.md).
-
-## Install and do useful work
-
-Install the exact version in a clean environment:
-
-```bash
-python -m venv .venv-demo
-source .venv-demo/bin/activate
-python -m pip install 1337==0.3.0
+```sh
+python -m pip install 1337==0.4.0
 1337 --version
-1337 doctor
 ```
 
-The version command must report `1337 0.3.0`; do not substitute another package or
-version if installation fails. For development builds, use one reviewed source
-revision and build its wheel in a fresh output directory:
+Expect `1337 0.4.0`. In PowerShell, call the CLI as `& '1337'`, for example
+`& '1337' --version`. The wheel requires FuzzyRoutines 2.1.0. For a manual
+install, use the [GitHub release files](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)
+or [build the wheel from a reviewed checkout](docs/QUICKSTART.md#install-a-reviewed-wheel).
 
-```bash
-git clone https://github.com/Fuzzy-Technologies/1337.git
-cd 1337
-git checkout YOUR_REVIEWED_COMMIT
-git rev-parse HEAD
-python -m pip install uv==0.11.33
-uv build --wheel --out-dir dist
-python -m venv .venv-demo
-.venv-demo/bin/python -m pip install dist/1337-*.whl
-.venv-demo/bin/1337 --version
-.venv-demo/bin/1337 doctor
+Run the demo in a directory where you can create a new `portal-review` folder.
+
+```sh
+1337 demo saved-web portal-review --json
 ```
 
-On Windows use `.venv-demo\Scripts\python.exe` and
-`.venv-demo\Scripts\1337.exe`. Build one selected revision in a fresh output
-directory; select its exact wheel if other files are present. Version metadata
-alone does not identify a development source revision.
+Open **`portal-review/reports/overview.html`** in your browser. The demo reads
+seven bundled, redacted examples of redirects, sign-in forms, cookies and cache
+settings. It assesses six and leaves one unknown because the saved record does
+not establish whether a cookie applies. The seven informational findings link
+back to their inputs. The demo makes no requests to the portal.
 
-Activate the environment (`source .venv-demo/bin/activate`, or
-`.venv-demo\Scripts\Activate.ps1` in PowerShell), then preview the demo:
+## What to look at next
 
-```bash
-mkdir artifacts
-1337 demo local artifacts/first-run --json
+- **Compare two results.** One saved redirect stays on HTTPS. Another drops to
+  HTTP. Put them side by side in HTML or let CI read the two input digests and
+  the change from JSON. [Comparison walkthrough](docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations)
+- **Read a source score in context.** In the guided example the detector assigns
+  LOW severity to a Git metadata exposure. A separate fictional training CVE
+  supplies a CVSS score of 8.1/10. The report shows the source score and its
+  five-level FuzzyRoutines interpretation alongside the detector finding. You
+  can inspect selected CVE, CWE, CISA KEV and EPSS records with their source
+  and catalog version. [Guided assessment](docs/GUIDED_ASSESSMENT.md) · [Intelligence sources](docs/INTELLIGENCE_CLI.md)
+- **Review files you already have.** Inspect supported records in a CycloneDX
+  1.6 inventory, a SARIF 2.1.0 report or an RFC 5424 syslog export. Each
+  importer keeps the original for later verification. [CycloneDX](docs/SBOM_CYCLONEDX_IMPORT.md) · [SARIF](docs/BRIDGE_SARIF_IMPORT.md) · [Syslog](docs/SYSLOG_SAVED_IMPORT.md)
+- **Hand off a review.** Copy the entire `portal-review/` directory to keep the
+  inputs, reports and workspace together. Run the command below on the copy to
+  verify its saved evidence offline. [Saved-response demo](docs/SAVED_WEB_SCAN_DEMO.md) · [Report formats](docs/REPORT_EXPORT.md)
+
+```sh
+1337 workspace open portal-review/workspace --json
 ```
 
-Expected: exit **3**, `failure: approval_required`, and no `first-run` directory.
-Review the printed plan: three anonymous status-only GETs to the command's own
-`127.0.0.1` service; no external target, browser, Docker, model API or scanner needed.
-If you approve that plan, execute it and inspect its durable result:
+## Choose your guide
 
-```bash
-1337 demo local artifacts/first-run --approve-safe-http --json
-1337 workspace open artifacts/first-run/workspace --json
-1337 report export artifacts/first-run/workspace \
-  --format html --output artifacts/first-run.html --json
-```
+[Engineers](docs/QUICKSTART.md) can review findings in a browser or the
+interactive shell. [AI agents](docs/AGENT_QUICKSTART.md) use the same CLI and
+can cite an input digest in their answer. [CI](docs/CI_QUICKSTART.md) can retain
+the reports and apply the team's rules to saved results. Running a check on a
+system requires an explicit scope and approval.
 
-Expected: exit **0** for each command, confirmed target teardown, model revision
-**3**, one Host, one Port, one Service, three Endpoints, zero Findings and three
-verified evidence records. Open `artifacts/first-run.html`; retain the whole
-`first-run/` bundle. Reopen/export run offline after the owned target stops.
-Every output must be new: an existing destination is refused, preserving its bytes.
+## Where the project is going
 
-## Choose your operator path
+The **Security Object Model** connects assets, services, endpoints, findings and
+evidence. Pentest, DFIR, DevSecOps and Purple Team are planned views of the same
+model. Current work on evidence, intelligence and mapping leads toward broader
+discovery, interactive analysis and incident investigation.
 
-- **Human:** [Quickstart](docs/QUICKSTART.md) — installation, first result, shell inspection and next recipes.
-- **AI agent:** [Agent quickstart](docs/AGENT_QUICKSTART.md) — copyable EN prompt, RU/zh-cn draft prompts, explicit operator approval and evidence-linked JSON.
-- **CI:** [CI quickstart](docs/CI_QUICKSTART.md) — Docker wheel install, GitHub Actions/GitLab templates, predeclared local-demo approval and retained diagnostics.
+[Project vision](docs/VISION.md) · [Public roadmap](https://github.com/Fuzzy-Technologies/1337/milestones) · [Architecture decisions](docs/adr/) · [Compatibility](docs/COMPATIBILITY.md)
 
-Built-in checks and connected tools enrich the same Security Object Model with
-observations and findings linked to their original evidence. CI can retain a
-workspace as a build artifact. An AI agent can help explain those results, and
-an engineer can reopen the same model offline to review the evidence.
-
-All three follow the same scope and approval policy.
-No mandatory check calls a paid LLM or grades model output.
-
-## Produce a real Finding with the core
-
-The [owned Git HEAD recipe](docs/OWNED_GIT_HEAD_RECIPE.md) copies a standalone
-stdlib fixture, creates explicit scope/policy, reviews and confirms two exact
-plans, then produces one LOW Git metadata exposure Finding and no false Finding
-for its fixed control. Reopen and export JSON/HTML/SARIF after the fixture stops.
-It runs against the installed core without optional scanner or browser packages.
-
-## Next hands-on workflows
-
-Use [the owned HTTP recipe](docs/QUICK_SCAN.md#run-an-owned-localhost-example)
-for your own explicitly selected local endpoint. For optional tools and checks,
-start with [prerequisites and bounded recipes](docs/QUICKSTART.md#choose-the-next-recipe):
-Nmap needs an operator-supplied executable and STANDARD policy; native web checks
-need an exact approved plan; native Trivy needs Linux ownership support, a selected
-local archive and pre-provisioned offline database. None is installed implicitly.
-
-Configuration scanning reads a selected small UTF-8 file; render Helm/Kustomize
-manifests yourself before selection. 1337 supplies no configuration renderer.
-The image inventory view does not decide license compliance or runtime reachability;
-broader SBOM semantics and live runtime correlation continue in M4.
-
-The [v0.3.0 release card](docs/releases/v0.3.0.md) collects these workflows,
-copyable examples and the release validation boundary.
-
-[Documentation and API reference](https://fuzzy-technologies.github.io/1337/)
-follow published `master`. Use [tag-pinned v0.3.0 instructions](https://github.com/Fuzzy-Technologies/1337/tree/v0.3.0/docs)
-for this version and the same source revision's `docs/` for development builds;
-[v0.2.1 documentation](https://github.com/Fuzzy-Technologies/1337/tree/v0.2.1/docs)
-remains the reproducible older release guide. English is canonical; API RU/zh-cn
-routes currently identify English fallback content explicitly.
-
-## Direction
-
-1337 organizes security work around the Security Object Model: tools contribute
-observations and evidence; operators inspect relationships, Findings and reports.
-The intended lenses are Pentest, DFIR, DevSecOps and Purple Team. A lens changes
-focus over shared state and never grants execution permission.
-
-| Milestone                                                                                                                  | Focus                                                                               |
-| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [M0](https://github.com/Fuzzy-Technologies/1337/milestone/1), [M1](https://github.com/Fuzzy-Technologies/1337/milestone/2) | Completed foundation, Community Core and Shell                                      |
-| [M2](https://github.com/Fuzzy-Technologies/1337/milestone/3)                                                               | Community scanner: governed execution, discovery, saved model, evidence and reports |
-| [M3](https://github.com/Fuzzy-Technologies/1337/milestone/4)                                                               | Evidence, Intelligence and Mapping                                                  |
-| [M4](https://github.com/Fuzzy-Technologies/1337/milestone/5)                                                               | Advanced Discovery and Attack Paths                                                 |
-| M5–M9                                                                                                                      | Analytical UX, integrations/AI, validation, DFIR and enterprise contracts           |
-
-Detailed scope and acceptance live in GitHub issues. See [Vision](docs/VISION.md),
-[architecture decisions](docs/adr/), [Development protocol](DEVELOPMENT_PROTOCOL.md)
-and [Security policy](SECURITY.md) before contributing or reporting a vulnerability.
+For an older installation, use its [v0.3.0 release card](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/releases/v0.3.0.md)
+or [v0.2.1 guide](https://github.com/Fuzzy-Technologies/1337/tree/v0.2.1/docs).
+[Development protocol](DEVELOPMENT_PROTOCOL.md) · [Release delivery](docs/RELEASE_WORKFLOW.md) · [Security policy](SECURITY.md)

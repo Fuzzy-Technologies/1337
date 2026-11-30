@@ -1,15 +1,25 @@
-# CI quickstart — 0.3.0
+# CI quickstart — 0.4.0
+
+To review saved evidence in CI, [install the 0.4.0 wheel](QUICKSTART.md#install-a-reviewed-wheel)
+and run the [saved-response demo](SAVED_WEB_SCAN_DEMO.md) in a fresh directory.
+Check the process exit status, then read `scan-summary.json`. The bundled
+inputs yield six assessed, one unknown and seven policy observations. Retain
+the complete demo directory so a reviewer can open the same evidence and HTML.
+The [comparison example](SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations)
+also shows how CI can identify a changed redirect from two saved records.
+
+## Exercise the local demo in a container
 
 Run the same [owned local demo](DEMO.md) as the [human](QUICKSTART.md) and
 [agent](AGENT_QUICKSTART.md) paths. Build a wheel from one immutable reviewed
-revision, install only that wheel in Docker and retain its actual JSON, saved
-workspace, original evidence and reports. No model API or paid LLM is involved.
+revision, install it with its pinned dependency in Docker and retain the JSON,
+saved workspace, original evidence and reports.
 This verifies a selected local recipe; production target selection requires its
 own explicit scope, consent, policy and limits.
 
-The [offline MCP catalog example](MCP_CLI_WORKFLOW.md#ci-outcomes) runs from
-the reviewed development wheel with local files. Keep its versioned review
-receipt and exact exit code with the standard JSON and SARIF exports.
+The [offline MCP catalog example](MCP_CLI_WORKFLOW.md#ci-outcomes) reads local
+files. Keep its versioned review receipt and exit code with the JSON and SARIF
+exports.
 
 ## Copy the platform template
 
@@ -17,17 +27,19 @@ receipt and exact exit code with the standard JSON and SARIF exports.
 - [GitLab CI YAML](examples/ci/gitlab-ci.yml): copy/include in `.gitlab-ci.yml`; use a trusted Linux shell runner tagged `docker-shell`, with Git, Python 3 and Docker available. Start an authenticated manual web/API pipeline.
 
 Select `RELEASE_COMMIT` / `release_commit` as the reviewed full 40-character commit
-for the intended release. Resolve `v0.3.0` to its full commit before configuring
+for the intended release. Resolve `v0.4.0` to its full commit before configuring
 the template; do not substitute a moving `develop` or an unverified tag string.
 For development builds use the full reviewed source commit. Fetch verifies that
-exact commit.
+exact commit. Older installations have a
+[v0.3.0 CI guide](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md).
 Select `PYTHON_IMAGE` / `python_image` as an approved Python 3.13-or-newer slim
 image pinned by `@sha256:<64 hex>`. Do not use an unpinned image tag. Keep these
 non-secret inputs in pipeline configuration; add no credential to the demo bundle.
 
-The included [Dockerfile](examples/ci/Dockerfile) builds with locked project tools,
-then installs the resulting wheel without runtime dependencies in a separate
-image stage. Runtime uses `--network none`, drops capabilities and enables
+The included [Dockerfile](examples/ci/Dockerfile) builds with locked project
+tools and downloads the pinned runtime dependency during the build. A separate
+image stage installs the resulting wheels offline. Runtime uses
+`--network none`, drops capabilities and enables
 `no-new-privileges`; loopback remains available for the command-owned service.
 No target port is published. Build may download trusted packaging dependencies;
 the demo container makes no external contact.
@@ -214,9 +226,8 @@ Source-wheel rehearsals and deterministic tests validate the product/harness
 contracts. They do not establish GitHub-hosted or GitLab runner acceptance.
 The release gate must run each copied YAML on its named platform with a digest-
 pinned image and final release commit, retain job URLs/artifacts and validate the
-approved and missing-approval cases. Platform execution is an explicit gate.
-The PyPI smoke must install the published artifact rather than this source
-build. Unexecuted YAML is not completed M2 onboarding acceptance.
+approved and missing-approval cases. Verifying the PyPI release requires a
+separate clean install of the public-index artifact.
 
 ### GitHub pre-tag platform gate
 

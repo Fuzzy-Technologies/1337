@@ -1,45 +1,42 @@
-# AI agent quickstart — 0.3.0
+# AI agent quickstart — 0.4.0
 
-Use a CLI-capable external agent with installed 1337 0.3.0.
-The [human quickstart](QUICKSTART.md#install-a-reviewed-wheel) supplies installation;
-[CI onboarding](CI_QUICKSTART.md) uses the same local scenario non-interactively.
-No model API, MCP server, browser, Docker or external scanner is needed by 1337.
-The immutable v0.2.1 lacks this recipe; retain the source commit, wheel identity
-and actual installed package version.
+Install the [0.4.0 wheel](QUICKSTART.md#install-a-reviewed-wheel). Check that
+`1337 --version` prints `1337 0.4.0`. Agents, engineers and [CI](CI_QUICKSTART.md)
+can inspect the same saved model and cite the same evidence. An external agent
+can do the first exercise entirely from files.
 
-This guide targets **1337 0.3.0**. Use
-`python -m pip install 1337==0.3.0` in a clean environment and require
-`1337 --version` to report `1337 0.3.0`. For development builds, use the exact
-reviewed source-wheel path in the human guide. Never substitute an older package
-when these commands are unavailable. For the release, retain the installed wheel hash
-and use [tag-pinned instructions](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md);
-development work must retain its full reviewed source commit instead.
+## Ask an agent to review a saved finding
 
-Human and agent operators use the same scope/policy, jobs, immutable evidence
-and durable model. The first task establishes status-only discovery; it does not
-assess vulnerabilities or attack paths.
+Run the [saved-response demo](SAVED_WEB_SCAN_DEMO.md) with `portal-review` as
+its new output directory, then give the agent this task.
 
-For the next development workflow, follow [the guided assessment](GUIDED_ASSESSMENT.md)
-from the same reviewed source revision. It distinguishes a real detector Finding
-from fictional training CVE assertions, preserves candidate-only associations and
-verifies readable HTML after the owned target stops. Use Python 3.13+ and install
-the development wheel with its required pinned FuzzyRoutines dependency.
+> Read `portal-review/scan-summary.json`, `portal-review/reports/model.json`
+> and the bundled inputs. Show me one informational finding, cite its input
+> position and SHA-256, and explain which cookie result remains unknown and
+> why. Work only from these saved files.
+
+Check the answer against `portal-review/reports/overview.html`. The example
+has six assessed inputs, one unknown and seven informational findings.
+For source attribution, the [guided assessment](GUIDED_ASSESSMENT.md) pairs
+a LOW finding with an explicitly fictional CVE whose source score is 8.1/10.
+
+## Give an agent the bounded task
+
+The separate local demo uses a command-owned loopback service. Human and agent
+operators share the same scope, policy, jobs, evidence and saved model. The
+demo records status-only discovery.
 
 For an offline declaration review, use the
 [shared MCP catalog example](MCP_CLI_WORKFLOW.md). Ask the operator to approve
 the exact baseline and any later advancement. Retain the bridge receipt,
 its exit status and the JSON and SARIF reports from the same saved model.
 
-## Give an agent the bounded task
-
-Read the prompt for [English](i18n/agent-onboarding/en.md),
-[Russian](i18n/agent-onboarding/ru.md), or
-[Simplified Chinese](i18n/agent-onboarding/zh-cn.md) from the same checkout.
-Copy its single text block into a supported CLI-capable agent. The Russian and
-Chinese resources are visibly marked translation drafts; the English source is
-canonical. They do not change the API site's marked English fallback or claim
-approved translated coverage. Source/content digests and draft states are retained
-in the [prompt inventory](i18n/agent-onboarding/units.toml).
+For an installation of **v0.3.0**, use its
+[tag-pinned guide](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md)
+and matching historical prompts in
+[English](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/i18n/agent-onboarding/en.md),
+[Russian](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/i18n/agent-onboarding/ru.md)
+or [Simplified Chinese](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/i18n/agent-onboarding/zh-cn.md).
 
 An agent must collect the requested targets, exclusions, assessment authority,
 allowed impact and time/rate limits, then explain which capabilities this recipe

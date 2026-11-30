@@ -1,63 +1,70 @@
-# Human quickstart — 0.3.0
+# Human quickstart — 0.4.0
 
-Start with one owned local target, retain its evidence, then inspect the saved
-model after the target has stopped. Version 0.3.0 supports the same workflow for
-[AI agents](AGENT_QUICKSTART.md) and [CI](CI_QUICKSTART.md).
-The immutable v0.2.1 release lacks these scan/demo commands; use its
-[tag-pinned guide](https://github.com/Fuzzy-Technologies/1337/blob/v0.2.1/docs/QUICKSTART.md)
-when running that release. Use the documentation from the same installed version
-or reviewed development source revision.
+Start with a saved assessment. Open an HTML report, follow a finding to an
+input, and hand the same evidence to an [AI assistant](AGENT_QUICKSTART.md)
+or [CI](CI_QUICKSTART.md). For older installations, use the
+[v0.3.0 guide](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md)
+or the [v0.2.1 guide](https://github.com/Fuzzy-Technologies/1337/blob/v0.2.1/docs/QUICKSTART.md).
 
 ## Install a reviewed wheel
 
-New builds from this checkout require CPython 3.13 or newer. The published
-v0.3.0 retains its original interpreter and dependency contract; use its
-tag-pinned instructions for that wheel. Install an exact distribution in a clean
-environment:
+Use CPython 3.13 or newer. Create a virtual environment and activate it with
+the commands below on Linux or macOS. In PowerShell, activate it with
+`.\.venv-demo\Scripts\Activate.ps1` and call the CLI as `& '1337'`, for
+example `& '1337' --version`.
 
 ```bash
 python -m venv .venv-demo
 source .venv-demo/bin/activate
-python -m pip install 1337==0.3.0
+```
+
+Install the exact release from PyPI. Pip installs the required FuzzyRoutines
+2.1.0 dependency. Expect `1337 --version` to print `1337 0.4.0`.
+
+```sh
+python -m pip install 1337==0.4.0
 1337 --version
 1337 doctor
 ```
 
-Expect `1337 0.3.0`; do not silently install a different version. For development
-builds, use the reviewed source-wheel path below and retain the full source SHA.
-Git is needed only for that source build. New development wheels
-require the pinned FuzzyRoutines 2.1.0 library. Docker, Nmap, Trivy, browsers and
-a model API are unnecessary for the first recipe.
+For a manual installation, download `1337-0.4.0-py3-none-any.whl` and
+`SHA256SUMS` from the [GitHub release files](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0).
+Compare the wheel's SHA-256 with its entry, then install the verified file
+with `python -m pip install ./1337-0.4.0-py3-none-any.whl`.
+
+If you already have the reviewed 0.4.0 source checkout, use the following
+commands from its root with your environment active. Use a fresh `wheel-out`
+directory and retain the full commit ID and the wheel's SHA-256.
 
 ```bash
-git clone https://github.com/Fuzzy-Technologies/1337.git
-cd 1337
-git checkout YOUR_REVIEWED_COMMIT
 git rev-parse HEAD
 python -m pip install uv==0.11.33
-uv build --wheel --out-dir dist
-python -m venv .venv-demo
-.venv-demo/bin/python -m pip install dist/1337-*.whl
-source .venv-demo/bin/activate
+uv build --wheel --out-dir wheel-out
+python -m pip install ./wheel-out/1337-0.4.0-py3-none-any.whl
 1337 --version
 1337 doctor
 ```
 
-Build into a fresh directory and retain the exact commit/wheel identity. On
-Windows use `.venv-demo\Scripts\python.exe` and activate with
-`.venv-demo\Scripts\Activate.ps1`. Select the exact wheel filename in PowerShell.
-`doctor` checks local health; missing optional Docker is a warning.
-For development instead, use `uv sync --locked --extra dev` and prefix commands
-with `uv run --locked`; do not confuse an editable checkout with clean wheel proof.
+`doctor` checks local health. The saved-response demo runs entirely from files.
 
-After the basic recipe, use the [guided development assessment](GUIDED_ASSESSMENT.md)
-to connect a real Finding, explicitly synthetic Intel, the five-level scale and
-readable offline HTML. It requires the reviewed development wheel above.
+## Open your first saved report
 
-For an entirely offline metadata review, use the
-[MCP catalog example](MCP_CLI_WORKFLOW.md) with the same development wheel.
-Approve a selected baseline, review the checked-in change and export the
-resulting finding as standard JSON and SARIF.
+Run the offline demo from a directory where `portal-review` does not exist.
+
+```sh
+1337 demo saved-web portal-review --json
+```
+
+Open `portal-review/reports/overview.html` in your browser. It shows six
+assessed inputs, one unknown and seven informational findings. Follow a finding
+to its input position and SHA-256. Copy the whole `portal-review/` directory
+to give someone else the reports, inputs and workspace.
+[Saved-response walkthrough](SAVED_WEB_SCAN_DEMO.md)
+
+The [guided assessment](GUIDED_ASSESSMENT.md) shows how a LOW detector finding
+and a fictional training CVE's score of 8.1/10 appear in the same report.
+For another offline review, the [MCP catalog example](MCP_CLI_WORKFLOW.md)
+compares a checked-in change against a selected baseline.
 
 ## Preview, approve and run
 

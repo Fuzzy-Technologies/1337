@@ -294,12 +294,16 @@ if name == "python":
         if "--select-version-source" in args:
             if mode in {"broken","missing-asset"}:
                 sys.exit(7)
-            print(json.dumps({"release_version":"0.3.0" if mode == "absent" else "",
-                "retained_archive":"retained.tar.gz" if mode == "existing" else "",
-                "retained_sha256":"d"*64 if mode == "existing" else ""}))
+            retained=mode in {"existing","candidate","published"}
+            values={"release_version":{"absent":"0.3.0","candidate":"0.4.0"}.get(mode,""),
+                "retained_archive":"retained.tar.gz" if retained else "",
+                "retained_sha256":"d"*64 if retained else ""}
+            if mode == "published":
+                values.update(additional_archive="current.tar.gz", additional_sha256="e"*64)
+            print(json.dumps(values))
         else:
             print(json.dumps({"sha256":"d"*64}))
-    elif args and args[0] == "-m":
+    elif args and args[0] in {"-m","tools/build_api_reference.py"}:
         pass
     else:
         os.execv(sys.executable,[sys.executable,*args])
@@ -384,6 +388,62 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
 
     if mode == "legacy":
         assert all(call[0] != "gh" for call in calls), "Older branches retain prior behavior"
+
+
+@pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
+                    reason="Documentation coverage selection executes on its Linux Bash runner")
+@pytest.mark.parametrize("mode", ["candidate", "published"])
+def test_RegisteredReleaseWorkflowBuildsOrRetainsEachApiVersion(tmp_path: Path, mode: str) -> None:
+    """Run selection, render/verify and composition shell for both new release phases."""
+
+    steps = WorkflowSteps()
+    select, = [step for step in steps if step.get("id") == "api-mode"]
+    build, = [step for step in steps if step.get("name", "").startswith("Build a reproducible")]
+    compose, = [step for step in steps if step.get("name", "").startswith("Compose and verify")]
+    upload, = [step for step in steps if step.get("name", "").startswith("Retain exact master")]
+    environment = WorkflowRecorder(tmp_path)
+    environment.update(API_TEST_MODE=mode, GITHUB_SHA="a" * 40)
+
+    for step in (select, build, compose):
+        if step is not select:
+            output = Path(environment["GITHUB_OUTPUT"])
+            values = dict(line.split("=", 1) for line in output.read_text().splitlines())
+            environment.update({key: values[expr.split("outputs.")[1].split()[0]]
+                                for key, expr in step["env"].items()})
+
+        process = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=tmp_path,
+                                 env=environment, text=True, capture_output=True, timeout=10)
+        assert process.returncode == 0, process.stderr
+
+    calls = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text().splitlines()]
+    buildCall, = [call for call in calls if "tools/build_api_reference.py" in call]
+    composeCall, = [call for call in calls if "--product-site" in call]
+    verify = [call for call in calls if "--verify-version-archive" in call]
+    assert "retained.tar.gz" in composeCall and "d" * 64 in composeCall, "Lost the prior release"
+
+    if mode == "candidate":
+        assert buildCall[-2:] == ["--release-version", "0.4.0"], "The new API must render"
+        assert len(verify) == 1 and "_build/docs/1337-0.4.0-api-docs.tar.gz" in verify[0], (
+            "The workflow must verify the exact newly built archive")
+        assert "_build/docs/1337-0.4.0-api-docs.manifest.json" in verify[0], (
+            "The original transfer manifest must accompany the archive")
+        assert "_build/api-versions/0.4.0" in composeCall, "The immutable route must be mounted"
+
+    else:
+        assert buildCall == ["python", "tools/build_api_reference.py"] and not verify, (
+            "After tagging, only latest should render")
+        assert composeCall.count("--retained-api-archive") == 2 and (
+            "current.tar.gz" in composeCall), (
+            "Both original published archives must enter the composed Pages artifact")
+
+    assert upload["if"] == "steps.api-mode.outputs.release_version != ''", (
+        "Only newly rendered transfers may become release-delivery artifacts")
+    assert upload["with"]["name"] == "api-docs-${{ github.sha }}-${{ github.run_attempt }}", (
+        "Delivery selects the exact accepted master run attempt")
+    assert upload["with"]["path"].splitlines() == [
+        "_build/docs/1337-${{ steps.api-mode.outputs.release_version }}-api-docs.tar.gz",
+        "_build/docs/1337-${{ steps.api-mode.outputs.release_version }}-api-docs.manifest.json",
+    ], "The artifact must contain the exact two files from the selected master render"
 
 
 @pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,

@@ -25,7 +25,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <h2 class="hero-hook" id="intro">执行安全检查。<br><strong>保留原始证据。</strong></h2>
 <p>1337 将经过授权的检查、发现项和原始证据保存在同一个本地工作空间。即使目标系统已离线，你也可以重新打开结果、核对每项发现的依据，并与同事分享报告。</p>
 <div class="links hero-actions">
-<a class="primary-action" href="#get-started">试用本地演示</a>
+<a class="primary-action" href="#get-started">试用离线演示</a>
 <a href="#roadmap">查看路线图</a>
 </div>
 </div>
@@ -79,22 +79,23 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 </section>
 
 <section class="content-section">
-<h2 id="community">Community v0.3.0 已发布</h2>
-<p>你可以先运行完全在本机执行的演示。社区版提供交互式命令行、基础 HTTP 检查和内置 Web 检查，也支持选用 Nmap、Nuclei 和 Trivy 的工作流程。保存工作空间后可导出 HTML、JSON、SARIF 或 JUnit 报告。CI 可以执行经过授权的检查，并按预设规则判断结果。</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">查看社区版发布说明 →</a></p>
+<h2 id="community">社区版 v0.4.0</h2>
+<p>同一项发现可以有多个信息来源。在教学示例中，检测器将 Git 元数据暴露的严重性定为低（LOW）。CVSS 8.1/10 来自另一条虚构的 CVE 教学记录。离线报告列出每个评分的来源，并用 FuzzyRoutines 的五级尺度解读这条记录中的分数。</p>
+<p>你可以核对选定的 CVE、CWE、CISA KEV 和 EPSS 记录的来源和数据版本，也可以复核 CycloneDX 1.6 软件物料清单、SARIF 2.1.0 报告或 RFC 5424 syslog 日志中受支持的记录。导入时会保留原文件，以便日后校验。</p>
+<div class="links">
+<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">阅读 0.4.0 版本说明（英文）</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/GUIDED_ASSESSMENT.md">了解两项评分的来源（英文）</a>
+</div>
 </section>
 
-<section class="content-section">
-<h2 id="development">开发分支已实现的功能</h2>
-<p>0.4 开发分支加入了分步评估流程和更易阅读的离线 HTML 报告。指定的 CVE、CWE 和 EPSS 记录可为发现项补充背景信息。FuzzyRoutines 提供 CVSS 分数的五级解读，报告同时保留原始分数。</p>
-<p>开发分支扩展了内置 Web 检查，能够离线导入 CycloneDX 软件物料清单（SBOM）、SARIF 报告和 syslog 日志，并可基于已保存的工作空间分析选定路径、比较其状态。</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">查看 develop 分支更新记录 →</a></p>
-<h3 id="saved-web-demo">在 develop 分支复核已保存的门户响应</h3>
-<p>演示读取七份模拟数据，涵盖重定向、登录表单、Cookie 和缓存设置。打开 <code>reports/overview.html</code> 即可从一项发现追溯到对应的输入记录。其中一项 Cookie 检查的结果为未知，因为现有记录不足以判断该 Cookie 是否适用。AI 助手可以在 JSON 报告中引用同一条记录，CI 则可以核对 <code>scan-summary.json</code> 中的统计数据。</p>
-<p>比较示例中的基准记录始终使用 HTTPS，待比较的记录则从 HTTPS 重定向到 HTTP。打开 <code>reports/comparison.html</code> 即可并排查看两条记录。CI 可以从 JSON 中读取相同的比较结果和两个输入文件的摘要。</p>
+<section class="content-section" id="development">
+<h2 id="saved-web-demo">复核七份已保存的门户网站响应</h2>
+<p>安装 1337 后，在尚无 <code>portal-review</code> 文件夹的目录中运行 <code>1337 demo saved-web portal-review --json</code>。演示离线读取随程序提供的模拟记录，涵盖重定向、登录表单、Cookie 和缓存设置。</p>
+<p>打开 <code>portal-review/reports/overview.html</code>，即可从七项提示性发现中的任意一项追溯到输入记录。七份记录中有六份可以评估。另一份记录无法确定 Cookie 是否适用，因此结果保留为未知。CI 可以从 <code>scan-summary.json</code> 读取相同的统计结果。</p>
+<p>在比较示例中，一条重定向全程使用 HTTPS，另一条从 HTTPS 跳转到 HTTP。打开 <code>reports/comparison.html</code> 即可并排查看。要让同事接手复核，复制整个 <code>portal-review/</code> 目录即可带走输入记录、报告和工作空间。</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">运行已保存响应的演示（英文）</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">比较两条重定向记录（英文）</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/SAVED_WEB_SCAN_DEMO.md">运行离线演示（英文）</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">比较两条重定向记录（英文）</a>
 </div>
 </section>
 
@@ -141,11 +142,11 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 
 <section class="content-section">
 <h2 id="get-started">在本机试用 1337</h2>
-<p>社区版快速入门会带你运行独立的本地演示、保存证据，再离线打开报告。以下指南为英文。</p>
+<p>请使用 CPython 3.13 或更高版本。中文入门指南介绍如何从 PyPI 或 GitHub 发布页安装 0.4.0、打开第一份报告，以及将结果交给同事复核。</p>
 <div class="links">
-<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md">快速入门</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md">AI 智能体指南</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md">CI 指南</a>
+<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/README.zh-cn.md">中文快速入门</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/AGENT_QUICKSTART.md">AI 智能体指南（英文）</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/CI_QUICKSTART.md">CI 指南（英文）</a>
 </div>
 </section>
 
@@ -154,7 +155,8 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <p><a href="https://fuzzy-technologies.com/zh-cn/">Fuzzy Technologies</a> 公开开发 1337。社区版核心采用 Apache 2.0 许可。</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">GitHub 源代码</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/VISION.md">项目愿景</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/VISION.md">项目愿景</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">上一版本 · v0.3.0</a>
 </div>
 </section>
 
