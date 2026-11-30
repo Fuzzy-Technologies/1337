@@ -47,7 +47,7 @@ MARKDOWN_LINK_TARGET = re.compile(r"(?<=\]\()([.\w/-]+\.md(?:#[A-Za-z0-9_-]+)?)(
 CODE_FENCE = re.compile(r"^(`{3,}|~{3,})")
 
 
-def HandbookSource(source: Path, source_docs_url: str) -> str:
+def HandbookSource(source: Path, origin: str) -> str:
     """Stage a canonical chapter with its title and link destinations for the website."""
 
     lines = source.read_text(encoding="utf-8").splitlines(keepends=True)
@@ -55,7 +55,7 @@ def HandbookSource(source: Path, source_docs_url: str) -> str:
         raise ValueError(f"Missing handbook chapter title: {source.name}")
 
     title = json.dumps(lines[0][2:].strip(), ensure_ascii=False)
-    front_matter = f"---\nlayout: guide\nlang: en\ntitle: {title}\n---\n\n"
+    header = f"---\nlayout: guide\nlang: en\ntitle: {title}\n---\n\n"
 
     def ChapterLink(match: re.Match[str]) -> str:
         """Link to the rendered chapter when available and to GitHub for design records."""
@@ -64,7 +64,7 @@ def HandbookSource(source: Path, source_docs_url: str) -> str:
         if target in HANDBOOK_CHAPTERS:
             return f"../{HANDBOOK_CHAPTERS[target]}/{separator}{fragment}"
 
-        return urljoin(source_docs_url, match.group())
+        return urljoin(origin, match.group())
 
     fence = ""
     for index, line in enumerate(lines):
@@ -77,7 +77,7 @@ def HandbookSource(source: Path, source_docs_url: str) -> str:
         elif not fence:
             lines[index] = MARKDOWN_LINK_TARGET.sub(ChapterLink, line)
 
-    return front_matter + "".join(lines)
+    return header + "".join(lines)
 
 
 def PrepareProductSite(root: Path, destination: Path) -> None:
@@ -105,9 +105,9 @@ def PrepareProductSite(root: Path, destination: Path) -> None:
     if any(parent.is_symlink() for parent in destination.parents):
         raise ValueError("Product output parent must not be a symbolic link")
 
-    chapter_sources = tuple(f"docs/{filename}" for filename in HANDBOOK_CHAPTERS)
+    chapters = tuple(f"docs/{filename}" for filename in HANDBOOK_CHAPTERS)
 
-    for name in (*PRODUCT_SOURCES, *chapter_sources, TRAINING_FIXTURE, "pyproject.toml"):
+    for name in (*PRODUCT_SOURCES, *chapters, TRAINING_FIXTURE, "pyproject.toml"):
         source = root / name
 
         if any(part.is_symlink() for part in (source, *source.parents)):
@@ -128,7 +128,7 @@ def PrepareProductSite(root: Path, destination: Path) -> None:
             ["git", "-C", root, "rev-parse", "--verify", "HEAD"], text=True
         ).strip()
 
-    source_docs_url = f"{SOURCE_REPOSITORY}/blob/{revision}/docs/"
+    origin = f"{SOURCE_REPOSITORY}/blob/{revision}/docs/"
     destination.mkdir(parents=True, exist_ok=False)
 
     try:
@@ -143,7 +143,7 @@ def PrepareProductSite(root: Path, destination: Path) -> None:
         for filename, slug in HANDBOOK_CHAPTERS.items():
             target = destination / "guide" / "en" / slug / "index.md"
             target.parent.mkdir(parents=True, exist_ok=True)
-            text = HandbookSource(root / "docs" / filename, source_docs_url)
+            text = HandbookSource(root / "docs" / filename, origin)
             target.write_text(text, encoding="utf-8")
 
     except BaseException:

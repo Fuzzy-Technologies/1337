@@ -203,8 +203,8 @@ def test_HandbookRendersCanonicalPagesAndPreservesExamples(tmp_path: Path) -> No
     chapter = (output / "guide/en/saved-web/index.md").read_text(encoding="utf-8")
     assert "layout: guide" in chapter
     assert "[Read](../saved-responses/#redirect)" in chapter
-    source_url = "https://github.com/Fuzzy-Technologies/1337/blob/v1.2.3/docs/adr/design.md"
-    assert f"[Decision]({source_url})" in chapter
+    url = "https://github.com/Fuzzy-Technologies/1337/blob/v1.2.3/docs/adr/design.md"
+    assert f"[Decision]({url})" in chapter
     assert "```text\n[Literal](SAVED_RESPONSE_REVIEW.md)\n```" in chapter
 
 
