@@ -85,7 +85,7 @@ description: Открытая рабочая среда для задач инф
 <h2 id="development">Уже в ветке develop</h2>
 <p>В ветке 0.4 появился пошаговый сценарий оценки и более наглядные офлайн-отчёты в HTML. Выбранные записи CVE, CWE и EPSS дополняют сведения о найденной проблеме. FuzzyRoutines даёт пятиуровневую интерпретацию оценки CVSS, а исходный балл виден в отчёте.</p>
 <p>Добавились собственные веб-проверки и офлайн-импорт перечней компонентов в формате CycloneDX (SBOM), отчётов SARIF и журналов syslog. Первые инструменты анализа графа позволяют исследовать отдельные пути и сравнивать их состояние по сохранённым данным.</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">История изменений develop →</a></p>
+<p><a href="https://github.com/Fuzzy-Technologies/1337/commits/develop/">Коммиты ветки develop →</a></p>
 </section>
 
 <section class="content-section">
@@ -131,11 +131,13 @@ description: Открытая рабочая среда для задач инф
 
 <section class="content-section">
 <h2 id="get-started">Попробуйте 1337 на своём компьютере</h2>
-<p>Быстрый старт покажет, как запустить локальное демо, сохранить доказательства и открыть готовый отчёт офлайн. Инструкции на английском.</p>
+<p>В быстром старте вы создадите рабочее пространство, откроете его модель и выгрузите первый HTML-отчёт. Так же можно открыть результаты, которые вам передал коллега.</p>
 <div class="links">
-<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md">Быстрый старт</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md">Для ИИ-агентов</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md">Для CI</a>
+<a class="primary-action" href="https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/quickstart/">Быстрый старт</a>
+<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/">Руководство по эксплуатации</a>
+<a href="{{ '/api/latest/ru/' | relative_url }}">Справочник Python API</a>
+<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/agents/">Для ИИ-агентов (EN)</a>
+<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/ci/">Для CI (EN)</a>
 </div>
 </section>
 
@@ -144,7 +146,7 @@ description: Открытая рабочая среда для задач инф
 <p>Fuzzy Technologies разрабатывает 1337 открыто. Ядро Community распространяется по лицензии Apache 2.0.</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">Код на GitHub</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/VISION.md">Видение проекта</a>
+<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/vision/">Видение проекта (EN)</a>
 </div>
 </section>
 

@@ -48,21 +48,17 @@ zero Findings and three verified acquisitions. Reopen/export use saved state
 after the target stops. Discovery and zero Findings do not establish a clean
 target. Existing outputs are refused rather than overwritten.
 
-The [tag-pinned quickstart](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md)
-includes expected output, prerequisites and further recipes. To produce one LOW
-Finding and verify its fixed negative control with only the installed core, copy
-the complete [owned Git HEAD recipe](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/OWNED_GIT_HEAD_RECIPE.md).
-It supplies a nonsecret loopback fixture and explicit scope/policy; each STANDARD
-positive/fixed plan requires its own exact confirmation. Human,
-[AI-agent](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md)
-and [CI](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md)
-entry paths share these authority and evidence contracts. No model API, Docker or
-external scanner is needed by these first recipes.
+## Use saved workspaces
 
-For development builds, clone the repository, select one full reviewed source
-commit and use the quickstart's explicit source-wheel alternative. Retain that
-commit and exact wheel identity; a package version alone does not identify a
-development revision. For a local API example:
+The [operator quickstart](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/quickstart/)
+walks through opening a saved model and exporting HTML. The [operator handbook](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/) covers
+workspace storage and report formats. Quickstarts are also available in
+[Russian](https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/quickstart/) and [Simplified Chinese](https://fuzzy-technologies.com/manuals/1337/0.3.0/zh-cn/quickstart/).
+The [AI agent guide](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/agents/) explains how to cite the original
+evidence. The [CI guide](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/ci/) covers keeping a workspace with
+its build.
+
+For a local API example:
 
 ```python
 from pathlib import Path

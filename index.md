@@ -85,7 +85,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <h2 id="development">Already in development builds</h2>
 <p>The 0.4 development branch adds guided assessment and more readable offline HTML reports. Selected CVE, CWE, and EPSS records add context to a finding. FuzzyRoutines offers a five-level interpretation of the source CVSS score, which stays visible in the report.</p>
 <p>The branch expands native web checks and adds offline import of CycloneDX SBOMs, SARIF reports, and syslog records. Early graph tools can analyze selected paths and compare their state from saved workspace data.</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">Follow changes in develop →</a></p>
+<p><a href="https://github.com/Fuzzy-Technologies/1337/commits/develop/">Development commits →</a></p>
 </section>
 
 <section class="content-section">
@@ -131,11 +131,13 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 
 <section class="content-section">
 <h2 id="get-started">Try 1337 on your machine</h2>
-<p>The Community quickstart runs a self-contained demo, saves its evidence, and walks you through opening the resulting report offline.</p>
+<p>Start with an empty workspace, open its saved model, and export your first HTML report. You can repeat the same steps on a workspace shared by a colleague.</p>
 <div class="links">
-<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md">Quickstart</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md">AI agent guide</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md">CI guide</a>
+<a class="primary-action" href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/quickstart/">Quickstart</a>
+<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/">Operator handbook</a>
+<a href="{{ '/api/latest/en/' | relative_url }}">Python API reference</a>
+<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/agents/">AI agent guide</a>
+<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/ci/">CI guide</a>
 </div>
 </section>
 
@@ -144,7 +146,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <p>Fuzzy Technologies develops 1337 in the open. The Community core is available under Apache 2.0.</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">Source on GitHub</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/VISION.md">Project vision</a>
+<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/vision/">Project vision</a>
 </div>
 </section>
 

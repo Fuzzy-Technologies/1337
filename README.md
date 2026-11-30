@@ -28,8 +28,11 @@ Apache-2.0 Community core; CPython 3.11 and newer; no mandatory runtime dependen
 | Check selected configuration     | [`1337 scan config --profile native`](docs/NATIVE_CONFIGURATION.md)              | Trivy Findings linked to the selected Dockerfile or already-rendered Kubernetes source   |
 | Inspect saved image inventory    | [`1337 sbom image`](docs/IMAGE_SBOM_VIEW.md)                                     | Verified nested packages, license declarations and supplied Docker-use associations      |
 | Use finite native Nmap arguments | [`1337 raw plan\|run\|replay`](docs/RAW_CLI.md)                                  | Original argument order, streams, status and a replayable evidence receipt               |
-| Inspect and report offline       | [`workspace open`](docs/WORKSPACES.md), [`report export`](docs/REPORT_EXPORT.md) | Verified saved evidence; JSON, SARIF, HTML and JUnit from one model snapshot             |
+| Inspect and report offline       | [`workspace open`][workspace-lifecycle], [`report export`][report-formats-guide] | Verified saved evidence; JSON, SARIF, HTML and JUnit from one model snapshot             |
 | Gate a selected source           | [`1337 ci scan`](docs/CI_SCAN.md)                                                | Explicit finding predicate and separate execution/report outcomes                        |
+
+[workspace-lifecycle]: https://fuzzy-technologies.com/manuals/1337/0.3.0/en/workspaces/
+[report-formats-guide]: https://fuzzy-technologies.com/manuals/1337/0.3.0/en/reports/
 
 Checks are bounded and selected; 1337 does not infer permission from a reachable
 service. Discovery creates no vulnerability Finding merely because a port is open
@@ -103,9 +106,9 @@ Every output must be new: an existing destination is refused, preserving its byt
 
 ## Choose your operator path
 
-- **Human:** [Quickstart](docs/QUICKSTART.md) — installation, first result, shell inspection and next recipes.
-- **AI agent:** [Agent quickstart](docs/AGENT_QUICKSTART.md) — copyable EN prompt, RU/zh-cn draft prompts, explicit operator approval and evidence-linked JSON.
-- **CI:** [CI quickstart](docs/CI_QUICKSTART.md) — Docker wheel install, GitHub Actions/GitLab templates, predeclared local-demo approval and retained diagnostics.
+- [Operator quickstart](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/quickstart/) — create a workspace, open its model and export an HTML report. Also available in [Russian](https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/quickstart/) and [Simplified Chinese](https://fuzzy-technologies.com/manuals/1337/0.3.0/zh-cn/quickstart/).
+- [AI agent guide](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/agents/) — trace a finding to its evidence in a saved workspace.
+- [CI guide](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/ci/) — retain the workspace and read machine-readable results.
 
 Built-in checks and connected tools enrich the same Security Object Model with
 observations and findings linked to their original evidence. CI can retain a
@@ -140,12 +143,11 @@ broader SBOM semantics and live runtime correlation continue in M4.
 The [v0.3.0 release card](docs/releases/v0.3.0.md) collects these workflows,
 copyable examples and the release validation boundary.
 
-[Documentation and API reference](https://fuzzy-technologies.github.io/1337/)
-follow published `master`. Use [tag-pinned v0.3.0 instructions](https://github.com/Fuzzy-Technologies/1337/tree/v0.3.0/docs)
-for this version and the same source revision's `docs/` for development builds;
-[v0.2.1 documentation](https://github.com/Fuzzy-Technologies/1337/tree/v0.2.1/docs)
-remains the reproducible older release guide. English is canonical; API RU/zh-cn
-routes currently identify English fallback content explicitly.
+Use the [operator handbook](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/) for day-to-day work and the
+[Python API reference](https://fuzzy-technologies.com/1337/api/latest/en/) to look up a module or class.
+The [versioned v0.3.0 API](https://fuzzy-technologies.com/1337/api/0.3.0/en/) documents the released wheel.
+[Earlier v0.2.1 documentation](https://github.com/Fuzzy-Technologies/1337/tree/v0.2.1/docs)
+is available for users of that release.
 
 ## Direction
 
@@ -162,6 +164,6 @@ focus over shared state and never grants execution permission.
 | [M4](https://github.com/Fuzzy-Technologies/1337/milestone/5)                                                               | Advanced Discovery and Attack Paths                                                 |
 | M5–M9                                                                                                                      | Analytical UX, integrations/AI, validation, DFIR and enterprise contracts           |
 
-Detailed scope and acceptance live in GitHub issues. See [Vision](docs/VISION.md),
+Detailed scope and acceptance live in GitHub issues. See [Vision](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/vision/),
 [architecture decisions](docs/adr/), [Development protocol](DEVELOPMENT_PROTOCOL.md)
 and [Security policy](SECURITY.md) before contributing or reporting a vulnerability.

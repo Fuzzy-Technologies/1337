@@ -85,7 +85,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <h2 id="development">开发分支已实现的功能</h2>
 <p>0.4 开发分支加入了分步评估流程和更易阅读的离线 HTML 报告。指定的 CVE、CWE 和 EPSS 记录可为发现项补充背景信息。FuzzyRoutines 提供 CVSS 分数的五级解读，报告同时保留原始分数。</p>
 <p>开发分支扩展了内置 Web 检查，能够离线导入 CycloneDX 软件物料清单（SBOM）、SARIF 报告和 syslog 日志，并可基于已保存的工作空间分析选定路径、比较其状态。</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">查看 develop 分支更新记录 →</a></p>
+<p><a href="https://github.com/Fuzzy-Technologies/1337/commits/develop/">查看开发分支提交记录 →</a></p>
 </section>
 
 <section class="content-section">
@@ -131,11 +131,13 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 
 <section class="content-section">
 <h2 id="get-started">在本机试用 1337</h2>
-<p>社区版快速入门会带你运行独立的本地演示、保存证据，再离线打开报告。以下指南为英文。</p>
+<p>跟随快速入门创建工作空间，打开已保存的模型，再导出第一份 HTML 报告。收到同事分享的工作空间后，也可以按相同步骤查看结果。</p>
 <div class="links">
-<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md">快速入门</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md">AI 智能体指南</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md">CI 指南</a>
+<a class="primary-action" href="https://fuzzy-technologies.com/manuals/1337/0.3.0/zh-cn/quickstart/">快速入门</a>
+<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/zh-cn/">使用手册</a>
+<a href="{{ '/api/latest/zh-cn/' | relative_url }}">Python API 参考</a>
+<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/agents/">AI 智能体指南（英文）</a>
+<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/ci/">CI 指南（英文）</a>
 </div>
 </section>
 
@@ -144,7 +146,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <p>Fuzzy Technologies 公开开发 1337。社区版核心采用 Apache 2.0 许可。</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">GitHub 源代码</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/VISION.md">项目愿景</a>
+<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/vision/">项目愿景（英文）</a>
 </div>
 </section>
 
