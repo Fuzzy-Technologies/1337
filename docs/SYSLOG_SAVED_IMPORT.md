@@ -1,15 +1,11 @@
-# Owned saved RFC 5424 logs
+# Import and verify saved RFC 5424 logs
 
-This development-wheel operation is an **Experimental version-one source-only**
-profile for #85. It accepts one explicitly supplied non-secret original file and
-retains its exact bytes using the existing local evidence owner. It does not
-claim a Core Event, an authenticated identity, an incident, compromise,
-applicability, risk or a timeline relationship. It does not contact a log
-producer, run a daemon, execute a request or acquire data from a provider.
-
-Use the wheel built from the reviewed source commit, with its declared runtime
-dependencies installed; retain the full source commit and wheel checksum.
-The published 0.3.0 wheel does not contain this development operation.
+Community 0.4.0 includes an **Experimental** offline importer for RFC 5424
+exports. It accepts one explicitly supplied file, retains the original bytes
+in the workspace and records the assertions present in that source. This
+supports later byte verification and reinspection. The source alone cannot
+authenticate a producer or establish an incident, compromise, risk or causal
+relationship. The importer contacts no log producer.
 
 ## Import and independently anchored reopen
 

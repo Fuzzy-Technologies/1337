@@ -83,16 +83,16 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <p>A finding can have more than one source of information. In the guided example, the detector rates a Git metadata exposure LOW. A separate, fictional CVE record supplies a CVSS score of 8.1/10. The offline report shows who supplied each assessment and how FuzzyRoutines interprets the source score on a five-level scale.</p>
 <p>Review selected CVE, CWE, CISA KEV and EPSS records with their source and catalog version. You can also read supported records from a CycloneDX 1.6 inventory, a SARIF 2.1.0 report or an RFC 5424 syslog file. Each importer retains the original for later verification.</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">Read the 0.4.0 release notes</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/releases">GitHub releases and downloads</a>
 <a href="{{ '/guide/en/guided-assessment/' | relative_url }}">See how the scores are attributed</a>
 </div>
 </section>
 
 <section class="content-section" id="development">
 <h2 id="saved-web-demo">Review seven saved portal responses</h2>
-<p>With 1337 installed, run <code>1337 demo saved-web portal-review --json</code> in a directory where <code>portal-review</code> is new. The demo reads bundled examples of redirects, sign-in forms, cookies and caching entirely offline.</p>
+<p>With 1337 installed, run <code>python -m fuzzy1337 demo saved-web portal-review --json</code> in a directory where <code>portal-review</code> is new. The demo reads bundled examples of redirects, sign-in forms, cookies and caching entirely offline.</p>
 <p>Open <code>portal-review/reports/overview.html</code> to follow any of the seven informational findings back to its input. Six inputs could be assessed. One cookie result stays unknown because the record does not establish whether the cookie applies. CI can read the same counts from <code>scan-summary.json</code>.</p>
-<p>In the comparison example, one redirect stays on HTTPS and the other drops to HTTP. Open <code>reports/comparison.html</code> to see them side by side. To hand off the review, copy the entire <code>portal-review/</code> directory with its inputs, reports and workspace.</p>
+<p>The bundled demo creates the overview and model reports. To compare the redirect that stays on HTTPS with the one that drops to HTTP, follow the comparison walkthrough to generate <code>portal-review/reports/comparison.html</code>. Give a colleague the whole <code>portal-review/</code> folder so the two inputs travel with the report.</p>
 <div class="links">
 <a href="{{ '/guide/en/saved-web/' | relative_url }}">Run the saved-response demo</a>
 <a href="{{ '/guide/en/saved-web/' | relative_url }}#show-how-ci-can-compare-two-observations">Compare the two redirects</a>
@@ -134,7 +134,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 </article>
 <article class="architecture-card">
 <h3>Integrations and AI</h3>
-<p>APIs, an SDK, CI integrations, and policy-controlled MCP access for AI tools, with a choice of model and provider.</p>
+<p>Extend the Python SDK and CI integrations, and add policy-controlled MCP access for the operator’s choice of AI model or provider.</p>
 </article>
 </div>
 <p><a href="https://github.com/Fuzzy-Technologies/1337/milestones">Track the public roadmap →</a></p>
@@ -142,7 +142,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 
 <section class="content-section">
 <h2 id="get-started">Try 1337 on your machine</h2>
-<p>Use CPython 3.13 or newer. The quickstart shows how to install 0.4.0 from PyPI or its GitHub release files, then open your first saved report.</p>
+<p>The 0.4.0 quickstart uses CPython 3.13 or newer. Check the version available on <a href="https://pypi.org/project/1337/">PyPI</a> before installing. For an existing 0.3.0 installation, use the <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/">0.3.0 operator handbook</a>.</p>
 <div class="links">
 <a class="primary-action" href="{{ '/guide/en/quickstart/' | relative_url }}">Quickstart</a>
 <a href="{{ '/guide/en/agents/' | relative_url }}">AI agent guide</a>

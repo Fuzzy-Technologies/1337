@@ -2,7 +2,7 @@
 
 **English** · [Русский](https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/README.ru.md) · [简体中文](https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/README.zh-cn.md)
 
-![1337 Security Workbench by Fuzzy Technologies](https://raw.githubusercontent.com/Fuzzy-Technologies/1337/v0.4.0/docs/site/content/en/assets/images/1337-logo.png)
+![1337 Security Workbench by Fuzzy Technologies](https://fuzzy-technologies.com/1337/static/images/1337-logo.png)
 
 **1337 Security Workbench by Fuzzy Technologies** keeps security findings and
 the evidence behind them in a local workspace. An engineer can follow a finding
@@ -17,23 +17,21 @@ the workspace with the build. You can reopen it after the target goes offline.
 
 ## Try a saved assessment
 
-Use a fresh virtual environment with **CPython 3.13 or newer**. Install the
-exact version from PyPI and check it.
+Use a fresh virtual environment with **CPython 3.13 or newer**. Check that [PyPI](https://pypi.org/project/1337/) lists 0.4.0, then install it. For 0.3.0, use the [published quickstart](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/quickstart/).
 
 ```sh
 python -m pip install 1337==0.4.0
-1337 --version
+python -m fuzzy1337 --version
 ```
 
-Expect `1337 0.4.0`. In PowerShell, call the CLI as `& '1337'`, for example
-`& '1337' --version`. The wheel requires FuzzyRoutines 2.1.0. For a manual
-install, use the [GitHub release files](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)
-or [verify and install the downloaded wheel](https://fuzzy-technologies.com/1337/guide/en/quickstart/#install-a-reviewed-wheel).
+Expect `1337 0.4.0`. The wheel requires FuzzyRoutines 2.1.0. For a manual
+install, use the [GitHub release files](https://github.com/Fuzzy-Technologies/1337/releases)
+and [verify and install the downloaded wheel](https://fuzzy-technologies.com/1337/guide/en/quickstart/#install-a-reviewed-wheel).
 
 Run the demo in a directory where you can create a new `portal-review` folder.
 
 ```sh
-1337 demo saved-web portal-review --json
+python -m fuzzy1337 demo saved-web portal-review --json
 ```
 
 Open **`portal-review/reports/overview.html`** in your browser. The demo reads
@@ -61,7 +59,7 @@ back to their inputs. The demo makes no requests to the portal.
   verify its saved evidence offline. [Saved-response demo](https://fuzzy-technologies.com/1337/guide/en/saved-web/) · [Report formats](https://fuzzy-technologies.com/1337/guide/en/reports/)
 
 ```sh
-1337 workspace open portal-review/workspace --json
+python -m fuzzy1337 workspace open portal-review/workspace --json
 ```
 
 ## Choose your guide

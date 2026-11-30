@@ -20,4 +20,4 @@ translations: "/"
 
 [评分示例（英文）](../en/guided-assessment/)区分检测结果的严重程度与情报来源给出的 CVSS 分数。[情报指南（英文）](../en/intelligence/)说明如何核对来源。已有数据可参阅 [CycloneDX 清单](../en/cyclonedx/)、[SARIF 报告](../en/sarif/)和 [syslog 日志](../en/syslog/)的英文导入说明。
 
-从 Python 调用时，请查阅 [API 参考](../../api/latest/zh-cn/)。
+从 Python 调用时，请查阅 [API 参考](../../api/latest/zh-cn/)。尚无中文译文的页面会提示并显示英文原文。

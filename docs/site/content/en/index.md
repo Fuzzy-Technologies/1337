@@ -4,8 +4,9 @@
 
 Use the Community SDK to open a saved workspace, trace findings to their
 original evidence and export the same model for a colleague or a CI job.
-The module pages document signatures and source from the installed wheel.
-Match the reference to the version shown by `python -m fuzzy1337 --version`.
+This edition documents the **0.4.0** wheel for Python 3.13 or newer. It uses
+FuzzyRoutines 2.1.0. Check your installation with
+`python -m fuzzy1337 --version`.
 
 ## Start with a saved report
 
@@ -29,7 +30,7 @@ and SHA-256 digest back to the saved file. The
 | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Open a workspace or save a revision                                               | [Workspace storage](api/fuzzy1337.workspace.md) and [the object model](api/fuzzy1337.model.md)                                      |
 | Trace a finding to a recorded input                                               | [Findings](api/fuzzy1337.findings.md) and [the evidence store](api/fuzzy1337.evidence.md)                                           |
-| Export JSON, SARIF, HTML or JUnit from a saved model                              | [Reporting SDK](api/fuzzy1337.reporting.md) and [report export guide](/1337/guide/en/reports/)                                      |
+| Export JSON, SARIF, HTML or JUnit from a saved model                              | [Report serializers](api/fuzzy1337.report_formats.md) and [report export guide](/1337/guide/en/reports/)                            |
 | Check a published CVSS 3.1 Base score against the vector in a retained CVE record | [Retained score comparison](api/fuzzy1337.intelligence_cvss31_comparison.md) and [intelligence guide](/1337/guide/en/intelligence/) |
 
 These interfaces are Experimental. The [operator handbook](/1337/guide/en/)

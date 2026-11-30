@@ -12,4 +12,4 @@ An engineer sets the scope and decides what the evidence supports. CI can retain
 
 The **Security Object Model** connects assets, services, endpoints, findings and evidence. The project is developing views for penetration testing, incident response, DevSecOps and Purple Team work around that common model.
 
-Open the [saved examples](../saved-web/) to see the current Community release in use. The [public roadmap](https://github.com/Fuzzy-Technologies/1337/milestones) tracks future work.
+Open the [saved examples](../saved-web/) to try the Community workflow documented in this edition. The [public roadmap](https://github.com/Fuzzy-Technologies/1337/milestones) tracks future work.

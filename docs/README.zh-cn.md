@@ -10,19 +10,19 @@
 
 ## 打开第一份报告
 
-创建并激活一个 **CPython 3.13 或更高版本**的虚拟环境。从 PyPI 安装指定版本。第二条命令应输出 `1337 0.4.0`。
+创建并激活一个 **CPython 3.13 或更高版本**的虚拟环境。先在 [PyPI](https://pypi.org/project/1337/) 确认 0.4.0 已发布，再安装该版本。如果使用 0.3.0，请参阅[对应的快速入门](https://fuzzy-technologies.com/manuals/1337/0.3.0/zh-cn/quickstart/)。第二条命令应输出 `1337 0.4.0`。
 
 ```sh
 python -m pip install 1337==0.4.0
-1337 --version
+python -m fuzzy1337 --version
 ```
 
-如果使用 PowerShell，请用 `& '1337'` 调用命令，例如 `& '1337' --version`。该版本依赖 FuzzyRoutines 2.1.0。手动安装时，可以从 [GitHub 发布页](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)下载 wheel，也可以[校验并安装下载的 wheel（英文）](https://fuzzy-technologies.com/1337/guide/en/quickstart/#install-a-reviewed-wheel)。
+该版本依赖 FuzzyRoutines 2.1.0。手动安装时，可以从 [GitHub 发布页](https://github.com/Fuzzy-Technologies/1337/releases)下载 wheel，然后[校验并安装下载的 wheel（英文）](https://fuzzy-technologies.com/1337/guide/en/quickstart/#install-a-reviewed-wheel)。
 
 在当前目录中运行以下命令。请使用尚不存在的输出目录 `portal-review`。
 
 ```sh
-1337 demo saved-web portal-review --json
+python -m fuzzy1337 demo saved-web portal-review --json
 ```
 
 用浏览器打开 **`portal-review/reports/overview.html`**。演示离线读取七份经过脱敏的模拟记录，涵盖重定向、登录表单、Cookie 和缓存设置。其中六份可以评估。另一份记录无法确定 Cookie 是否适用，因此结果保留为未知。报告中的七项提示性发现都可以追溯到对应的输入记录。
@@ -35,7 +35,7 @@ python -m pip install 1337==0.4.0
 - **把复核工作交给同事。** 复制整个 `portal-review/` 目录即可带走输入记录、报告和工作空间。在副本上运行以下命令，可以离线校验证据。[演示指南（英文）](https://fuzzy-technologies.com/1337/guide/en/saved-web/) · [报告格式（英文）](https://fuzzy-technologies.com/1337/guide/en/reports/)
 
 ```sh
-1337 workspace open portal-review/workspace --json
+python -m fuzzy1337 workspace open portal-review/workspace --json
 ```
 
 ## 选择适合你的指南

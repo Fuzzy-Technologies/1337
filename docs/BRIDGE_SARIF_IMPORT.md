@@ -17,8 +17,8 @@ descriptions, not credentials or signatures.
 ```
 
 Keep the returned `original_id`, `receipt_id` and independent original SHA.
-Each ID is `sha256:` plus 64 lowercase hexadecimal digits. Copy or move the
-complete workspace and delete the caller file; then verify/reparse the original:
+Each ID is `sha256:` plus 64 lowercase hexadecimal digits. Copy the complete workspace. The following command verifies and reparses the
+retained original from that copy and does not require the input file:
 
 ```bash
 1337 bridge sarif inspect ./copied-workspace \

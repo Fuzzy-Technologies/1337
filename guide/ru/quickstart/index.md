@@ -9,6 +9,8 @@ translations: "/quickstart/"
 
 Нужен CPython 3.13 или новее. В PyCharm откройте терминал проекта в каталоге, где будет лежать пример.
 
+Это руководство для 0.4.0. Если этой версии ещё нет в [истории выпусков PyPI](https://pypi.org/project/1337/#history), откройте [документацию опубликованной версии](https://fuzzy-technologies.com/1337/api/latest/ru/) или установите проверенный локальный wheel 0.4.0, как описано ниже.
+
 ## Установите 1337
 
 **Windows (PowerShell или терминал PyCharm)**
@@ -29,7 +31,7 @@ python3.13 -m venv .venv-demo
 
 В PyCharm выберите созданный `python.exe` или `bin/python` интерпретатором проекта.
 
-Проверьте, что вывод версии — `1337 0.4.0`. Если нужен локальный wheel, скачайте его вместе с `SHA256SUMS` из [файлов выпуска](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0), сверьте SHA-256 и в команде установки выше замените `1337==0.4.0` на `./1337-0.4.0-py3-none-any.whl`.
+Проверьте, что команда вывела `1337 0.4.0`. Если нужен локальный wheel, используйте файл с независимо полученной контрольной суммой. После публикации wheel и `SHA256SUMS` доступны в [файлах выпуска](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0). Сверьте SHA-256 и в команде установки выше замените `1337==0.4.0` на `./1337-0.4.0-py3-none-any.whl`.
 
 ## Откройте первый отчёт
 
@@ -51,18 +53,20 @@ python3.13 -m venv .venv-demo
 
 ## Передайте результат коллеге
 
-Скопируйте папку `portal-review` целиком. Из нового родительского каталога проверьте, что рабочее пространство открывается вместе с доказательствами.
+Оставайтесь в каталоге проекта, где создано окружение `.venv-demo`. Команды ниже копируют все материалы в новую папку `handed-off-review` и проверяют рабочее пространство в этой копии. Выберите имя, которое ещё не занято.
 
 **Windows**
 
 ```powershell
-.\.venv-demo\Scripts\python.exe -m fuzzy1337 workspace open portal-review/workspace --json
+Copy-Item -Recurse .\portal-review .\handed-off-review
+.\.venv-demo\Scripts\python.exe -m fuzzy1337 workspace open handed-off-review/workspace --json
 ```
 
 **Linux / macOS**
 
 ```sh
-.venv-demo/bin/python -m fuzzy1337 workspace open portal-review/workspace --json
+cp -R portal-review handed-off-review
+.venv-demo/bin/python -m fuzzy1337 workspace open handed-off-review/workspace --json
 ```
 
 [Разбор всех семи примеров (EN)](../../en/saved-web/) · [Выгрузка отчёта (EN)](../../en/reports/)

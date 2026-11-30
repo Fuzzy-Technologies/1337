@@ -83,16 +83,16 @@ description: Открытая рабочая среда для задач инф
 <p>У одной находки может быть несколько источников сведений. В учебном примере детектор присваивает находке об открытых метаданных Git низкую серьёзность (LOW). Балл CVSS 8.1/10 взят из отдельной вымышленной записи CVE. Офлайн-отчёт показывает источник каждой оценки и интерпретацию балла по пятиуровневой шкале FuzzyRoutines.</p>
 <p>Для выбранных записей CVE, CWE, CISA KEV и EPSS можно сверить источник и версию каталога. Можно также разобрать поддерживаемые записи из перечня компонентов CycloneDX 1.6, отчёта SARIF 2.1.0 или журнала syslog в формате RFC 5424. При импорте сохраняется исходный файл для последующей сверки.</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">Что вошло в 0.4.0 (EN)</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/releases">Выпуски и файлы на GitHub</a>
 <a href="{{ '/guide/en/guided-assessment/' | relative_url }}">Откуда взялись две оценки (EN)</a>
 </div>
 </section>
 
 <section class="content-section" id="development">
 <h2 id="saved-web-demo">Разберите семь сохранённых ответов портала</h2>
-<p>После установки 1337 выполните <code>1337 demo saved-web portal-review --json</code> в каталоге, где ещё нет папки <code>portal-review</code>. Демо читает подготовленные примеры с перенаправлениями, формами входа, cookie и настройками кеширования. Всё работает офлайн.</p>
+<p>После установки 1337 выполните <code>python -m fuzzy1337 demo saved-web portal-review --json</code> в каталоге, где ещё нет папки <code>portal-review</code>. Демо читает подготовленные примеры с перенаправлениями, формами входа, cookie и настройками кеширования. Всё работает офлайн.</p>
 <p>Откройте <code>portal-review/reports/overview.html</code>, чтобы проследить любую из семи информационных находок до исходной записи. Шесть примеров удалось оценить. В одном случае данных недостаточно, чтобы определить, применима ли cookie, и результат помечен как неизвестный. CI может сверить те же числа в <code>scan-summary.json</code>.</p>
-<p>В примере сравнения одно перенаправление сохраняет HTTPS, а другое ведёт на HTTP. В <code>reports/comparison.html</code> оба ответа видны рядом. Чтобы передать разбор коллеге, скопируйте <code>portal-review/</code> целиком вместе с примерами, отчётами и рабочим пространством.</p>
+<p>Демо создаёт обзор и отчёт по модели. Чтобы сопоставить два перенаправления, выполните пример сравнения: в одном ответе сохраняется HTTPS, другой переводит на HTTP. Команда запишет <code>portal-review/reports/comparison.html</code>. Передайте коллеге папку <code>portal-review/</code> целиком, чтобы вместе с отчётом у него были исходные записи.</p>
 <div class="links">
 <a href="{{ '/guide/en/saved-web/' | relative_url }}">Запустить офлайн-демо (EN)</a>
 <a href="{{ '/guide/en/saved-web/' | relative_url }}#show-how-ci-can-compare-two-observations">Сравнить перенаправления (EN)</a>
@@ -134,7 +134,7 @@ description: Открытая рабочая среда для задач инф
 </article>
 <article class="architecture-card">
 <h3>Интеграции и ИИ</h3>
-<p>API, SDK, интеграции с CI и доступ к 1337 через MCP с контролем по политикам и свободой выбора ИИ-модели и поставщика.</p>
+<p>Расширяем Python SDK и интеграции с CI. В планах — доступ через MCP с контролем разрешений и возможностью выбрать ИИ-модель и её поставщика.</p>
 </article>
 </div>
 <p><a href="https://github.com/Fuzzy-Technologies/1337/milestones">Открытый план разработки →</a></p>
@@ -142,7 +142,7 @@ description: Открытая рабочая среда для задач инф
 
 <section class="content-section">
 <h2 id="get-started">Попробуйте 1337 на своём компьютере</h2>
-<p>Для запуска нужен CPython 3.13 или новее. В кратком руководстве на русском показано, как установить 0.4.0 из PyPI или файлов выпуска на GitHub, открыть первый отчёт и передать результаты коллеге.</p>
+<p>Для примеров 0.4.0 нужен CPython 3.13 или новее. Перед установкой сверьте номер версии на <a href="https://pypi.org/project/1337/">PyPI</a>. Если у вас установлена 0.3.0, откройте <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/">руководство для 0.3.0</a>.</p>
 <div class="links">
 <a class="primary-action" href="{{ '/guide/ru/quickstart/' | relative_url }}">Быстрый старт на русском</a>
 <a href="{{ '/guide/en/agents/' | relative_url }}">Для ИИ-агентов (EN)</a>
@@ -157,7 +157,7 @@ description: Открытая рабочая среда для задач инф
 <p><a href="https://fuzzy-technologies.com/ru/">Fuzzy Technologies</a> разрабатывает 1337 открыто. Ядро Community распространяется по лицензии Apache 2.0.</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">Код на GitHub</a>
-<a href="{{ '/guide/en/vision/' | relative_url }}">Видение проекта</a>
+<a href="{{ '/guide/en/vision/' | relative_url }}">Видение проекта (EN)</a>
 <a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">Предыдущий выпуск · v0.3.0</a>
 </div>
 </section>

@@ -15,22 +15,21 @@
 ## Откройте первый отчёт
 
 Создайте и активируйте виртуальное окружение с **CPython 3.13 или новее**.
-Установите точную версию из PyPI. Вторая команда должна вывести `1337 0.4.0`.
+Проверьте, что на [PyPI](https://pypi.org/project/1337/) уже есть 0.4.0. Для установленной 0.3.0 используйте [её быстрый старт](https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/quickstart/). После установки вторая команда должна вывести `1337 0.4.0`.
 
 ```sh
 python -m pip install 1337==0.4.0
-1337 --version
+python -m fuzzy1337 --version
 ```
 
-В PowerShell вызывайте команду через `& '1337'`, например `& '1337' --version`.
 Для работы нужен FuzzyRoutines 2.1.0. Для ручной установки можно взять wheel
-из [файлов выпуска на GitHub](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)
-или [сверить контрольную сумму и установить скачанный wheel (EN)](https://fuzzy-technologies.com/1337/guide/en/quickstart/#install-a-reviewed-wheel).
+из [файлов выпуска на GitHub](https://github.com/Fuzzy-Technologies/1337/releases)
+и [сверить контрольную сумму и установить скачанный wheel (EN)](https://fuzzy-technologies.com/1337/guide/en/quickstart/#install-a-reviewed-wheel).
 
 Запустите демо в каталоге, где ещё нет папки `portal-review`.
 
 ```sh
-1337 demo saved-web portal-review --json
+python -m fuzzy1337 demo saved-web portal-review --json
 ```
 
 Откройте **`portal-review/reports/overview.html`** в браузере. Демо читает семь
@@ -62,7 +61,7 @@ python -m pip install 1337==0.4.0
   [Руководство по демо (EN)](https://fuzzy-technologies.com/1337/guide/en/saved-web/) · [Форматы отчётов (EN)](https://fuzzy-technologies.com/1337/guide/en/reports/)
 
 ```sh
-1337 workspace open portal-review/workspace --json
+python -m fuzzy1337 workspace open portal-review/workspace --json
 ```
 
 ## Куда дальше

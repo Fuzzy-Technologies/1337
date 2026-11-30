@@ -5,12 +5,20 @@
 
 import ast
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from tools.prepare_product_site import HANDBOOK_CHAPTERS, PRODUCT_SOURCES, Main, PrepareProductSite
+from tools.prepare_product_site import (
+    HANDBOOK_CHAPTERS,
+    PRODUCT_SOURCES,
+    TRAINING_DESTINATION,
+    TRAINING_FIXTURE,
+    Main,
+    PrepareProductSite,
+)
 
 
 def ProductSource(root: Path) -> Path:
@@ -26,6 +34,9 @@ def ProductSource(root: Path) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"# {filename}\n", encoding="utf-8")
 
+    training = root / TRAINING_FIXTURE
+    training.parent.mkdir(parents=True, exist_ok=True)
+    training.write_bytes(b'{"synthetic":true}\n')
     (root / "pyproject.toml").write_text('[project]\nversion = "1.2.3"\n', encoding="utf-8")
 
     return root
@@ -45,7 +56,8 @@ def test_OnlyReviewedSourcesAreCopied(tmp_path: Path) -> None:
     PrepareProductSite(root, output)
     actual = {path.relative_to(output).as_posix() for path in output.rglob("*") if path.is_file()}
     chapters = {f"guide/en/{slug}/index.md" for slug in HANDBOOK_CHAPTERS.values()}
-    assert actual == set(PRODUCT_SOURCES) | chapters, "Unreviewed source escaped the allowlist"
+    assert actual == set(PRODUCT_SOURCES) | chapters | {TRAINING_DESTINATION}
+    assert (output / TRAINING_DESTINATION).read_bytes() == (root / TRAINING_FIXTURE).read_bytes()
 
     for name in PRODUCT_SOURCES:
         assert (output / name).read_bytes() == (root / name).read_bytes(), (
@@ -205,3 +217,19 @@ def test_MissingHandbookTitleRollsBackStaging(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="chapter title"):
         PrepareProductSite(root, output)
     assert not output.exists()
+
+
+def test_HandbookSourceLinksUseThePublishedCheckout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Resolve ancillary source links on an untagged Pages checkout."""
+
+    root = ProductSource(tmp_path / "source")
+    (root / ".git").mkdir()
+    (root / "docs/SAVED_WEB_SCAN_DEMO.md").write_text("# Demo\n[Decision](adr/design.md)\n")
+    revision = "1234567890abcdef1234567890abcdef12345678"
+    monkeypatch.setattr(subprocess, "check_output", lambda *args, **kwargs: revision + "\n")
+    output = tmp_path / "handbook"
+    PrepareProductSite(root, output)
+    chapter = (output / "guide/en/saved-web/index.md").read_text(encoding="utf-8")
+    assert f"/blob/{revision}/docs/adr/design.md" in chapter

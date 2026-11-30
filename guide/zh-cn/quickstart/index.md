@@ -9,6 +9,8 @@ translations: "/quickstart/"
 
 需要 CPython 3.13 或更高版本。在 PyCharm 中，进入用于保存示例的目录并打开项目终端。
 
+本指南适用于 0.4.0。若 [PyPI 发布历史](https://pypi.org/project/1337/#history)中还没有这个版本，请先使用[已发布版本的文档](https://fuzzy-technologies.com/1337/api/latest/zh-cn/)，或按下文说明安装已验证的本地 0.4.0 wheel。
+
 ## 安装并核对版本
 
 **Windows（PowerShell 或 PyCharm 终端）**
@@ -29,7 +31,7 @@ python3.13 -m venv .venv-demo
 
 在 PyCharm 中将刚创建的 `python.exe` 或 `bin/python` 设为项目解释器。
 
-版本命令应输出 `1337 0.4.0`。如需使用本地 wheel，请从[发布文件](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)下载 wheel 和 `SHA256SUMS`，核对 SHA-256 后，重新运行上述安装命令，将 `1337==0.4.0` 替换为 `./1337-0.4.0-py3-none-any.whl`。
+版本命令应输出 `1337 0.4.0`。如需使用本地 wheel，请使用附有独立 SHA-256 校验值的 wheel。正式发布后可从[发布文件](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)下载 wheel 和 `SHA256SUMS`，核对 SHA-256 后，重新运行上述安装命令，将 `1337==0.4.0` 替换为 `./1337-0.4.0-py3-none-any.whl`。
 
 ## 打开第一份报告
 
@@ -51,18 +53,20 @@ python3.13 -m venv .venv-demo
 
 ## 交接工作区
 
-完整复制 `portal-review` 目录。在新位置从其父目录运行以下命令，检查工作区和证据。
+请留在创建了 `.venv-demo` 的项目目录中。以下命令将整个评估复制到新的 `handed-off-review` 目录，并验证副本中的工作区。请选择尚未使用的目录名。
 
 **Windows**
 
 ```powershell
-.\.venv-demo\Scripts\python.exe -m fuzzy1337 workspace open portal-review/workspace --json
+Copy-Item -Recurse .\portal-review .\handed-off-review
+.\.venv-demo\Scripts\python.exe -m fuzzy1337 workspace open handed-off-review/workspace --json
 ```
 
 **Linux / macOS**
 
 ```sh
-.venv-demo/bin/python -m fuzzy1337 workspace open portal-review/workspace --json
+cp -R portal-review handed-off-review
+.venv-demo/bin/python -m fuzzy1337 workspace open handed-off-review/workspace --json
 ```
 
 [逐条阅读示例（英文）](../../en/saved-web/) · [导出报告（英文）](../../en/reports/)

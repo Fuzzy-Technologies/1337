@@ -9,6 +9,7 @@ import argparse
 import json
 import re
 import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 from urllib.parse import quote, urljoin
@@ -39,6 +40,8 @@ HANDBOOK_CHAPTERS = {
     "SBOM_CYCLONEDX_IMPORT.md": "cyclonedx",
     "SYSLOG_SAVED_IMPORT.md": "syslog",
 }
+TRAINING_FIXTURE = "docs/examples/guided-assessment.cve.json"
+TRAINING_DESTINATION = "guide/en/guided-assessment/training-cve.json"
 SOURCE_REPOSITORY = "https://github.com/Fuzzy-Technologies/1337"
 MARKDOWN_LINK_TARGET = re.compile(r"(?<=\]\()([.\w/-]+\.md(?:#[A-Za-z0-9_-]+)?)(?=\))")
 CODE_FENCE = re.compile(r"^(`{3,}|~{3,})")
@@ -104,7 +107,7 @@ def PrepareProductSite(root: Path, destination: Path) -> None:
 
     chapter_sources = tuple(f"docs/{filename}" for filename in HANDBOOK_CHAPTERS)
 
-    for name in (*PRODUCT_SOURCES, *chapter_sources, "pyproject.toml"):
+    for name in (*PRODUCT_SOURCES, *chapter_sources, TRAINING_FIXTURE, "pyproject.toml"):
         source = root / name
 
         if any(part.is_symlink() for part in (source, *source.parents)):
@@ -118,7 +121,14 @@ def PrepareProductSite(root: Path, destination: Path) -> None:
 
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     version = quote(project["version"], safe="")
-    source_docs_url = f"{SOURCE_REPOSITORY}/blob/v{version}/docs/"
+    revision = f"v{version}"
+    # A Pages checkout is available before its product tag. Point readers to its exact documents.
+    if (root / ".git").exists():
+        revision = subprocess.check_output(
+            ["git", "-C", root, "rev-parse", "--verify", "HEAD"], text=True
+        ).strip()
+
+    source_docs_url = f"{SOURCE_REPOSITORY}/blob/{revision}/docs/"
     destination.mkdir(parents=True, exist_ok=False)
 
     try:
@@ -126,6 +136,9 @@ def PrepareProductSite(root: Path, destination: Path) -> None:
             target = destination / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / name, target)
+
+        training = destination / TRAINING_DESTINATION
+        shutil.copyfile(root / TRAINING_FIXTURE, training)
 
         for filename, slug in HANDBOOK_CHAPTERS.items():
             target = destination / "guide" / "en" / slug / "index.md"

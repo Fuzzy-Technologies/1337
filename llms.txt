@@ -16,8 +16,7 @@ after the original system goes offline.
 
 Use CPython 3.13+ in a clean environment. Install the exact release from PyPI
 with `python -m pip install 1337==0.4.0`. It requires FuzzyRoutines 2.1.0.
-The installation guide also covers the GitHub wheel and building from a
-reviewed checkout. Verify that `1337 --version` prints `1337 0.4.0`.
+The installation guide also covers verifying the published wheel before a local install. Verify that `1337 --version` prints `1337 0.4.0`.
 
 - English: https://fuzzy-technologies.com/1337/guide/en/
 - Русский: https://fuzzy-technologies.com/1337/guide/ru/
@@ -28,7 +27,7 @@ reviewed checkout. Verify that `1337 --version` prints `1337 0.4.0`.
 - Agent quickstart: https://fuzzy-technologies.com/1337/guide/en/agents/
 - CI quickstart: https://fuzzy-technologies.com/1337/guide/en/ci/
 
-Run 1337 demo saved-web portal-review --json with a fresh output directory.
+Run python -m fuzzy1337 demo saved-web portal-review --json with a fresh output directory.
 The demo reads seven bundled redacted inputs without contacting a target. Its
 scan-summary.json records six assessed inputs, one unknown and seven policy
 observations. reports/overview.html traces seven informational findings to the
@@ -73,11 +72,12 @@ English fallback content.
 - Compatibility: https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/COMPATIBILITY.md
 - Vision: https://fuzzy-technologies.com/1337/guide/en/vision/
 - Architecture decisions: https://github.com/Fuzzy-Technologies/1337/tree/v0.4.0/docs/adr
-- Product website and API: https://fuzzy-technologies.github.io/1337/
+- Product website: https://fuzzy-technologies.com/1337/
+- Python API reference: https://fuzzy-technologies.com/1337/api/latest/en/
 - Milestones: https://github.com/Fuzzy-Technologies/1337/milestones
 - Security policy: https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/SECURITY.md
 
 ## Earlier versions
 
-- v0.3.0: https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/releases/v0.3.0.md
+- v0.3.0 operator handbook: https://fuzzy-technologies.com/manuals/1337/0.3.0/en/
 - v0.2.1: https://github.com/Fuzzy-Technologies/1337/blob/v0.2.1/docs/QUICKSTART.md
