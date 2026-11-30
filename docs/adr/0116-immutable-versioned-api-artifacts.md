@@ -18,8 +18,8 @@ Keep latest behavior. An explicit `--release-version 0.3.0` additionally renders
 `/1337/api/0.3.0/{locale}/` independently from the same clean installed wheel.
 The requested stable numeric version must match package metadata. Every route
 gets its own site URL, language navigation, relative assets, search and sitemap.
-The existing 180-second renderer allowance remains for latest alone; two
-independent channels receive a finite 360-second allowance.
+The 0.3.0 renderer allowed 180 seconds for latest alone and 360 seconds for
+both channels. The 0.4.0 allowances are recorded below.
 Release source links select the exact `v0.3.0` tag. English remains canonical;
 RU/zh-cn remain visibly marked English fallback where translation is missing.
 
@@ -94,6 +94,11 @@ Its transfer manifest has SHA-256
 `df18085c6f553a6506323b9a54be563df9948cb440175dd5b295df4f7b750142`.
 Both files in artifact `12930591256` from the [accepted master render](https://github.com/Fuzzy-Technologies/1337/actions/runs/40946925623)
 match the [published 0.3.0 release assets](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0).
+
+Each 0.4.0 reproducibility pass allows 240 seconds per three-locale reference
+channel, giving latest and the release reference 480 seconds together. Both
+complete passes and their byte comparison must succeed before sealing. The
+30-minute documentation job also covers setup, source checks and site assembly.
 
 Each release has its own 120-second acquisition budget. The selector publishes
 its retained directory only after every required release passes verification.

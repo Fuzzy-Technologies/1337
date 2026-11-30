@@ -682,6 +682,47 @@ def test_ExternalBuildOrchestrationRejectsAmbiguousOrMutableResults(
         )
 
 
+@pytest.mark.parametrize("version,seconds", [(None, 240), ("0.4.0", 480)])
+def test_BothRenderPassesBudgetEverySelectedChannel(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str | None, seconds: int,
+) -> None:
+    """Check each render timeout at the subprocess boundary and retain second-pass failure."""
+
+    if sys.platform == "win32":
+        pytest.skip("Process fixture uses POSIX executable scripts")
+
+    root, _ = SmallProject(tmp_path)
+    (root / "pyproject.toml").write_text('[project]\nversion = "0.4.0"\n', encoding="utf-8")
+    InitializeTrackedFixture(root)
+    (root / "tools").mkdir()
+    (root / "tools/locale_documentation.py").write_text("", encoding="utf-8")
+    executable = FakeBuildExecutables(tmp_path / "executables")
+    monkeypatch.setenv("PATH", str(executable.parent) + ":" + str(Path(shutil.which("git")).parent))
+    monkeypatch.setenv("DOCUMENTATION_FIXTURE_RECEIPTS", str(tmp_path / "receipts.jsonl"))
+    original = subprocess.run
+    deadlines = []
+
+    def Run(arguments, **options):
+        """Exercise the first render and stop only the second render at its observed deadline."""
+
+        if "render" in arguments:
+            deadlines.append(options["timeout"])
+
+            if len(deadlines) == 2:
+                raise subprocess.TimeoutExpired(arguments, options["timeout"])
+
+        return original(arguments, **options)
+
+    monkeypatch.setattr(API.subprocess, "run", Run)
+
+    with pytest.raises(subprocess.TimeoutExpired):
+        API.Build(root, version)
+
+    assert deadlines == [seconds, seconds], "Each complete pass needs a budget for every channel"
+    assert not list((root / "_build/docs").glob("*-api-docs.tar.gz")), (
+        "An incomplete second pass must never seal a release archive")
+
+
 def test_InventoryCoversEverySourceModule() -> None:
     """Require explicit classification of every first-party Python module."""
 
