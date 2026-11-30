@@ -101,7 +101,8 @@ as a source observation. The command identifiers `demo.saved-web` and
 
 Use input 02 as the baseline and input 01 as the candidate. The comparison
 records the change from a same-origin redirect to an HTTPS downgrade.
-Open `reports/comparison.html` to see the two observations side by side.
+Run the command below, then open `reports/comparison.html` in the demo directory
+to see the two observations side by side.
 The input digests in the comparison match the overview's **Evidence** section.
 
 ```sh

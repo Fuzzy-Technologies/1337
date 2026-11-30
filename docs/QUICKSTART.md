@@ -8,24 +8,34 @@ or the [v0.2.1 guide](https://github.com/Fuzzy-Technologies/1337/blob/v0.2.1/doc
 
 ## Install a reviewed wheel
 
-Use CPython 3.13 or newer. Create a virtual environment and activate it with
-the commands below on Linux or macOS. In PowerShell, activate it with
-`.\.venv-demo\Scripts\Activate.ps1` and call the CLI as `& '1337'`, for
-example `& '1337' --version`.
+Use CPython 3.13 or newer. The 0.4.0 package requires FuzzyRoutines 2.1.0,
+which pip installs automatically. After publication on PyPI, use the commands
+for your platform. The version check should print `1337 0.4.0`.
 
-```bash
-python -m venv .venv-demo
-source .venv-demo/bin/activate
-```
-
-Install the exact release from PyPI. Pip installs the required FuzzyRoutines
-2.1.0 dependency. Expect `1337 --version` to print `1337 0.4.0`.
+On Linux or macOS:
 
 ```sh
+python -m venv .venv-demo
+source .venv-demo/bin/activate
 python -m pip install 1337==0.4.0
 1337 --version
 1337 doctor
 ```
+
+On Windows, run these commands from PowerShell or the PyCharm terminal:
+
+```powershell
+py -3.13 -m venv .venv-demo
+.\.venv-demo\Scripts\python.exe -m pip install 1337==0.4.0
+.\.venv-demo\Scripts\python.exe -m fuzzy1337 --version
+.\.venv-demo\Scripts\python.exe -m fuzzy1337 doctor
+```
+
+For the remaining CLI examples on Windows, replace the leading `1337`
+with `.\.venv-demo\Scripts\python.exe -m fuzzy1337`. These commands use the
+virtual environment directly, including when PowerShell script execution is
+disabled. In PyCharm you can select the same `python.exe` as the project
+interpreter.
 
 For a manual installation, download `1337-0.4.0-py3-none-any.whl` and
 `SHA256SUMS` from the [GitHub release files](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0).

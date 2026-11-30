@@ -6,7 +6,6 @@
 import re
 import shutil
 import subprocess
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -20,6 +19,19 @@ SITEMAP = ROOT / "sitemap.xml"
 SITE_SOURCE_FILES = {
     "_config.yml",
     "_layouts/default.html",
+    "_layouts/guide.html",
+    "guide/en/agents/index.md",
+    "guide/en/ci/index.md",
+    "guide/en/guided-assessment/index.md",
+    "guide/en/index.md",
+    "guide/en/quickstart/index.md",
+    "guide/en/reports/index.md",
+    "guide/en/vision/index.md",
+    "guide/en/workspaces/index.md",
+    "guide/ru/index.md",
+    "guide/ru/quickstart/index.md",
+    "guide/zh-cn/index.md",
+    "guide/zh-cn/quickstart/index.md",
     "index.md",
     "llms.txt",
     "ru/index.md",
@@ -219,12 +231,14 @@ def test_LanguageRoutesArePresentOnAllPages() -> None:
 
 @pytest.mark.parametrize("page", PAGES, ids=("en", "ru", "zh-cn"))
 def test_ReleaseDemoLinksReachTheWalkthrough(page: Path) -> None:
-    """Keep every product page linked to the saved demo at its release tag."""
+    """Keep the localized landing pages linked to rendered documentation and the comparison."""
 
     content = Read(page)
     guide = "docs/SAVED_WEB_SCAN_DEMO.md"
-    version = tomllib.loads(Read(ROOT / "pyproject.toml"))["project"]["version"]
-    url = f"https://github.com/Fuzzy-Technologies/1337/blob/v{version}/{guide}"
+    url = "{{ '/guide/en/saved-web/' | relative_url }}"
+    locale = "en" if page.parent == ROOT else page.parent.name
+    for route in (f"/guide/{locale}/quickstart/", f"/guide/{locale}/", f"/api/latest/{locale}/"):
+        assert "{{ '" + route + "' | relative_url }}" in content, route
     comparison = "show-how-ci-can-compare-two-observations"
     section = content.split('<h2 id="saved-web-demo">')[1].split("</section>")[0]
     model = content.split('<h2 id="ai-agents">')[1].split("</section>")[0]
@@ -235,7 +249,7 @@ def test_ReleaseDemoLinksReachTheWalkthrough(page: Path) -> None:
     )
     headings = re.findall(r"^## (.+)$", Read(ROOT / guide), re.MULTILINE)
     assert comparison in {title.lower().replace(" ", "-") for title in headings}, (
-        "The GitHub comparison link no longer resolves to a guide heading"
+        "The comparison link no longer resolves to a guide heading"
     )
 
 
@@ -290,8 +304,8 @@ def test_PagesPublishBoundaryRejectsUnclassifiedTrackedFiles() -> None:
     )
 
 
-def test_SitemapContainsOnlyPublicLocalizedRoutes() -> None:
-    """Verify sitemap contains only public localized routes."""
+def test_SitemapIncludesProductRootsAndPublicHandbookPages() -> None:
+    """Verify the sitemap includes all product roots and rendered guide pages."""
 
     sitemap = Read(SITEMAP)
     routes = (
@@ -300,14 +314,16 @@ def test_SitemapContainsOnlyPublicLocalizedRoutes() -> None:
         "{{ '/zh-cn/' | absolute_url }}",
     )
 
-    assert sitemap.count("<url>") == len(routes), (
-        "sitemap contains only public localized routes invariant failed."
+    assert sitemap.count("<url>") == len(routes) + 1, (
+        "Missing a product or handbook sitemap entry."
     )
     assert all(f"<loc>{route}</loc>" in sitemap for route in routes), (
-        "sitemap contains only public localized routes invariant failed."
+        "Missing a product or handbook sitemap entry."
     )
+
+    assert "chapter.layout == 'guide'" in sitemap and "{{ chapter.url | absolute_url }}" in sitemap
 
     for language in ("en", "ru", "zh-CN", "x-default"):
         assert f'hreflang="{language}"' in sitemap, (
-            "sitemap contains only public localized routes invariant failed."
+            "Missing a product or handbook sitemap entry."
         )

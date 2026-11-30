@@ -20,9 +20,25 @@ metadata.
 
 Scope references establish context only. They do not establish authorization or
 replace the governed executor's scope/impact checks. Object references do not
-certify an object or its evidence. The current development CLI and foreground shell
+certify an object or its evidence. The CLI and foreground shell
 expose explicit [workspace, scope and Quick Scan commands](QUICK_SCAN.md) over
 these same stores. The metadata SDK does not infer scan configuration or approval.
+
+## Reopen a copy of the demo
+
+After the [quickstart](QUICKSTART.md), copy the whole `portal-review/` folder
+to another directory. Open a terminal in the copy's parent directory and run
+the following with the same installed version of 1337.
+
+```sh
+python -m fuzzy1337 workspace open portal-review/workspace --json
+```
+
+The receipt includes the model revision and the number of verified model
+evidence records. For the bundled saved-response demo, that count is one.
+Open `portal-review/reports/overview.html` to follow a finding to its input.
+To generate a new report from the copied workspace, see
+[offline report export](REPORT_EXPORT.md).
 
 ## Use the lifecycle boundary
 

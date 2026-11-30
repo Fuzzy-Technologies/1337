@@ -94,4 +94,4 @@ Rejected paths, source contents and exception text are excluded from diagnostics
 Inspect accepted saved packages through the existing `sbom image` view.
 
 No network, scanner/engine, archive decoding, layer attribution, license policy,
-vulnerability verdict or new model schema is added. #377 remains open.
+vulnerability verdict or new model schema is added.
