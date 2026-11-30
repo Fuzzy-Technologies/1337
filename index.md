@@ -92,7 +92,8 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <h2 id="saved-web-demo">Review seven saved portal responses</h2>
 <p>With 1337 installed, run <code>python -m fuzzy1337 demo saved-web portal-review --json</code> in a directory where <code>portal-review</code> is new. The demo reads bundled examples of redirects, sign-in forms, cookies and caching entirely offline.</p>
 <p>Open <code>portal-review/reports/overview.html</code> to follow any of the seven informational findings back to its input. Six inputs could be assessed. One cookie result stays unknown because the record does not establish whether the cookie applies. CI can read the same counts from <code>scan-summary.json</code>.</p>
-<p>The bundled demo creates the overview and model reports. To compare the redirect that stays on HTTPS with the one that drops to HTTP, follow the comparison walkthrough to generate <code>portal-review/reports/comparison.html</code>. Give a colleague the whole <code>portal-review/</code> folder so the two inputs travel with the report.</p>
+<p>The bundled demo creates the overview and model reports. To compare the redirect that stays on HTTPS with the one that drops to HTTP, run the command below. It writes <code>portal-review/reports/comparison.html</code>. Give a colleague the whole <code>portal-review/</code> folder so the two inputs travel with the report.</p>
+<pre><code>python -m fuzzy1337 response compare-posture portal-review/inputs/02.json portal-review/inputs/01.json --output-html portal-review/reports/comparison.html --json</code></pre>
 <div class="links">
 <a href="{{ '/guide/en/saved-web/' | relative_url }}">Run the saved-response demo</a>
 <a href="{{ '/guide/en/saved-web/' | relative_url }}#show-how-ci-can-compare-two-observations">Compare the two redirects</a>
