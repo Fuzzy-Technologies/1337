@@ -23,7 +23,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <h2 class="hero-hook" id="intro">执行安全检查。<br><strong>保留原始证据。</strong></h2>
 <p>1337 将经过授权的检查、发现项和原始证据保存在同一个本地工作空间。即使目标系统已离线，你也可以重新打开结果、核对每项发现的依据，并与同事分享报告。</p>
 <div class="links hero-actions">
-<a class="primary-action" href="#get-started">试用本地演示</a>
+<a class="primary-action" href="https://fuzzy-technologies.com/manuals/1337/0.3.0/zh-cn/quickstart/">打开第一份报告</a>
 <a href="#roadmap">查看路线图</a>
 </div>
 </div>
@@ -123,7 +123,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 </article>
 <article class="architecture-card">
 <h3>工具集成与 AI</h3>
-<p>提供 API、SDK、CI 集成和受策略约束的 MCP 接入，支持自主选择 AI 模型及服务提供商。</p>
+<p>我们计划扩展现有的 Python API 和 CI 集成，并为 AI 工具提供受策略约束的 MCP 接入。</p>
 </article>
 </div>
 <p><a href="https://github.com/Fuzzy-Technologies/1337/milestones">查看公开开发路线图 →</a></p>
@@ -143,7 +143,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 
 <section class="content-section">
 <h2 id="project">开源社区核心</h2>
-<p>Fuzzy Technologies 公开开发 1337。社区版核心采用 Apache 2.0 许可。</p>
+<p><a href="https://fuzzy-technologies.com/zh-cn/">Fuzzy Technologies</a> 公开开发 1337。社区版核心采用 Apache 2.0 许可。</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">GitHub 源代码</a>
 <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/vision/">项目愿景（英文）</a>
@@ -151,5 +151,5 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 </section>
 
 <footer class="site-footer">
-<strong>1337 Security Workbench by Fuzzy Technologies</strong>
+<strong>1337 Security Workbench by <a href="https://fuzzy-technologies.com/zh-cn/">Fuzzy Technologies</a></strong>
 </footer>

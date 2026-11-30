@@ -17,36 +17,29 @@ selected first-party checks with attributable Findings, durable reopen and offli
 reports. Optional Nmap, Nuclei and Trivy providers have their own explicit
 prerequisites and approvals. Search covers every documented module.
 
-## Try the release
+## Install the release
 
-Use CPython 3.11 or newer and a clean environment:
+Community 0.3.0 supports CPython 3.11 and newer. Create an isolated environment
+and call its interpreter directly.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install 1337==0.3.0
-1337 --version
-1337 doctor
-mkdir artifacts
-1337 demo local artifacts/first-run --json
+**Windows PowerShell**
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install 1337==0.3.0
+.\.venv\Scripts\python.exe -m fuzzy1337 --version
 ```
 
-On Windows activate `.venv\Scripts\Activate.ps1` in PowerShell. The version command
-must report `1337 0.3.0`. The demo preview must return exit **3** and
-`approval_required` without starting a target. Read that actual finite loopback
-plan; only if you approve exactly that invocation, run:
+**Linux and macOS**
 
-```bash
-1337 demo local artifacts/first-run --approve-safe-http --json
-1337 workspace open artifacts/first-run/workspace --json
-1337 report export artifacts/first-run/workspace \
-  --format html --output artifacts/first-run.html --json
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install 1337==0.3.0
+.venv/bin/python -m fuzzy1337 --version
 ```
 
-Expect exit **0**, confirmed target teardown, model revision **3**, six objects,
-zero Findings and three verified acquisitions. Reopen/export use saved state
-after the target stops. Discovery and zero Findings do not establish a clean
-target. Existing outputs are refused rather than overwritten.
+The version line should read `1337 0.3.0`. Use the interpreter from this
+environment to run the Python example below.
 
 ## Use saved workspaces
 
@@ -58,7 +51,9 @@ The [AI agent guide](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/agents
 evidence. The [CI guide](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/ci/) covers keeping a workspace with
 its build.
 
-For a local API example:
+## Create and reopen a workspace in Python
+
+Run this example with the interpreter selected above.
 
 ```python
 from pathlib import Path

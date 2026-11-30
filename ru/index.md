@@ -23,7 +23,7 @@ description: Открытая рабочая среда для задач инф
 <h2 class="hero-hook" id="intro">Проверяйте системы.<br><strong>Сохраняйте доказательства.</strong></h2>
 <p>1337 собирает согласованные проверки, их результаты и исходные доказательства в одном локальном рабочем пространстве. К результатам можно вернуться, проверить, на чём основан каждый вывод, и передать отчёт коллегам, даже если проверенная система уже недоступна.</p>
 <div class="links hero-actions">
-<a class="primary-action" href="#get-started">Попробовать демо</a>
+<a class="primary-action" href="https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/quickstart/">Открыть первый отчёт</a>
 <a href="#roadmap">Планы развития</a>
 </div>
 </div>
@@ -123,7 +123,7 @@ description: Открытая рабочая среда для задач инф
 </article>
 <article class="architecture-card">
 <h3>Интеграции и ИИ</h3>
-<p>API, SDK, интеграции с CI и доступ к 1337 через MCP с контролем по политикам и свободой выбора ИИ-модели и поставщика.</p>
+<p>Планируем расширить Python API и интеграции с CI, а также добавить доступ для ИИ-инструментов через MCP с учётом политик проекта.</p>
 </article>
 </div>
 <p><a href="https://github.com/Fuzzy-Technologies/1337/milestones">Открытый план разработки →</a></p>
@@ -143,7 +143,7 @@ description: Открытая рабочая среда для задач инф
 
 <section class="content-section">
 <h2 id="project">Открытое ядро Community</h2>
-<p>Fuzzy Technologies разрабатывает 1337 открыто. Ядро Community распространяется по лицензии Apache 2.0.</p>
+<p><a href="https://fuzzy-technologies.com/ru/">Fuzzy Technologies</a> разрабатывает 1337 открыто. Ядро Community распространяется по лицензии Apache 2.0.</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">Код на GitHub</a>
 <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/vision/">Видение проекта (EN)</a>
@@ -151,5 +151,5 @@ description: Открытая рабочая среда для задач инф
 </section>
 
 <footer class="site-footer">
-<strong>1337 Security Workbench by Fuzzy Technologies</strong>
+<strong>1337 Security Workbench by <a href="https://fuzzy-technologies.com/ru/">Fuzzy Technologies</a></strong>
 </footer>
