@@ -92,7 +92,8 @@ description: Открытая рабочая среда для задач инф
 <h2 id="saved-web-demo">Разберите семь сохранённых ответов портала</h2>
 <p>После установки 1337 выполните <code>python -m fuzzy1337 demo saved-web portal-review --json</code> в каталоге, где ещё нет папки <code>portal-review</code>. Демо читает подготовленные примеры с перенаправлениями, формами входа, cookie и настройками кеширования. Всё работает офлайн.</p>
 <p>Откройте <code>portal-review/reports/overview.html</code>, чтобы проследить любую из семи информационных находок до исходной записи. Шесть примеров удалось оценить. В одном случае данных недостаточно, чтобы определить, применима ли cookie, и результат помечен как неизвестный. CI может сверить те же числа в <code>scan-summary.json</code>.</p>
-<p>Демо создаёт обзор и отчёт по модели. Чтобы сопоставить два перенаправления, выполните пример сравнения: в одном ответе сохраняется HTTPS, другой переводит на HTTP. Команда запишет <code>portal-review/reports/comparison.html</code>. Передайте коллеге папку <code>portal-review/</code> целиком, чтобы вместе с отчётом у него были исходные записи.</p>
+<p>Демо создаёт обзор и отчёт по модели. Чтобы сопоставить два перенаправления, выполните команду ниже: в одном ответе сохраняется HTTPS, другой переводит на HTTP. Команда запишет <code>portal-review/reports/comparison.html</code>. Передайте коллеге папку <code>portal-review/</code> целиком, чтобы вместе с отчётом у него были исходные записи.</p>
+<pre><code>python -m fuzzy1337 response compare-posture portal-review/inputs/02.json portal-review/inputs/01.json --output-html portal-review/reports/comparison.html --json</code></pre>
 <div class="links">
 <a href="{{ '/guide/en/saved-web/' | relative_url }}">Запустить офлайн-демо (EN)</a>
 <a href="{{ '/guide/en/saved-web/' | relative_url }}#show-how-ci-can-compare-two-observations">Сравнить перенаправления (EN)</a>

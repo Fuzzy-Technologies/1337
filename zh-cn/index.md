@@ -92,7 +92,8 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <h2 id="saved-web-demo">复核七份已保存的门户网站响应</h2>
 <p>安装 1337 后，在尚无 <code>portal-review</code> 文件夹的目录中运行 <code>python -m fuzzy1337 demo saved-web portal-review --json</code>。演示离线读取随程序提供的模拟记录，涵盖重定向、登录表单、Cookie 和缓存设置。</p>
 <p>打开 <code>portal-review/reports/overview.html</code>，即可从七项提示性发现中的任意一项追溯到输入记录。七份记录中有六份可以评估。另一份记录无法确定 Cookie 是否适用，因此结果保留为未知。CI 可以从 <code>scan-summary.json</code> 读取相同的统计结果。</p>
-<p>演示会生成概览和模型报告。要比较两条重定向，请按对比指南操作：一条始终使用 HTTPS，另一条降级为 HTTP。对比命令会生成 <code>portal-review/reports/comparison.html</code>。将整个 <code>portal-review/</code> 目录交给同事，他们就能在阅读报告时核对两份原始记录。</p>
+<p>演示会生成概览和模型报告。要比较两条重定向，请运行下面的命令：一条始终使用 HTTPS，另一条降级为 HTTP。对比命令会生成 <code>portal-review/reports/comparison.html</code>。将整个 <code>portal-review/</code> 目录交给同事，他们就能在阅读报告时核对两份原始记录。</p>
+<pre><code>python -m fuzzy1337 response compare-posture portal-review/inputs/02.json portal-review/inputs/01.json --output-html portal-review/reports/comparison.html --json</code></pre>
 <div class="links">
 <a href="{{ '/guide/en/saved-web/' | relative_url }}">运行离线演示（英文）</a>
 <a href="{{ '/guide/en/saved-web/' | relative_url }}#show-how-ci-can-compare-two-observations">比较两条重定向记录（英文）</a>
