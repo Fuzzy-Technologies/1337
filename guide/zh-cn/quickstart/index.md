@@ -9,7 +9,7 @@ translations: "/quickstart/"
 
 需要 CPython 3.13 或更高版本。在 PyCharm 中，进入用于保存示例的目录并打开项目终端。
 
-本指南适用于 0.4.0。若 [PyPI 发布历史](https://pypi.org/project/1337/#history)中还没有这个版本，请先使用[已发布版本的文档](https://fuzzy-technologies.com/1337/api/latest/zh-cn/)，或按下文说明安装已验证的本地 0.4.0 wheel。
+本指南适用于 0.4.0。若 [PyPI 发布历史](https://pypi.org/project/1337/#history)中还没有这个版本，请先使用[0.3.0 快速入门](https://fuzzy-technologies.com/manuals/1337/0.3.0/zh-cn/quickstart/)，或按下文说明安装已验证的本地 0.4.0 wheel。
 
 ## 安装并核对版本
 

@@ -9,7 +9,7 @@ translations: "/quickstart/"
 
 Use CPython 3.13 or newer. In PyCharm, open the project terminal in the directory where you want to keep the example.
 
-This guide covers 0.4.0. If that version is not yet available on [PyPI](https://pypi.org/project/1337/#history), use the [documentation for the published edition](https://fuzzy-technologies.com/1337/api/latest/en/) or install a verified local 0.4.0 wheel as described below.
+This guide covers 0.4.0. If that version is not yet available on [PyPI](https://pypi.org/project/1337/#history), use the [0.3.0 quickstart](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/quickstart/) or install a verified local 0.4.0 wheel as described below.
 
 ## Install a reviewed wheel
 
