@@ -88,6 +88,13 @@ an explicit update to the registration and retention policy.
 Retained source selection verifies the annotated tag, its commit and tree,
 commit timestamp, both release asset digests and the complete transfer
 inventory. The two released 0.3.0 asset digests are fixed in the selector.
+The 0.3.0 archive is 24,093,777 bytes with SHA-256
+`cb6be49340862ff2fef1319124f17962299b162fc0e83b6b2f5d480b3016ebca`.
+Its transfer manifest has SHA-256
+`df18085c6f553a6506323b9a54be563df9948cb440175dd5b295df4f7b750142`.
+Both files in artifact `12930591256` from the [accepted master render](https://github.com/Fuzzy-Technologies/1337/actions/runs/40946925623)
+match the [published 0.3.0 release assets](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0).
+
 Each release has its own 120-second acquisition budget. The selector publishes
 its retained directory only after every required release passes verification.
 Release delivery continues to select the original archive and manifest by the
