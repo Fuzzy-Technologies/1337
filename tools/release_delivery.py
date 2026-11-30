@@ -31,6 +31,11 @@ from pathlib import Path
 
 REPOSITORY = "Fuzzy-Technologies/1337"
 PROJECT = "1337"
+PYPI_INDEX = "https://pypi.org/simple"
+RUNTIME_PROJECT = "fuzzyroutines"
+RUNTIME_VERSION = "2.1.0"
+RUNTIME_REQUIREMENT = f"{RUNTIME_PROJECT}=={RUNTIME_VERSION}"
+RUNTIME_WHEEL = f"{RUNTIME_PROJECT}-{RUNTIME_VERSION}-py3-none-any.whl"
 MAX_FILE_BYTES = 64 * 1024 * 1024
 RUNTIME_WHEELHOUSE = Path("/opt/1337/runtime-wheels")
 MAX_JSON_BYTES = 4 * 1024 * 1024
@@ -741,6 +746,54 @@ def Invoke(arguments: tuple[str, ...], cwd: Path, expected: int = 0, *,
 
 
 
+def PublicWheelUrl(url: object, filename: str) -> bool:
+    """Match an HTTPS PyPI file URL with the exact wheel filename and no other URL components.
+
+    Args:
+        url: Original download URL from a pip report or the reviewed lock.
+        filename: Exact wheel basename expected for this distribution.
+    Returns:
+        True only for a public PyPI package path to that wheel.
+    """
+
+    prefix = r"https://files\.pythonhosted\.org(?::443)?/packages/(?:[A-Za-z0-9_-]+/)*"
+
+    return isinstance(url, str) and re.fullmatch(prefix + re.escape(filename), url) is not None
+
+
+def LockedRuntimeWheel() -> dict:
+    """Read the exact universal runtime wheel from the reviewed checkout's lock.
+
+    Returns:
+        The original locked artifact record with its public PyPI URL, digest and size.
+    Raises:
+        ValueError: The lock lacks a unique matching public wheel with a SHA-256 identity.
+    """
+
+    lock = tomllib.loads(Read(Path(__file__).resolve().parents[1] / "uv.lock").decode("utf-8"))
+    packages = [item for item in lock["package"] if item["name"] == RUNTIME_PROJECT]
+
+    if len(packages) != 1 or packages[0]["version"] != RUNTIME_VERSION or (
+        packages[0].get("source") != {"registry": PYPI_INDEX}
+    ):
+        raise ValueError("Runtime installation requires the exact reviewed PyPI library")
+
+    wheels = packages[0].get("wheels", [])
+
+    if not isinstance(wheels, list) or len(wheels) != 1:
+        raise ValueError("Runtime installation requires exactly one locked universal wheel")
+
+    selected = wheels[0]
+
+    if not isinstance(selected, dict) or not PublicWheelUrl(selected.get("url"), RUNTIME_WHEEL) or (
+        not isinstance(selected.get("hash"), str)
+        or re.fullmatch(r"sha256:[a-f0-9]{64}", selected["hash"]) is None
+    ):
+        raise ValueError("Runtime wheel differs from its reviewed public artifact profile")
+
+    return selected
+
+
 def ProvisionLocalWheelRuntime(wheel: Path, python: Path, root: Path) -> bool:
     """Install the declared runtime from locked cache or the fixed hash-checked image wheelhouse.
 
@@ -771,7 +824,7 @@ def ProvisionLocalWheelRuntime(wheel: Path, python: Path, root: Path) -> bool:
     if not requirements:
         return False
 
-    if requirements != ("fuzzyroutines==2.1.0",):
+    if requirements != (RUNTIME_REQUIREMENT,):
         raise ValueError("Wheel runtime requirements differ from the reviewed pinned library")
 
     configured = os.environ.get("FUZZY1337_RUNTIME_WHEELHOUSE")
@@ -780,27 +833,9 @@ def ProvisionLocalWheelRuntime(wheel: Path, python: Path, root: Path) -> bool:
         if configured != str(RUNTIME_WHEELHOUSE):
             raise ValueError("Runtime wheelhouse must be the fixed image prerequisite directory")
 
-        lock = tomllib.loads(Read(Path(__file__).resolve().parents[1] / "uv.lock").decode("utf-8"))
-        packages = [item for item in lock["package"] if item["name"] == "fuzzyroutines"]
-
-        if len(packages) != 1 or packages[0]["version"] != "2.1.0":
-            raise ValueError("Runtime wheelhouse requires the exact reviewed locked library")
-
-        wheels = packages[0].get("wheels", [])
-
-        if len(wheels) != 1:
-            raise ValueError("Runtime wheelhouse requires exactly one locked universal wheel")
-
-        selected = wheels[0]
-        name = Path(urllib.parse.urlsplit(selected["url"]).path).name
+        selected = LockedRuntimeWheel()
         expected = selected["hash"]
-
-        if name != "fuzzyroutines-2.1.0-py3-none-any.whl" or re.fullmatch(
-            r"sha256:[a-f0-9]{64}", expected
-        ) is None:
-            raise ValueError("Runtime wheelhouse artifact differs from its finite locked profile")
-
-        artifact = RUNTIME_WHEELHOUSE / name
+        artifact = RUNTIME_WHEELHOUSE / RUNTIME_WHEEL
         raw = Read(artifact, 8 * 1024 * 1024)
 
         if len(raw) != selected["size"] or hashlib.sha256(raw).hexdigest() != expected[7:]:
@@ -854,13 +889,13 @@ def Smoke(root: Path, version: str, wheel: Path | None = None) -> dict:
     Invoke((sys.executable, "-m", "venv", str(environment)), root)
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     cli = python.parent / ("1337.exe" if os.name == "nt" else "1337")
-    selection = ("--no-index", str(wheel)) if wheel is not None else (
-        "--index-url", "https://pypi.org/simple", "--only-binary=:all:", PROJECT + "==" + version)
-    Invoke((str(python), "-m", "pip", "--isolated", "install", "--no-cache-dir", "--no-deps",
+    selection = ("--no-index", "--no-deps", str(wheel)) if wheel is not None else (
+        "--index-url", PYPI_INDEX, "--only-binary=:all:", PROJECT + "==" + version)
+    Invoke((str(python), "-m", "pip", "--isolated", "install", "--no-cache-dir",
         "--retries", "0", "--timeout", "30", "--report", str(root / "pip-install.json"),
         *selection), root)
 
-    if wheel is not None and ProvisionLocalWheelRuntime(wheel, python, root):
+    if wheel is None or ProvisionLocalWheelRuntime(wheel, python, root):
         Invoke((str(python), "-m", "pip", "--isolated", "check"), root)
 
     observed = Invoke((str(cli), "--version"), root).stdout.strip()
@@ -906,33 +941,59 @@ def Smoke(root: Path, version: str, wheel: Path | None = None) -> dict:
 
 
 def VerifyIndexInstall(smoke: dict, manifest: dict) -> None:
-    """Join the actual clean PyPI installation report to the exact validated original wheel.
+    """Bind all wheels in the clean PyPI install to the release and its reviewed runtime lock.
 
     Args:
         smoke: Actual public-index clean-install and installed CLI result.
         manifest: Independently verified original release bundle manifest.
     """
 
-    version = manifest["source"]["version"]
-    installed = smoke["pip_install"]["install"]
+    source = manifest["source"]
+    version = source["version"]
+    installation = smoke.get("pip_install")
+    installed = installation.get("install") if isinstance(installation, dict) else None
 
-    if smoke["source"] != "pypi" or smoke["state"] != "verified-installed-demo" or (
-        smoke["version"] != version or len(installed) != 1
+    if smoke.get("source") != "pypi" or smoke.get("state") != "verified-installed-demo" or (
+        smoke.get("version") != version or not isinstance(installed, list)
     ):
-        raise ValueError("Postpublication verification requires one actual clean PyPI installation")
+        raise ValueError("Postpublication verification requires an actual clean PyPI installation")
 
-    package = installed[0]
-    location = urllib.parse.urlsplit(package["download_info"]["url"])
+    requirements = source.get("runtime_requirements", [])
     digest = manifest["files"][f"dist/{PROJECT}-{version}-py3-none-any.whl"]["sha256"]
+    expected = {PROJECT: (version, digest, None)}
 
-    if package["metadata"]["name"] != PROJECT or package["metadata"]["version"] != version or (
-        location.scheme != "https" or location.hostname != "files.pythonhosted.org"
-        or location.username is not None or location.password is not None
-        or location.port not in (None, 443) or location.query or location.fragment
-        or not location.path.startswith("/packages/")
-        or package["download_info"]["archive_info"]["hashes"]["sha256"] != digest
-    ):
-        raise ValueError("The installed PyPI wheel differs from the validated release artifact")
+    if not isinstance(digest, str) or re.fullmatch(r"[a-f0-9]{64}", digest) is None:
+        raise ValueError("The original release wheel requires a SHA-256 identity")
+
+    if requirements != []:
+        if requirements != [RUNTIME_REQUIREMENT]:
+            raise ValueError("Release runtime requirements differ from the reviewed pinned library")
+
+        runtime = LockedRuntimeWheel()
+        expected[RUNTIME_PROJECT] = (RUNTIME_VERSION, runtime["hash"][7:], runtime["url"])
+
+    if len(installed) != len(expected):
+        raise ValueError("The clean PyPI install must contain exactly the required wheels")
+
+    for package in installed:
+        try:
+            metadata = package["metadata"]
+            name = metadata["name"]
+            expectedVersion, expectedDigest, lockedUrl = expected.pop(name)
+            installedVersion = metadata["version"]
+            download = package["download_info"]
+            url = download["url"]
+            installedDigest = download["archive_info"]["hashes"]["sha256"]
+
+        except (KeyError, TypeError) as error:
+            raise ValueError("Unexpected, repeated or incomplete wheel in PyPI report") from error
+
+        filename = f"{name}-{expectedVersion}-py3-none-any.whl"
+
+        if installedVersion != expectedVersion or installedDigest != expectedDigest or (
+            not PublicWheelUrl(url, filename) or (lockedUrl is not None and url != lockedUrl)
+        ):
+            raise ValueError("The installed PyPI wheel differs from its reviewed artifact")
 
 
 def VerifyLocalInstall(smoke: dict, wheel: Path, version: str) -> None:

@@ -11,9 +11,11 @@ import io
 import json
 import subprocess
 import tarfile
+import tomllib
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock, call
 
 import pytest
 import yaml
@@ -636,19 +638,43 @@ def test_DependencyFreeReleasePreservesOriginalMetadataReceipt(tmp_path):
     ), "The metadata receipt must retain the published v0.3.0 release asset digest"
 
 
+def IndexRow(name, version, url, digest):
+    """Describe a single pip-reported wheel without downloading or installing it."""
+
+    return {"metadata": {"name": name, "version": version},
+            "download_info": {"url": url, "archive_info": {"hashes": {"sha256": digest}}}}
+
+
 def IndexInstall(manifest):
     """Describe a marked public-index pip report whose artifact hash is independently known."""
 
-    digest = manifest["files"]["dist/1337-0.3.0-py3-none-any.whl"]["sha256"]
+    version = manifest["source"]["version"]
+    filename = f"1337-{version}-py3-none-any.whl"
+    digest = manifest["files"]["dist/" + filename]["sha256"]
+    url = "https://files.pythonhosted.org/packages/owned/" + filename
 
-    return {"source": "pypi", "state": "verified-installed-demo", "version": VERSION,
-        "pip_install": {"install": [{"metadata": {"name": "1337", "version": VERSION},
-            "download_info": {"url": "https://files.pythonhosted.org/packages/owned/package.whl",
-                "archive_info": {"hashes": {"sha256": digest}}}}]}}
+    return {"source": "pypi", "state": "verified-installed-demo", "version": version,
+            "pip_install": {"install": [IndexRow("1337", version, url, digest)]}}
+
+
+def RuntimeIndexInstall():
+    """Pair a release manifest with inert pip rows for the app and its reviewed locked wheel."""
+
+    manifest = {"source": {"version": "0.4.0", "runtime_requirements": ["fuzzyroutines==2.1.0"]},
+                "files": {"dist/1337-0.4.0-py3-none-any.whl": {"sha256": "a" * 64}}}
+    smoke = IndexInstall(manifest)
+    lock = Path(__file__).resolve().parents[2] / "uv.lock"
+    packages = tomllib.loads(lock.read_text(encoding="utf-8"))["package"]
+    (runtime,) = [item for item in packages if item["name"] == "fuzzyroutines"]
+    (wheel,) = runtime["wheels"]
+    digest = wheel["hash"].removeprefix("sha256:")
+    smoke["pip_install"]["install"].append(IndexRow("fuzzyroutines", "2.1.0", wheel["url"], digest))
+
+    return manifest, smoke
 
 
 @pytest.mark.parametrize("fault", [None, "local", "version", "multiple", "digest", "http",
-    "foreign-host", "credentials", "query"])
+    "foreign-host", "credentials", "query", "filename"])
 def test_PostPyPIInstallRequiresOriginalWheelAndPublicIndex(tmp_path, fault):
     """A clean installed version alone cannot authenticate which wheel PyPI actually supplied."""
 
@@ -671,11 +697,13 @@ def test_PostPyPIInstallRequiresOriginalWheelAndPublicIndex(tmp_path, fault):
         package["download_info"]["archive_info"]["hashes"]["sha256"] = "0" * 64
 
     elif fault is not None:
+        url = package["download_info"]["url"]
         package["download_info"]["url"] = {
-            "http": "http://files.pythonhosted.org/packages/file.whl",
-            "foreign-host": "https://foreign.invalid/packages/file.whl",
-            "credentials": "https://user:synthetic@files.pythonhosted.org/packages/file.whl",
-            "query": "https://files.pythonhosted.org/packages/file.whl?different=1"}[fault]
+            "http": url.replace("https://", "http://"),
+            "foreign-host": url.replace("files.pythonhosted.org", "foreign.invalid"),
+            "credentials": url.replace("https://", "https://user:synthetic@"),
+            "query": url + "?different=1", "filename": url.replace("-py3-none-any.whl", ".zip")
+        }[fault]
 
     if fault is None:
         delivery.VerifyIndexInstall(smoke, manifest)
@@ -683,6 +711,56 @@ def test_PostPyPIInstallRequiresOriginalWheelAndPublicIndex(tmp_path, fault):
     else:
         with pytest.raises(ValueError):
             delivery.VerifyIndexInstall(smoke, manifest)
+
+
+@pytest.mark.parametrize("names", [
+    ("project", "runtime"), ("runtime", "project"), ("project",), ("runtime",),
+    ("project", "project"), ("project", "runtime", "runtime"), ("project", "runtime", "extra"),
+], ids=("app-first", "runtime-first", "missing-runtime", "missing-app", "duplicate-app",
+        "duplicate-runtime", "unexpected-wheel"))
+def test_PostPyPIInstallRequiresExactRuntimeInventoryInEitherOrder(names):
+    """A fresh ordinary install must report exactly one of each expected distribution."""
+
+    manifest, smoke = RuntimeIndexInstall()
+    project, runtime = smoke["pip_install"]["install"]
+    extraUrl = "https://files.pythonhosted.org/packages/owned/unrelated-1.0.0-py3-none-any.whl"
+    extra = IndexRow("unrelated", "1.0.0", extraUrl, "b" * 64)
+    rows = {"project": project, "runtime": runtime, "extra": extra}
+    smoke["pip_install"]["install"] = [rows[name] for name in names]
+
+    if sorted(names) == ["project", "runtime"]:
+        delivery.VerifyIndexInstall(smoke, manifest)
+
+    else:
+        with pytest.raises(ValueError):
+            delivery.VerifyIndexInstall(smoke, manifest)
+
+
+@pytest.mark.parametrize("fault", ["version", "digest", "missing-digest", "other-url", "other-pin"])
+def test_PostPyPIInstallRequiresTheDeclaredPinAndItsOriginalLockedWheel(fault):
+    """Only the runtime selected by the release and its locked URL and SHA can pass."""
+
+    manifest, smoke = RuntimeIndexInstall()
+    row = smoke["pip_install"]["install"][1]
+    download = row["download_info"]
+
+    if fault == "version":
+        row["metadata"]["version"] = "2.0.0"
+
+    elif fault == "digest":
+        download["archive_info"]["hashes"]["sha256"] = "0" * 64
+
+    elif fault == "missing-digest":
+        del download["archive_info"]["hashes"]["sha256"]
+
+    elif fault == "other-url":
+        download["url"] = download["url"].replace("/packages/", "/packages/other/")
+
+    else:
+        manifest["source"]["runtime_requirements"] = ["fuzzyroutines==2.0.0"]
+
+    with pytest.raises(ValueError):
+        delivery.VerifyIndexInstall(smoke, manifest)
 
 
 @pytest.mark.parametrize("raw", [b"", b"{}" * 2, b"[]", b'{"a":1,"a":2}', b'{"x":NaN}',
@@ -729,7 +807,7 @@ def test_WriteAndInvokeRetainNoClobberAndActualExitStatus(tmp_path, monkeypatch)
         "Even a rejected command must retain its exact invocation and actual exit status")
 
 
-def SmokeCommands(root, monkeypatch, fault=None):
+def SmokeCommands(root, monkeypatch, fault=None, version=VERSION):
     """Provide deterministic CLI-shaped outputs; never claim these fixtures are real installs."""
 
     commands = []
@@ -743,8 +821,11 @@ def SmokeCommands(root, monkeypatch, fault=None):
         if "install" in arguments:
             delivery.WriteJson(root / "pip-install.json", {"install": []})
 
+        elif arguments[-1] == "check" and fault == "pip-check":
+            raise ValueError("unsatisfied package requirements")
+
         elif arguments[-1] == "--version":
-            response = "1337 " + ("0.2.1" if fault == "version" else VERSION)
+            response = "1337 " + ("0.2.1" if fault == "version" else version)
 
         elif "demo" in arguments:
             if expected == 3:
@@ -777,27 +858,61 @@ def SmokeCommands(root, monkeypatch, fault=None):
     return commands
 
 
-@pytest.mark.parametrize("local", [True, False], ids=("wheel", "index"))
-def test_InstalledSmokeDeclaresIsolatedInputsAndChecksActualOutputs(tmp_path, monkeypatch, local):
+@pytest.mark.parametrize("local,version", [
+    (True, VERSION), (False, VERSION), (True, "0.4.0"), (False, "0.4.0"),
+], ids=("historical-wheel", "historical-index", "wheel", "index"))
+def test_InstalledSmokeDeclaresIsolatedInputsAndChecksActualOutputs(
+    tmp_path, monkeypatch, local, version,
+):
     """The smoke coordinator fixes install provenance, approval, reopen and no-clobber checks."""
 
     root = tmp_path / "owned-install"
-    commands = SmokeCommands(root, monkeypatch)
-    wheel = tmp_path / "1337-0.3.0-py3-none-any.whl" if local else None
-    result = delivery.Smoke(root, VERSION, wheel)
+    commands = SmokeCommands(root, monkeypatch, version=version)
+    wheel = tmp_path / f"1337-{version}-py3-none-any.whl" if local else None
+    provision = Mock(return_value=version == "0.4.0")
+    monkeypatch.setattr(delivery, "ProvisionLocalWheelRuntime", provision)
+    result = delivery.Smoke(root, version, wheel)
     assert result["state"] == "verified-installed-demo" and result["model_revision"] == 3, (
         "The result must be derived from the checked installed command outputs")
     assert result["source"] == ("local-wheel" if local else "pypi"), (
         "Local wheel validation and public index validation must remain distinct")
     installer = commands[1][0]
-    assert "--isolated" in installer and "--no-deps" in installer and (
+    assert "--isolated" in installer and (
         "--no-cache-dir" in installer and installer[installer.index("--retries") + 1] == "0"
-    ), "The clean install must avoid ambient pip settings, dependencies, cache and hidden retries"
-    assert ("--no-index" in installer) is local and (
-        installer[-1] == (str(wheel) if local else "1337==0.3.0")
-    ), "The exact local artifact or exact public release version must be selected"
-    assert len(commands) == 10 and commands[5][1] == 3 and commands[-1][1] == 2, (
+    ), "The clean install must avoid ambient pip settings, cache and hidden retries"
+    assert ("--no-index" in installer) is local and ("--no-deps" in installer) is local, (
+        "Only local wheel installation can bypass the public index and dependency resolution")
+    assert installer[-1] == (str(wheel) if local else "1337==" + version), (
+        "The install must select the exact original wheel or the exact public version")
+    assert provision.call_args_list == ([call(wheel, Path(installer[0]), root)] if local else []), (
+        "Only local installation may prepare the runtime separately from the app")
+
+    if not local:
+        assert installer[installer.index("--index-url") + 1] == "https://pypi.org/simple" and (
+            "--only-binary=:all:" in installer), "PyPI must supply only wheels"
+
+    needsCheck = not local or version == "0.4.0"
+
+    if needsCheck:
+        assert commands[2] == ((installer[0], "-m", "pip", "--isolated", "check"), 0), (
+            "pip check must succeed in the installed environment before the CLI starts")
+
+    assert len(commands) == 10 + int(needsCheck), "Only dependency checking may add a command"
+    assert [expected for arguments, expected in commands if "demo" in arguments] == [3, 0, 2], (
         "Planning refusal and existing-root refusal must be required actual outcomes")
+
+
+def test_IndexInstallStopsAtFailedPipCheck(tmp_path, monkeypatch):
+    """Unresolved dependencies stop the index smoke before the installed CLI is started."""
+
+    root = tmp_path / "owned-install"
+    commands = SmokeCommands(root, monkeypatch, fault="pip-check")
+
+    with pytest.raises(ValueError, match="unsatisfied package requirements"):
+        delivery.Smoke(root, VERSION)
+
+    assert len(commands) == 3 and commands[-1][0][-1] == "check", (
+        "The index smoke must stop immediately after a dependency check failure")
 
 
 @pytest.mark.parametrize("fault", ["version", "planning-created-root", "teardown", "revision",
@@ -1019,7 +1134,8 @@ def test_MasterEvidenceRejectsUnknownOrForeignHistoricalProfiles(profile, commit
 
 
 @pytest.mark.parametrize("fault", [None, "foreign-directory", "changed-bytes", "symlink",
-    "missing", "changed-pin", "ambiguous", "foreign-name", "changed-size"])
+    "missing", "changed-pin", "ambiguous", "foreign-name", "changed-size", "foreign-registry",
+    "missing-wheel-record", "duplicate-wheel-record", "invalid-hash"])
 def test_ImageWheelhouseUsesOnlyPhysicalHashLockedBytesWithoutCache(
     tmp_path, monkeypatch, fault,
 ):
@@ -1041,9 +1157,14 @@ def test_ImageWheelhouseUsesOnlyPhysicalHashLockedBytesWithoutCache(
     lockedName = "foreign.whl" if fault == "foreign-name" else name
     lockedVersion = "2.0.0" if fault == "changed-pin" else "2.1.0"
     lockedSize = len(raw) + (1 if fault == "changed-size" else 0)
+    registry = "https://foreign.invalid/simple" if fault == "foreign-registry" else (
+        "https://pypi.org/simple")
+    lockedHash = "sha256:" + (digest[1:] if fault == "invalid-hash" else digest)
+    record = (f'{{url="https://files.pythonhosted.org/packages/owned/{lockedName}", '
+              f'hash="{lockedHash}", size={lockedSize}}}')
+    records = {"missing-wheel-record": "", "duplicate-wheel-record": record + "," + record}
     lock = ('[[package]]\nname="fuzzyroutines"\nversion="' + lockedVersion + '"\n'
-        'wheels=[{url="https://files.pythonhosted.org/packages/owned/' + lockedName + '", '
-        'hash="sha256:' + digest + '", size=' + str(lockedSize) + '}]\n').encode()
+            f'source={{registry="{registry}"}}\nwheels=[{records.get(fault, record)}]\n').encode()
 
     if fault == "ambiguous":
         lock += lock

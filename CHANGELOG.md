@@ -8,8 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
-The [Community v0.4.0 release card](docs/releases/v0.4.0.md) summarizes this line's
-development checkpoints through v0.4.92. Public package versions follow the Git release tags.
+The [Community v0.4.0 release card](docs/releases/v0.4.0.md) summarizes the public release.
+The patch entries below record development checkpoints. Public package versions follow the Git release tags.
+
+### Patch 93 — v0.4.93 — 2026-11-30
+
+#### Digest
+
+- Verify the dependencies installed by PyPI for the public Community v0.4.0 release.
+
+#### Fixed
+
+- Check the installed FuzzyRoutines 2.1.0 wheel against `uv.lock` and run `pip check`.
+  The verifier also accepts the original dependency-free v0.3.0 installation.
 
 ### Patch 92 — v0.4.92 — 2026-11-29
 

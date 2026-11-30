@@ -191,8 +191,12 @@ Release procedure:
     actual master job evidence, builds the sdist and wheel once, and verifies the
     clean installed wheel before any upload. Its protected `pypi` environment
     gates publication of those same bytes through Trusted Publishing.
-11. The workflow performs a new clean install of the exact version from PyPI,
-    verifies the downloaded wheel hash against the original build, and exercises
+11. The workflow installs the exact version from PyPI in a fresh environment
+    with dependency resolution enabled and runs `pip check`. It matches the
+    product wheel to the original build and checks each required dependency
+    against the release's `uv.lock`. For 0.4.0 the installation report includes
+    `1337` and `fuzzyroutines==2.1.0`. The dependency-free 0.3.0 report contains
+    only the product wheel. The workflow also exercises
     the installed owned demo, target teardown and offline reopen/export. Only
     after that succeeds does it create the GitHub Release from the existing tag,
     with the accepted release card, distributions, checksums and original build
