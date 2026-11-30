@@ -18,11 +18,11 @@ python -m fuzzy1337 report export portal-review/workspace --format html --output
 
 Open `review.html` in a browser. Keep the command's JSON result alongside it to record the export outcome and file digest. The HTML report lets the reader follow evidence references. Retain the workspace as well when the recipient needs to verify the original evidence independently.
 
-| Format | Use it for |
-| --- | --- |
-| `html` | Read a report in a browser without connecting to the target. |
-| `json` | Inspect the stored model or compare two exports programmatically. |
-| `sarif` | Pass supported finding data to a SARIF consumer. |
-| `junit` | Give a [CI job](../ci/) a test-report artifact. |
+| Format  | Use it for                                                        |
+| ------- | ----------------------------------------------------------------- |
+| `html`  | Read a report in a browser without connecting to the target.      |
+| `json`  | Inspect the stored model or compare two exports programmatically. |
+| `sarif` | Pass supported finding data to a SARIF consumer.                  |
+| `junit` | Give a [CI job](../ci/) a test-report artifact.                   |
 
 For another format, change both the value of `--format` and the output filename. Check the exit status before publishing a report.

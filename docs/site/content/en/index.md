@@ -25,11 +25,11 @@ and SHA-256 digest back to the saved file. The
 
 ## Choose an interface
 
-| To do this | Open |
-| --- | --- |
-| Open a workspace or save a revision | [Workspace storage](api/fuzzy1337.workspace.md) and [the object model](api/fuzzy1337.model.md) |
-| Trace a finding to a recorded input | [Findings](api/fuzzy1337.findings.md) and [the evidence store](api/fuzzy1337.evidence.md) |
-| Export JSON, SARIF, HTML or JUnit from a saved model | [Reporting SDK](api/fuzzy1337.reporting.md) and [report export guide](/1337/guide/en/reports/) |
+| To do this                                                                        | Open                                                                                                                                |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Open a workspace or save a revision                                               | [Workspace storage](api/fuzzy1337.workspace.md) and [the object model](api/fuzzy1337.model.md)                                      |
+| Trace a finding to a recorded input                                               | [Findings](api/fuzzy1337.findings.md) and [the evidence store](api/fuzzy1337.evidence.md)                                           |
+| Export JSON, SARIF, HTML or JUnit from a saved model                              | [Reporting SDK](api/fuzzy1337.reporting.md) and [report export guide](/1337/guide/en/reports/)                                      |
 | Check a published CVSS 3.1 Base score against the vector in a retained CVE record | [Retained score comparison](api/fuzzy1337.intelligence_cvss31_comparison.md) and [intelligence guide](/1337/guide/en/intelligence/) |
 
 These interfaces are Experimental. The [operator handbook](/1337/guide/en/)

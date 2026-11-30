@@ -292,7 +292,7 @@ state = "missing"
 id = "page:index"
 kind = "page"
 sourcePath = "docs/site/content/en/index.md"
-sourceHash = "sha256:342f61d97e380373cb1d8b63182e5bdbaf3aabb5094281de8dabdfcb7d26ccad"
+sourceHash = "sha256:e2f7dc5d01f389da9570c7810dc419895e7c5ccb9dd52a78d3e388d8096c93dd"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
