@@ -23,7 +23,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <div class="hero-secondary">
 <p class="eyebrow">Open security workbench</p>
 <h2 class="hero-hook" id="intro">Run security checks.<br><strong>Keep the evidence.</strong></h2>
-<p>1337 brings approved checks, findings, and original evidence into one local workspace. Reopen the results, see what supports each finding, and share a report even after the target goes offline.</p>
+<p>1337 gives security engineers a shared workspace for assessments and investigations. An engineer can trace a finding to the original evidence, ask an AI assistant to review the same record, and hand the workspace to a colleague with the report.</p>
 <div class="links hero-actions">
 <a class="primary-action" href="#get-started">Try the offline demo</a>
 <a href="#roadmap">See the roadmap</a>
@@ -84,7 +84,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <p>Review selected CVE, CWE, CISA KEV and EPSS records with their source and catalog version. You can also read supported records from a CycloneDX 1.6 inventory, a SARIF 2.1.0 report or an RFC 5424 syslog file. Each importer retains the original for later verification.</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">Read the 0.4.0 release notes</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/GUIDED_ASSESSMENT.md">See how the scores are attributed</a>
+<a href="{{ '/guide/en/guided-assessment/' | relative_url }}">See how the scores are attributed</a>
 </div>
 </section>
 
@@ -94,8 +94,8 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <p>Open <code>portal-review/reports/overview.html</code> to follow any of the seven informational findings back to its input. Six inputs could be assessed. One cookie result stays unknown because the record does not establish whether the cookie applies. CI can read the same counts from <code>scan-summary.json</code>.</p>
 <p>In the comparison example, one redirect stays on HTTPS and the other drops to HTTP. Open <code>reports/comparison.html</code> to see them side by side. To hand off the review, copy the entire <code>portal-review/</code> directory with its inputs, reports and workspace.</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/SAVED_WEB_SCAN_DEMO.md">Run the saved-response demo</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Compare the two redirects</a>
+<a href="{{ '/guide/en/saved-web/' | relative_url }}">Run the saved-response demo</a>
+<a href="{{ '/guide/en/saved-web/' | relative_url }}#show-how-ci-can-compare-two-observations">Compare the two redirects</a>
 </div>
 </section>
 
@@ -144,9 +144,11 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <h2 id="get-started">Try 1337 on your machine</h2>
 <p>Use CPython 3.13 or newer. The quickstart shows how to install 0.4.0 from PyPI or its GitHub release files, then open your first saved report.</p>
 <div class="links">
-<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/QUICKSTART.md">Quickstart</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/AGENT_QUICKSTART.md">AI agent guide</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/CI_QUICKSTART.md">CI guide</a>
+<a class="primary-action" href="{{ '/guide/en/quickstart/' | relative_url }}">Quickstart</a>
+<a href="{{ '/guide/en/agents/' | relative_url }}">AI agent guide</a>
+<a href="{{ '/guide/en/ci/' | relative_url }}">CI guide</a>
+<a href="{{ '/guide/en/' | relative_url }}">Operator guide</a>
+<a href="{{ '/api/latest/en/' | relative_url }}">Python API</a>
 </div>
 </section>
 
@@ -155,7 +157,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <p><a href="https://fuzzy-technologies.com/">Fuzzy Technologies</a> develops 1337 in the open. The Community core is available under Apache 2.0.</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">Source on GitHub</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/VISION.md">Project vision</a>
+<a href="{{ '/guide/en/vision/' | relative_url }}">Project vision</a>
 <a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">Previous release · v0.3.0</a>
 </div>
 </section>

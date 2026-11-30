@@ -6,14 +6,75 @@
 from __future__ import annotations
 
 import argparse
+import json
+import re
 import shutil
+import tomllib
 from pathlib import Path
+from urllib.parse import quote, urljoin
 
 PRODUCT_SOURCES = (
-    "_config.yml", "_layouts/default.html", "index.md", "llms.txt",
+    "_config.yml", "_layouts/default.html", "_layouts/guide.html", "index.md", "llms.txt",
     "ru/index.md", "sitemap.xml", "static/style.css", "static/light.css", "static/main.js",
     "static/images/1337-logo.png", "zh-cn/index.md",
+    "guide/en/agents/index.md",
+    "guide/en/ci/index.md",
+    "guide/en/guided-assessment/index.md",
+    "guide/en/index.md",
+    "guide/en/quickstart/index.md",
+    "guide/en/reports/index.md",
+    "guide/en/vision/index.md",
+    "guide/en/workspaces/index.md",
+    "guide/ru/index.md",
+    "guide/ru/quickstart/index.md",
+    "guide/zh-cn/index.md",
+    "guide/zh-cn/quickstart/index.md",
 )
+# These operator chapters are rendered from the same Markdown distributed in the repository.
+HANDBOOK_CHAPTERS = {
+    "BRIDGE_SARIF_IMPORT.md": "sarif",
+    "INTELLIGENCE_CLI.md": "intelligence",
+    "SAVED_RESPONSE_REVIEW.md": "saved-responses",
+    "SAVED_WEB_SCAN_DEMO.md": "saved-web",
+    "SBOM_CYCLONEDX_IMPORT.md": "cyclonedx",
+    "SYSLOG_SAVED_IMPORT.md": "syslog",
+}
+SOURCE_REPOSITORY = "https://github.com/Fuzzy-Technologies/1337"
+MARKDOWN_LINK_TARGET = re.compile(r"(?<=\]\()([.\w/-]+\.md(?:#[A-Za-z0-9_-]+)?)(?=\))")
+CODE_FENCE = re.compile(r"^(`{3,}|~{3,})")
+
+
+def HandbookSource(source: Path, source_docs_url: str) -> str:
+    """Stage a canonical chapter with its title and link destinations for the website."""
+
+    lines = source.read_text(encoding="utf-8").splitlines(keepends=True)
+    if not lines or not lines[0].startswith("# "):
+        raise ValueError(f"Missing handbook chapter title: {source.name}")
+
+    title = json.dumps(lines[0][2:].strip(), ensure_ascii=False)
+    front_matter = f"---\nlayout: guide\nlang: en\ntitle: {title}\n---\n\n"
+
+    def ChapterLink(match: re.Match[str]) -> str:
+        """Link to the rendered chapter when available and to GitHub for design records."""
+
+        target, separator, fragment = match.group().partition("#")
+        if target in HANDBOOK_CHAPTERS:
+            return f"../{HANDBOOK_CHAPTERS[target]}/{separator}{fragment}"
+
+        return urljoin(source_docs_url, match.group())
+
+    fence = ""
+    for index, line in enumerate(lines):
+        marker = CODE_FENCE.match(line)
+        if marker:
+            if not fence:
+                fence = marker[1]
+            elif line.strip().startswith(fence) and not line.strip().strip(fence[0]):
+                fence = ""
+        elif not fence:
+            lines[index] = MARKDOWN_LINK_TARGET.sub(ChapterLink, line)
+
+    return front_matter + "".join(lines)
 
 
 def PrepareProductSite(root: Path, destination: Path) -> None:
@@ -41,7 +102,9 @@ def PrepareProductSite(root: Path, destination: Path) -> None:
     if any(parent.is_symlink() for parent in destination.parents):
         raise ValueError("Product output parent must not be a symbolic link")
 
-    for name in PRODUCT_SOURCES:
+    chapter_sources = tuple(f"docs/{filename}" for filename in HANDBOOK_CHAPTERS)
+
+    for name in (*PRODUCT_SOURCES, *chapter_sources, "pyproject.toml"):
         source = root / name
 
         if any(part.is_symlink() for part in (source, *source.parents)):
@@ -53,6 +116,9 @@ def PrepareProductSite(root: Path, destination: Path) -> None:
         if source == destination or destination in source.parents:
             raise ValueError(f"Product output overlaps reviewed source: {name}")
 
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    version = quote(project["version"], safe="")
+    source_docs_url = f"{SOURCE_REPOSITORY}/blob/v{version}/docs/"
     destination.mkdir(parents=True, exist_ok=False)
 
     try:
@@ -60,6 +126,12 @@ def PrepareProductSite(root: Path, destination: Path) -> None:
             target = destination / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / name, target)
+
+        for filename, slug in HANDBOOK_CHAPTERS.items():
+            target = destination / "guide" / "en" / slug / "index.md"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            text = HandbookSource(root / "docs" / filename, source_docs_url)
+            target.write_text(text, encoding="utf-8")
 
     except BaseException:
         shutil.rmtree(destination)

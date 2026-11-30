@@ -1,16 +1,25 @@
 # Offline report export
 
-The current development candidate exposes the accepted report SDK through one
-Experimental product command. [ADR 0049](adr/0049-offline-product-report-export.md)
-defines the owning read/publication boundary;
-[ADR 0077](adr/0077-explicit-html-junit-report-export.md) adds HTML and JUnit:
+Use `report export` to share a saved model. Choose HTML for a reader, JSON
+for the full model, SARIF for a code-scanning consumer or JUnit for a test
+results viewer. Each export checks the saved evidence before writing the new
+file.
 
-```bash
-uv run --locked 1337 report export owned-workspace --format json --output report.json --json
-uv run --locked 1337 report export owned-workspace --format sarif --output report.sarif.json
-uv run --locked 1337 report export owned-workspace --format html --output report.html --json
-uv run --locked 1337 report export owned-workspace --format junit --output report.junit.xml --json
+With the package installed and the [saved demo](SAVED_WEB_SCAN_DEMO.md) in
+`portal-review/`, run these commands from its parent directory.
+
+```sh
+python -m fuzzy1337 report export portal-review/workspace --format html --output report.html --json
+python -m fuzzy1337 report export portal-review/workspace --format json --output report.json --json
+python -m fuzzy1337 report export portal-review/workspace --format sarif --output report.sarif.json --json
+python -m fuzzy1337 report export portal-review/workspace --format junit --output report.junit.xml --json
 ```
+
+Open `report.html` in a browser. Each command also prints a receipt on
+standard output. The [report SDK](https://fuzzy-technologies.com/1337/api/latest/en/api/fuzzy1337.reporting/)
+defines the snapshot used by each format. The Experimental CLI contract is
+specified by [ADR 0049](adr/0049-offline-product-report-export.md) and
+[ADR 0077](adr/0077-explicit-html-junit-report-export.md).
 
 The selected workspace must already exist and contain a saved canonical model.
 The output parent must already exist and the selected file must be absent, outside

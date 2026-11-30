@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.prepare_product_site import PRODUCT_SOURCES, Main, PrepareProductSite
+from tools.prepare_product_site import HANDBOOK_CHAPTERS, PRODUCT_SOURCES, Main, PrepareProductSite
 
 
 def ProductSource(root: Path) -> Path:
@@ -20,6 +20,13 @@ def ProductSource(root: Path) -> Path:
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(name, encoding="utf-8")
+
+    for filename in HANDBOOK_CHAPTERS:
+        path = root / "docs" / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"# {filename}\n", encoding="utf-8")
+
+    (root / "pyproject.toml").write_text('[project]\nversion = "1.2.3"\n', encoding="utf-8")
 
     return root
 
@@ -37,7 +44,8 @@ def test_OnlyReviewedSourcesAreCopied(tmp_path: Path) -> None:
     output = root / "_build/product-source"
     PrepareProductSite(root, output)
     actual = {path.relative_to(output).as_posix() for path in output.rglob("*") if path.is_file()}
-    assert actual == set(PRODUCT_SOURCES), "Unreviewed source escaped the product allowlist"
+    chapters = {f"guide/en/{slug}/index.md" for slug in HANDBOOK_CHAPTERS.values()}
+    assert actual == set(PRODUCT_SOURCES) | chapters, "Unreviewed source escaped the allowlist"
 
     for name in PRODUCT_SOURCES:
         assert (output / name).read_bytes() == (root / name).read_bytes(), (
@@ -166,3 +174,34 @@ def test_LinkedBoundariesAreRejected(tmp_path: Path, linked_part: str) -> None:
 
         else:
             PrepareProductSite(root, linked / "new-output")
+
+
+def test_HandbookRendersCanonicalPagesAndPreservesExamples(tmp_path: Path) -> None:
+    """Follow a relative chapter link, a technical source link and literal fenced Markdown."""
+
+    root = ProductSource(tmp_path / "source")
+    source = root / "docs/SAVED_WEB_SCAN_DEMO.md"
+    source.write_text(
+        "# Demo\n[Read](SAVED_RESPONSE_REVIEW.md#redirect) and [Decision](adr/design.md).\n"
+        "```text\n[Literal](SAVED_RESPONSE_REVIEW.md)\n```\n",
+        encoding="utf-8",
+    )
+    output = tmp_path / "staging"
+    PrepareProductSite(root, output)
+    chapter = (output / "guide/en/saved-web/index.md").read_text(encoding="utf-8")
+    assert "layout: guide" in chapter
+    assert "[Read](../saved-responses/#redirect)" in chapter
+    source_url = "https://github.com/Fuzzy-Technologies/1337/blob/v1.2.3/docs/adr/design.md"
+    assert f"[Decision]({source_url})" in chapter
+    assert "```text\n[Literal](SAVED_RESPONSE_REVIEW.md)\n```" in chapter
+
+
+def test_MissingHandbookTitleRollsBackStaging(tmp_path: Path) -> None:
+    """Reject an invalid canonical page before it can enter the publishable tree."""
+
+    root = ProductSource(tmp_path / "source")
+    (root / "docs/SAVED_WEB_SCAN_DEMO.md").write_text("No title", encoding="utf-8")
+    output = tmp_path / "output"
+    with pytest.raises(ValueError, match="chapter title"):
+        PrepareProductSite(root, output)
+    assert not output.exists()

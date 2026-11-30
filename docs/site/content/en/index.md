@@ -1,112 +1,66 @@
-# 1337 API reference
+# 1337 Python API reference
 
 ![1337 Security Workbench by Fuzzy Technologies](assets/images/1337-logo.png)
 
-This reference documents the 0.3.0 Community Python interfaces. Symbol visibility
-is not a stability promise: consult the repository compatibility policy before
-building an extension against a specific contract.
+Use the Community SDK to open a saved workspace, trace findings to their
+original evidence and export the same model for a colleague or a CI job.
+The module pages document signatures and source from the installed wheel.
+Match the reference to the version shown by `python -m fuzzy1337 --version`.
 
-API pages are authored in English and rendered through static analysis of the
-clean-installed wheel. The build never imports the security runtime.
-Russian and Simplified Chinese routes currently show explicit English fallback
-content. No translation has been marked approved.
+## Start with a saved report
 
-Version 0.3.0 includes commands, workspace/scope, Security Object Model, evidence,
-adapter and executor interfaces. The installed core supports an owned local demo,
-selected first-party checks with attributable Findings, durable reopen and offline
-reports. Optional Nmap, Nuclei and Trivy providers have their own explicit
-prerequisites and approvals. Search covers every documented module.
+Follow the [installation quickstart](/1337/guide/en/quickstart/), then run
+the demo in a directory where `portal-review` does not yet exist.
 
-## Next development assessment
-
-Reviewed development wheels require Python 3.13+ and pinned FuzzyRoutines 2.1.0.
-The [five-level source severity API](api/fuzzy1337.assessments.md) keeps original
-CVSS scores separate from linguistic memberships and target risk. Read the
-repository's `docs/GUIDED_ASSESSMENT.md` at the same source revision for the
-installed Finding, candidate Intel association and readable offline HTML recipe.
-The published v0.3.0 and its retained API documentation keep their original
-runtime and capability contracts.
-
-## Try the release
-
-Use CPython 3.13 or newer and a clean environment:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install 1337==0.3.0
-1337 --version
-1337 doctor
-mkdir artifacts
-1337 demo local artifacts/first-run --json
+```sh
+python -m fuzzy1337 demo saved-web portal-review --json
+python -m fuzzy1337 workspace open portal-review/workspace --json
 ```
 
-On Windows activate `.venv\Scripts\Activate.ps1` in PowerShell. The version command
-must report `1337 0.3.0`. The demo preview must return exit **3** and
-`approval_required` without starting a target. Read that actual finite loopback
-plan; only if you approve exactly that invocation, run:
+Open `portal-review/reports/overview.html`. The demo reads seven bundled
+observations offline. Six inputs can be assessed, and the fifth has too
+little information to decide. Select a finding and follow its input number
+and SHA-256 digest back to the saved file. The
+[saved-response walkthrough](/1337/guide/en/saved-web/) explains each case.
 
-```bash
-1337 demo local artifacts/first-run --approve-safe-http --json
-1337 workspace open artifacts/first-run/workspace --json
-1337 report export artifacts/first-run/workspace \
-  --format html --output artifacts/first-run.html --json
-```
+## Choose an interface
 
-Expect exit **0**, confirmed target teardown, model revision **3**, six objects,
-zero Findings and three verified acquisitions. Reopen/export use saved state
-after the target stops. Discovery and zero Findings do not establish a clean
-target. Existing outputs are refused rather than overwritten.
+| To do this | Open |
+| --- | --- |
+| Open a workspace or save a revision | [Workspace storage](api/fuzzy1337.workspace.md) and [the object model](api/fuzzy1337.model.md) |
+| Trace a finding to a recorded input | [Findings](api/fuzzy1337.findings.md) and [the evidence store](api/fuzzy1337.evidence.md) |
+| Export JSON, SARIF, HTML or JUnit from a saved model | [Reporting SDK](api/fuzzy1337.reporting.md) and [report export guide](/1337/guide/en/reports/) |
+| Check a published CVSS 3.1 Base score against the vector in a retained CVE record | [Retained score comparison](api/fuzzy1337.intelligence_cvss31_comparison.md) and [intelligence guide](/1337/guide/en/intelligence/) |
 
-The [tag-pinned quickstart](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md)
-includes expected output, prerequisites and further recipes. To produce one LOW
-Finding and verify its fixed negative control with only the installed core, copy
-the complete [owned Git HEAD recipe](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/OWNED_GIT_HEAD_RECIPE.md).
-It supplies a nonsecret loopback fixture and explicit scope/policy; each STANDARD
-positive/fixed plan requires its own exact confirmation. Human,
-[AI-agent](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md)
-and [CI](https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md)
-entry paths share these authority and evidence contracts. No model API, Docker or
-external scanner is needed by these first recipes.
+These interfaces are Experimental. The [operator handbook](/1337/guide/en/)
+also has entry points for [AI assistants](/1337/guide/en/agents/) and
+[CI jobs](/1337/guide/en/ci/).
 
-For development builds, clone the repository, select one full reviewed source
-commit and use the quickstart's explicit source-wheel alternative. Retain that
-commit and exact wheel identity; a package version alone does not identify a
-development revision. For a local API example:
+## Interpret a source score in Python
+
+The [guided assessment](/1337/guide/en/guided-assessment/) contains a fictional
+CVE with an asserted CVSS Base score of $8.1$. The
+[assessment API](api/fuzzy1337.assessments.md) retains that score and gives
+FuzzyRoutines the following normalized input.
+
+$$
+8.1 / 10 = 0.81
+$$
 
 ```python
-from pathlib import Path
-from tempfile import TemporaryDirectory
+from fuzzy1337.assessments import InterpretSeverity
 
-from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
-
-with TemporaryDirectory(prefix="1337-demo-") as directory:
-    store = LocalWorkspaceStore(Path(directory) / "workspace")
-    initial = store.Create(WorkspaceConfiguration("Synthetic demo"), "synthetic-demo")
-    store.Save(initial)
-    print(store.Open().revision)
+assessment = InterpretSeverity(8.1)
+print(assessment.input_value, round(assessment.normalized_value, 2))
 ```
 
-This prints `1` and removes its own temporary workspace. It contacts no target.
-See the [workspace API](api/fuzzy1337.workspace.md), [scope API](api/fuzzy1337.scope.md),
-[model API](api/fuzzy1337.model.md), [evidence API](api/fuzzy1337.evidence.md), and
-[Nmap API](api/fuzzy1337.adapters.nmap.md). These surfaces are Experimental;
-offline scope membership does not grant execution authority.
+This prints `8.1 0.81`. The result also contains the five membership grades.
+The finding keeps its detector severity and the operator's triage decision.
 
-## Coverage rule
+## Language and edition
 
-For each first-party module, the manifest declares an authored reference surface
-or a documented exclusion. A new module requires a manifest decision before the
-strict build succeeds. The representative inline formula $x$ and block formula
-below verify the locally hosted MathJax SVG renderer:
-
-$$
-x^2
-$$
-
-## Product site and language routes
-
-- [Product overview](/1337/)
-- [English API reference](/1337/api/latest/en/)
-- [Russian route with explicit English fallback](/1337/api/latest/ru/)
-- [Simplified Chinese route with explicit English fallback](/1337/api/latest/zh-cn/)
+The operator handbook is available in [English](/1337/guide/en/),
+[Russian](/1337/guide/ru/) and [Simplified Chinese](/1337/guide/zh-cn/).
+The API uses English source documentation. The language selector changes the
+interface and marks pages that fall back to English. For an older installation,
+open the [archived 0.3.0 API](/1337/api/0.3.0/en/).
