@@ -12,6 +12,12 @@ license-files = ["LICENSE"]
 requires-python = ">=3.13"
 dependencies = ["fuzzyroutines==2.1.0"]
 
+[project.urls]
+Homepage = "https://fuzzy-technologies.com/1337/"
+Documentation = "https://fuzzy-technologies.github.io/1337/api/latest/en/"
+Repository = "https://github.com/Fuzzy-Technologies/1337"
+"Release notes" = "https://github.com/Fuzzy-Technologies/1337/releases"
+
 [project.scripts]
 1337 = "fuzzy1337.cli:Main"
 1337-dev = "fuzzy1337.dev_commands:Main"
