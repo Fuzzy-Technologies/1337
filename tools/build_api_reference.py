@@ -324,6 +324,24 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
     isDirectory = cache(Path.is_dir)
     siteRoot = resolvePath(site)
 
+    @cache
+    def ParentSegmentsExist(path: Path) -> bool:
+        """Check each directory that precedes a parent step before normalization.
+
+        Args:
+            path: Original directory path with its parent segments intact.
+
+        Returns:
+            Whether each parent step starts in an existing directory.
+        """
+
+        parts = path.parts
+
+        return all(
+            part != ".." or isDirectory(Path(*parts[:index]))
+            for index, part in enumerate(parts)
+        )
+
     for path, parsed in pages.items():
         for link in parsed.links:
             url = urlsplit(link)
@@ -342,16 +360,15 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
             else:
                 target = path.parent / route if route else path
 
-            # Normalization can discard a missing directory or file before a parent step.
-            parts = target.parts
+            parent = target.parent
 
-            if any(
-                part == ".." and not isDirectory(Path(*parts[:index]))
-                for index, part in enumerate(parts)
+            # A terminal parent step also needs to check the original directory.
+            if not ParentSegmentsExist(parent) or (
+                target.name == ".." and not isDirectory(parent)
             ):
                 raise ValueError(f"Broken generated local link: {path.name}: {link}")
 
-            candidate = resolvePath(target.parent) / target.name
+            candidate = resolvePath(parent) / target.name
 
             if isDirectory(target):
                 candidate = candidate / "index.html"

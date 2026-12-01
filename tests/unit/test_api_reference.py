@@ -318,9 +318,13 @@ def test_SharedDirectoryLookupStillChecksEveryAnchorAndOriginalPath(tmp_path: Pa
     (tmp_path / "linked/index.html").write_text('<h1 id="exists">Page</h1>')
     (tmp_path / "regular-file").write_text("Not a directory")
     page = tmp_path / "index.html"
-    valid = '<a href="linked/#exists">Valid</a>'
+    valid = (
+        '<h1 id="root">Root</h1><a href="#root">Current page</a>'
+        '<a href="linked/#exists">Valid</a>'
+    )
     page.write_text(
         valid + '<a href="linked/../linked/#exists">Valid parent link</a>'
+        '<a href="linked/..#root">Valid terminal parent link</a>'
         '<a href="/1337/api/latest/en/linked/../linked/index.html#exists">Valid absolute link</a>'
     )
 
@@ -339,6 +343,8 @@ def test_SharedDirectoryLookupStillChecksEveryAnchorAndOriginalPath(tmp_path: Pa
         "regular-file/../linked/#exists",
         "missing/../linked/index.html#exists",
         "regular-file/../linked/index.html#exists",
+        "missing/..#root",
+        "regular-file/..#root",
     ):
         page.write_text(valid + f'<a href="{route}">Invalid directory</a>')
 
