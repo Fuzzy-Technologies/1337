@@ -12,7 +12,8 @@ from pathlib import Path
 PRODUCT_SOURCES = (
     "_config.yml", "_layouts/default.html", "index.md", "llms.txt",
     "ru/index.md", "sitemap.xml", "static/style.css", "static/light.css", "static/main.js",
-    "static/images/1337-logo.png", "zh-cn/index.md",
+    "static/images/1337-logo.png", "zh-cn/index.md", "_layouts/versions.html",
+    "versions/en/index.md", "versions/ru/index.md", "versions/zh-cn/index.md",
 )
 
 
