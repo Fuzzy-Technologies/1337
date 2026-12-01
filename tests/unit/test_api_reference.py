@@ -119,7 +119,7 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
     )
     shutil.copyfile(ROOT / "docs/site/content/en/assets/locale-links.js",
                     content / "assets/locale-links.js")
-    shutil.copyfile(ROOT / "docs/site/locale_links.py", docs / "site/locale_links.py")
+    shutil.copytree(ROOT / "docs/site/overrides", docs / "site/overrides")
     shutil.copyfile(ROOT / "docs/site/mkdocs.yml", docs / "site/mkdocs.yml")
 
     return root, installed
@@ -837,17 +837,26 @@ def AssertTopicLanguageLinks(output: Path, edition: str) -> None:
         edition: Expected latest or immutable API edition.
     """
 
-    rendered = (output / "api/index.html").read_text(encoding="utf-8")
+    rendered = " ".join((output / "api/index.html").read_text(encoding="utf-8").split())
+    selector = rendered.split('<ul class="md-select__list">', 1)[1].split("</ul>", 1)[0]
+    assert selector.count('aria-current="page"') == 1, (
+        "The selector must announce the current language exactly once"
+    )
 
     for locale, language in (("en", "en"), ("ru", "ru"), ("zh-cn", "zh-CN")):
-        topicUrl = f"https://fuzzy-technologies.github.io/1337/api/{edition}/{locale}/api/"
-        alternate = f'href="{topicUrl}" hreflang="{language}"'
-        assert f'<link rel="alternate" {alternate}>' in rendered, (
-            "The alternate metadata must identify the corresponding topic"
+        localeRoot = f"https://fuzzy-technologies.github.io/1337/api/{edition}/{locale}/"
+        assert f'<link rel="alternate" href="{localeRoot}" hreflang="{language}">' in rendered, (
+            "Material discovers alternate sitemaps relative to the locale roots"
         )
-        assert f'<a {alternate} class="md-select__link">' in rendered, (
-            "The language selector must link to the corresponding topic"
+        languageLink = (f'<a class="md-select__link" href="{localeRoot}api/" '
+                        f'lang="{language}" hreflang="{language}" target="_self"')
+        assert languageLink in selector, (
+            "The native language link must keep the topic and announce each link language"
         )
+        if locale == output.name:
+            assert f'{languageLink} aria-current="page"' in selector, (
+                "The selector must announce the locale of the current topic"
+            )
 
     assert 'src="../assets/locale-links.js" defer' in rendered, (
         "A generated topic must load its own deferred symbol-anchor script"

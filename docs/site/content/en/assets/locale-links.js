@@ -5,8 +5,6 @@
 
 function updateLocaleFragments() {
   for (const link of document.querySelectorAll(".md-select__link[hreflang]")) {
-    // Let the browser follow links that already target the translated topic.
-    link.target = "_self";
     const target = new URL(link.href);
     target.hash = window.location.hash;
     link.href = target.href;

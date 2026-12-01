@@ -10,6 +10,7 @@ theme:
   language: en
   logo: assets/images/1337-logo.png
   favicon: assets/images/1337-logo.png
+  custom_dir: overrides
   palette:
     - scheme: slate
       primary: black
@@ -34,8 +35,6 @@ extra:
     - name: 简体中文
       link: https://fuzzy-technologies.github.io/1337/api/latest/zh-cn/
       lang: zh-CN
-hooks:
-  - locale_links.py
 plugins:
   - search
   - mkdocstrings:
