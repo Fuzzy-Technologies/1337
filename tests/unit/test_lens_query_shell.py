@@ -18,6 +18,22 @@ from fuzzy1337.shell import MAX_LENS_QUERY_BYTES, InteractiveShell, ReadLensQuer
 from tests.unit.test_lenses import Model
 
 
+def test_WindowsArgumentsKeepLiteralPathsAndQuotes(monkeypatch):
+    """Preserve native paths in unquoted queries and quoted workspace arguments."""
+
+    from fuzzy1337 import shell
+
+    monkeypatch.setattr(shell.sys, "platform", "win32")
+    path = r"C:\Users\reviewer\query.json"
+    assert shell._SplitShellArguments(f"model --query {path} --json") == [
+        "model", "--query", path, "--json",
+    ], "A Windows path must arrive unchanged at the saved-query reader"
+    shared = r"\\server\team files\workspace"
+    assert shell._SplitShellArguments(f'open "{shared}"') == ["open", shared], (
+        "Quoted Windows paths must retain UNC syntax and spaces"
+    )
+
+
 def test_ExplicitQueryReplacesPresetForOneRenderWithoutActions(tmp_path, monkeypatch):
     """A literal case-preserving path replays the SDK query without retaining hidden filters."""
 

@@ -57,6 +57,28 @@ HISTORY_LIMIT = 100
 MAX_LENS_QUERY_BYTES = 64 * 1024
 
 
+def _SplitShellArguments(argument: str) -> list[str]:
+    """Split quoted workbench arguments while retaining native Windows path separators.
+
+    Args:
+        argument: One operator-entered argument line.
+
+    Returns:
+        Literal arguments for the selected command.
+
+    Raises:
+        ValueError: A quoted argument is unterminated.
+    """
+
+    lexer = shlex.shlex(argument, posix=True)
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    if sys.platform == "win32":
+        lexer.escape = ""
+
+    return list(lexer)
+
+
 def ReadLensQuery(path: Path) -> LensQuery:
     """Read one bounded literal query file through the existing typed lens decoder.
 
@@ -604,7 +626,7 @@ class InteractiveShell(cmd.Cmd):
         from fuzzy1337.cli import RunProductCommand
 
         try:
-            arguments = shlex.split(argument)
+            arguments = _SplitShellArguments(argument)
             jsonOutput = "--json" in arguments
             arguments = [item for item in arguments if item != "--json"]
             status = RunProductCommand(command, arguments, cast(TextIO, self.stdout),
@@ -845,7 +867,7 @@ class InteractiveShell(cmd.Cmd):
         usage = "usage: view <name> [--query <file>] [--json]"
 
         try:
-            parts = shlex.split(argument)
+            parts = _SplitShellArguments(argument)
 
         except ValueError:
             self.Write(usage)

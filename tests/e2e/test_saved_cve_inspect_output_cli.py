@@ -77,8 +77,9 @@ def test_InstalledSingleInspectPreservesUnicodeJsonAndSavedBytes(
     )
 
     if encoding == "utf-8":
-        assert result.stdout == expectedOutput.getvalue().encode("utf-8"), (
-            "Installed UTF-8 mode must preserve every pre-existing canonical output byte"
+        expectedDocument = expectedOutput.getvalue().removesuffix("\n").encode("utf-8")
+        assert result.stdout == expectedDocument + os.linesep.encode("ascii"), (
+            "The installed CLI must write the canonical UTF-8 document and its native line ending"
         )
 
     elif not corrupt:

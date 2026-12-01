@@ -75,8 +75,8 @@ and reparses all original JSON. Another acquisition, workspace or source-family
 root cannot replace the original. Inspection works after moving the whole owning
 workspace, without a receive, model save or original external input file.
 
-Single-record JSON output preserves the existing canonical bytes on UTF-8
-streams. If the caller's declared output codec cannot represent the complete
+Single-record JSON output writes the canonical document bytes to UTF-8
+streams. The console terminates the document with the platform line ending. If the caller's declared output codec cannot represent the complete
 document, standard JSON Unicode escapes preserve all source text and mandatory
 notices, including on `PYTHONIOENCODING=ascii:strict`. Decoding the JSON yields
 the same structure and Unicode strings. This terminal presentation does not
