@@ -33,8 +33,9 @@ mandatory output gates.
 
 The reference opens in the dark palette by default, regardless of the operating
 system's appearance. The header includes a light/dark toggle; the browser remembers
-the reader's explicit choice. Its language selector links English, Russian and
-Simplified Chinese routes and keeps the current page when switching languages.
+the reader's explicit choice. Its language selector links directly to the current
+page in English, Russian and Simplified Chinese within the selected edition.
+The links also carry the current symbol anchor when JavaScript is enabled.
 Missing translations continue to show the explicit English fallback notice.
 
 The header logo and PNG favicon reuse the exact approved

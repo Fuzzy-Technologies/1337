@@ -579,6 +579,11 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
 
                 baseUrl = f"{manifest['publicationPath']}/api/{channel}/{locale}/"
                 config = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(encoding="utf-8"))
+
+                if "custom_dir" in config["theme"]:
+                    override = config["theme"]["custom_dir"]
+                    config["theme"]["custom_dir"] = str(LocalInput(root, f"docs/site/{override}"))
+
                 config["docs_dir"] = str(content)
                 rendered = Path(temporaryRoot) / channel / locale
                 config["site_dir"] = str(rendered)
