@@ -4,9 +4,9 @@
 
 ![Fuzzy Technologies 的 1337 Security Workbench](https://fuzzy-technologies.com/1337/static/images/1337-logo.png)
 
-1337 是供安全工程师、AI 助手和 CI 使用的本地安全工作台。每项发现都关联到具体对象、观测记录和原始证据。把工作区交给同事，他们就能在另一台计算机上离线核验这些记录。
-
 [产品网站](https://fuzzy-technologies.com/1337/zh-cn/) · [使用指南](https://fuzzy-technologies.com/1337/guide/zh-cn/) · [Python API 0.4.0 参考](https://fuzzy-technologies.com/1337/api/0.4.0/zh-cn/) · [版本说明与下载（英文）](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)
+
+1337 是面向安全工程师、AI 智能体和 CI/CD 流水线的本地安全工作台，用于安全评估和调查。从已保存的安全发现入手，追溯原始证据，再把完整的评估目录交给同事，让对方可以离线核验记录并重新生成报告。
 
 ## 打开第一份报告
 

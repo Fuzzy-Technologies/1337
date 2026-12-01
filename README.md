@@ -4,14 +4,11 @@
 
 ![1337 Security Workbench by Fuzzy Technologies](docs/site/content/en/assets/images/1337-logo.png)
 
-**1337 Security Workbench by Fuzzy Technologies** is a local-first security
-workbench for human operators, CLI-capable AI agents and CI. Run explicitly
-approved checks, keep the original evidence in a portable workspace, reopen its
-Security Object Model, and export reports without contacting the target again.
-
 > Models reason. 1337 keeps state, governs execution, and preserves evidence.
 
 [Product site](https://fuzzy-technologies.com/1337/) · [Operator guide](https://fuzzy-technologies.com/1337/guide/en/) · [Python API 0.4.0](https://fuzzy-technologies.com/1337/api/0.4.0/en/) · [Release notes and downloads](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)
+
+1337 gives security engineers, AI agents and CI/CD pipelines a local workbench for assessment and investigation. Start from saved findings and trace them back to the original evidence. Share the complete review folder so a colleague can verify the records and reproduce the report offline.
 
 ## Open your first report
 
