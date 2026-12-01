@@ -465,7 +465,7 @@ def test_OfflineToolRunsDeterministicallyAndLeavesOriginalInputsUntouched(tmp_pa
     invalid = b"private invalid input"
 
     for side, path, contents in (("baseline", left, before), ("candidate", right, after)):
-        expected = f"The {side} report is invalid or unreadable.\n".encode()
+        expected = f"The {side} report is invalid or unreadable.{os.linesep}".encode()
         path.write_bytes(invalid)
         failure = subprocess.run(args, cwd=ROOT, capture_output=True, check=False, timeout=10)
         assert failure.returncode == 2 and not failure.stdout, (
@@ -493,7 +493,8 @@ def test_OfflineToolRunsDeterministicallyAndLeavesOriginalInputsUntouched(tmp_pa
         "Reject an invalid shared scanner selection with no partial JSON."
     )
     assert shared.stderr == (
-        b"Cannot compare the selected functional reports: invalid or unreadable input.\n"
+        b"Cannot compare the selected functional reports: invalid or unreadable input."
+        + os.linesep.encode()
     ), "A shared scanner selection failure must stay generic."
 
     for side, field, value in (
@@ -508,7 +509,7 @@ def test_OfflineToolRunsDeterministicallyAndLeavesOriginalInputsUntouched(tmp_pa
         assert failure.returncode == 2 and not failure.stdout, (
             "Reject an invalid side selection without emitting partial JSON."
         )
-        assert failure.stderr == f"The {side} report selection is invalid.\n".encode(), (
+        assert failure.stderr == f"The {side} report selection is invalid.{os.linesep}".encode(), (
             "Identify the rejected declaration without disclosing its value or the report path."
         )
         assert left.read_bytes() == before and right.read_bytes() == after, (
