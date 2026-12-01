@@ -1,5 +1,7 @@
 # 1337 Security Workbench
 
+**English** · [Русский](docs/README.ru.md) · [简体中文](docs/README.zh-cn.md)
+
 ![1337 Security Workbench by Fuzzy Technologies](docs/site/content/en/assets/images/1337-logo.png)
 
 **1337 Security Workbench by Fuzzy Technologies** is a local-first security
@@ -9,18 +11,21 @@ Security Object Model, and export reports without contacting the target again.
 
 > Models reason. 1337 keeps state, governs execution, and preserves evidence.
 
-**Version 0.3.0** is an early Community product. It contains
-workflows absent from the immutable [v0.2.1 release](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.2.1).
-See the [release card](docs/releases/v0.3.0.md) for capabilities, examples and
-validation, and [release delivery](docs/RELEASE_WORKFLOW.md) for artifact provenance.
-Apache-2.0 Community core. New development builds require CPython 3.13 or newer
-and pinned FuzzyRoutines 2.1.0; the published v0.3.0 keeps its original contracts.
+[Product site](https://fuzzy-technologies.com/1337/) · [Operator guide](https://fuzzy-technologies.com/1337/guide/en/) · [Python API 0.4.0](https://fuzzy-technologies.com/1337/api/0.4.0/en/) · [Release notes and downloads](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)
 
-The next M3 development slice adds [a guided assessment](docs/GUIDED_ASSESSMENT.md),
-[readable HTML](docs/REPORTING.md) and [five-level source severity](docs/FUZZY_ASSESSMENTS.md).
-Use its reviewed source wheel; these additions are not claims about the released wheel.
+## Open your first report
 
-## What you can use now
+Use a fresh virtual environment with **CPython 3.13 or newer** and choose a directory where `portal-review` does not yet exist. The version command should print `1337 0.4.0`. [Windows, PyCharm and Linux/macOS setup](https://fuzzy-technologies.com/1337/guide/en/quickstart/) · [PyPI](https://pypi.org/project/1337/0.4.0/)
+
+```sh
+python -m pip install 1337==0.4.0
+python -m fuzzy1337 --version
+python -m fuzzy1337 demo saved-web portal-review --json
+```
+
+Open **`portal-review/reports/overview.html`**. The seven bundled portal records contain redirects, sign-in forms, cookies and cache settings. Six can be assessed. Input 5 leaves the cookie's applicability unknown. Follow any of the **seven informational findings** back to its input number and SHA-256 digest. [Walk through the seven records](https://fuzzy-technologies.com/1337/guide/en/saved-web/)
+
+## Workflows for a reviewed source build
 
 | Task                             | Current interface                                                                | What you keep                                                                            |
 | -------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -46,21 +51,11 @@ service, autonomous target discovery, broad workflow lenses and M4 attack-path
 showcase remain roadmap work. Experimental interfaces and compatibility classes
 are documented in [Compatibility](docs/COMPATIBILITY.md).
 
-## Install and do useful work
+## Work from a reviewed development revision
 
-Install the exact version in a clean environment:
-
-```bash
-python -m venv .venv-demo
-source .venv-demo/bin/activate
-python -m pip install 1337==0.3.0
-1337 --version
-1337 doctor
-```
-
-The version command must report `1337 0.3.0`; do not substitute another package or
-version if installation fails. For development builds, use one reviewed source
-revision and build its wheel in a fresh output directory:
+New development builds require CPython 3.13 or newer and pinned FuzzyRoutines
+2.1.0. Build the wheel from one reviewed source revision in a fresh output
+directory.
 
 ```bash
 git clone https://github.com/Fuzzy-Technologies/1337.git
@@ -120,6 +115,11 @@ an engineer can reopen the same model offline to review the evidence.
 All three follow the same scope and approval policy.
 No mandatory check calls a paid LLM or grades model output.
 
+For the source revision's evidence and reporting workflows, see
+[guided assessment](docs/GUIDED_ASSESSMENT.md), [readable HTML](docs/REPORTING.md)
+and [five-level source severity](docs/FUZZY_ASSESSMENTS.md). See
+[release delivery](docs/RELEASE_WORKFLOW.md) for artifact provenance.
+
 ## Produce a real Finding with the core
 
 The [owned Git HEAD recipe](docs/OWNED_GIT_HEAD_RECIPE.md) copies a standalone
@@ -149,7 +149,7 @@ copyable examples and the release validation boundary.
 follow published `master`. Use [tag-pinned v0.3.0 instructions](https://github.com/Fuzzy-Technologies/1337/tree/v0.3.0/docs)
 for this version and the same source revision's `docs/` for development builds;
 [v0.2.1 documentation](https://github.com/Fuzzy-Technologies/1337/tree/v0.2.1/docs)
-remains the reproducible older release guide. English is canonical; API RU/zh-cn
+remains the reproducible guide to [the v0.2.1 release](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.2.1). English is canonical; API RU/zh-cn
 routes currently identify English fallback content explicitly.
 
 ## Direction
