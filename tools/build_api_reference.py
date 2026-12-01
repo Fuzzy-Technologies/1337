@@ -321,6 +321,7 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
     # The rendered tree is private and complete. Sidebar links share parent directories
     # and destinations across pages, while an individual link can name its own fragment.
     resolvePath = cache(Path.resolve)
+    isDirectory = cache(Path.is_dir)
     siteRoot = resolvePath(site)
 
     for path, parsed in pages.items():
@@ -341,9 +342,18 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
             else:
                 target = path.parent / route if route else path
 
+            # Normalization can discard a missing directory or file before a parent step.
+            parts = target.parts
+
+            if any(
+                part == ".." and not isDirectory(Path(*parts[:index]))
+                for index, part in enumerate(parts)
+            ):
+                raise ValueError(f"Broken generated local link: {path.name}: {link}")
+
             candidate = resolvePath(target.parent) / target.name
 
-            if target.is_dir():
+            if isDirectory(target):
                 candidate = candidate / "index.html"
 
             target = resolvePath(candidate)
