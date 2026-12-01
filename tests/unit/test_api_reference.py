@@ -310,23 +310,46 @@ def test_OutputResolvesDirectoryAbsoluteAndExternalLinks(tmp_path: Path) -> None
 
 
 def test_SharedDirectoryLookupStillChecksEveryAnchorAndOriginalPath(tmp_path: Path) -> None:
-    """A valid cached destination must not admit a bad fragment or a missing directory."""
+    """Validate original path segments and each anchor when links share a destination."""
 
     (tmp_path / "search").mkdir()
     (tmp_path / "search/search_index.json").write_text("{}")
     (tmp_path / "linked").mkdir()
     (tmp_path / "linked/index.html").write_text('<h1 id="exists">Page</h1>')
+    (tmp_path / "regular-file").write_text("Not a directory")
     page = tmp_path / "index.html"
-    valid = '<a href="linked/#exists">Valid</a>'
-    page.write_text(valid + '<a href="linked/#absent">Missing anchor</a>')
+    valid = (
+        '<h1 id="root">Root</h1><a href="#root">Current page</a>'
+        '<a href="linked/#exists">Valid</a>'
+    )
+    page.write_text(
+        valid + '<a href="linked/../linked/#exists">Valid parent link</a>'
+        '<a href="linked/..#root">Valid terminal parent link</a>'
+        '<a href="/1337/api/latest/en/linked/../linked/index.html#exists">Valid absolute link</a>'
+    )
 
-    with pytest.raises(ValueError, match="Broken generated anchor"):
-        API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
+    assert API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")["pages"] == 2, (
+        "An existing directory must allow parent-relative links to its destination"
+    )
 
-    page.write_text(valid + '<a href="missing/../linked/#exists">Missing directory</a>')
+    for route in ("linked/#absent", "linked/../linked/#absent"):
+        page.write_text(valid + f'<a href="{route}">Missing anchor</a>')
 
-    with pytest.raises(ValueError, match="Broken generated local link"):
-        API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
+        with pytest.raises(ValueError, match="Broken generated anchor"):
+            API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
+
+    for route in (
+        "missing/../linked/#exists",
+        "regular-file/../linked/#exists",
+        "missing/../linked/index.html#exists",
+        "regular-file/../linked/index.html#exists",
+        "missing/..#root",
+        "regular-file/..#root",
+    ):
+        page.write_text(valid + f'<a href="{route}">Invalid directory</a>')
+
+        with pytest.raises(ValueError, match="Broken generated local link"):
+            API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
 
 
 def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(

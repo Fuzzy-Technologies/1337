@@ -321,7 +321,26 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
     # The rendered tree is private and complete. Sidebar links share parent directories
     # and destinations across pages, while an individual link can name its own fragment.
     resolvePath = cache(Path.resolve)
+    isDirectory = cache(Path.is_dir)
     siteRoot = resolvePath(site)
+
+    @cache
+    def ParentSegmentsExist(path: Path) -> bool:
+        """Check each directory that precedes a parent step before normalization.
+
+        Args:
+            path: Original directory path with its parent segments intact.
+
+        Returns:
+            Whether each parent step starts in an existing directory.
+        """
+
+        parts = path.parts
+
+        return all(
+            part != ".." or isDirectory(Path(*parts[:index]))
+            for index, part in enumerate(parts)
+        )
 
     for path, parsed in pages.items():
         for link in parsed.links:
@@ -341,9 +360,17 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
             else:
                 target = path.parent / route if route else path
 
-            candidate = resolvePath(target.parent) / target.name
+            parent = target.parent
 
-            if target.is_dir():
+            # A terminal parent step also needs to check the original directory.
+            if not ParentSegmentsExist(parent) or (
+                target.name == ".." and not isDirectory(parent)
+            ):
+                raise ValueError(f"Broken generated local link: {path.name}: {link}")
+
+            candidate = resolvePath(parent) / target.name
+
+            if isDirectory(target):
                 candidate = candidate / "index.html"
 
             target = resolvePath(candidate)
