@@ -19,6 +19,7 @@ SITEMAP = ROOT / "sitemap.xml"
 SITE_SOURCE_FILES = {
     "_config.yml",
     "_layouts/default.html",
+    "_layouts/versions.html",
     "index.md",
     "llms.txt",
     "ru/index.md",
@@ -27,6 +28,9 @@ SITE_SOURCE_FILES = {
     "static/light.css",
     "static/main.js",
     "static/style.css",
+    "versions/en/index.md",
+    "versions/ru/index.md",
+    "versions/zh-cn/index.md",
     "zh-cn/index.md",
 }
 SITE_SOURCE_ROOTS = {Path(path).parts[0] for path in SITE_SOURCE_FILES}
@@ -310,4 +314,54 @@ def test_SitemapContainsOnlyPublicLocalizedRoutes() -> None:
     for language in ("en", "ru", "zh-CN", "x-default"):
         assert f'hreflang="{language}"' in sitemap, (
             "sitemap contains only public localized routes invariant failed."
+        )
+
+
+@pytest.mark.parametrize("language", ("en", "ru", "zh-CN"))
+def test_VersionsArchivePreservesLocaleAndVersion(language: str) -> None:
+    """Keep the versions menu and release destinations correct for each locale."""
+
+    locale = language.lower()
+    route = f"/versions/{locale}/"
+    content = Read(ROOT / f"versions/{locale}/index.md")
+    layout = Read(ROOT / "_layouts/default.html")
+    switcher = Read(ROOT / "_layouts/versions.html")
+    repository = "https://github.com/Fuzzy-Technologies/1337"
+    site = "https://fuzzy-technologies.com"
+
+    assert f"\nlang: {language}\n" in content and f"\npermalink: {route}\n" in content, (
+        f"The archive at {route} must declare its {language} language and permalink"
+    )
+    assert f"assign versions_path = '{route}'" in layout, (
+        f"The product navigation must include the versions route {route}"
+    )
+    assert f"href=\"{{{{ '{route}' | relative_url }}}}\" hreflang=\"{language}\"" in switcher, (
+        f"The archive's {language} language switch must open {route}"
+    )
+    assert f"hreflang=\"{language}\" href=\"{{{{ '{route}' | absolute_url }}}}\"" in layout, (
+        f"The archive's {language} alternate URL must use {route}"
+    )
+    assert f"'/api/latest/{locale}/' | relative_url" in content, (
+        f"The archive at {route} must link to the latest {language} API reference"
+    )
+
+    current, previous = content.split("\n## 0.3.0\n")
+    assert "\n## 0.4.0\n" in current, f"The archive at {route} must list 0.4.0 before 0.3.0"
+    assert f"{repository}/blob/v0.4.0/guide/{locale}/index.md" in current, (
+        f"The 0.4.0 entry at {route} must link to the tagged {language} guide source"
+    )
+    assert f"{site}/manuals/1337/0.3.0/{locale}/" in previous, (
+        f"The 0.3.0 entry at {route} must link to the published {language} handbook"
+    )
+
+    for version, section in (("0.4.0", current), ("0.3.0", previous)):
+        assert f"{site}/1337/api/{version}/{locale}/" in section, (
+            f"The {version} entry at {route} must link to the released {language} API reference"
+        )
+        releaseAsset = f"{repository}/releases/download/v{version}/1337-{version}-api-docs"
+        assert f"{releaseAsset}.tar.gz" in section, (
+            f"The {version} entry at {route} must link to the original API archive"
+        )
+        assert f"{releaseAsset}.manifest.json" in section, (
+            f"The {version} entry at {route} must link to the release checksum manifest"
         )
