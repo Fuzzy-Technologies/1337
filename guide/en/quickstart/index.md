@@ -35,6 +35,8 @@ In PyCharm, select the newly created Python executable as the project interprete
 
 The version line should read `1337 0.4.0`. For a local wheel, obtain the expected SHA-256 independently. Download the wheel and `SHA256SUMS` from the [release files](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0). Compare the wheel's SHA-256 with the expected value, then repeat the pip install command above using `./1337-0.4.0-py3-none-any.whl` in place of `1337==0.4.0`.
 
+1337 brings security assessment and investigation into a shared workflow for security engineers, AI agents and CI/CD pipelines. Each finding points back to the evidence behind it. Share the saved workspace so a colleague can verify the original records and reproduce the report offline.
+
 ## Open your first report
 
 In a directory where `portal-review` does not yet exist, run the bundled example.
