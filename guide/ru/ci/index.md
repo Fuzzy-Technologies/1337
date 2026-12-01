@@ -18,11 +18,11 @@ python -m fuzzy1337 report export portal-review/workspace --format junit --outpu
 
 Для примера из комплекта в `portal-review/scan-summary.json` ожидаются следующие значения.
 
-| Поле | Значение |
-| --- | ---: |
-| `counts.assessed` | 6 |
-| `counts.unknown` | 1 |
-| `counts.observations` | 7 |
+| Поле                  | Значение |
+| --------------------- | -------: |
+| `counts.assessed`     | 6        |
+| `counts.unknown`      | 1        |
+| `counts.observations` | 7        |
 
 Правило CI может отдельно учитывать находки и записи, для которых данных недостаточно. В [примере сравнения (EN)](../../en/saved-web/#show-how-ci-can-compare-two-observations) из двух сохранённых ответов строятся JSON и HTML с результатом и хешами обеих записей.
 

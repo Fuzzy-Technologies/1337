@@ -18,11 +18,11 @@ python -m fuzzy1337 report export portal-review/workspace --format junit --outpu
 
 内置示例的 `portal-review/scan-summary.json` 应包含下列数值。
 
-| 字段 | 预期值 |
-| --- | ---: |
-| `counts.assessed` | 6 |
-| `counts.unknown` | 1 |
-| `counts.observations` | 7 |
+| 字段                    | 预期值  |
+| --------------------- | ---: |
+| `counts.assessed`     | 6    |
+| `counts.unknown`      | 1    |
+| `counts.observations` | 7    |
 
 可以根据团队的规则分别处理发现和仍未得到评估的记录。[重定向比较示例（英文）](../../en/saved-web/#show-how-ci-can-compare-two-observations)展示如何用两份保存的响应生成 JSON 和 HTML，核对结果以及两条记录的摘要。
 

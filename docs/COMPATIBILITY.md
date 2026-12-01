@@ -4,11 +4,11 @@ This is **Compatibility Contract v1** for 1337 Security Workbench. Each release 
 
 ## Stability classes
 
-| Class | Promise |
-| --- | --- |
-| Stable | An explicitly documented public contract. Breaking changes follow the release and schema rules below. |
-| Experimental | A documented interface under development. Changes are recorded in the release notes or changelog. |
-| Internal | Implementation details may change between builds. |
+| Class        | Promise                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| Stable       | An explicitly documented public contract. Breaking changes follow the release and schema rules below. |
+| Experimental | A documented interface under development. Changes are recorded in the release notes or changelog.     |
+| Internal     | Implementation details may change between builds.                                                     |
 
 Consumers should rely on the documented fields and statuses of a versioned schema. Human-readable terminal formatting and internal module layouts may change. The [0.4.0 Python API reference](https://fuzzy-technologies.com/1337/api/0.4.0/en/) lists the selected SDK interfaces.
 
@@ -16,14 +16,14 @@ Consumers should rely on the documented fields and statuses of a versioned schem
 
 This release packages the M3 evidence, findings, intelligence and reports workflow. For pipelines that run experimental live checks from [v0.3.0](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0), keep the earlier package pinned and use its [operator manual](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/). Agreement of schema version numbers alone does not establish that an earlier workspace's contents are supported by this release.
 
-| Contract family | Version | Status | What a consumer can verify |
-| --- | ---: | --- | --- |
-| Workspace and model | 1 | Experimental | The [workspace](WORKSPACES.md) and [Security Object Model](SECURITY_MODEL.md) retain their identities, revisions and attributed relations after relocation as a complete directory. |
-| Evidence store | 1 | Experimental | The [evidence store](EVIDENCE.md) verifies retained content against its recorded size and SHA-256. |
-| Findings | 1 | Experimental | The [finding schema](../contracts/finding.schema.json) identifies the subject, check and location. [Detections and triage](FINDINGS.md) retain their attribution. |
-| Vulnerability intelligence | 1 | Experimental | Source documents have their own digests and receipts. [Local inspection](INTELLIGENCE_CLI.md) checks the selected snapshot against its source. |
-| Standards mapping pack | 1 | Experimental | Each [mapping](STANDARDS_MAPPING.md) identifies exact framework versions, its rationale, source citations and review state. |
-| Reporting and export | 1 | Experimental | The [model report](../contracts/report.schema.json) and [export result](../contracts/report-export-result.schema.json) have separate schemas. One verified workspace can produce HTML, JSON, SARIF and JUnit. |
+| Contract family            | Version | Status       | What a consumer can verify                                                                                                                                                                                    |
+| -------------------------- | ------: | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workspace and model        | 1       | Experimental | The [workspace](WORKSPACES.md) and [Security Object Model](SECURITY_MODEL.md) retain their identities, revisions and attributed relations after relocation as a complete directory.                           |
+| Evidence store             | 1       | Experimental | The [evidence store](EVIDENCE.md) verifies retained content against its recorded size and SHA-256.                                                                                                            |
+| Findings                   | 1       | Experimental | The [finding schema](../contracts/finding.schema.json) identifies the subject, check and location. [Detections and triage](FINDINGS.md) retain their attribution.                                             |
+| Vulnerability intelligence | 1       | Experimental | Source documents have their own digests and receipts. [Local inspection](INTELLIGENCE_CLI.md) checks the selected snapshot against its source.                                                                |
+| Standards mapping pack     | 1       | Experimental | Each [mapping](STANDARDS_MAPPING.md) identifies exact framework versions, its rationale, source citations and review state.                                                                                   |
+| Reporting and export       | 1       | Experimental | The [model report](../contracts/report.schema.json) and [export result](../contracts/report-export-result.schema.json) have separate schemas. One verified workspace can produce HTML, JSON, SARIF and JUnit. |
 
 ### Interpreting scores and saved results
 
