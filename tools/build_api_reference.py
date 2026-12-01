@@ -24,6 +24,20 @@ from pathlib import Path, PureWindowsPath
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+PAGE_FALLBACK = (
+    '!!! note "English fallback"\n'
+    "    This translation is missing; the canonical English reference follows.\n\n"
+)
+GENERATED_FALLBACK = (
+    '!!! note "English fallback for generated API descriptions"\n'
+    "    The generated descriptions below use the canonical English Python source.\n\n"
+)
+REFERENCE_BLOCK = re.compile(
+    r"(?m)^[ \t]*(?:>[ \t]*)*(?:#{1,6} *)?::: ?[^\n]+"
+    r"(?:\n(?: {4}| {0,3}\t)[^\n]*)*"
+    r"(?:\n[ \t]*\n(?: {4}| {0,3}\t)(?:handler|options):[^\n]*"
+    r"(?:\n(?: {4}| {0,3}\t)[^\n]*)*)?"
+)
 
 
 def LocalInput(root: Path, relative: str) -> Path:
@@ -216,28 +230,91 @@ def ValidateSymbolAnchors(anchors: set[str], symbols: list[str]) -> None:
         raise ValueError(f"Generated public API symbol anchors are missing: {', '.join(missing)}")
 
 
-def ValidateFallbackState(root: Path, manifest: dict) -> None:
-    """Reject states this initial fallback renderer cannot publish honestly.
+def ReadApprovedPages(root: Path, manifest: dict) -> dict[str, dict[Path, str]]:
+    """Select authenticated authored Markdown for canonical paths in target locales.
 
     Args:
         root: Checkout containing the canonical locale unit manifest.
         manifest: Unit-manifest path and ordered publication locales.
 
+    Returns:
+        Markdown indexed by locale and file path relative to the English content root.
+
     Raises:
-        ValueError: A target translation has any state other than explicit missing.
-        OSError: The locale manifest cannot be read.
+        ValueError: A state, review, translated file or generated API block is invalid.
+        OSError: A required manifest or Markdown input cannot be read.
         KeyError: Required locale or unit fields are absent.
     """
 
-    units = tomllib.loads((root / manifest["unitManifest"]).read_text(encoding="utf-8"))
+    unitManifest = LocalInput(root, manifest["unitManifest"])
+    unitBytes = unitManifest.read_bytes()
+    units = tomllib.loads(unitBytes.decode("utf-8"))
+    selection: dict[str, dict[Path, str]] = {locale: {} for locale in manifest["locales"][1:]}
+    approvals = []
 
     for unit in units["units"]:
-        for locale in manifest["locales"][1:]:
-            if unit.get("translations", {}).get(locale, {}).get("state") != "missing":
+        for locale in selection:
+            translation = unit.get("translations", {}).get(locale, {})
+            state = translation.get("state")
+
+            if state in {"missing", "draft", "review", "stale"}:
+                continue
+
+            if state != "approved" or unit.get("kind") != "page":
                 raise ValueError(
-                    f"Initial reference renderer supports only missing translations: "
-                    f"{unit['id']} {locale}; implement reviewed translation selection first"
+                    f"Unsupported API translation state {state!r}: {unit['id']} {locale}"
                 )
+
+            approvals.append((locale, unit, translation))
+
+    if not approvals:
+        return selection
+
+    # Render runs in isolated mode outside the checkout. Use the same standalone
+    # validation command as Build for canonical source identity and required review roles.
+    validation = subprocess.run(
+        [sys.executable, "-I", str(Path(__file__).resolve().with_name("locale_documentation.py")),
+         "validate", "--project-root", str(root.resolve())],
+        capture_output=True, encoding="utf-8", check=False, timeout=30,
+    )
+
+    if validation.returncode:
+        raise ValueError(f"API translation validation failed:\n{validation.stderr.strip()}")
+
+    if unitManifest.read_bytes() != unitBytes:
+        raise ValueError("API translation manifest changed during validation")
+
+    sourceRoot = LocalInput(root, f"{manifest['contentRoot']}/en")
+
+    for locale, unit, translation in approvals:
+        sourcePath = LocalInput(root, unit["sourcePath"])
+        localizedBytes = LocalInput(root, translation["path"]).read_bytes()
+        translationHash = f"sha256:{hashlib.sha256(localizedBytes).hexdigest()}"
+        label = f"{unit['id']} {locale}"
+
+        if any(review.get("reviewedTranslationHash") != translationHash
+               for review in translation["reviews"]):
+            raise ValueError(f"Reviewed API translation hash does not match the Markdown: {label}")
+
+        localized = localizedBytes.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        canonical = sourcePath.read_text(encoding="utf-8")
+
+        if not localized.strip() or localized == canonical:
+            raise ValueError(f"Approved API translation must contain localized Markdown: {label}")
+
+        canonicalBlocks = REFERENCE_BLOCK.findall(canonical)
+
+        if REFERENCE_BLOCK.findall(localized) != canonicalBlocks:
+            raise ValueError(
+                f"Approved API translation must preserve generated API blocks: {label}"
+            )
+
+        if canonicalBlocks:
+            localized = REFERENCE_BLOCK.sub(GENERATED_FALLBACK + r"\g<0>", localized)
+
+        selection[locale][sourcePath.relative_to(sourceRoot)] = localized
+
+    return selection
 
 
 def ValidateWheelSources(root: Path, installed_packages: Path, packages: list[str]) -> None:
@@ -523,7 +600,7 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     manifest = ReadManifest(root)
     surfaces = ValidateInventory(root, manifest)
-    ValidateFallbackState(root, manifest)
+    approvedPages = ReadApprovedPages(root, manifest)
 
     if (
         not installed_packages.is_dir()
@@ -556,13 +633,15 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
                 shutil.copytree(root / manifest["contentRoot"] / "en", content)
 
                 if locale != "en":
+                    translations = approvedPages[locale]
+
                     for page in content.rglob("*.md"):
-                        page.write_text(
-                            "!!! note \"English fallback\"\n"
-                            "    This translation is missing; "
-                            "the canonical English reference follows.\n\n"
-                            + page.read_text(encoding="utf-8"), encoding="utf-8"
-                        )
+                        translated = translations.get(page.relative_to(content))
+
+                        if translated is None:
+                            translated = PAGE_FALLBACK + page.read_text(encoding="utf-8")
+
+                        page.write_text(translated, encoding="utf-8")
 
                 if channel != "latest":
                     for page in content.rglob("*.md"):
