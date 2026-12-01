@@ -329,19 +329,39 @@ def test_VersionsArchivePreservesLocaleAndVersion(language: str) -> None:
     repository = "https://github.com/Fuzzy-Technologies/1337"
     site = "https://fuzzy-technologies.com"
 
-    assert f"\nlang: {language}\n" in content and f"\npermalink: {route}\n" in content
-    assert f"assign versions_path = '{route}'" in layout
-    assert f"href=\"{{{{ '{route}' | relative_url }}}}\" hreflang=\"{language}\"" in switcher
-    assert f"hreflang=\"{language}\" href=\"{{{{ '{route}' | absolute_url }}}}\"" in layout
-    assert f"'/api/latest/{locale}/' | relative_url" in content
+    assert f"\nlang: {language}\n" in content and f"\npermalink: {route}\n" in content, (
+        f"The archive at {route} must declare its {language} language and permalink"
+    )
+    assert f"assign versions_path = '{route}'" in layout, (
+        f"The product navigation must include the versions route {route}"
+    )
+    assert f"href=\"{{{{ '{route}' | relative_url }}}}\" hreflang=\"{language}\"" in switcher, (
+        f"The archive's {language} language switch must open {route}"
+    )
+    assert f"hreflang=\"{language}\" href=\"{{{{ '{route}' | absolute_url }}}}\"" in layout, (
+        f"The archive's {language} alternate URL must use {route}"
+    )
+    assert f"'/api/latest/{locale}/' | relative_url" in content, (
+        f"The archive at {route} must link to the latest {language} API reference"
+    )
 
     current, previous = content.split("\n## 0.3.0\n")
-    assert "\n## 0.4.0\n" in current
-    assert f"{repository}/blob/v0.4.0/guide/{locale}/index.md" in current
-    assert f"{site}/manuals/1337/0.3.0/{locale}/" in previous
+    assert "\n## 0.4.0\n" in current, f"The archive at {route} must list 0.4.0 before 0.3.0"
+    assert f"{repository}/blob/v0.4.0/guide/{locale}/index.md" in current, (
+        f"The 0.4.0 entry at {route} must link to the tagged {language} guide source"
+    )
+    assert f"{site}/manuals/1337/0.3.0/{locale}/" in previous, (
+        f"The 0.3.0 entry at {route} must link to the published {language} handbook"
+    )
 
     for version, section in (("0.4.0", current), ("0.3.0", previous)):
-        assert f"{site}/1337/api/{version}/{locale}/" in section
+        assert f"{site}/1337/api/{version}/{locale}/" in section, (
+            f"The {version} entry at {route} must link to the released {language} API reference"
+        )
         releaseAsset = f"{repository}/releases/download/v{version}/1337-{version}-api-docs"
-        assert f"{releaseAsset}.tar.gz" in section
-        assert f"{releaseAsset}.manifest.json" in section
+        assert f"{releaseAsset}.tar.gz" in section, (
+            f"The {version} entry at {route} must link to the original API archive"
+        )
+        assert f"{releaseAsset}.manifest.json" in section, (
+            f"The {version} entry at {route} must link to the release checksum manifest"
+        )
