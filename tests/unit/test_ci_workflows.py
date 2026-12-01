@@ -10,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+from zipfile import ZipFile
 
 import pytest
 import yaml
@@ -1326,6 +1327,84 @@ def test_InstalledConfigurationWorkersRegisterRealIsolationAndPreserveFixedSelec
     assert len(helper.CASE_IDS) == 4 and len(set(helper.CASE_IDS)) == 4, (
         "Required installed helper report identities must remain exactly four unique cases"
     )
+
+
+@pytest.mark.parametrize(("mutation", "message"), (
+    ("absent-source", "explicit physical regular file"),
+    ("wrong-bytes", "differs from the exact clean source"),
+    ("undeclared-source", "explicit physical regular file"),
+    ("traversal-member", "canonical relative path"),
+    ("traversal-mapping", "canonical relative path"),
+    ("ambiguous-mapping", "requires a unique package destination"),
+    ("symlinked-source", "must not follow symbolic links"),
+    ("omitted-include", "missing a source package or force-included file"),
+))
+def test_InstalledConfigurationWheelProvenanceRejectsInvalidMappings(
+    tmp_path, mutation, message,
+) -> None:
+    """Reject ambiguous, missing, unsafe or mismatching wheel sources with no fallback."""
+
+    from tests.fixtures.trivy.native_configuration_material_acceptance import WheelProvenance
+
+    repository = tmp_path / "checkout"
+    package = repository / "src/fuzzy1337"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_bytes(b"")
+    contracts = repository / "contracts"
+    source = "contracts/example.json"
+    member = "fuzzy1337/contracts/example.json"
+    content = b"{}"
+    declaration = f'"{source}" = "{member}"\n'
+
+    if mutation == "traversal-mapping":
+        declaration = f'"../{source}" = "{member}"\n'
+
+    elif mutation == "ambiguous-mapping":
+        declaration += f'"contracts/other.json" = "{member}"\n'
+
+    (repository / "pyproject.toml").write_text(
+        "[tool.hatch.build.targets.wheel.force-include]\n" + declaration, encoding="utf-8"
+    )
+
+    if mutation == "symlinked-source":
+        original = repository / "original-contracts"
+        original.mkdir()
+        (original / "example.json").write_bytes(content)
+
+        try:
+            contracts.symlink_to(original, target_is_directory=True)
+
+        except OSError as error:
+            pytest.skip(f"Test environment cannot create symlinks: {error}")
+
+    else:
+        contracts.mkdir()
+        (contracts / "other.json").write_bytes(content)
+
+        if mutation == "absent-source":
+            alternative = repository / "src" / member
+            alternative.parent.mkdir()
+            alternative.write_bytes(content)
+
+        else:
+            (repository / source).write_bytes(b"[]" if mutation == "wrong-bytes" else content)
+
+    wheel = tmp_path / "1337-0.0.0-py3-none-any.whl"
+
+    with ZipFile(wheel, "w") as archive:
+        archive.writestr("fuzzy1337/__init__.py", b"")
+
+        if mutation != "omitted-include":
+            archive.writestr(member, content)
+
+        if mutation == "undeclared-source":
+            archive.writestr("fuzzy1337/contracts/other.json", content)
+
+        if mutation == "traversal-member":
+            archive.writestr("fuzzy1337/../../contracts/example.json", content)
+
+    with pytest.raises(ValueError, match=message):
+        WheelProvenance(repository, wheel)
 
 
 @pytest.mark.parametrize("mutation", ("missing-case", "skipped", "error", "stale-head"))
