@@ -320,10 +320,18 @@ def test_SharedDirectoryLookupStillChecksEveryAnchorAndOriginalPath(tmp_path: Pa
     with pytest.raises(ValueError, match="Broken generated anchor"):
         API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
 
-    page.write_text(valid + '<a href="missing/../linked/#exists">Missing directory</a>')
+    page.write_text(valid + '<a href="linked/../linked/#exists">Valid traversal</a>')
+    assert API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")["pages"] == 2, (
+        "A parent step through an existing directory must stay valid"
+    )
 
-    with pytest.raises(ValueError, match="Broken generated local link"):
-        API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
+    for route in (
+        "missing/../linked/", "index.html/../linked/", "LINKED/", "linked/INDEX.html",
+        "linked%5Cindex.html",
+    ):
+        page.write_text(valid + f'<a href="{route}#exists">Invalid destination</a>')
+        with pytest.raises(ValueError, match="Broken generated local link"):
+            API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
 
 
 def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(

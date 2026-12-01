@@ -320,8 +320,44 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
 
     # The rendered tree is private and complete. Sidebar links share parent directories
     # and destinations across pages, while an individual link can name its own fragment.
-    resolvePath = cache(Path.resolve)
-    siteRoot = resolvePath(site)
+    siteRoot = site.resolve()
+    entries = sorted(site.rglob("*"))
+    directories = {path.relative_to(site).parts for path in entries if path.is_dir()} | {()}
+    files = {path.relative_to(site).parts: path for path in entries if path.is_file()}
+
+    @cache
+    def LinkTarget(parent: tuple[str, ...], route: str) -> Path:
+        """Resolve URL components against the exact names in the generated site.
+
+        Args:
+            parent: Site-relative components of the referring page's directory.
+            route: Decoded local URL path relative to that directory.
+
+        Returns:
+            The existing file inside the generated site, including a directory's index.
+
+        Raises:
+            ValueError: A component is missing or the link leaves the generated site.
+        """
+
+        parts = parent
+        for component in route.split("/"):
+            if parts not in directories or (component == ".." and not parts):
+                raise ValueError(f"Broken generated local link: {route}")
+
+            if component == "..":
+                parts = parts[:-1]
+            elif component not in ("", "."):
+                parts = (*parts, component)
+
+        if parts in directories:
+            parts = (*parts, "index.html")
+
+        target = files.get(parts)
+        if target is None or not target.resolve().is_relative_to(siteRoot):
+            raise ValueError(f"Broken generated local link: {route}")
+
+        return target.resolve()
 
     for path, parsed in pages.items():
         for link in parsed.links:
@@ -336,20 +372,11 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
                 if not route.startswith(base_url):
                     continue
 
-                target = site / route.removeprefix(base_url)
+                target = LinkTarget((), route.removeprefix(base_url))
 
             else:
-                target = path.parent / route if route else path
-
-            candidate = resolvePath(target.parent) / target.name
-
-            if target.is_dir():
-                candidate = candidate / "index.html"
-
-            target = resolvePath(candidate)
-
-            if not target.is_relative_to(siteRoot) or not target.is_file():
-                raise ValueError(f"Broken generated local link: {path.name}: {link}")
+                parent = path.parent.relative_to(siteRoot).parts
+                target = LinkTarget(parent, route) if route else path
 
             if (
                 url.fragment and target in pages
@@ -361,7 +388,7 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
         "pages": len(pages),
         "files": {
             path.relative_to(site).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
-            for path in sorted(site.rglob("*")) if path.is_file()
+            for path in files.values()
         },
     }
 
