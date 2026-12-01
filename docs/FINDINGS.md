@@ -4,8 +4,8 @@
 [ADR 0027](adr/0027-canonical-evidence-linked-findings.md). Findings are typed
 objects in the existing [Security Object Model](SECURITY_MODEL.md), owned by the
 same workspace and saved by the same `LocalModelStore`. This foundation adds
-normalization, deduplication, evidence linkage, and disposition transitions; it
-does not run scanners, remediate targets, authorize execution, or add a CLI.
+normalization, deduplication, evidence linkage, and disposition transitions.
+The [offline walkthrough](https://fuzzy-technologies.com/1337/guide/en/saved-web/) shows these records in the saved model.
 
 ## Identity and normalized fields
 
@@ -41,13 +41,13 @@ store. At least one evidence reference must remain linked to a stored finding.
 An operator update may reuse the evidence already retained by the object.
 
 `ToAttributes()` renders the independent version-1 finding attribute schema at
-[`contracts/finding.schema.json`](../contracts/finding.schema.json).
+[`contracts/finding.schema.json`](https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/contracts/finding.schema.json).
 `FromAttributes()` and generic SOM reads recompute its fingerprint and reject
 unknown/missing fields, unsupported versions, untyped values, and identity
 mismatches. The JSON Schema validates structural fields; runtime validation also
 checks fingerprints, total attribute size, same-workspace subjects, evidence
 linkage, and disposition transitions. The example attribute document at
-[`contracts/examples/finding.json`](../contracts/examples/finding.json) is a
+[`contracts/examples/finding.json`](https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/contracts/examples/finding.json) is a
 known-answer identity fixture, not a full evidence-backed workspace.
 
 The existing model envelope remains at version 1. Previous valid snapshots remain
@@ -77,12 +77,6 @@ The pure `ApplyFindings` boundary validates evidence references without reading
 bytes. A reference is not integrity proof. Use the verified boundary when ingesting
 local acquisition evidence; reopening model state does not reverify every raw
 artifact. Missing evidence remains an explicit evidence-store failure.
-
-The existing SDK `NormalizedFinding` is a provider-neutral envelope. The
-first-party ingestion owner maps its kind, subject, severity, confidence, and
-location into the canonical contract. `ModelState.ApplyAdapterResult` continues
-to consume observations/enrichments and leaves finding envelopes untouched.
-Providers cannot choose canonical workspace identities or create a separate store.
 
 ## Explicit disposition transitions
 

@@ -41,28 +41,23 @@ inputs, reports and workspace together. To verify the copy, run
 
 ## Attribute sources and preserve unknowns
 
-In the guided example, the detector reports LOW severity for Git metadata
-exposure. A fictional training CVE supplies its own CVSS 3.1 score of 8.1/10.
-The source association is a candidate. A five-level FuzzyRoutines scale
-interprets the numeric source score. Applicability to the target is unknown.
-The source score, detector severity and membership grades answer different
-questions.
+The seven demo findings are informational. A separate fictional training CVE
+supplies its own CVSS 3.1 Base score of 8.1/10. Its source bytes can be checked
+against SHA-256, and the SDK can independently recalculate its vector. The
+source returns target_applicability as not-evaluated. A five-level FuzzyRoutines
+interpretation preserves the original numeric score and the scale used to read it.
 
 - Selected CVE, CWE, CISA KEV and EPSS sources: https://fuzzy-technologies.com/1337/guide/en/intelligence/
 - Guided assessment: https://fuzzy-technologies.com/1337/guide/en/guided-assessment/
 - Five-level scale: https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/FUZZY_ASSESSMENTS.md
-- Supported CycloneDX 1.6 inventory: https://fuzzy-technologies.com/1337/guide/en/cyclonedx/
-- Saved SARIF 2.1.0 report: https://fuzzy-technologies.com/1337/guide/en/sarif/
-- Saved RFC 5424 syslog: https://fuzzy-technologies.com/1337/guide/en/syslog/
+- Finding identity, deduplication and triage: https://fuzzy-technologies.com/1337/guide/en/findings/
+- Versioned standards mappings: https://fuzzy-technologies.com/1337/guide/en/standards/
+- Two-file evidence comparison: https://fuzzy-technologies.com/1337/guide/en/saved-responses/
 
 ## Model, authority and roadmap
 
-For a live check, the operator sets the scope, allowed impact and limits and
-approves the plan under the documented policy. Reading a report grants no
-execution authority. Zero findings describe the observed results within the
-recorded scope. Preserve unknown coverage and original exit statuses.
-
-1337 keeps state, governs execution, and preserves evidence. Pentest, DFIR,
+The 0.4.0 distribution supports saved evidence review and report export. Preserve
+unknown coverage and original exit statuses when interpreting results. Pentest, DFIR,
 DevSecOps and Purple Team are planned views over the shared model. The public
 roadmap covers broader discovery, interactive analysis, investigations and
 policy-controlled integrations. Interfaces remain Experimental unless explicitly
@@ -73,11 +68,12 @@ English fallback content.
 - Vision: https://fuzzy-technologies.com/1337/guide/en/vision/
 - Architecture decisions: https://github.com/Fuzzy-Technologies/1337/tree/v0.4.0/docs/adr
 - Product website: https://fuzzy-technologies.com/1337/
-- Python API reference: https://fuzzy-technologies.com/1337/api/latest/en/
+- Python API reference: https://fuzzy-technologies.com/1337/api/0.4.0/en/
 - Milestones: https://github.com/Fuzzy-Technologies/1337/milestones
 - Security policy: https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/SECURITY.md
 
 ## Earlier versions
 
 - v0.3.0 operator handbook: https://fuzzy-technologies.com/manuals/1337/0.3.0/en/
+- v0.3.0 Release: https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0
 - v0.2.1: https://github.com/Fuzzy-Technologies/1337/blob/v0.2.1/docs/QUICKSTART.md

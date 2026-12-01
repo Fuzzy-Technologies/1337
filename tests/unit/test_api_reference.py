@@ -877,7 +877,8 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
     (root / "pyproject.toml").write_text('[project]\nversion = "0.3.0"\n', encoding="utf-8")
     overview = root / "docs/site/content/en/index.md"
     overview.write_text(overview.read_text(encoding="utf-8") + (
-        '\n[Source](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_IMPORT.md)\n'
+        '\n[Source](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/FINDINGS.md)\n'
+        '[Quickstart](/1337/guide/en/quickstart/)\n'
         '[API](/1337/api/latest/en/)\n'
     ), encoding="utf-8")
     InitializeTrackedFixture(root)
@@ -913,12 +914,19 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
         assert f"/1337/api/0.3.0/{locale}/" in immutable, (
             'The immutable API rendering must use the release-specific locale base route'
         )
+        for page in (latest, immutable):
+            assert "https://fuzzy-technologies.com/1337/api/" in page, (
+                "Canonical metadata and language links must use the public product host"
+            )
+            assert f"/1337/guide/{locale}/quickstart/" in page, (
+                "The API must send operators to the installation guide in the selected language"
+            )
         assert "/api/latest/" not in immutable, "Immutable navigation cannot drift to latest"
-        assert "/blob/v0.3.0/docs/SBOM_IMPORT.md" in immutable, (
+        assert "/blob/v0.3.0/docs/FINDINGS.md" in immutable, (
             'Immutable API source links must point to the release tag rather than a moving branch'
         )
-        assert "/blob/develop/docs/SBOM_IMPORT.md" in latest, (
-            'Latest API source links must continue to identify the development source branch'
+        assert "/blob/master/docs/FINDINGS.md" in latest, (
+            'Latest API source links must identify the published master branch'
         )
         assert f"/1337/api/0.3.0/{locale}/" in (
             versionRoot / locale / "sitemap.xml"

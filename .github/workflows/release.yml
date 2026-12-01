@@ -2,14 +2,14 @@ name: Release distributions
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v0.4.0"]
   workflow_dispatch:
     inputs:
       version:
-        description: Continue only the already existing annotated v0.3.0 tag
+        description: Reviewed version of the existing annotated tag
         type: choice
-        options: ["0.3.0"]
-        default: "0.3.0"
+        options: ["0.4.0", "0.3.0"]
+        default: "0.4.0"
         required: true
       recovery:
         description: Recover only the original fixed v0.3.0 artifact after the recorded transport failure
@@ -46,16 +46,17 @@ jobs:
           case "$GITHUB_EVENT_NAME" in
             push)
               test "${RECOVERY_PUBLICATION:-false}" = false
-              [[ "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]] ;;
+              test "$GITHUB_REF" = refs/tags/v0.4.0 ;;
             workflow_dispatch)
-              test "$SELECTED_VERSION" = 0.3.0
               if test "${RECOVERY_PUBLICATION:-false}" = true; then
+                test "$SELECTED_VERSION" = 0.3.0
                 test "$GITHUB_REF" = refs/tags/v-publish-recovery-0.3.0-1
                 test "$GITHUB_RUN_ATTEMPT" = 1
                 [[ "$EXPECTED_RECOVERY_SHA" =~ ^[a-f0-9]{40}$ ]]
                 test "$GITHUB_SHA" = "$EXPECTED_RECOVERY_SHA"
               else
-                test "$GITHUB_REF" = refs/tags/v0.3.0
+                test "$SELECTED_VERSION" = 0.4.0
+                test "$GITHUB_REF" = refs/tags/v0.4.0
               fi ;;
             *) exit 1 ;;
           esac
@@ -133,9 +134,14 @@ jobs:
           .venv/bin/python tools/release_delivery.py gates --root "$GITHUB_WORKSPACE" \
             --sha "$source_commit" --output "$RUNNER_TEMP/release-inputs/master-checks.json"
       - name: Build the release sdist and its wheel once
-        run: >-
-          .venv/bin/python -m build --no-isolation
-          --outdir "$RUNNER_TEMP/release-bundle/dist"
+        run: |
+          SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          export SOURCE_DATE_EPOCH
+          .venv/bin/python -m build --no-isolation --outdir "$RUNNER_TEMP/release-bundle/dist"
+      - name: Verify the original wheel and sdist match the M3 file selection
+        run: |
+          .venv/bin/python tools/release_delivery.py contents --source "$GITHUB_WORKSPACE" \
+            --root "$RUNNER_TEMP/release-bundle/dist"
       - name: Select the original accepted master API documentation artifact
         id: documentation
         env:
@@ -381,13 +387,15 @@ jobs:
           python tools/release_delivery.py smoke --root "$RUNNER_TEMP/pypi-install" \
             --version "$RELEASE_VERSION" --output "$RUNNER_TEMP/pypi-install.json"
           python tools/release_delivery.py verify-index --root release-bundle \
-            --smoke "$RUNNER_TEMP/pypi-install.json" --checksums-sha256 "$EXPECTED_CHECKSUMS_SHA256"
+            --smoke "$RUNNER_TEMP/pypi-install.json" --checksums-sha256 "$EXPECTED_CHECKSUMS_SHA256" \
+            --output "$RUNNER_TEMP/pypi-files.json"
       - name: Preserve original postpublication verification
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pypi-install-evidence
           path: |
+            ${{ runner.temp }}/pypi-files.json
             ${{ runner.temp }}/pypi-install.json
             ${{ runner.temp }}/pypi-install/pip-install.json
             ${{ runner.temp }}/pypi-install/commands.jsonl

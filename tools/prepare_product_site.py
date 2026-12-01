@@ -26,19 +26,22 @@ PRODUCT_SOURCES = (
     "guide/en/reports/index.md",
     "guide/en/vision/index.md",
     "guide/en/workspaces/index.md",
+    "guide/ru/agents/index.md",
+    "guide/ru/ci/index.md",
     "guide/ru/index.md",
     "guide/ru/quickstart/index.md",
+    "guide/zh-cn/agents/index.md",
+    "guide/zh-cn/ci/index.md",
     "guide/zh-cn/index.md",
     "guide/zh-cn/quickstart/index.md",
 )
 # These operator chapters are rendered from the same Markdown distributed in the repository.
 HANDBOOK_CHAPTERS = {
-    "BRIDGE_SARIF_IMPORT.md": "sarif",
+    "FINDINGS.md": "findings",
     "INTELLIGENCE_CLI.md": "intelligence",
     "SAVED_RESPONSE_REVIEW.md": "saved-responses",
     "SAVED_WEB_SCAN_DEMO.md": "saved-web",
-    "SBOM_CYCLONEDX_IMPORT.md": "cyclonedx",
-    "SYSLOG_SAVED_IMPORT.md": "syslog",
+    "STANDARDS_MAPPING.md": "standards",
 }
 TRAINING_FIXTURE = "docs/examples/guided-assessment.cve.json"
 TRAINING_DESTINATION = "guide/en/guided-assessment/training-cve.json"
@@ -48,7 +51,19 @@ CODE_FENCE = re.compile(r"^(`{3,}|~{3,})")
 
 
 def HandbookSource(source: Path, origin: str) -> str:
-    """Stage a canonical chapter with its title and link destinations for the website."""
+    """Prepare a canonical operator chapter for the published handbook.
+
+    Args:
+        source: Markdown chapter distributed with this release.
+        origin: GitHub directory URL for ancillary files at the same revision.
+
+    Returns:
+        Jekyll front matter and the chapter with its HTML or source links resolved.
+
+    Raises:
+        ValueError: The chapter has no top-level title.
+        OSError: The chapter cannot be read.
+    """
 
     lines = source.read_text(encoding="utf-8").splitlines(keepends=True)
     if not lines or not lines[0].startswith("# "):

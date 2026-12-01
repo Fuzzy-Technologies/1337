@@ -1,4 +1,4 @@
-name: Finalize reviewed v0.3.0 master
+name: Finalize reviewed v0.4.0 master
 
 on:
   workflow_dispatch:
@@ -6,8 +6,8 @@ on:
       version:
         description: Fixed reviewed release version
         type: choice
-        options: ["0.3.0"]
-        default: "0.3.0"
+        options: ["0.4.0", "0.3.0"]
+        default: "0.4.0"
         required: true
       expected_master_sha:
         description: Exact reviewed master commit after its actual required gates passed
@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-finalize-v0.3.0
+  group: release-finalize-v${{ inputs.version }}
   cancel-in-progress: false
 
 jobs:
@@ -51,7 +51,7 @@ jobs:
           test "$GITHUB_REPOSITORY" = Fuzzy-Technologies/1337
           test "$GITHUB_REF" = refs/heads/master
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$SELECTED_VERSION" = 0.3.0
+          test "$SELECTED_VERSION" = 0.4.0
           [[ "$EXPECTED_MASTER_SHA" =~ ^[a-f0-9]{40}$ ]]
       - name: Check out only current master with complete tag history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,9 +77,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           EXPECTED_MASTER_SHA: ${{ inputs.expected_master_sha }}
         run: |
-          python tools/release_finalize.py --root "$GITHUB_WORKSPACE" --version 0.3.0 \
+          python tools/release_finalize.py --root "$GITHUB_WORKSPACE" --version 0.4.0 \
             --expected-master-sha "$EXPECTED_MASTER_SHA" --output "$RUNNER_TEMP/finalized-source.json"
-          python -c 'import json,os; from pathlib import Path; value=json.loads((Path(os.environ["RUNNER_TEMP"])/"finalized-source.json").read_text()); assert value["version"]=="0.3.0" and value["tag"]=="v0.3.0" and value["commit"]==os.environ["EXPECTED_MASTER_SHA"]; Path(os.environ["GITHUB_OUTPUT"]).write_text("commit="+value["commit"]+"\n")'
+          python -c 'import json,os; from pathlib import Path; value=json.loads((Path(os.environ["RUNNER_TEMP"])/"finalized-source.json").read_text()); assert value["version"]=="0.4.0" and value["tag"]=="v0.4.0" and value["commit"]==os.environ["EXPECTED_MASTER_SHA"]; Path(os.environ["GITHUB_OUTPUT"]).write_text("commit="+value["commit"]+"\n")'
       - name: Preserve original finalizer acknowledgement
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -107,13 +107,13 @@ jobs:
           test "$GITHUB_REPOSITORY" = Fuzzy-Technologies/1337
           test "$GITHUB_REF" = refs/heads/master
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$SELECTED_VERSION" = 0.3.0
+          test "$SELECTED_VERSION" = 0.4.0
           [[ "$EXPECTED_MASTER_SHA" =~ ^[a-f0-9]{40}$ ]]
           test "$FINALIZED_COMMIT" = "$EXPECTED_MASTER_SHA"
       - name: Check out the existing release tag without publication authority
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/v0.3.0
+          ref: refs/tags/v0.4.0
           fetch-depth: 0
           persist-credentials: false
       - name: Verify annotated current-master tag and explicitly dispatch continuation
@@ -121,15 +121,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_MASTER_SHA: ${{ inputs.expected_master_sha }}
         run: |
-          test "$(git cat-file -t refs/tags/v0.3.0)" = tag
-          test "$(git rev-parse 'refs/tags/v0.3.0^{commit}')" = "$EXPECTED_MASTER_SHA"
+          test "$(git cat-file -t refs/tags/v0.4.0)" = tag
+          test "$(git rev-parse 'refs/tags/v0.4.0^{commit}')" = "$EXPECTED_MASTER_SHA"
           test "$(git rev-parse refs/remotes/origin/master)" = "$EXPECTED_MASTER_SHA"
           test "$(git rev-parse HEAD)" = "$EXPECTED_MASTER_SHA"
           test -z "$(git status --porcelain)"
-          observed="$(git ls-remote --refs origin refs/heads/master refs/tags/v0.3.0)"
-          expected="$(printf '%s\trefs/heads/master\n%s\trefs/tags/v0.3.0' "$EXPECTED_MASTER_SHA" "$(git rev-parse refs/tags/v0.3.0)")"
+          observed="$(git ls-remote --refs origin refs/heads/master refs/tags/v0.4.0)"
+          expected="$(printf '%s\trefs/heads/master\n%s\trefs/tags/v0.4.0' "$EXPECTED_MASTER_SHA" "$(git rev-parse refs/tags/v0.4.0)")"
           test "$observed" = "$expected"
-          gh workflow run release.yml --repo Fuzzy-Technologies/1337 --ref v0.3.0 -f version=0.3.0
+          gh workflow run release.yml --repo Fuzzy-Technologies/1337 --ref v0.4.0 -f version=0.4.0
 
   recovery-finalize:
     name: Require accepted PR388 and create one operational recovery tag

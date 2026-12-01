@@ -83,7 +83,8 @@ def test_AnnotatedSourceRetainsDeclaredRuntime(tmp_path, monkeypatch):
 
     assert delivery.SourceFacts(tmp_path, "v0.4.0", SHA)["runtime_requirements"] == [
         "fuzzyroutines==2.1.0",
-    ]
+    ], (
+        "Source facts must retain the exact approved runtime pin.")
 
 
 @pytest.mark.parametrize("key", ["lightweight", "tag-target", "event-target", "master", "dirty",
@@ -154,19 +155,17 @@ def test_MasterEvidenceUsesActualNamedJobsAndCurrentAttempt():
         len(delivery.MASTER_JOBS)
     ), (
         "Master acceptance must retain each exact successful workflow attempt")
-    assert len(evidence["accepted_workflows"][0]["jobs"]) == 8, (
+    assert len(evidence["accepted_workflows"][0]["jobs"]) == 6, (
         "Skipped diagnostics must never count as required successful jobs")
 
 
 @pytest.mark.parametrize("workflow,position", [
-    *(('owned-content-header-acceptance.yml', index) for index in range(6)),
-    ("native-configuration-product.yml", 0), ("owned-gitlab-acceptance.yml", 0),
-    ("local-image-product.yml", 0),
-    ("zap-inert-acceptance.yml", 0)])
+    *(("python-quality.yml", index) for index in range(6)),
+    ("documentation.yml", 0)])
 @pytest.mark.parametrize("fault", ["missing-workflow", "missing-job", "skipped-job",
                                    "missing-step", "skipped-step"])
-def test_RequiredProductAndClosedInertActualExecutionCannotBeOmitted(workflow, position, fault):
-    """Release requires HTTP, native configuration, real GitLab and closed inert execution."""
+def test_RequiredM3ExecutionCannotBeOmitted(workflow, position, fault):
+    """Release requires every supported platform, the installed lifecycle and the published docs."""
 
     runs, jobs, fetch = GateInputs()
     selected = runs[workflow]["workflow_runs"][0]
@@ -191,51 +190,30 @@ def test_RequiredProductAndClosedInertActualExecutionCannotBeOmitted(workflow, p
         delivery.MasterChecks(SHA, fetch)
 
 
-def test_ReleaseAllowlistNamesActualCanonicalHttpAndClosedInertJobs():
-    """Pin the exact required execution inventory independently of its synthetic API builder."""
+def test_ReleaseChecksCoverPublishedM3PlatformsAndItsSavedWorkspace():
+    """Bind the required check inventory to the six reviewed gates and multilingual docs."""
 
-    http = delivery.MASTER_JOBS["owned-content-header-acceptance.yml"]
-    assert set(http) == {
-        "Installed fresh content header and relocated replay",
-        "Installed controlled actor mismatch without analysis Save",
-        "Installed content analysis policy refusal without Save",
-        "Installed fixed content header and relocated negative replay",
-        "Installed body-decoy content header and relocated replay",
-        "Installed content analysis approval refusal without Save"}, (
-        "All six actual canonical HTTP jobs must remain mandatory release evidence")
-    assert delivery.MASTER_JOBS["zap-inert-acceptance.yml"] == {
-        "Rootless static inert prerequisite": (
-            "First serial genuine capability case", "Remaining independent genuine cases")}, (
-        "Both real closed inert cohorts must execute; a setup success alone is insufficient")
-    assert delivery.MASTER_JOBS["owned-gitlab-acceptance.yml"] == {
-        "GitLab CE 19.5.1 / actual public template": (
-            "Execute actual owned GitLab approval cohort",
-            "Require executed GitLab cohort and original platform evidence")}, (
-        "Actual server/runner execution and its original evidence gate are both mandatory")
-    assert delivery.MASTER_JOBS["local-image-product.yml"] == {
-        "Owned local Docker reference and separate native archive scan": (
-            "Run installed product with private daemons and no external route",
-            "Require actual two-case execution and confirmed daemon cleanup")}, (
-        "Local-image original daemon ownership and both executed cases remain mandatory")
+    assert set(delivery.MASTER_JOBS) == {"python-quality.yml", "documentation.yml"}, (
+        "The M3 release requires quality and documentation workflows.")
+    assert set(delivery.MASTER_JOBS["python-quality.yml"]) == {
+        "Python 3.13 / ubuntu-24.04", "Python 3.14 / ubuntu-24.04",
+        "Python 3.13 / windows-2022", "Python 3.13 / macos-15",
+        "Container configuration and quality", "Synthetic lab lifecycle",
+    }, (
+        "All four tested interpreter platforms, the container and the lifecycle must pass.")
+    assert set(delivery.MASTER_JOBS["documentation.yml"]) == {
+        "deterministic-documentation", "deploy-pages",
+    }, (
+        "The generated multilingual documentation must also deploy before publication.")
 
 
 @pytest.mark.parametrize("workflow,job,step", [
-    ("nmap-acceptance.yml", "Nmap 7.992 / owned TCP-connect product",
-        "Require every genuine SDK and raw profile case to execute"),
-    ("python-quality.yml", "Pinned external target regression",
-        "Execute six fresh comparative Nuclei application cases"),
-    ("python-quality.yml", "Pinned external target regression",
-        "Require six original Nuclei application observations"),
-    ("local-image-product.yml", "Owned local Docker reference and separate native archive scan",
-        "Run installed product with private daemons and no external route"),
-    ("local-image-product.yml", "Owned local Docker reference and separate native archive scan",
-        "Require actual two-case execution and confirmed daemon cleanup"),
-    ("owned-gitlab-acceptance.yml", "GitLab CE 19.5.1 / actual public template",
-        "Execute actual owned GitLab approval cohort"),
-    ("owned-gitlab-acceptance.yml", "GitLab CE 19.5.1 / actual public template",
-        "Require executed GitLab cohort and original platform evidence"),
-    ("native-configuration-product.yml", "Installed configuration product / Linux x86_64",
-        "Require eleven executed current-revision cases and original evidence")])
+    ("python-quality.yml", "Synthetic lab lifecycle", "Verify saved workspace lifecycle"),
+    ("python-quality.yml", "Container configuration and quality", "Run container quality gate"),
+    ("documentation.yml", "deterministic-documentation",
+        "Build a reproducible static reference from a clean installed wheel"),
+    ("documentation.yml", "deterministic-documentation",
+        "Compose and verify the single Pages artifact")])
 @pytest.mark.parametrize("fault", ["missing", "skipped"])
 def test_EveryNewProductExecutionAndOriginalEvidenceStepIsIndependentlyRequired(
     workflow, job, step, fault
@@ -603,7 +581,8 @@ def test_BothDistributionsDeclareTheReviewedReportRuntime(tmp_path, fault):
         return
 
     receipt = delivery.DistributionMetadata(tmp_path / "dist", "0.4.0", ">=3.13", expected)
-    assert receipt["runtime_requirements"] == [requirement]
+    assert receipt["runtime_requirements"] == [requirement], (
+        "Both distributions must declare the runtime pin from the reviewed checkout.")
 
 
 def test_SealRefusesAnAbsentSourceRuntimeBeforeWritingEvidence(tmp_path):
@@ -618,7 +597,8 @@ def test_SealRefusesAnAbsentSourceRuntimeBeforeWritingEvidence(tmp_path):
     with pytest.raises(ValueError, match="runtime requirements"):
         delivery.Seal(tmp_path, source, {"commit": SHA}, smoke, CARD.encode(), tmp_path / "docs")
 
-    assert list(tmp_path.iterdir()) == [dist]
+    assert list(tmp_path.iterdir()) == [dist], (
+        "Refused bundle sealing must preserve only the original input directory.")
 
 
 def test_DependencyFreeReleasePreservesOriginalMetadataReceipt(tmp_path):
@@ -630,7 +610,8 @@ def test_DependencyFreeReleasePreservesOriginalMetadataReceipt(tmp_path):
     assert metadata == {
         "schema_version": 1, "project": "1337", "version": VERSION, "requires_python": ">=3.11",
         "artifacts": ["sdist", "wheel"],
-    }
+    }, (
+        "The original dependency-free release must retain its historical metadata shape.")
     receipt = tmp_path / "distribution-metadata.json"
     delivery.WriteJson(receipt, metadata)
     assert hashlib.sha256(receipt.read_bytes()).hexdigest() == (
@@ -763,6 +744,73 @@ def test_PostPyPIInstallRequiresTheDeclaredPinAndItsOriginalLockedWheel(fault):
         delivery.VerifyIndexInstall(smoke, manifest)
 
 
+@pytest.mark.parametrize("fault", [None, "project", "version", "missing-sdist", "extra",
+    "duplicate", "wrong-host", "wrong-kind", "wrong-size", "wrong-digest", "yanked", "changed"])
+def test_VerifyPublicDistributionsDownloadsBothOriginals(monkeypatch, fault):
+    """A matching wheel install alone cannot substitute for the original public sdist bytes."""
+
+    version = "0.4.0"
+    names = (f"1337-{version}-py3-none-any.whl", f"1337-{version}.tar.gz")
+    blobs = {name: name.encode() for name in names}
+    objects = {"dist/" + name: {"size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+               for name, raw in blobs.items()}
+    manifest = {"source": {"version": version}, "files": objects}
+    rows = [{"filename": name, "packagetype": kind, "url": "https://files.pythonhosted.org/"
+             "packages/ab/" + name, "size": len(blobs[name]), "yanked": False,
+             "digests": {"sha256": objects["dist/" + name]["sha256"]}}
+            for name, kind in zip(names, ("bdist_wheel", "sdist"), strict=True)]
+    metadata = {"info": {"name": "1337", "version": version}, "urls": rows}
+    downloaded = []
+
+    if fault in {"project", "version"}:
+        metadata["info"]["name" if fault == "project" else "version"] = "elsewhere"
+
+    elif fault == "missing-sdist":
+        rows.pop()
+
+    elif fault in {"extra", "duplicate"}:
+        rows.append({**rows[1], "filename": "other" if fault == "extra" else names[1]})
+
+    elif fault in {"wrong-host", "wrong-kind", "wrong-size", "yanked"}:
+        key, value = {"wrong-host": ("url", "https://example.invalid/" + names[1]),
+                      "wrong-kind": ("packagetype", "bdist_wheel"),
+                      "wrong-size": ("size", 1), "yanked": ("yanked", True)}[fault]
+        rows[1][key] = value
+
+    elif fault == "wrong-digest":
+        rows[1]["digests"]["sha256"] = "a" * 64
+
+    elif fault == "changed":
+        blobs[names[1]] = b"X" * len(blobs[names[1]])
+
+    def Open(url, timeout):
+        """Return fixed registry data or original content bytes and retain every requested URL."""
+
+        assert timeout == 30, (
+            "Registry and file downloads must use the bounded public request timeout.")
+        downloaded.append(url)
+
+        if url == "https://pypi.org/pypi/1337/0.4.0/json":
+            return io.BytesIO(json.dumps(metadata).encode())
+
+        return io.BytesIO(blobs[url.rsplit("/", 1)[1]])
+
+    monkeypatch.setattr(delivery.urllib.request, "build_opener",
+                        lambda *_: SimpleNamespace(open=Open))
+
+    if fault is None:
+        receipt = delivery.VerifyPublicDistributions(manifest)
+        assert set(receipt["files"]) == set(names) and len(downloaded) == 3, (
+            "Verification must read the index and both public distributions.")
+        assert all(receipt["files"][name]["sha256"] == objects["dist/" + name]["sha256"]
+                   for name in names), (
+            "The receipt must contain the matched public hash for each built artifact.")
+
+    else:
+        with pytest.raises(ValueError):
+            delivery.VerifyPublicDistributions(manifest)
+
+
 @pytest.mark.parametrize("raw", [b"", b"{}" * 2, b"[]", b'{"a":1,"a":2}', b'{"x":NaN}',
                                 b"x" * (delivery.MAX_JSON_BYTES + 1)],
     ids=("empty", "two-objects", "array", "duplicate", "nan", "oversized"))
@@ -807,7 +855,7 @@ def test_WriteAndInvokeRetainNoClobberAndActualExitStatus(tmp_path, monkeypatch)
         "Even a rejected command must retain its exact invocation and actual exit status")
 
 
-def SmokeCommands(root, monkeypatch, fault=None, version=VERSION):
+def SmokeCommands(root, monkeypatch, fault=None, version="0.4.0"):
     """Provide deterministic CLI-shaped outputs; never claim these fixtures are real installs."""
 
     commands = []
@@ -828,23 +876,22 @@ def SmokeCommands(root, monkeypatch, fault=None, version=VERSION):
             response = "1337 " + ("0.2.1" if fault == "version" else version)
 
         elif "demo" in arguments:
-            if expected == 3:
-                response = json.dumps({"state": "denied", "failure": "approval_required"})
-
-                if fault == "planning-created-root":
-                    (root / "demo").mkdir()
-
-            elif expected == 0:
+            if expected == 0:
                 (root / "demo/reports").mkdir(parents=True)
                 (root / "demo/reports/model.json").write_bytes(b'{"original":true}')
-                response = json.dumps({"state": "completed",
-                    "target_teardown_completed": fault != "teardown"})
+                response = json.dumps({"state": "completed", "model_revision": 1,
+                    "counts": {"assessed": 6, "unknown": 1, "observations": 7},
+                    "finding_count": 6 if fault == "findings" else 7,
+                    "evidence_verified": fault != "evidence"})
 
             elif fault == "clobber":
                 (root / "demo/reports/model.json").write_bytes(b"changed")
 
         elif "workspace" in arguments:
-            response = json.dumps({"model_revision": 2 if fault == "revision" else 3})
+            assert arguments[-2] == str(root / "relocated/workspace"), (
+                "The installed CLI must reopen the workspace from its relocated path.")
+            response = json.dumps({"model_revision": 2 if fault == "revision" else 1,
+                                   "verified_evidence_records": 0 if fault == "reopen" else 1})
 
         elif "export" in arguments:
             (root / "reopened.json").write_bytes(
@@ -858,21 +905,18 @@ def SmokeCommands(root, monkeypatch, fault=None, version=VERSION):
     return commands
 
 
-@pytest.mark.parametrize("local,version", [
-    (True, VERSION), (False, VERSION), (True, "0.4.0"), (False, "0.4.0"),
-], ids=("historical-wheel", "historical-index", "wheel", "index"))
-def test_InstalledSmokeDeclaresIsolatedInputsAndChecksActualOutputs(
-    tmp_path, monkeypatch, local, version,
-):
-    """The smoke coordinator fixes install provenance, approval, reopen and no-clobber checks."""
+@pytest.mark.parametrize("local", [True, False], ids=("wheel", "index"))
+def test_InstalledSmokeDeclaresIsolatedInputsAndChecksActualOutputs(tmp_path, monkeypatch, local):
+    """The smoke coordinator fixes install provenance, relocation and no-clobber checks."""
 
+    version = "0.4.0"
     root = tmp_path / "owned-install"
     commands = SmokeCommands(root, monkeypatch, version=version)
     wheel = tmp_path / f"1337-{version}-py3-none-any.whl" if local else None
-    provision = Mock(return_value=version == "0.4.0")
+    provision = Mock(return_value=True)
     monkeypatch.setattr(delivery, "ProvisionLocalWheelRuntime", provision)
     result = delivery.Smoke(root, version, wheel)
-    assert result["state"] == "verified-installed-demo" and result["model_revision"] == 3, (
+    assert result["state"] == "verified-installed-demo" and result["model_revision"] == 1, (
         "The result must be derived from the checked installed command outputs")
     assert result["source"] == ("local-wheel" if local else "pypi"), (
         "Local wheel validation and public index validation must remain distinct")
@@ -891,15 +935,11 @@ def test_InstalledSmokeDeclaresIsolatedInputsAndChecksActualOutputs(
         assert installer[installer.index("--index-url") + 1] == "https://pypi.org/simple" and (
             "--only-binary=:all:" in installer), "PyPI must supply only wheels"
 
-    needsCheck = not local or version == "0.4.0"
-
-    if needsCheck:
-        assert commands[2] == ((installer[0], "-m", "pip", "--isolated", "check"), 0), (
-            "pip check must succeed in the installed environment before the CLI starts")
-
-    assert len(commands) == 10 + int(needsCheck), "Only dependency checking may add a command"
-    assert [expected for arguments, expected in commands if "demo" in arguments] == [3, 0, 2], (
-        "Planning refusal and existing-root refusal must be required actual outcomes")
+    assert commands[2] == ((installer[0], "-m", "pip", "--isolated", "check"), 0), (
+        "pip check must succeed before the installed CLI starts")
+    demos = [(arguments[2], expected) for arguments, expected in commands if "demo" in arguments]
+    assert demos == [("saved-web", 0), ("saved-web", 2)], (
+        "The installed demo must succeed once and preserve every byte when rerun")
 
 
 def test_IndexInstallStopsAtFailedPipCheck(tmp_path, monkeypatch):
@@ -909,29 +949,29 @@ def test_IndexInstallStopsAtFailedPipCheck(tmp_path, monkeypatch):
     commands = SmokeCommands(root, monkeypatch, fault="pip-check")
 
     with pytest.raises(ValueError, match="unsatisfied package requirements"):
-        delivery.Smoke(root, VERSION)
+        delivery.Smoke(root, "0.4.0")
 
     assert len(commands) == 3 and commands[-1][0][-1] == "check", (
         "The index smoke must stop immediately after a dependency check failure")
 
 
-@pytest.mark.parametrize("fault", ["version", "planning-created-root", "teardown", "revision",
+@pytest.mark.parametrize("fault", ["version", "findings", "evidence", "reopen", "revision",
                                   "export", "clobber"])
 def test_InstalledSmokeRefusesBrokenProductOutcomes(tmp_path, monkeypatch, fault):
-    """No installed version, target cleanup, revision, report or no-clobber error becomes green."""
+    """No installed version, evidence, revision, report or no-clobber error becomes green."""
 
     root = tmp_path / "owned-install"
     SmokeCommands(root, monkeypatch, fault)
 
     with pytest.raises(ValueError):
-        delivery.Smoke(root, VERSION)
+        delivery.Smoke(root, "0.4.0")
 
 
 def test_InstalledSmokeRefusesExistingRootAndInvalidVersion(tmp_path):
     """A rerun never resets an existing install root or broadens the selected version."""
 
     with pytest.raises(ValueError, match="new owned directory"):
-        delivery.Smoke(tmp_path, VERSION)
+        delivery.Smoke(tmp_path, "0.4.0")
 
     with pytest.raises(ValueError, match="exact version"):
         delivery.Smoke(tmp_path / "missing", "0.3.0a1")
@@ -943,10 +983,10 @@ def test_ReleaseWorkflowSeparatesBuildRegistryAndGitHubAuthority():
     root = Path(__file__).resolve().parents[2]
     workflow = yaml.safe_load((root / ".github/workflows/release.yml").read_text(encoding="utf-8"))
     events = workflow.get("on", workflow.get(True))
-    assert events["push"] == {"tags": ["v*"]} and set(events) == {
+    assert events["push"] == {"tags": ["v0.4.0"]} and set(events) == {
         "push", "workflow_dispatch"}, "Only existing-tag push or explicit continuation may publish"
-    assert events["workflow_dispatch"]["inputs"]["version"]["options"] == ["0.3.0"], (
-        "Manual continuation cannot select another version")
+    assert events["workflow_dispatch"]["inputs"]["version"]["options"] == ["0.4.0", "0.3.0"], (
+        "Manual continuation admits the M3 release and the pinned historical recovery only")
     assert workflow["permissions"] == {"contents": "read"}, "Default authority must be read-only"
     assert workflow["concurrency"]["cancel-in-progress"] is False, (
         "An in-progress registry upload must not be cancelled by a later same-tag attempt")
@@ -993,7 +1033,7 @@ def test_ReleaseWorkflowSeparatesBuildRegistryAndGitHubAuthority():
 
 
 @pytest.mark.parametrize("command", ["source", "gates", "smoke", "seal", "verify", "verify-index",
-                                     "docs-artifact"])
+                                     "docs-artifact", "contents"])
 def test_ReleaseCliDispatchKeepsExplicitOwnedInputs(tmp_path, monkeypatch, command):
     """The CLI dispatches only the declared finite operation and writes a new result."""
 
@@ -1008,6 +1048,8 @@ def test_ReleaseCliDispatchKeepsExplicitOwnedInputs(tmp_path, monkeypatch, comma
     monkeypatch.setattr(delivery, "Seal", lambda *args: expected)
     monkeypatch.setattr(delivery, "Verify", lambda *args: expected)
     monkeypatch.setattr(delivery, "VerifyIndexInstall", lambda *args: None)
+    monkeypatch.setattr(delivery, "VerifyPublicDistributions", lambda *args: expected)
+    monkeypatch.setattr(delivery, "VerifyDistributionContents", lambda *args: expected)
     monkeypatch.setattr(delivery, "DocumentationArtifact", lambda *args: expected)
     output = tmp_path / "output.json"
     assert delivery.Main([command, "--root", str(tmp_path), "--source",

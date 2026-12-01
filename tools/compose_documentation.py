@@ -33,7 +33,7 @@ VERSION_PROVENANCE = "api-version-provenance.json"
 MAX_API_ARCHIVE_BYTES = 128 * 1024 * 1024
 MAX_API_EXPANDED_BYTES = 512 * 1024 * 1024
 MAX_API_ARCHIVE_FILES = 20000
-SITE_ORIGIN = "https://fuzzy-technologies.github.io"
+SITE_HOSTS = {"fuzzy-technologies.com", "fuzzy-technologies.github.io"}
 RELEASE_API = "https://api.github.com/repos/Fuzzy-Technologies/1337"
 RELEASE_WEB = "https://github.com/Fuzzy-Technologies/1337/releases"
 API_RELEASES = {"0.3.0": "retained", "0.4.0": "additional"}
@@ -734,8 +734,7 @@ def LinkTarget(root: Path, page: Path, reference: str, base_path: str) -> tuple[
         raise DocumentationError(f"Unsupported URL scheme in {page}: {reference}")
 
     if parsed.netloc or parsed.scheme in {"http", "https"}:
-        canonicalHost = urlsplit(SITE_ORIGIN).netloc
-        isLocal = parsed.netloc.lower() == canonicalHost and (
+        isLocal = parsed.netloc.lower() in SITE_HOSTS and (
             not base_path or parsed.path == base_path or parsed.path.startswith(base_path + "/")
         )
 

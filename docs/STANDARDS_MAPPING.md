@@ -117,6 +117,4 @@ See [ADR 0063](adr/0063-reviewed-standards-baseline.md). This is a finite histor
 baseline, not complete or automatically current framework coverage. A source
 digest does not authenticate its publisher or verify security Evidence.
 
-Future explicit version-aware Intel bridges may use this contract independently;
-no pending Intel implementation is imported, and Security Object identity remains
-unchanged.
+See the [Python API for 0.4.0](https://fuzzy-technologies.com/1337/api/0.4.0/en/) for the SDK and the [finding model](FINDINGS.md) for the observation on the other end of a finding association.

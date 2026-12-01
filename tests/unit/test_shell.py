@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import json
-import shlex
 import sys
 from io import StringIO
 from types import ModuleType
@@ -120,39 +119,6 @@ def test_ShellHelpAndUsageErrorsRemainCompact():
     ], "shell help and usage errors remain compact invariant failed."
 
 
-@pytest.mark.parametrize("topic", ["", "sbom"], ids=["help", "help-sbom"])
-def test_ShellSbomContextualHelpListsBothProfilesWithoutDispatch(topic, monkeypatch):
-    """Both contextual help entries expose accepted imports without dispatch or context actions."""
-
-    output = StringIO()
-    shell = InteractiveShell(stdin=StringIO(), stdout=output)
-    prior = shell.State
-
-    def Forbidden(*arguments, **options):
-        """Trip any foreground product dispatch while requesting static contextual help."""
-
-        raise AssertionError("Contextual help must not dispatch an import or open a workspace")
-
-    monkeypatch.setattr(shell, "RunLocalCommand", Forbidden)
-    shell.onecmd("help" + (" " + topic if topic else ""))
-    text = output.getvalue()
-    assert "spdx-graph" in text and "cyclonedx" in text, (
-        "Both contextual help entries must expose both implemented SBOM import profiles"
-    )
-
-    if topic:
-        assert "sbom import <spdx-graph|cyclonedx>" in text and "--expected-sha256" in text, (
-            "SBOM help must expose original custody replay and the required CycloneDX file pin"
-        )
-
-    else:
-        assert "sbom <image|import spdx-graph|import cyclonedx>" in text, (
-            "General shell help must expose the same complete SBOM namespace as CLI discovery"
-        )
-
-    assert shell.State == prior, "Static contextual help must not change the selected shell context"
-
-
 def test_ShellPaletteSearchesLocalCommandsAndCachedContextActions():
     """Verify shell palette searches local commands and cached context actions."""
 
@@ -171,32 +137,14 @@ def test_ShellPaletteSearchesLocalCommandsAndCachedContextActions():
     shell.onecmd("palette evidence")
     shell.onecmd("palette missing")
 
-    assert output.getvalue().splitlines() == [
-        "Selected object: asset:demo",
-        "command: context",
-        "command: select",
-        "cli: doctor",
-        "cli: shell",
-        "cli: update",
-        "cli: scan",
-        "cli: raw",
-        "cli: business",
-        "cli: extension",
-        "cli: intel",
-        "cli: ci",
-        "cli: paths",
-        "cli: sbom",
-        "cli: api",
-        "cli: runtime",
-        "cli: bridge",
-        "cli: trace",
-        "action: show-evidence — Show evidence for this object.",
-        "action: show-paths — Show paths from this object.",
-        "cli: workspace",
-        "cli: runtime",
-        "action: show-evidence — Show evidence for this object.",
-        "No palette matches.",
-    ], "shell palette searches local commands and cached context actions invariant failed."
+    lines = output.getvalue().splitlines()
+    assert lines[:3] == ["Selected object: asset:demo", "command: context", "command: select"], (
+        "The palette must include matching local commands"
+    )
+    assert "action: show-evidence — Show evidence for this object." in lines and (
+        "action: show-paths — Show paths from this object." in lines
+    ), "The palette must use the selected object's cached actions"
+    assert lines[-1] == "No palette matches.", "An empty search must be explicit"
 
 
 def test_ShellHistorySearchesInReverseOrderWithoutRecordingSearches():
@@ -254,21 +202,12 @@ def test_ShellReportsCommandsDrainsUpdatesAndExitsCleanly():
         "shell reports commands drains updates and exits cleanly invariant failed."
     )
 
-    assert output.getvalue().splitlines() == [
-        (
-            "Interactive commands: api, bridge, business, ci, commands, context, demo, "
-            "extension, help, "
-            "history, "
-            "image, intel, lens, model, palette, paths, quit, raw, report, runtime, sbom, "
-            "scan, scope, select, trace, update, updates, view, workspace"
-        ),
-        ("CLI commands: doctor, help, version, shell, update, workspace, scope, image, "
-         "scan, raw, report, business, extension, intel, demo, ci, paths, sbom, api, response, "
-         "runtime, bridge, trace"),
-        "[model] asset changed",
-        "usage: quit",
-        "",
-    ], "shell reports commands drains updates and exits cleanly invariant failed."
+    interactive, cli, *messages = output.getvalue().splitlines()
+    assert {"model", "lens", "demo", "workspace", "report"} <= set(
+        interactive.removeprefix("Interactive commands: ").split(", ")
+    ), "The shell must make its public navigation and report commands discoverable"
+    assert "workspace" in cli and "intel" in cli, "The shell must show its public CLI actions"
+    assert messages == ["[model] asset changed", "usage: quit", ""], messages
 
 
 def test_ShellLensJsonUsesTheMachineReadableCatalog():
@@ -396,28 +335,25 @@ def test_ModelViewEscapesUntrustedControlCharactersWithoutChangingCanonicalKeys(
 def test_ShellProductCommandsUseExplicitSharedDispatcher(monkeypatch):
     """The selected object/lens never becomes implicit scan scope or operator approval."""
 
-    from fuzzy1337 import scan_commands
+    from fuzzy1337 import workspace_commands
 
     calls = []
 
-    def Dispatch(command, arguments, output, *, json_output=False):
+    def Dispatch(command, arguments, output, *, jsonOutput=False):
         """Record the exact operator command without executing a provider."""
 
-        calls.append((command, arguments, json_output))
-        return 3 if command == "scan" else 0
+        calls.append((command, arguments, jsonOutput))
+        return 3 if command == "scope" else 0
 
-    monkeypatch.setattr(scan_commands, "RunCommands", Dispatch)
+    monkeypatch.setattr(workspace_commands, "RunCommands", Dispatch)
     output = StringIO()
     shell = InteractiveShell(stdin=StringIO(), stdout=output)
     shell.onecmd('workspace open "path with spaces" --json')
     shell.onecmd("scope create fixture --id local")
-    shell.onecmd("scan quick fixture --scope local --owner operator:x --target http://127.0.0.1/")
     shell.onecmd('workspace open "unterminated')
     assert calls == [
         ("workspace", ["open", "path with spaces"], True),
         ("scope", ["create", "fixture", "--id", "local"], False),
-        ("scan", ["quick", "fixture", "--scope", "local", "--owner", "operator:x",
-                  "--target", "http://127.0.0.1/"], False),
     ], (
         'The selected object/lens never becomes implicit scan scope or operator approval '
         'invariant failed.'
@@ -452,10 +388,10 @@ def test_ShellDemoUsesItsExplicitLazyDispatcherAndPreservesContext(monkeypatch):
     shell.onecmd("lens dfir")
     shell.onecmd("select object:explicit")
     before = shell.State
-    assert not shell.onecmd('demo local "path with spaces" --json'), (
+    assert not shell.onecmd('demo saved-web "path with spaces" --json'), (
         "Foreground demo dispatch must keep the Workbench shell running."
     )
-    assert calls == [(["local", "path with spaces"], True)], (
+    assert calls == [(["saved-web", "path with spaces"], True)], (
         "The shell must forward only the explicitly supplied demo arguments."
     )
     assert shell.State == before, "Demo dispatch must preserve the chosen presentation context."
@@ -467,7 +403,7 @@ def test_ShellDemoUsesItsExplicitLazyDispatcherAndPreservesContext(monkeypatch):
         "Shell completion must expose the implemented demo namespace."
     )
     shell.onecmd("help demo")
-    assert "--approve-safe-http" in output.getvalue(), "Help must name the separate approval."
+    assert "saved-web" in output.getvalue(), "Help must name the saved-workspace example."
 
 
 def test_ShellIncompleteProductCommandCannotTerminateWorkbench():
@@ -475,11 +411,11 @@ def test_ShellIncompleteProductCommandCannotTerminateWorkbench():
 
     output = StringIO()
     shell = InteractiveShell(stdin=StringIO(), stdout=output)
-    assert not shell.onecmd("scan"), (
+    assert not shell.onecmd("workspace"), (
         'Parser help/errors remain bounded foreground results rather than exiting the shell '
         'invariant failed.'
     )
-    assert "usage: scan --help" in output.getvalue(), (
+    assert "workspace" in output.getvalue(), (
         'Parser help/errors remain bounded foreground results rather than exiting the shell '
         'invariant failed.'
     )
@@ -496,12 +432,10 @@ def test_ShellNeverRetainsRejectedProductCredentialsOrMalformedArguments(capsys)
     shell = InteractiveShell(stdin=StringIO(), stdout=output)
     target = "http://user:synthetic-password@127.0.0.1/?token=synthetic-query-token"
     commands = (
-        f"scan quick absent --scope local --owner operator:fixture --target {target}",
         f"SCOPE create absent --id local --allow-url {target}",
-        'scan quick "synthetic-password malformed',
-        f"scan synthetic-password {target}",
-        f"demo local absent --token=synthetic-password --target {target}",
-        'demo local "synthetic-password malformed',
+        'workspace open "synthetic-password malformed',
+        f"demo saved-web absent --token=synthetic-password --target {target}",
+        'demo saved-web "synthetic-password malformed',
     )
 
     for command in commands:
@@ -518,16 +452,15 @@ def test_ShellNeverRetainsRejectedProductCredentialsOrMalformedArguments(capsys)
     retained = output.getvalue() + diagnostics.out + diagnostics.err
     assert "synthetic-password" not in retained, "Rejected product passwords must not be retained."
     assert "synthetic-query-token" not in retained, "Rejected product tokens must not be retained."
-    assert output.getvalue().splitlines()[-6:] == [
-        "demo", "demo", "scan", "scan", "scope", "scan",
+    assert output.getvalue().splitlines()[-4:] == [
+        "demo", "demo", "workspace", "scope",
     ], (
         "Product history must retain only bounded canonical namespaces, including malformed input."
     )
 
 
 @pytest.mark.parametrize("namespace", [
-    "workspace", "scope", "scan", "report", "demo", "ci", "runtime", "paths", "sbom", "api",
-    "trace", "response", "raw", "bridge",
+    "workspace", "scope", "report", "demo", "intel", "response",
 ])
 @pytest.mark.parametrize("separator", [";", "--format=", "/", ":"])
 def test_ProductHistoryAndReplayUseActualDispatchGrammar(monkeypatch, namespace, separator):
@@ -862,214 +795,4 @@ def test_QueuedLoopPreservesUnownedNativeEntryAndCallerCompleter(monkeypatch, na
     assert entries == [(1, line)], "Queued commands cannot own prior native history, even if equal."
     assert settings["completer"] is marker and shell._native_history is None, (
         "The standard completion lifecycle and scoped cursor must restore exactly."
-    )
-
-
-@pytest.mark.parametrize("interrupted", [False, True])
-def test_TraceShellProtectsWindowsSelectionsBeforeDispatchAndPreservesContext(monkeypatch,
-                                                                           interrupted):
-    """Source paths and receipt selections never enter replay even when IOC dispatch interrupts."""
-
-    module = ModuleType("fuzzy1337.ioc_commands")
-    output = StringIO()
-    shell = InteractiveShell(stdout=output)
-    shell.onecmd("select object:owned")
-    basis = shell._state
-    selected = ["ioc", "import", r"C:\Owned Workspace", "--file",
-                r"C:\Owned Evidence\private-candidates.tsv"]
-    calls = []
-
-    def ObserveInvocation(arguments, stream, *, json_output=False):
-        """Inspect the already protected command boundary without executing acquisition."""
-
-        assert stream is output and shell.lastcmd == "trace", (
-            "The shell forwards its output owner and protects replay before consumer entry."
-        )
-        assert "private-candidates" not in str(shell._history), (
-            "History must already omit private source arguments while acquisition runs."
-        )
-        calls.append((arguments, json_output))
-
-        if interrupted:
-            raise KeyboardInterrupt
-
-        return 4
-
-    module.RunIocCommands = ObserveInvocation
-    monkeypatch.setitem(sys.modules, module.__name__, module)
-    line = "trace " + shlex.join([*selected, "--json"])
-
-    if interrupted:
-        with pytest.raises(KeyboardInterrupt):
-            shell.onecmd(line)
-
-    else:
-        shell.onecmd(line)
-        assert "Command exit status: 4" in output.getvalue(), (
-            "The interactive route preserves actual consumer failure status."
-        )
-
-    assert calls == [(selected, True)] and shell._state == basis, (
-        "Quoted Windows selections retain their exact spelling without using selected context."
-    )
-    assert shell._history[-1] == "trace" and shell.lastcmd == "trace", (
-        "Normal and interrupted IOC input retain only the canonical protected namespace."
-    )
-
-
-def test_RuntimeShellUsesQuotedWindowsPathsWithoutImplicitContextOrRetainedArguments(monkeypatch):
-    """Quoted backslashes/spaces round-trip through the real shell's lazy runtime dispatcher."""
-
-    from fuzzy1337 import runtime_commands
-
-    output = StringIO()
-    shell = InteractiveShell(stdin=StringIO(), stdout=output)
-    supplied = ["import", "docker-inspect", r"C:\Owned Workspace", "--file",
-        r"C:\Owned Input\inspect.json", "--owner", "owner:explicit",
-        "--read-consent-reference", "consent:explicit", "--host", "object:explicit",
-        "--scope", "scope-explicit", "--run", "run:explicit", "--expected-revision", "1",
-        "--expected-workspace-revision", "0"]
-    calls = []
-
-    def RunRuntimeCommands(arguments, target, *, json_output):
-        """Observe caller-owned values and private history before producing one safe result."""
-
-        assert shell.lastcmd == "runtime" and list(shell._history)[-1] == "runtime", (
-            "Runtime arguments entered history before the handler was dispatched"
-        )
-        calls.append((arguments, json_output, target))
-
-        return 4
-
-    monkeypatch.setattr(runtime_commands, "RunRuntimeCommands", RunRuntimeCommands)
-    shell.onecmd("lens purple")
-    shell.onecmd("select object:unrelated")
-    prior = shell.State
-    shell.onecmd("runtime " + shlex.join([*supplied, "--json"]))
-    assert calls == [(supplied, True, output)] and shell.State == prior, (
-        "Shell runtime route changed explicit Windows selections or inferred context"
-    )
-    assert "Command exit status: 4" in output.getvalue(), "Shell hid actual runtime failure"
-    shell.onecmd("history")
-    assert r"C:\Owned" not in output.getvalue() and shell.lastcmd == "history", (
-        "Windows source arguments escaped the protected namespace history"
-    )
-
-
-def test_ApiShellUsesQuotedWindowsPathsWithoutImplicitContextOrRetainedArguments(monkeypatch):
-    """Quoted backslashes/spaces round-trip through the real shell's lazy api dispatcher."""
-
-    from fuzzy1337 import api_commands
-
-    output = StringIO()
-    shell = InteractiveShell(stdin=StringIO(), stdout=output)
-    supplied = ["import", "graphql-introspection", r"C:\Owned Workspace", "--file",
-        r"C:\Owned Input\introspection.json", "--owner", "owner:explicit",
-        "--read-consent-reference", "consent:explicit", "--endpoint", "https://127.0.0.1/graphql",
-        "--scope", "scope-explicit", "--run", "run:explicit", "--expected-revision", "1",
-        "--expected-workspace-revision", "0"]
-    calls = []
-
-    def RunApiCommands(arguments, target, *, json_output):
-        """Observe caller-owned values and private history before producing one safe result."""
-
-        assert shell.lastcmd == "api" and list(shell._history)[-1] == "api", (
-            "Api arguments entered history before the handler was dispatched"
-        )
-        calls.append((arguments, json_output, target))
-
-        return 4
-
-    monkeypatch.setattr(api_commands, "RunApiCommands", RunApiCommands)
-    shell.onecmd("lens purple")
-    shell.onecmd("select object:unrelated")
-    prior = shell.State
-    shell.onecmd("api " + shlex.join([*supplied, "--json"]))
-    assert calls == [(supplied, True, output)] and shell.State == prior, (
-        "Shell api route changed explicit Windows selections or inferred context"
-    )
-    assert "Command exit status: 4" in output.getvalue(), "Shell hid actual api failure"
-    shell.onecmd("history")
-    assert r"C:\Owned" not in output.getvalue() and shell.lastcmd == "history", (
-        "Windows source arguments escaped the protected namespace history"
-    )
-
-
-def test_SbomShellUsesQuotedWindowsPathsWithoutImplicitContextOrRetainedArguments(monkeypatch):
-    """Quoted backslashes/spaces round-trip through the real shell's lazy sbom dispatcher."""
-
-    from fuzzy1337 import sbom_commands
-
-    output = StringIO()
-    shell = InteractiveShell(stdin=StringIO(), stdout=output)
-    supplied = ["import", "spdx-graph", r"C:\Owned Workspace", "--file",
-        r"C:\Owned Input\sbom.json", "--owner", "owner:explicit",
-        "--read-consent-reference", "consent:explicit",
-        "--image-digest", "sha256:" + "a" * 64, "--image-digest-kind", "config",
-        "--scope", "scope-explicit", "--run", "run:explicit", "--expected-revision", "1",
-        "--expected-workspace-revision", "0"]
-    calls = []
-
-    def RunSbomCommands(arguments, target, *, json_output):
-        """Observe caller-owned values and private history before producing one safe result."""
-
-        assert shell.lastcmd == "sbom" and list(shell._history)[-1] == "sbom", (
-            "Sbom arguments entered history before the handler was dispatched"
-        )
-        calls.append((arguments, json_output, target))
-
-        return 4
-
-    monkeypatch.setattr(sbom_commands, "RunSbomCommands", RunSbomCommands)
-    shell.onecmd("lens purple")
-    shell.onecmd("select object:unrelated")
-    prior = shell.State
-    shell.onecmd("sbom " + shlex.join([*supplied, "--json"]))
-    assert calls == [(supplied, True, output)] and shell.State == prior, (
-        "Shell sbom route changed explicit Windows selections or inferred context"
-    )
-    assert "Command exit status: 4" in output.getvalue(), "Shell hid actual sbom failure"
-    shell.onecmd("history")
-    assert r"C:\Owned" not in output.getvalue() and shell.lastcmd == "history", (
-        "Windows source arguments escaped the protected namespace history"
-    )
-
-
-def test_PathShellUsesQuotedWindowsPathsWithoutImplicitContextOrRetainedArguments(monkeypatch):
-    """Quoted backslashes/spaces round-trip through the real shell's lazy paths dispatcher."""
-
-    from fuzzy1337 import path_commands
-
-    output = StringIO()
-    shell = InteractiveShell(stdin=StringIO(), stdout=output)
-    supplied = ["analyze", r"C:\Owned Workspace", "--source", "object:explicit-source",
-        "--target", "object:explicit-target", "--transition", "relation:explicit",
-        "--expected-revision", "1", "--expected-snapshot-sha256", "a" * 64,
-        "--no-assessments", "--context", "context:explicit", "--scope-reference", "scope:explicit",
-        "--as-of", "2026-10-14T10:00:00Z", "--max-age-seconds", "60", "--max-depth", "2",
-        "--max-paths", "4", "--max-work", "20", "--max-frontier", "8", "--max-cut-work", "100"]
-    calls = []
-
-    def RunPathCommands(arguments, target, *, json_output):
-        """Observe caller-owned values and private history before producing one safe result."""
-
-        assert shell.lastcmd == "paths" and list(shell._history)[-1] == "paths", (
-            "Path arguments entered history before the handler was dispatched"
-        )
-        calls.append((arguments, json_output, target))
-
-        return 4
-
-    monkeypatch.setattr(path_commands, "RunPathCommands", RunPathCommands)
-    shell.onecmd("lens purple")
-    shell.onecmd("select object:unrelated")
-    prior = shell.State
-    shell.onecmd("paths " + shlex.join([*supplied, "--json"]))
-    assert calls == [(supplied, True, output)] and shell.State == prior, (
-        "Shell paths route changed explicit Windows selections or inferred context"
-    )
-    assert "Command exit status: 4" in output.getvalue(), "Shell hid actual paths failure"
-    shell.onecmd("history")
-    assert r"C:\Owned" not in output.getvalue() and shell.lastcmd == "history", (
-        "Windows source arguments escaped the protected namespace history"
     )

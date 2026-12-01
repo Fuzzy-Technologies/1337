@@ -1,17 +1,10 @@
 # Local intelligence commands
 
-`1337 intel` is an experimental offline product interface. It imports one
-explicit local CVE, CWE, KEV or EPSS document and retains original evidence,
-normalized snapshot and terminal receipt in an existing workspace. It does not
-fetch declared URLs, discover a latest source or automatically enrich findings.
+`1337 intel import` reads one local CVE, CWE, KEV or EPSS document. It retains the original file, a normalized snapshot and the terminal receipt in an existing workspace. The file's declared publisher URL is attribution. Local inspection reads the retained bytes.
 
-The separate [selected EPSS gzip profile](INTELLIGENCE_EPSS_SELECTION.md) adds
-`intel epss import|inspect` with explicit selected IDs and independent custody
-references. Its receipts do not enter the legacy snapshot/apply path below.
-The additive [pinned HTTPS profile](INTELLIGENCE_EPSS_HTTPS.md) uses the separate
-`intel epss https fetch|inspect` namespace and original remote custody.
-The separate [selected CVE HTTPS profile](INTELLIGENCE_CVE_HTTPS.md) exposes
-`intel cve https fetch|inspect` for one explicitly pinned published 5.2 record.
+Follow the [training CVE walkthrough](https://fuzzy-technologies.com/1337/guide/en/guided-assessment/) to inspect a separate CVSS 3.1 source score alongside the fixed portal demo. The workspace keeps source assertions, finding severity and target applicability separate.
+
+Dedicated profiles also support selected publisher data. The [local selected EPSS gzip workflow](INTELLIGENCE_EPSS_SELECTION.md) accepts explicit CVE IDs. The pinned HTTPS profiles for [CVE](INTELLIGENCE_CVE_HTTPS.md), [CWE](INTELLIGENCE_CWE_HTTPS.md) and [EPSS](INTELLIGENCE_EPSS_HTTPS.md) contact a catalog publisher only when the corresponding fetch command is selected. Their receipts have their own inspection commands.
 
 Create a workspace first with `1337 workspace create`. Import requires all source
 attribution to be supplied explicitly. For an owned synthetic EPSS fixture:

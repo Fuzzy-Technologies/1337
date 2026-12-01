@@ -16,11 +16,6 @@ from typing import cast
 from xml.etree import ElementTree
 
 from fuzzy1337.adapters.contracts import EvidenceReference, ExecutionState, JsonValue
-from fuzzy1337.adapters.native_web import (
-    NATIVE_HTML_REFLECTION_CHECK_ID,
-    NATIVE_SQL_BOOLEAN_SAMPLE_CHECK_ID,
-    NATIVE_WEB_PROVIDER_ID,
-)
 from fuzzy1337.assessments import InterpretSeverity
 from fuzzy1337.findings import Finding, FindingSeverity, FindingStatus
 from fuzzy1337.html_report_theme import REPORT_BRAND_LINK, REPORT_THEME_CSS, REPORT_THEME_TOOLBAR
@@ -34,6 +29,11 @@ from fuzzy1337.reporting import (
     RetainedFindingRow,
     RetainedReportRows,
 )
+
+# Stable identifiers carried by historical saved findings.
+NATIVE_WEB_PROVIDER_ID = "native.web-check"
+NATIVE_HTML_REFLECTION_CHECK_ID = "native.html-reflection"
+NATIVE_SQL_BOOLEAN_SAMPLE_CHECK_ID = "native.sql-boolean-sample"
 
 __all__ = ["RenderHtml", "SerializeJson", "SerializeSarif", "SerializeJunit"]
 _ASSET_TABLE_PAGE_SIZE = 50

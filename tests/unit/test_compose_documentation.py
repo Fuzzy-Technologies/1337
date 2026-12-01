@@ -147,6 +147,7 @@ def test_OverlappingPathsFailBeforeWrites(tmp_path: Path, relationship: str):
     ("%2e%2e/outside.html", "traverses outside"),
     ("/other-project/index.html", "escapes Pages"),
     ("https://fuzzy-technologies.github.io/1337/missing", "Missing link target"),
+    ("https://fuzzy-technologies.com/1337/missing", "Missing link target"),
     ("javascript:alert(1)", "Unsupported URL scheme"),
     ("bad%escape", "Malformed percent escape"),
     ("..%5coutside", "Invalid URL path"),

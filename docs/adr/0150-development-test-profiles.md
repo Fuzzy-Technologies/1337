@@ -107,7 +107,7 @@ The migration can be admitted using the existing base-owned raw classifier.
 Its final workflow blob is already known when the separate registry manifest
 is prepared, so no normalized content or self-referential commit pin is needed.
 Previously started checks remain bound to their original revisions. See
-[`PASSIVE_ROUTING.md`](../PASSIVE_ROUTING.md) for the exact key and reproducible
+[`PASSIVE_ROUTING.md`](https://github.com/Fuzzy-Technologies/1337/blob/d5aa615f35774bde7598c1121bcfcf70c80a1502/docs/PASSIVE_ROUTING.md) for the exact key and reproducible
 entry construction.
 
 Keep the existing `loadscope` scheduler and bounded automatic worker cap.

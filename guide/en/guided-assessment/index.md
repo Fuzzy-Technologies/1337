@@ -1,12 +1,12 @@
 ---
 layout: guide
 lang: en
-title: Read a detector finding alongside a source score
+title: Trace a finding and an independent source score
 ---
 
-# Read a detector finding alongside a source score
+# Trace a finding and an independent source score
 
-The [offline quickstart](../quickstart/) produces **seven informational findings**. An independent example in the product documentation records a **LOW** detector finding. Neither severity is the **CVSS 3.1 Base score of 8.1/10** in the fictional training record below. A source score describes the conditions encoded by its vector. It does not establish that the CVE applies to a particular system.
+The [offline quickstart](../quickstart/) produces **seven informational findings**. In this example you import a separate fictional CVE with a **CVSS 3.1 Base score of 8.1/10**. Its vector describes the conditions reported by its source. Inspecting the record preserves that attribution and the original severity of the seven findings.
 
 ## Inspect the training source
 
@@ -62,6 +62,19 @@ print(inspected["source_sha256"])
 ```
 
 The first line should read `CVE-1900-9999 8.1 not-evaluated`. The second is the SHA-256 of the verified training file, which should match `digest` above. The URL in the import describes the fictional source. This exercise reads only local files.
+
+## Recalculate the score
+
+The SDK can calculate the Base score independently from the eight metrics in the source vector. Add the following lines to the same script and run it again with a fresh demo workspace if you want to check the source's arithmetic.
+
+```python
+from fuzzy1337.intelligence_cvss31_base import CalculateCvss31Base
+
+vector = score["vector"]
+print(CalculateCvss31Base(vector).DisplayScore())
+```
+
+The expected result is `8.1`.
 
 ## Read the report
 

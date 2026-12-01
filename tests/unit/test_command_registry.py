@@ -96,44 +96,12 @@ def test_RegistryCompletesAndSearchesDescriptors():
     )
 
 
-def test_CoreRegistryDescribesOnlyCurrentlyAvailableCommands():
-    """Verify core registry describes only currently available commands."""
+def test_CoreRegistryDescribesTheM3ProductSurface():
+    """Resolve every supported action and preserve the historical spelling for version."""
 
-    identifiers = [descriptor.identifier for descriptor in COMMAND_REGISTRY.Commands]
-    assert identifiers == [
-        "doctor", "help", "version", "shell", "update", "workspace", "scope", "image",
-        "scan", "raw", "report",
-        "business", "extension", "intel", "demo", "ci", "paths", "sbom", "api", "response",
-        "runtime", "bridge", "trace",
-    ], (
-        "core registry describes only currently available commands invariant failed."
+    names = {descriptor.identifier for descriptor in COMMAND_REGISTRY.Commands}
+    assert names == {"doctor", "version", "help", "shell", "update", "workspace", "scope",
+                     "report", "demo", "intel", "response"}, names
+    assert COMMAND_REGISTRY.Resolve("--version") is COMMAND_REGISTRY.Resolve("version"), (
+        "The installed package version must retain its established public spelling"
     )
-    assert COMMAND_REGISTRY.Resolve("--version") is COMMAND_REGISTRY.Commands[2], (
-        "core registry describes only currently available commands invariant failed."
-    )
-    assert COMMAND_REGISTRY.Resolve("shell") is COMMAND_REGISTRY.Commands[3], (
-        "core registry describes only currently available commands invariant failed."
-    )
-    sbom = COMMAND_REGISTRY.Resolve("sbom")
-    assert sbom is not None and sbom.usage == (
-        "1337 sbom <image|import spdx-graph|import cyclonedx> <workspace>"
-    ), "SBOM discovery must advertise both implemented original inventory profiles"
-    assert "CycloneDX inventory" in sbom.summary and COMMAND_REGISTRY.Search("cyclonedx") == (
-        sbom,
-    ), "The existing command palette must discover the implemented CycloneDX operator profile"
-    assert sbom.capabilities == ("image.owned-spdx-graph-import",), (
-        "Discovery must not manufacture a new capability or execution registration"
-    )
-
-
-def test_BridgeDiscoveryDescribesSavedSarifAndOfflineMcpReview():
-    """Discover both owned bridge profiles without adding an execution capability."""
-
-    bridge = COMMAND_REGISTRY.Resolve("bridge")
-    assert bridge is not None and bridge.usage == (
-        "1337 bridge sarif <import|inspect> <workspace>"
-    ), "Discovery must preserve the saved SARIF command"
-    assert all(bridge in COMMAND_REGISTRY.Search(name) for name in ("sarif", "mcp")), (
-        "The operator can discover saved report intake and offline MCP review"
-    )
-    assert bridge.capabilities == (), "Bridge discovery must not grant an execution capability"

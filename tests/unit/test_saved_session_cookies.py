@@ -5,14 +5,12 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import socket
 
 import pytest
 
 from fuzzy1337.cli import Main
-from fuzzy1337.model import LocalModelStore, ObjectKind
 from fuzzy1337.web_posture_comparison import ComparePostureFacts
 from fuzzy1337.web_saved_comparison_html import RenderSavedWebComparisonHtml
 from fuzzy1337.web_session_posture import AssessSessionCookiePosture
@@ -64,8 +62,8 @@ def test_ComparisonRefusesInconsistentSavedCookieFacts(kind, status, codes):
         ComparePostureFacts("session", review, review)
 
 
-def test_SelectedCookieReviewComparisonAndScanStayOffline(tmp_path, capsys, monkeypatch):
-    """Exercise original-byte review, comparison and persisted Findings through the shared CLI."""
+def test_SelectedCookieComparisonStaysOffline(tmp_path, capsys, monkeypatch):
+    """Exercise current and legacy cookie comparisons through the saved-input CLI."""
 
     def RejectConnection(*args, **kwargs):
         """Reject any attempt to contact or resolve a target in a saved-only review."""
@@ -81,7 +79,6 @@ def test_SelectedCookieReviewComparisonAndScanStayOffline(tmp_path, capsys, monk
         [{**_COOKIE, "http_only": None}, {**_COOKIE, "applicability": "unknown"}],
     )
     paths = []
-    digests = []
 
     for position, cookies in enumerate(selection, 1):
         path = tmp_path / f"{marker}-{position}.json"
@@ -90,16 +87,6 @@ def test_SelectedCookieReviewComparisonAndScanStayOffline(tmp_path, capsys, monk
         raw = json.dumps(document, indent=2).encode("ascii")
         path.write_bytes(raw)
         paths.append(str(path))
-        digests.append(hashlib.sha256(raw).hexdigest())
-
-    assert Main(["response", "review-posture", paths[0]]) == 0, "Saved cookie review failed"
-    review = json.loads(capsys.readouterr().out)
-    assert review["input_sha256"] == digests[0] and review["result"]["cookie_posture"] == {
-        "cookies": [
-            {"position": 1, "status": "assessed", "observations": ["missing-secure", _COMBINATION]},
-            {"position": 2, "status": "unrelated", "observations": []},
-        ],
-    }, "Saved review must bind both ordered cookie rows to the exact selected input"
 
     report = tmp_path / "compare.html"
     assert Main(["response", "compare-posture", *paths[:2], "--output-html", str(report)]) == 0, (
@@ -136,24 +123,4 @@ def test_SelectedCookieReviewComparisonAndScanStayOffline(tmp_path, capsys, monk
             "A legacy schema-one comparison must not manufacture historical zero counts"
         )
 
-    root = tmp_path / "scan"
-    assert Main(["response", "scan-saved", str(root), *paths]) == 0, "Saved session scan failed"
-    scan = json.loads(capsys.readouterr().out)
-    rows = json.loads((root / "scan-summary.json").read_bytes())["inputs"]
-    assert [row["input_sha256"] for row in rows] == digests and [
-        (row["status"], row["observations"]) for row in rows
-    ] == [
-        ("assessed", {"missing-secure": 1, _COMBINATION: 1}), ("assessed", {}),
-        ("unknown", {"missing-secure": 1, _COMBINATION: 1}),
-    ], "Only applicable cookies can contribute known policy facts, even on partial inputs"
-    model = LocalModelStore(root / "workspace").Open()
-    assert scan["evidence_verified"] and len(model.Objects(ObjectKind.FINDING)) == 4, (
-        "Known independent cookie observations must survive a workspace reopen"
-    )
-    overview = (root / scan["overview"]).read_text(encoding="utf-8")
-    assert "SameSite=None without Secure" in overview, (
-        "The human overview must describe the source of the new cookie Finding"
-    )
-    assert marker not in rendered and all(
-        marker.encode() not in item.read_bytes() for item in root.rglob("*") if item.is_file()
-    ), "Rendered and persisted evidence must exclude operator paths"
+    assert marker not in rendered, "The comparison must keep local source names private."

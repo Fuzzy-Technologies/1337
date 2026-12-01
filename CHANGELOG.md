@@ -11,6 +11,13 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 The [Community v0.4.0 release card](docs/releases/v0.4.0.md) summarizes the public release.
 The patch entries below record development checkpoints. Public package versions follow the Git release tags.
 
+### Community v0.4.0 — M3 — 2026-12-01
+
+- Review evidence-linked findings, source-attributed intelligence and versioned mappings in a portable saved workspace. Export the same model to HTML, JSON, SARIF or JUnit.
+- Follow the seven-record example in the operator handbook. Reopen its evidence on another machine and inspect the source of a CVSS 3.1 Base score alongside the finding’s own severity.
+- Requires CPython 3.13 or newer and FuzzyRoutines 2.1.0. Active scanners and later-milestone integrations stay on the development line. Earlier checkpoint entries below document development history across milestones.
+- See the [release notes](docs/releases/v0.4.0.md) and [edition decision](docs/adr/0170-m3-release-scope.md).
+
 ### Patch 93 — v0.4.93 — 2026-11-30
 
 #### Digest

@@ -40,10 +40,10 @@ def owned(tmp_path, monkeypatch):
     Git(root, "config", "user.email", "owned@example.invalid")
     (root / "docs/releases").mkdir(parents=True)
     (root / "pyproject.toml").write_text(
-        '[project]\nname="1337"\nversion="0.3.0"\nrequires-python=">=3.11"\n', encoding="utf-8")
-    (root / "uv.lock").write_text('[[package]]\nname="1337"\nversion="0.3.0"\n', encoding="utf-8")
-    (root / "CHANGELOG.md").write_text("### Patch 0 — v0.3.0\n", encoding="utf-8")
-    (root / "docs/releases/v0.3.0.md").write_text(CARD, encoding="utf-8")
+        '[project]\nname="1337"\nversion="0.4.0"\nrequires-python=">=3.13"\n', encoding="utf-8")
+    (root / "uv.lock").write_text('[[package]]\nname="1337"\nversion="0.4.0"\n', encoding="utf-8")
+    (root / "CHANGELOG.md").write_text("### Patch 0 — v0.4.0\n", encoding="utf-8")
+    (root / "docs/releases/v0.4.0.md").write_text(CARD, encoding="utf-8")
     Git(root, "add", ".")
     Git(root, "commit", "-m", "Owned exact release metadata")
     head = Git(root, "rev-parse", "HEAD")
@@ -63,7 +63,7 @@ def test_PreflightUsesActualCleanMasterAndMatchingOwnedMetadata(owned):
     facts = finalize.Preflight(root, head)
     assert facts["commit"] == head and facts["tree"] == Git(root, "rev-parse", "HEAD^{tree}"), (
         "Finalization must bind the actual selected commit and tree")
-    assert facts["version"] == "0.3.0" and Git(root, "tag", "--list") == "", (
+    assert facts["version"] == "0.4.0" and Git(root, "tag", "--list") == "", (
         "Read-only preflight cannot create the release tag")
 
 
@@ -87,9 +87,9 @@ def test_IndependentActualGitSourceFailuresNeverReachTagCreation(owned, fault):
     elif fault == "tracking":
         Git(root, "update-ref", "-d", "refs/remotes/origin/master")
     elif fault in {"metadata", "card"}:
-        path = root / ("pyproject.toml" if fault == "metadata" else "docs/releases/v0.3.0.md")
+        path = root / ("pyproject.toml" if fault == "metadata" else "docs/releases/v0.4.0.md")
         path.write_text(
-            path.read_text(encoding="utf-8").replace("0.3.0", "0.3.1") if fault == "metadata" else
+            path.read_text(encoding="utf-8").replace("0.4.0", "0.4.1") if fault == "metadata" else
             path.read_text(encoding="utf-8").replace(delivery.VALIDATION_MARKER, ""),
             encoding="utf-8")
         Git(root, "add", ".")
@@ -101,11 +101,11 @@ def test_IndependentActualGitSourceFailuresNeverReachTagCreation(owned, fault):
         Git(root, "remote", "set-url", *( ["--push"] if fault == "push-origin" else []),
             "origin", "https://example.invalid/foreign.git")
     elif fault == "local-lightweight":
-        Git(root, "tag", "v0.3.0", head)
+        Git(root, "tag", "v0.4.0", head)
     elif fault == "local-annotated":
-        Git(root, "tag", "-a", "v0.3.0", head, "-m", "Existing owned annotated tag")
+        Git(root, "tag", "-a", "v0.4.0", head, "-m", "Existing owned annotated tag")
     elif fault == "remote-tag":
-        remote["refs/tags/v0.3.0"] = head
+        remote["refs/tags/v0.4.0"] = head
     elif fault == "remote-master":
         remote["refs/heads/master"] = "0" * 40
     else:
@@ -124,7 +124,7 @@ def test_TaggedPreflightRefusesActualLightweightTag(owned):
     """The post-creation mode still verifies annotation with the existing release source guard."""
 
     root, head, _ = owned
-    Git(root, "tag", "v0.3.0", head)
+    Git(root, "tag", "v0.4.0", head)
 
     with pytest.raises(ValueError, match="tag, event"):
         finalize.Preflight(root, head, tagged=True)
@@ -152,16 +152,16 @@ def test_FinalizeCreatesOneActualAnnotatedTagAndNonforceOwnedPush(owned, tmp_pat
         """Exercise the same non-force tag refspec only against the owned bare repository."""
 
         calls.append("push")
-        Git(selected, "push", "--porcelain", str(bare), "refs/tags/v0.3.0:refs/tags/v0.3.0")
-        remote["refs/tags/v0.3.0"] = Git(bare, "rev-parse", "refs/tags/v0.3.0")
+        Git(selected, "push", "--porcelain", str(bare), "refs/tags/v0.4.0:refs/tags/v0.4.0")
+        remote["refs/tags/v0.4.0"] = Git(bare, "rev-parse", "refs/tags/v0.4.0")
 
     monkeypatch.setattr(delivery, "MasterChecks", Gates)
     monkeypatch.setattr(finalize, "PushTag", Push)
     result = finalize.Finalize(root, head)
     assert calls == ["gates", "push"] and result["tag_type"] == "tag", (
         "One actual gate observation and one push must produce an annotated acknowledgement")
-    assert Git(bare, "cat-file", "-t", "refs/tags/v0.3.0") == "tag" and (
-        Git(bare, "rev-parse", "refs/tags/v0.3.0^{commit}") == head
+    assert Git(bare, "cat-file", "-t", "refs/tags/v0.4.0") == "tag" and (
+        Git(bare, "rev-parse", "refs/tags/v0.4.0^{commit}") == head
     ), "The original remote tag must be annotated and resolve to the exact accepted master"
 
     with pytest.raises(ValueError, match="existing local"):
@@ -188,7 +188,7 @@ def test_MasterGateAndFreshRefChangesPreventActualTagMutation(owned, monkeypatch
         if fault == "moved-master":
             remote["refs/heads/master"] = "0" * 40
         if fault == "created-remote-tag":
-            remote["refs/tags/v0.3.0"] = head
+            remote["refs/tags/v0.4.0"] = head
 
         return {"owned": True}
 
@@ -205,9 +205,9 @@ def test_MasterGateAndFreshRefChangesPreventActualTagMutation(owned, monkeypatch
 
 
 @pytest.mark.parametrize("status,row", [(1, ""),
-    (0, "=\trefs/tags/v0.3.0:refs/tags/v0.3.0\t[up to date]"),
-    (0, "*\trefs/tags/v0.3.1:refs/tags/v0.3.1\t[new tag]"),
-    (0, "*\trefs/tags/v0.3.0:refs/tags/v0.3.0\t[new tag]")])
+    (0, "=\trefs/tags/v0.4.0:refs/tags/v0.4.0\t[up to date]"),
+    (0, "*\trefs/tags/v0.4.1:refs/tags/v0.4.1\t[new tag]"),
+    (0, "*\trefs/tags/v0.4.0:refs/tags/v0.4.0\t[new tag]")])
 def test_PushUsesOnlyBuiltinEphemeralAuthenticationAndExactNewTagAck(tmp_path, monkeypatch,
                                                                    status, row):
     """A race producing up-to-date or another ref is not a new-tag acknowledgement."""
@@ -224,7 +224,7 @@ def test_PushUsesOnlyBuiltinEphemeralAuthenticationAndExactNewTagAck(tmp_path, m
     monkeypatch.setenv("GITHUB_TOKEN", "owned-inert-job-token")
     monkeypatch.setattr(finalize.subprocess, "run", Run)
 
-    if status == 0 and row.startswith("*\trefs/tags/v0.3.0:"):
+    if status == 0 and row.startswith("*\trefs/tags/v0.4.0:"):
         finalize.PushTag(tmp_path)
     else:
         with pytest.raises(ValueError, match="acknowledged"):
@@ -232,7 +232,7 @@ def test_PushUsesOnlyBuiltinEphemeralAuthenticationAndExactNewTagAck(tmp_path, m
 
     arguments, options = observed[0]
     assert arguments == ["git", "-c", "core.fsmonitor=false", "push", "--porcelain", "origin",
-        "refs/tags/v0.3.0:refs/tags/v0.3.0"], "Only the literal non-force exact refspec may push"
+        "refs/tags/v0.4.0:refs/tags/v0.4.0"], "Only the literal non-force exact refspec may push"
     assert options["timeout"] == 30 and "GITHUB_TOKEN" not in options["env"] and (
         options["env"]["GIT_CONFIG_GLOBAL"] == os.devnull
     ), "The token must only inhabit the child HTTP header, never argv, global config or files"
@@ -440,8 +440,8 @@ def test_OperationalPublisherInlineGuardRefusesForeignFactsBeforeCheckout(tmp_pa
 
 @pytest.mark.parametrize("field,value", [("GITHUB_EVENT_NAME", "push"),
     ("GITHUB_REPOSITORY", "foreign/1337"), ("GITHUB_REF", "refs/heads/develop"),
-    ("GITHUB_REF", "refs/tags/v0.3.0"), ("GITHUB_RUN_ATTEMPT", "2"),
-    ("SELECTED_VERSION", "0.3.1"), ("EXPECTED_MASTER_SHA", "abc")])
+    ("GITHUB_REF", "refs/tags/v0.4.0"), ("GITHUB_RUN_ATTEMPT", "2"),
+    ("SELECTED_VERSION", "0.4.1"), ("EXPECTED_MASTER_SHA", "abc")])
 @pytest.mark.skipif(os.name != "posix", reason="Actual Linux workflow guards use a POSIX shell")
 def test_FinalizerInlineContextGuardRefusesBeforeAnyCheckout(tmp_path, field, value):
     """Execute the actual first inline shell guard with independently controlled event facts."""
@@ -449,7 +449,7 @@ def test_FinalizerInlineContextGuardRefusesBeforeAnyCheckout(tmp_path, field, va
     job = Workflow("release-finalize.yml")["jobs"]["finalize"]
     environment = {"PATH": os.defpath, "GITHUB_EVENT_NAME": "workflow_dispatch",
         "GITHUB_REPOSITORY": delivery.REPOSITORY, "GITHUB_REF": "refs/heads/master",
-        "GITHUB_RUN_ATTEMPT": "1", "SELECTED_VERSION": "0.3.0", "EXPECTED_MASTER_SHA": "a" * 40,
+        "GITHUB_RUN_ATTEMPT": "1", "SELECTED_VERSION": "0.4.0", "EXPECTED_MASTER_SHA": "a" * 40,
         field: value}
     result = subprocess.run(["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c",
         job["steps"][0]["run"]], cwd=tmp_path, env=environment, timeout=10, capture_output=True)
@@ -457,8 +457,8 @@ def test_FinalizerInlineContextGuardRefusesBeforeAnyCheckout(tmp_path, field, va
         "Foreign/retried authority must fail before any checkout or repository-source execution")
 
 
-@pytest.mark.parametrize("reference,version,status", [("refs/heads/master", "0.3.0", 1),
-    ("refs/tags/v0.3.0", "0.3.0", 0), ("refs/tags/v0.3.1", "0.3.0", 1)])
+@pytest.mark.parametrize("reference,version,status", [("refs/heads/master", "0.4.0", 1),
+    ("refs/tags/v0.4.0", "0.4.0", 0), ("refs/tags/v0.4.1", "0.4.0", 1)])
 @pytest.mark.skipif(os.name != "posix", reason="Actual Linux workflow guards use a POSIX shell")
 def test_ManualPublisherBranchSelectionActuallyFailsPreflight(tmp_path, reference, version, status):
     """Manual branch selection is an executed failure rather than an all-skipped success."""
@@ -480,7 +480,7 @@ def test_FinalizerAndPublisherWorkflowAuthorityRemainSeparate():
     workflow = Workflow("release-finalize.yml")
     events = workflow.get("on", workflow.get(True))
     assert set(events) == {"workflow_dispatch"} and events["workflow_dispatch"]["inputs"][
-        "version"]["options"] == ["0.3.0"], "Finalization must be a fixed explicit manual action"
+        "version"]["options"] == ["0.4.0", "0.3.0"], "Only reviewed versions can be selected"
     jobs = workflow["jobs"]
     assert set(jobs) == {"finalize", "dispatch-existing-tag", "recovery-finalize",
                          "dispatch-recovery-tag"}, "No implicit publisher belongs here"
@@ -495,56 +495,13 @@ def test_FinalizerAndPublisherWorkflowAuthorityRemainSeparate():
         "id-token" not in job["permissions"] for job in jobs.values()
     ), "Tag creation cannot be cancelled or acquire registry publication identity"
     command = jobs["dispatch-existing-tag"]["steps"][-1]["run"]
-    assert "git cat-file -t refs/tags/v0.3.0" in command and "git ls-remote --refs" in command and (
-        "gh workflow run release.yml --repo Fuzzy-Technologies/1337 --ref v0.3.0 -f version=0.3.0"
+    assert "git cat-file -t refs/tags/v0.4.0" in command and "git ls-remote --refs" in command and (
+        "gh workflow run release.yml --repo Fuzzy-Technologies/1337 --ref v0.4.0 -f version=0.4.0"
         in command
     ), "Explicit continuation must use only the existing annotated current-master release tag"
-    assert delivery.MASTER_JOBS["native-configuration-product.yml"] == {
-        "Installed configuration product / Linux x86_64": (
-            "Require eleven executed current-revision cases and original evidence",)
-    }, "The actual eleven-case product gate must be required before tag creation"
-
-
-@pytest.mark.parametrize("filename", ["owned-content-header-acceptance.yml",
-                                      "zap-inert-acceptance.yml"])
-@pytest.mark.parametrize("event,draft,marker,base,head,expected", [
-    ("push", True, False, "", "", True),
-    ("pull_request", False, False, "master", "release/owned", True),
-    ("pull_request", False, False, "develop", "feature/ordinary", True),
-    ("pull_request", True, False, "develop", "feature/ordinary", False),
-    ("pull_request", True, True, "develop", "feature/ordinary", True),
-    ("workflow_dispatch", False, True, "", "", False),
-    ("pull_request", False, False, "develop", "feature/passive-batch-owned", False),
-    ("pull_request", True, True, "develop", "feature/passive-batch-owned", False),
-    ("pull_request", False, False, "master", "feature/passive-batch-owned", True),
-])
-def test_ExistingAcceptanceEnrollmentPreservesDraftsAndActuallyAdmitsMaster(
-    filename, event, draft, marker, base, head, expected,
-):
-    """Execute real conditions with actual event fields, including the passive-request veto."""
-
-    workflow = Workflow(filename)
-    events = workflow.get("on", workflow.get(True))
-    assert events["push"] == {"branches": ["master"]} and events["pull_request"][
-        "branches"] == ["develop", "master"], "Ready release PRs and stable pushes need real gates"
-
-    required = delivery.MASTER_JOBS[filename]
-    jobs = [job for job in workflow["jobs"].values() if job["name"] in required]
-    assert len(jobs) == len(required), "Every named release gate must have an actual workflow job"
-
-    for job in jobs:
-        context = {"github.event_name": event, "github.base_ref": base, "github.head_ref": head}
-
-        if event == "pull_request":
-            markers = re.findall(
-                r"contains\(github\.event\.pull_request\.body, '([^']+)'\)", job["if"],
-            )
-            context.update({"github.event.pull_request.draft": draft,
-                            "github.event.pull_request.body": " ".join(markers) if marker else ""})
-
-        assert EvaluateCondition(job["if"], context) is expected, (
-            "Actual jobs must preserve master/ordinary gates and veto requested passive batches"
-        )
+    assert delivery.MASTER_JOBS["python-quality.yml"]["Synthetic lab lifecycle"] == (
+        "Verify saved workspace lifecycle",
+    ), "Tag creation requires an executed saved-workspace acceptance on the exact master commit"
 
 
 @pytest.mark.parametrize("expression,expected", [
@@ -580,7 +537,7 @@ def test_SourceDispatchContextRequiresTheOriginalFixedManualSelection(fault):
     """The source guard independently refuses each foreign workflow fact on every platform."""
 
     arguments = {"event": "workflow_dispatch", "repository": delivery.REPOSITORY,
-        "reference": "refs/heads/master", "version": "0.3.0", "attempt": "1"}
+        "reference": "refs/heads/master", "version": "0.4.0", "attempt": "1"}
 
     if fault:
         arguments[fault] = "foreign"
@@ -596,10 +553,10 @@ def test_SourceDispatchContextRequiresTheOriginalFixedManualSelection(fault):
 def test_RemoteObservationRetainsExactOriginalMasterAndTag(tmp_path, monkeypatch):
     """A valid original read carries both refs without synthesizing a local tag identity."""
 
-    raw = "a" * 40 + "\trefs/heads/master\n" + "b" * 40 + "\trefs/tags/v0.3.0"
+    raw = "a" * 40 + "\trefs/heads/master\n" + "b" * 40 + "\trefs/tags/v0.4.0"
     monkeypatch.setattr(delivery, "Git", lambda *args: raw)
     assert finalize.RemoteRefs(tmp_path) == {
-        "refs/heads/master": "a" * 40, "refs/tags/v0.3.0": "b" * 40
+        "refs/heads/master": "a" * 40, "refs/tags/v0.4.0": "b" * 40
     }, "Original tag and master identities must remain distinct"
 
 
@@ -620,11 +577,11 @@ def test_FinalizerCliWritesOnlyOriginalAcknowledgement(tmp_path, monkeypatch, ca
         "GITHUB_RUN_ATTEMPT": "1"}.items():
         monkeypatch.setenv(key, value)
 
-    expected = {"schema_version": 1, "commit": "a" * 40, "version": "0.3.0"}
+    expected = {"schema_version": 1, "commit": "a" * 40, "version": "0.4.0"}
     monkeypatch.setattr(finalize, "Finalize", lambda root, commit: expected)
     output = tmp_path / "ack.json"
     arguments = ["--root", str(tmp_path), "--expected-master-sha", "a" * 40,
-        "--version", "0.3.0", "--output", str(output)]
+        "--version", "0.4.0", "--output", str(output)]
     assert finalize.Main(arguments) == 0 and delivery.Json(output.read_bytes()) == expected, (
         "The CLI must write only the actual completed finalizer result")
     assert '"commit"' in capsys.readouterr().out, "The successful acknowledgement must be visible"
@@ -647,5 +604,5 @@ def test_UnconfirmedPostPushRefsRetainLocalTagAndNeverRetry(owned, monkeypatch):
     with pytest.raises(ValueError, match="remote tag/master acknowledgement"):
         finalize.Finalize(root, head)
 
-    assert pushes == [root] and Git(root, "cat-file", "-t", "refs/tags/v0.3.0") == "tag", (
+    assert pushes == [root] and Git(root, "cat-file", "-t", "refs/tags/v0.4.0") == "tag", (
         "Failed acknowledgement must preserve the original attempted tag and single push")

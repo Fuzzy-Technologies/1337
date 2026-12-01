@@ -104,3 +104,29 @@ def test_LocalWorkspaceUsesPrivateCreationPermissionsOnPosix(tmp_path: Path):
         assert stat.S_IMODE((store.root / "workspace.json").stat().st_mode) & 0o077 == 0, (
             "Atomic metadata creation exposed the document to other users"
         )
+
+
+def test_ReopenSavedRelease030VerifiesTheOriginalWorkspaceAndEvidenceBytes(tmp_path):
+    """The actual 0.3.0 writer produced these fixture bytes at tagged revision 04a2ea7f."""
+
+    from shutil import copytree
+
+    from fuzzy1337 import workspace_commands
+    from fuzzy1337.scope import AuthorizationState, LocalScopeStore
+
+    original = Path(__file__).parents[1] / "fixtures" / "workspace-v0.3.0"
+    moved = copytree(original, tmp_path / "historical workspace")
+    before = {path.relative_to(moved): path.read_bytes()
+              for path in moved.rglob("*") if path.is_file()}
+    reopened = workspace_commands.OpenWorkspace(moved)
+    assert reopened["workspace"]["workspace_id"] == "historical-030", reopened
+    assert reopened["verified_evidence_records"] == 1 and reopened["model_revision"] == 0, reopened
+    assert reopened["workspace"]["configuration"]["display_name"] == "Historical 0.3.0 fixture", (
+        "The original saved configuration must open on the release reader"
+    )
+    scope = LocalScopeStore(moved).Open("historical-scope")
+    assert scope.authorization.state is AuthorizationState.UNKNOWN, scope
+    assert before == {path.relative_to(moved): path.read_bytes()
+                      for path in moved.rglob("*") if path.is_file()}, (
+        "Reopening an older saved workspace must preserve every original byte"
+    )

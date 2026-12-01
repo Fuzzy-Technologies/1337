@@ -9,14 +9,16 @@ translations: "/quickstart/"
 
 Use CPython 3.13 or newer. In PyCharm, open the project terminal in the directory where you want to keep the example.
 
-This guide covers 0.4.0. If that version is not yet available on [PyPI](https://pypi.org/project/1337/#history), use the [0.3.0 quickstart](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/quickstart/) or install a verified local 0.4.0 wheel as described below.
+Install [1337 0.4.0 from PyPI](https://pypi.org/project/1337/0.4.0/) in a new virtual environment. For an older installation, use the [0.3.0 quickstart](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/quickstart/).
 
 ## Install a reviewed wheel
 
 **Windows (PowerShell or the PyCharm terminal)**
 
+Check that `python --version` in the terminal shows 3.13 or newer. If you use uv to select the interpreter, run `uv venv --seed --python 3.13 .venv-demo` instead of the first command.
+
 ```powershell
-py -3.13 -m venv .venv-demo
+python -m venv .venv-demo
 .\.venv-demo\Scripts\python.exe -m pip install 1337==0.4.0
 .\.venv-demo\Scripts\python.exe -m fuzzy1337 --version
 ```
@@ -31,7 +33,7 @@ python3.13 -m venv .venv-demo
 
 In PyCharm, select the newly created Python executable as the project interpreter.
 
-The version line should read `1337 0.4.0`. For a local wheel, obtain the expected SHA-256 independently. Once published, the wheel and `SHA256SUMS` are available in the [release files](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0). Compare the wheel's SHA-256 with the expected value, then repeat the pip install command above using `./1337-0.4.0-py3-none-any.whl` in place of `1337==0.4.0`.
+The version line should read `1337 0.4.0`. For a local wheel, obtain the expected SHA-256 independently. Download the wheel and `SHA256SUMS` from the [release files](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0). Compare the wheel's SHA-256 with the expected value, then repeat the pip install command above using `./1337-0.4.0-py3-none-any.whl` in place of `1337==0.4.0`.
 
 ## Open your first report
 

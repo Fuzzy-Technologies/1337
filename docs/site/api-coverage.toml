@@ -1,13 +1,6 @@
 schemaVersion = 1
 
 [[surfaces]]
-# Internal selected original-byte transfer; no general custody or Python SDK contract.
-module = "fuzzy1337.ioc_bundle"
-source = "src/fuzzy1337/ioc_bundle.py"
-mode = "authored"
-page = "api/fuzzy1337.ioc_bundle.md"
-
-[[surfaces]]
 # Experimental terminal facade for the separate selected CWE HTTPS family.
 module = "fuzzy1337.intelligence_cwe_https_commands"
 source = "src/fuzzy1337/intelligence_cwe_https_commands.py"
@@ -22,53 +15,11 @@ mode = "authored"
 page = "api/fuzzy1337.intelligence_cwe_remote.md"
 
 [[surfaces]]
-# Internal pure offline presentation; source admission remains the path command owner's contract.
-module = "fuzzy1337.path_rendering"
-source = "src/fuzzy1337/path_rendering.py"
-mode = "authored"
-page = "api/fuzzy1337.path_rendering.md"
-
-[[surfaces]]
-# Internal explicit syntactic policy matching; no license-compliance conclusion.
-module = "fuzzy1337.license_policy"
-source = "src/fuzzy1337/license_policy.py"
-mode = "authored"
-page = "api/fuzzy1337.license_policy.md"
-
-[[surfaces]]
 # Experimental pure presentation; no target verdict or model-state mutation.
 module = "fuzzy1337.assessments"
 source = "src/fuzzy1337/assessments.py"
 mode = "authored"
 page = "api/fuzzy1337.assessments.md"
-
-[[surfaces]]
-# Internal verified read-only joined inventory, not a Python extension contract.
-module = "fuzzy1337.image_sbom_view"
-source = "src/fuzzy1337/image_sbom_view.py"
-mode = "authored"
-page = "api/fuzzy1337.image_sbom_view.md"
-
-[[surfaces]]
-# Internal bounded Docker-save layer and member reader.
-module = "fuzzy1337.image_layer_archive"
-source = "src/fuzzy1337/image_layer_archive.py"
-mode = "authored"
-page = "api/fuzzy1337.image_layer_archive.md"
-
-[[surfaces]]
-# Internal retained export file attribution from a selected completion receipt.
-module = "fuzzy1337.image_layer_view"
-source = "src/fuzzy1337/image_layer_view.py"
-mode = "authored"
-page = "api/fuzzy1337.image_layer_view.md"
-
-[[surfaces]]
-# Internal original package and file attribution from selected retained completions.
-module = "fuzzy1337.image_package_layer_view"
-source = "src/fuzzy1337/image_package_layer_view.py"
-mode = "authored"
-page = "api/fuzzy1337.image_package_layer_view.md"
 
 [[surfaces]]
 # Experimental attributed CVSS 2 source inspection; scores are never calculated.
@@ -78,157 +29,11 @@ mode = "authored"
 page = "api/fuzzy1337.intelligence_cvss2.md"
 
 [[surfaces]]
-# Internal bounded predicate; direct use establishes neither custody nor permission.
-module = "fuzzy1337.adapters.prometheus_exposition"
-source = "src/fuzzy1337/adapters/prometheus_exposition.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.prometheus_exposition.md"
-
-[[surfaces]]
 # Experimental attributed CVE product statements; no applicability or scoring verdict.
 module = "fuzzy1337.intelligence_applicability"
 source = "src/fuzzy1337/intelligence_applicability.py"
 mode = "authored"
 page = "api/fuzzy1337.intelligence_applicability.md"
-
-[[surfaces]]
-# Experimental public offline original-header apply/replay SDK and explicit summaries.
-module = "fuzzy1337.native_response_header_workflow"
-source = "src/fuzzy1337/native_response_header_workflow.py"
-mode = "authored"
-page = "api/fuzzy1337.native_response_header_workflow.md"
-
-[[surfaces]]
-# Internal pure field-name predicate; direct use proves neither custody nor permission.
-module = "fuzzy1337.native_response_headers"
-source = "src/fuzzy1337/native_response_headers.py"
-mode = "authored"
-page = "api/fuzzy1337.native_response_headers.md"
-
-[[surfaces]]
-# Experimental public crawl limits and first-party provider/authority composition.
-module = "fuzzy1337.native_crawl"
-source = "src/fuzzy1337/native_crawl.py"
-mode = "authored"
-page = "api/fuzzy1337.native_crawl.md"
-
-[[surfaces]]
-# Experimental public planning, execution and truthful source-only SDK summaries.
-module = "fuzzy1337.native_crawl_workflow"
-source = "src/fuzzy1337/native_crawl_workflow.py"
-mode = "authored"
-page = "api/fuzzy1337.native_crawl_workflow.md"
-
-[[surfaces]]
-# Internal fixed CLI/shell enrollment; documented statically, not an extension contract.
-module = "fuzzy1337.native_crawl_commands"
-source = "src/fuzzy1337/native_crawl_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.native_crawl_commands.md"
-
-[[surfaces]]
-# Internal installed wire worker; direct invocation never grants acquisition authority.
-module = "fuzzy1337.native_crawl_worker"
-source = "src/fuzzy1337/native_crawl_worker.py"
-mode = "authored"
-page = "api/fuzzy1337.native_crawl_worker.md"
-
-[[surfaces]]
-# Internal closed input/record and invocation boundary for the first-party provider.
-module = "fuzzy1337.adapters.native_crawl"
-source = "src/fuzzy1337/adapters/native_crawl.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.native_crawl.md"
-
-[[surfaces]]
-module = "fuzzy1337.portscan"
-source = "src/fuzzy1337/portscan.py"
-mode = "authored"
-page = "api/fuzzy1337.portscan.md"
-
-[[surfaces]]
-# Experimental finite native Nmap selection/adapter SDK; parser helpers remain Internal.
-module = "fuzzy1337.raw_cli"
-source = "src/fuzzy1337/raw_cli.py"
-mode = "authored"
-page = "api/fuzzy1337.raw_cli.md"
-
-[[surfaces]]
-# Experimental raw plan/run/replay SDK; original custody and persistence helpers remain Internal.
-module = "fuzzy1337.raw_cli_workflow"
-source = "src/fuzzy1337/raw_cli_workflow.py"
-mode = "authored"
-page = "api/fuzzy1337.raw_cli_workflow.md"
-
-[[surfaces]]
-# Internal explicit wrapper/native delimiter parsing and bounded collected presentation.
-module = "fuzzy1337.raw_commands"
-source = "src/fuzzy1337/raw_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.raw_commands.md"
-
-[[surfaces]]
-module = "fuzzy1337.native_web"
-source = "src/fuzzy1337/native_web.py"
-mode = "authored"
-page = "api/fuzzy1337.native_web.md"
-
-[[surfaces]]
-module = "fuzzy1337.adapters.native_web"
-source = "src/fuzzy1337/adapters/native_web.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.native_web.md"
-
-[[surfaces]]
-# Internal worker protocol for the Experimental first-party native web workflow.
-module = "fuzzy1337.native_web_worker"
-source = "src/fuzzy1337/native_web_worker.py"
-mode = "authored"
-page = "api/fuzzy1337.native_web_worker.md"
-
-[[surfaces]]
-module = "fuzzy1337.api_commands"
-source = "src/fuzzy1337/api_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.api_commands.md"
-
-[[surfaces]]
-# Internal controller for the closed Experimental owned OpenAPI JSON product route.
-module = "fuzzy1337.openapi_commands"
-source = "src/fuzzy1337/openapi_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.openapi_commands.md"
-
-[[surfaces]]
-module = "fuzzy1337.ioc_commands"
-source = "src/fuzzy1337/ioc_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.ioc_commands.md"
-
-[[surfaces]]
-module = "fuzzy1337.synthetic_images"
-source = "src/fuzzy1337/synthetic_images.py"
-mode = "authored"
-page = "api/fuzzy1337.synthetic_images.md"
-
-[[surfaces]]
-module = "fuzzy1337.sbom_graph"
-source = "src/fuzzy1337/sbom_graph.py"
-mode = "authored"
-page = "api/fuzzy1337.sbom_graph.md"
-
-[[surfaces]]
-# Internal implementation of the closed Experimental v1 owned SPDX graph product command.
-module = "fuzzy1337.sbom_commands"
-source = "src/fuzzy1337/sbom_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.sbom_commands.md"
-
-[[surfaces]]
-module = "fuzzy1337.sbom_spdx"
-source = "src/fuzzy1337/sbom_spdx.py"
-mode = "authored"
-page = "api/fuzzy1337.sbom_spdx.md"
 
 [[surfaces]]
 module = "fuzzy1337.artifact_inputs"
@@ -237,85 +42,10 @@ mode = "authored"
 page = "api/fuzzy1337.artifact_inputs.md"
 
 [[surfaces]]
-module = "fuzzy1337.artifact_policy"
-source = "src/fuzzy1337/artifact_policy.py"
-mode = "authored"
-page = "api/fuzzy1337.artifact_policy.md"
-
-[[surfaces]]
-module = "fuzzy1337.native_image_policy"
-source = "src/fuzzy1337/native_image_policy.py"
-mode = "authored"
-page = "api/fuzzy1337.native_image_policy.md"
-
-[[surfaces]]
-module = "fuzzy1337.native_image_workflow"
-source = "src/fuzzy1337/native_image_workflow.py"
-mode = "authored"
-page = "api/fuzzy1337.native_image_workflow.md"
-
-[[surfaces]]
-# Internal selected native image completion receipt and portable verification.
-module = "fuzzy1337.native_image_completion"
-source = "src/fuzzy1337/native_image_completion.py"
-mode = "authored"
-page = "api/fuzzy1337.native_image_completion.md"
-
-[[surfaces]]
-# Internal pure content-record admission; direct use establishes no custody or authority.
-module = "fuzzy1337.adapters.owned_content_response"
-source = "src/fuzzy1337/adapters/owned_content_response.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.owned_content_response.md"
-
-[[surfaces]]
-# Internal installed content worker; acquisition authority remains with the governed workflow.
-module = "fuzzy1337.owned_content_response_worker"
-source = "src/fuzzy1337/owned_content_response_worker.py"
-mode = "authored"
-page = "api/fuzzy1337.owned_content_response_worker.md"
-
-[[surfaces]]
-module = "fuzzy1337.adapters.owned_response_capture"
-source = "src/fuzzy1337/adapters/owned_response_capture.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.owned_response_capture.md"
-
-[[surfaces]]
-module = "fuzzy1337.owned_response_capture_worker"
-source = "src/fuzzy1337/owned_response_capture_worker.py"
-mode = "authored"
-page = "api/fuzzy1337.owned_response_capture_worker.md"
-
-[[surfaces]]
-module = "fuzzy1337.owned_response_capture"
-source = "src/fuzzy1337/owned_response_capture.py"
-mode = "authored"
-page = "api/fuzzy1337.owned_response_capture.md"
-
-[[surfaces]]
-module = "fuzzy1337.owned_response_custody"
-source = "src/fuzzy1337/owned_response_custody.py"
-mode = "authored"
-page = "api/fuzzy1337.owned_response_custody.md"
-
-[[surfaces]]
-module = "fuzzy1337.owned_response_workflow"
-source = "src/fuzzy1337/owned_response_workflow.py"
-mode = "authored"
-page = "api/fuzzy1337.owned_response_workflow.md"
-
-[[surfaces]]
 module = "fuzzy1337.response_commands"
 source = "src/fuzzy1337/response_commands.py"
 mode = "authored"
 page = "api/fuzzy1337.response_commands.md"
-
-[[surfaces]]
-module = "fuzzy1337.web_response_calibration"
-source = "src/fuzzy1337/web_response_calibration.py"
-mode = "authored"
-page = "api/fuzzy1337.web_response_calibration.md"
 
 [[surfaces]]
 module = "fuzzy1337.web_redirect_posture"
@@ -402,180 +132,6 @@ mode = "authored"
 page = "api/fuzzy1337.html_report_theme.md"
 
 [[surfaces]]
-# Internal syntax-only native configuration selections and fixed nonauthority recipes.
-module = "fuzzy1337.native_configuration"
-source = "src/fuzzy1337/native_configuration.py"
-mode = "authored"
-page = "api/fuzzy1337.native_configuration.md"
-
-[[surfaces]]
-# Internal owned selected-read observer; material proofs grant no provider authority.
-module = "fuzzy1337.native_configuration_material"
-source = "src/fuzzy1337/native_configuration_material.py"
-mode = "authored"
-page = "api/fuzzy1337.native_configuration_material.md"
-
-[[surfaces]]
-# Internal installed create/verify reader; never executes the selected scanner.
-module = "fuzzy1337.native_configuration_material_worker"
-source = "src/fuzzy1337/native_configuration_material_worker.py"
-mode = "authored"
-page = "api/fuzzy1337.native_configuration_material_worker.md"
-
-[[surfaces]]
-# Internal bounded original native report interpretation; never an execution grant.
-module = "fuzzy1337.native_configuration_report"
-source = "src/fuzzy1337/native_configuration_report.py"
-mode = "authored"
-page = "api/fuzzy1337.native_configuration_report.md"
-
-[[surfaces]]
-# Internal original configuration-domain grants, claims and current authority checks.
-module = "fuzzy1337.native_configuration_policy"
-source = "src/fuzzy1337/native_configuration_policy.py"
-mode = "authored"
-page = "api/fuzzy1337.native_configuration_policy.md"
-
-[[surfaces]]
-# Internal original VERSION/SCAN process custody and fixed seven-role evidence producer.
-module = "fuzzy1337.native_configuration_capture"
-source = "src/fuzzy1337/native_configuration_capture.py"
-mode = "authored"
-page = "api/fuzzy1337.native_configuration_capture.md"
-
-[[surfaces]]
-# Experimental read-only native replay; fresh model-application helpers remain Internal.
-module = "fuzzy1337.native_configuration_evidence"
-source = "src/fuzzy1337/native_configuration_evidence.py"
-mode = "authored"
-page = "api/fuzzy1337.native_configuration_evidence.md"
-
-[[surfaces]]
-# Experimental exported native SDK planning/scanning; provider implementation remains Internal.
-module = "fuzzy1337.native_configuration_workflow"
-source = "src/fuzzy1337/native_configuration_workflow.py"
-mode = "authored"
-page = "api/fuzzy1337.native_configuration_workflow.md"
-
-[[surfaces]]
-module = "fuzzy1337.configuration_evidence"
-source = "src/fuzzy1337/configuration_evidence.py"
-mode = "authored"
-page = "api/fuzzy1337.configuration_evidence.md"
-
-[[surfaces]]
-module = "fuzzy1337.configuration_workflow"
-source = "src/fuzzy1337/configuration_workflow.py"
-mode = "authored"
-page = "api/fuzzy1337.configuration_workflow.md"
-
-[[surfaces]]
-module = "fuzzy1337.artifact_fixture_worker"
-source = "src/fuzzy1337/artifact_fixture_worker.py"
-mode = "authored"
-page = "api/fuzzy1337.artifact_fixture_worker.md"
-
-[[surfaces]]
-module = "fuzzy1337.images"
-source = "src/fuzzy1337/images.py"
-mode = "authored"
-page = "api/fuzzy1337.images.md"
-
-[[surfaces]]
-module = "fuzzy1337.kubernetes_inventory"
-source = "src/fuzzy1337/kubernetes_inventory.py"
-mode = "authored"
-page = "api/fuzzy1337.kubernetes_inventory.md"
-
-[[surfaces]]
-# Internal implementation of the two closed Experimental v1 runtime import profiles.
-module = "fuzzy1337.runtime_commands"
-source = "src/fuzzy1337/runtime_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.runtime_commands.md"
-
-[[surfaces]]
-module = "fuzzy1337.docker_inventory"
-source = "src/fuzzy1337/docker_inventory.py"
-mode = "authored"
-page = "api/fuzzy1337.docker_inventory.md"
-
-[[surfaces]]
-# Internal correlation of original Docker inspect and native completion evidence.
-module = "fuzzy1337.docker_runtime_view"
-source = "src/fuzzy1337/docker_runtime_view.py"
-mode = "authored"
-page = "api/fuzzy1337.docker_runtime_view.md"
-
-[[exclusions]]
-symbol = "fuzzy1337.docker_runtime_view.ReadSelectedInspect"
-reason = "Internal source helper behind ViewRetainedDockerImageUse."
-
-[[exclusions]]
-symbol = "fuzzy1337.docker_runtime_view.RetainedContainerOccurrences"
-reason = "Internal occurrence helper behind ViewRetainedDockerImageUse."
-
-[[surfaces]]
-module = "fuzzy1337.image_evidence"
-source = "src/fuzzy1337/image_evidence.py"
-mode = "authored"
-page = "api/fuzzy1337.image_evidence.md"
-
-[[surfaces]]
-module = "fuzzy1337.image_workflow"
-source = "src/fuzzy1337/image_workflow.py"
-mode = "authored"
-page = "api/fuzzy1337.image_workflow.md"
-
-[[surfaces]]
-module = "fuzzy1337.native_image_capture"
-source = "src/fuzzy1337/native_image_capture.py"
-mode = "authored"
-page = "api/fuzzy1337.native_image_capture.md"
-
-[[surfaces]]
-module = "fuzzy1337.native_image_observation"
-source = "src/fuzzy1337/native_image_observation.py"
-mode = "authored"
-page = "api/fuzzy1337.native_image_observation.md"
-
-[[surfaces]]
-module = "fuzzy1337.native_image_material_worker"
-source = "src/fuzzy1337/native_image_material_worker.py"
-mode = "authored"
-page = "api/fuzzy1337.native_image_material_worker.md"
-
-[[surfaces]]
-module = "fuzzy1337.native_image_bounded_capture"
-source = "src/fuzzy1337/native_image_bounded_capture.py"
-mode = "authored"
-page = "api/fuzzy1337.native_image_bounded_capture.md"
-
-[[surfaces]]
-module = "fuzzy1337.native_image_admission"
-source = "src/fuzzy1337/native_image_admission.py"
-mode = "authored"
-page = "api/fuzzy1337.native_image_admission.md"
-
-[[surfaces]]
-module = "fuzzy1337.discovery"
-source = "src/fuzzy1337/discovery.py"
-mode = "authored"
-page = "api/fuzzy1337.discovery.md"
-
-[[surfaces]]
-module = "fuzzy1337.adapters.native_http"
-source = "src/fuzzy1337/adapters/native_http.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.native_http.md"
-
-[[surfaces]]
-module = "fuzzy1337.native_http_worker"
-source = "src/fuzzy1337/native_http_worker.py"
-mode = "authored"
-page = "api/fuzzy1337.native_http_worker.md"
-
-[[surfaces]]
 module = "fuzzy1337"
 source = "src/fuzzy1337/__init__.py"
 mode = "authored"
@@ -585,12 +141,6 @@ page = "api/fuzzy1337.md"
 module = "fuzzy1337.__main__"
 source = "src/fuzzy1337/__main__.py"
 reason = "Executable entry point delegates to the documented CLI Main function."
-
-[[surfaces]]
-module = "fuzzy1337.openapi_yaml"
-source = "src/fuzzy1337/openapi_yaml.py"
-mode = "authored"
-page = "api/fuzzy1337.openapi_yaml.md"
 
 [[surfaces]]
 module = "fuzzy1337.adapters"
@@ -603,24 +153,6 @@ module = "fuzzy1337.adapters.contracts"
 source = "src/fuzzy1337/adapters/contracts.py"
 mode = "authored"
 page = "api/fuzzy1337.adapters.contracts.md"
-
-[[surfaces]]
-module = "fuzzy1337.adapters.nuclei"
-source = "src/fuzzy1337/adapters/nuclei.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.nuclei.md"
-
-[[surfaces]]
-module = "fuzzy1337.nucleiscan"
-source = "src/fuzzy1337/nucleiscan.py"
-mode = "authored"
-page = "api/fuzzy1337.nucleiscan.md"
-
-[[surfaces]]
-module = "fuzzy1337.adapters.nmap"
-source = "src/fuzzy1337/adapters/nmap.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.nmap.md"
 
 [[surfaces]]
 module = "fuzzy1337.cli"
@@ -659,12 +191,6 @@ mode = "authored"
 page = "api/fuzzy1337.component_health.md"
 
 [[surfaces]]
-module = "fuzzy1337.jobs"
-source = "src/fuzzy1337/jobs.py"
-mode = "authored"
-page = "api/fuzzy1337.jobs.md"
-
-[[surfaces]]
 module = "fuzzy1337.coverage_gate"
 source = "src/fuzzy1337/coverage_gate.py"
 mode = "authored"
@@ -695,48 +221,10 @@ mode = "authored"
 page = "api/fuzzy1337.evidence.md"
 
 [[surfaces]]
-module = "fuzzy1337.executors"
-source = "src/fuzzy1337/executors/__init__.py"
-mode = "authored"
-page = "api/fuzzy1337.executors.md"
-
-[[surfaces]]
-module = "fuzzy1337.executors.contracts"
-source = "src/fuzzy1337/executors/contracts.py"
-mode = "authored"
-page = "api/fuzzy1337.executors.contracts.md"
-
-[[surfaces]]
-module = "fuzzy1337.executors.local"
-source = "src/fuzzy1337/executors/local.py"
-mode = "authored"
-page = "api/fuzzy1337.executors.local.md"
-
-[[surfaces]]
-# Internal trusted control channel for opt-in Linux descendant ownership.
-module = "fuzzy1337.executors.owned_process"
-source = "src/fuzzy1337/executors/owned_process.py"
-mode = "authored"
-page = "api/fuzzy1337.executors.owned_process.md"
-
-[[surfaces]]
-# Internal installed Linux subreaper entry point, not an execution authority API.
-module = "fuzzy1337.executors.descendant_supervisor"
-source = "src/fuzzy1337/executors/descendant_supervisor.py"
-mode = "authored"
-page = "api/fuzzy1337.executors.descendant_supervisor.md"
-
-[[surfaces]]
 module = "fuzzy1337.functional_metrics"
 source = "src/fuzzy1337/functional_metrics.py"
 mode = "authored"
 page = "api/fuzzy1337.functional_metrics.md"
-
-[[surfaces]]
-module = "fuzzy1337.ioc_artifacts"
-source = "src/fuzzy1337/ioc_artifacts.py"
-mode = "authored"
-page = "api/fuzzy1337.ioc_artifacts.md"
 
 [[surfaces]]
 module = "fuzzy1337.intel_references"
@@ -757,70 +245,16 @@ mode = "authored"
 page = "api/fuzzy1337.model.md"
 
 [[surfaces]]
-module = "fuzzy1337.journeys"
-source = "src/fuzzy1337/journeys.py"
-mode = "authored"
-page = "api/fuzzy1337.journeys.md"
-
-[[surfaces]]
 module = "fuzzy1337.standards_mapping"
 source = "src/fuzzy1337/standards_mapping.py"
 mode = "authored"
 page = "api/fuzzy1337.standards_mapping.md"
 
 [[surfaces]]
-module = "fuzzy1337.policy"
-source = "src/fuzzy1337/policy.py"
-mode = "authored"
-page = "api/fuzzy1337.policy.md"
-
-[[surfaces]]
-module = "fuzzy1337.openapi"
-source = "src/fuzzy1337/openapi.py"
-mode = "authored"
-page = "api/fuzzy1337.openapi.md"
-
-[[surfaces]]
-module = "fuzzy1337.quickscan"
-source = "src/fuzzy1337/quickscan.py"
-mode = "authored"
-page = "api/fuzzy1337.quickscan.md"
-
-[[surfaces]]
-module = "fuzzy1337.scan_commands"
-source = "src/fuzzy1337/scan_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.scan_commands.md"
-
-[[surfaces]]
-module = "fuzzy1337.api_request_generation"
-source = "src/fuzzy1337/api_request_generation.py"
-mode = "authored"
-page = "api/fuzzy1337.api_request_generation.md"
-
-[[surfaces]]
-module = "fuzzy1337.structured_mutations"
-source = "src/fuzzy1337/structured_mutations.py"
-mode = "authored"
-page = "api/fuzzy1337.structured_mutations.md"
-
-[[surfaces]]
-module = "fuzzy1337.graphql_import"
-source = "src/fuzzy1337/graphql_import.py"
-mode = "authored"
-page = "api/fuzzy1337.graphql_import.md"
-
-[[surfaces]]
 module = "fuzzy1337.performance"
 source = "src/fuzzy1337/performance.py"
 mode = "authored"
 page = "api/fuzzy1337.performance.md"
-
-[[surfaces]]
-module = "fuzzy1337.requests"
-source = "src/fuzzy1337/requests.py"
-mode = "authored"
-page = "api/fuzzy1337.requests.md"
 
 [[surfaces]]
 module = "fuzzy1337.reporting"
@@ -833,18 +267,6 @@ module = "fuzzy1337.report_formats"
 source = "src/fuzzy1337/report_formats.py"
 mode = "authored"
 page = "api/fuzzy1337.report_formats.md"
-
-[[surfaces]]
-module = "fuzzy1337.ci_gate"
-source = "src/fuzzy1337/ci_gate.py"
-mode = "authored"
-page = "api/fuzzy1337.ci_gate.md"
-
-[[surfaces]]
-module = "fuzzy1337.ci_commands"
-source = "src/fuzzy1337/ci_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.ci_commands.md"
 
 [[surfaces]]
 module = "fuzzy1337.report_commands"
@@ -877,12 +299,6 @@ mode = "authored"
 page = "api/fuzzy1337.test_runner.md"
 
 [[surfaces]]
-module = "fuzzy1337.adapters.trivy"
-source = "src/fuzzy1337/adapters/trivy.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.trivy.md"
-
-[[surfaces]]
 module = "fuzzy1337.intelligence_acquisition"
 source = "src/fuzzy1337/intelligence_acquisition.py"
 mode = "authored"
@@ -907,73 +323,10 @@ mode = "authored"
 page = "api/fuzzy1337.intelligence.md"
 
 [[surfaces]]
-module = "fuzzy1337.reachability"
-source = "src/fuzzy1337/reachability.py"
-mode = "authored"
-page = "api/fuzzy1337.reachability.md"
-
-[[surfaces]]
-module = "fuzzy1337.path_analysis"
-source = "src/fuzzy1337/path_analysis.py"
-mode = "authored"
-page = "api/fuzzy1337.path_analysis.md"
-
-[[surfaces]]
-# Internal implementation of the Experimental v1 read-only saved-graph path command.
-module = "fuzzy1337.path_commands"
-source = "src/fuzzy1337/path_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.path_commands.md"
-
-[[surfaces]]
-module = "fuzzy1337.business_events"
-source = "src/fuzzy1337/business_events.py"
-mode = "authored"
-page = "api/fuzzy1337.business_events.md"
-
-[[surfaces]]
-module = "fuzzy1337.web_traversal"
-source = "src/fuzzy1337/web_traversal.py"
-mode = "authored"
-page = "api/fuzzy1337.web_traversal.md"
-
-[[surfaces]]
 module = "fuzzy1337.captured_web"
 source = "src/fuzzy1337/captured_web.py"
 mode = "authored"
 page = "api/fuzzy1337.captured_web.md"
-
-[[surfaces]]
-module = "fuzzy1337.adapters.page_capture"
-source = "src/fuzzy1337/adapters/page_capture.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.page_capture.md"
-
-[[surfaces]]
-module = "fuzzy1337.page_capture"
-source = "src/fuzzy1337/page_capture.py"
-mode = "authored"
-page = "api/fuzzy1337.page_capture.md"
-
-[[surfaces]]
-module = "fuzzy1337.page_capture_worker"
-source = "src/fuzzy1337/page_capture_worker.py"
-mode = "authored"
-page = "api/fuzzy1337.page_capture_worker.md"
-
-[[surfaces]]
-# Internal closed grammar for the explicitly selected Experimental offline browser profile.
-module = "fuzzy1337.adapters.browser_page"
-source = "src/fuzzy1337/adapters/browser_page.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.browser_page.md"
-
-[[surfaces]]
-# Internal worker; actual launch remains owned by policy, executor and page provider.
-module = "fuzzy1337.browser_page_worker"
-source = "src/fuzzy1337/browser_page_worker.py"
-mode = "authored"
-page = "api/fuzzy1337.browser_page_worker.md"
 
 [[surfaces]]
 # Experimental pure base calculation; original attributed source assertions stay unchanged.
@@ -1021,48 +374,6 @@ symbol = "fuzzy1337.intelligence_cvss2_base.BaseCalculation.ToDict"
 reason = "Internal implementation detail excluded from module __all__; not a public API."
 
 [[surfaces]]
-# Local reference export; stability is declared in docs/COMPATIBILITY.md.
-module = "fuzzy1337.local_image_archive"
-source = "src/fuzzy1337/local_image_archive.py"
-mode = "authored"
-page = "api/fuzzy1337.local_image_archive.md"
-
-[[surfaces]]
-# Local reference export; stability is declared in docs/COMPATIBILITY.md.
-module = "fuzzy1337.local_image_commands"
-source = "src/fuzzy1337/local_image_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.local_image_commands.md"
-
-[[surfaces]]
-# Local reference export; stability is declared in docs/COMPATIBILITY.md.
-module = "fuzzy1337.local_image_material"
-source = "src/fuzzy1337/local_image_material.py"
-mode = "authored"
-page = "api/fuzzy1337.local_image_material.md"
-
-[[surfaces]]
-# Local reference export; stability is declared in docs/COMPATIBILITY.md.
-module = "fuzzy1337.local_image_policy"
-source = "src/fuzzy1337/local_image_policy.py"
-mode = "authored"
-page = "api/fuzzy1337.local_image_policy.md"
-
-[[surfaces]]
-# Local reference export; stability is declared in docs/COMPATIBILITY.md.
-module = "fuzzy1337.local_image_reference"
-source = "src/fuzzy1337/local_image_reference.py"
-mode = "authored"
-page = "api/fuzzy1337.local_image_reference.md"
-
-[[surfaces]]
-# Local reference export; stability is declared in docs/COMPATIBILITY.md.
-module = "fuzzy1337.local_image_workflow"
-source = "src/fuzzy1337/local_image_workflow.py"
-mode = "authored"
-page = "api/fuzzy1337.local_image_workflow.md"
-
-[[surfaces]]
 # Experimental pure selection foundation; no acquisition or legacy snapshot dispatch.
 module = "fuzzy1337.intelligence_epss_selection"
 source = "src/fuzzy1337/intelligence_epss_selection.py"
@@ -1105,13 +416,6 @@ mode = "authored"
 page = "api/fuzzy1337.intelligence_epss_https_commands.md"
 
 [[surfaces]]
-# Internal opt-in original CycloneDX occurrence projection; no saved schema or owner writes.
-module = "fuzzy1337.cyclonedx_license_policy"
-source = "src/fuzzy1337/cyclonedx_license_policy.py"
-mode = "authored"
-page = "api/fuzzy1337.cyclonedx_license_policy.md"
-
-[[surfaces]]
 # Experimental exact-commit selected CVE HTTPS custody; legacy snapshot admission is unchanged.
 module = "fuzzy1337.intelligence_cve_remote"
 source = "src/fuzzy1337/intelligence_cve_remote.py"
@@ -1131,20 +435,6 @@ module = "fuzzy1337.intelligence_cve_https_commands"
 source = "src/fuzzy1337/intelligence_cve_https_commands.py"
 mode = "authored"
 page = "api/fuzzy1337.intelligence_cve_https_commands.md"
-
-[[surfaces]]
-# Internal same-basis original path-outcome comparison and bounded static presentation.
-module = "fuzzy1337.path_comparison"
-source = "src/fuzzy1337/path_comparison.py"
-mode = "authored"
-page = "api/fuzzy1337.path_comparison.md"
-
-[[surfaces]]
-# Internal additive explicit comparison route over the unchanged original analyze owner.
-module = "fuzzy1337.path_comparison_commands"
-source = "src/fuzzy1337/path_comparison_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.path_comparison_commands.md"
 
 [[surfaces]]
 # Experimental pure selected CWE DTO/decoder; no acquisition, replay or legacy snapshot changes.
@@ -1182,13 +472,6 @@ mode = "authored"
 page = "api/fuzzy1337.intelligence_cwe_notice.md"
 
 [[surfaces]]
-# Internal original native Trivy package-license occurrence policy; no collection, model writes or compliance verdict.
-module = "fuzzy1337.trivy_license_policy"
-source = "src/fuzzy1337/trivy_license_policy.py"
-mode = "authored"
-page = "api/fuzzy1337.trivy_license_policy.md"
-
-[[surfaces]]
 # Internal explicit local selected CWE import and exact read-only offline inspection routes.
 module = "fuzzy1337.intelligence_cwe_commands"
 source = "src/fuzzy1337/intelligence_cwe_commands.py"
@@ -1196,436 +479,12 @@ mode = "authored"
 page = "api/fuzzy1337.intelligence_cwe_commands.md"
 
 [[surfaces]]
-module = "fuzzy1337.adapters.directory_listing"
-source = "src/fuzzy1337/adapters/directory_listing.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.directory_listing.md"
-[[surfaces]]
-module = "fuzzy1337.demo_assessment"
-source = "src/fuzzy1337/demo_assessment.py"
-mode = "authored"
-page = "api/fuzzy1337.demo_assessment.md"
-
-[[surfaces]]
-module = "fuzzy1337.ci_native_web"
-source = "src/fuzzy1337/ci_native_web.py"
-mode = "authored"
-page = "api/fuzzy1337.ci_native_web.md"
-
-[[surfaces]]
-# Internal bounded lexical predicate for the owned HTML reflection profile.
-module = "fuzzy1337.adapters.web_assessment"
-source = "src/fuzzy1337/adapters/web_assessment.py"
-mode = "authored"
-page = "api/fuzzy1337.adapters.web_assessment.md"
-
-[[surfaces]]
-# Internal evidence evaluation for the bounded owned SQL sampling profile.
-module = "fuzzy1337.sql_boolean_assessment"
-source = "src/fuzzy1337/sql_boolean_assessment.py"
-mode = "authored"
-page = "api/fuzzy1337.sql_boolean_assessment.md"
-
-[[surfaces]]
-# Internal offline CLI/shell transport; the Stable contract is the packaged v1 schema.
-module = "fuzzy1337.extension_commands"
-source = "src/fuzzy1337/extension_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.extension_commands.md"
-[[surfaces]]
 # Internal matched CI bundle publication through existing offline report commands.
 module = "fuzzy1337.retained_report_ci"
 source = "src/fuzzy1337/retained_report_ci.py"
 mode = "authored"
 page = "api/fuzzy1337.retained_report_ci.md"
 
-
-[[surfaces]]
-# Internal read-only operator transport over the accepted business-event declaration profile.
-module = "fuzzy1337.business_commands"
-source = "src/fuzzy1337/business_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.business_commands.md"
-
-[[surfaces]]
-# Experimental source-only SDK for explicit saved RFC 5424 originals.
-module = "fuzzy1337.syslog_records"
-source = "src/fuzzy1337/syslog_records.py"
-mode = "authored"
-page = "api/fuzzy1337.syslog_records.md"
-
-[[surfaces]]
-# Experimental source-only SDK for explicit saved RFC 5424 originals.
-module = "fuzzy1337.syslog_artifacts"
-source = "src/fuzzy1337/syslog_artifacts.py"
-mode = "authored"
-page = "api/fuzzy1337.syslog_artifacts.md"
-
-[[surfaces]]
-# Experimental chronology over explicitly pinned saved RFC 5424 originals.
-module = "fuzzy1337.syslog_order"
-source = "src/fuzzy1337/syslog_order.py"
-mode = "authored"
-page = "api/fuzzy1337.syslog_order.md"
-
-[[surfaces]]
-# Internal CLI transport for explicit saved RFC 5424 originals.
-module = "fuzzy1337.syslog_commands"
-source = "src/fuzzy1337/syslog_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.syslog_commands.md"
-[[surfaces]]
-# Internal source-only saved SARIF parser and original-byte custody, without executor authority.
-module = "fuzzy1337.bridge_sarif"
-source = "src/fuzzy1337/bridge_sarif.py"
-mode = "authored"
-page = "api/fuzzy1337.bridge_sarif.md"
-
-[[surfaces]]
-# Internal saved SARIF custody and offline MCP review command facade.
-module = "fuzzy1337.bridge_commands"
-source = "src/fuzzy1337/bridge_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.bridge_commands.md"
-
-[[surfaces]]
-# Experimental version-one MCP inventory publication over approved sources.
-module = "fuzzy1337.mcp_inventory"
-source = "src/fuzzy1337/mcp_inventory.py"
-mode = "authored"
-page = "api/fuzzy1337.mcp_inventory.md"
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.Capability"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.CheckMetadataServerBinding"
-reason = "Internal HTTP acquisition identity guard excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.CommitInventory"
-reason = "Internal publication path for the admitted offline and reviewed HTTP sources."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.DecodeInventory"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.Flag"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.Invalid"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.OpaqueFields"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.OperatorReceipt"
-reason = "Internal receipt validation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.ProjectInventory"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.ProjectSchema"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.Prompt"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.ReadArray"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.ReadLabel"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.ReadObject"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.ReadText"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.RedactedText"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.Resource"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.SchemaName"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.SchemaType"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.Section"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.TextFingerprint"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.Tool"
-reason = "Internal inventory implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_inventory.ValidateMetadataAcquisition"
-reason = "Internal HTTP receipt validation shared with historical drift review."
-
-[[surfaces]]
-# Experimental offline MCP baseline approval and declaration review.
-module = "fuzzy1337.mcp_drift"
-source = "src/fuzzy1337/mcp_drift.py"
-mode = "authored"
-page = "api/fuzzy1337.mcp_drift.md"
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.BaselineDecisions"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.BuildDriftReview"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.DiffDeclarations"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.Digest"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.DriftServer"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.LoadDriftSnapshot"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.OpenDriftState"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.SchemaChanges"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.SnapshotSource"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.VerifiedMcpSnapshot"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.ReadDriftManifest"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.VerifyApprovalReview"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_drift.VerifyDriftEvidence"
-reason = "Internal declaration review implementation excluded from module __all__."
-
-[[surfaces]]
-# Experimental MCP metadata protocol. No registered live transport or operator surface.
-module = "fuzzy1337.mcp_metadata"
-source = "src/fuzzy1337/mcp_metadata.py"
-mode = "authored"
-page = "api/fuzzy1337.mcp_metadata.md"
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata.EventStreamResult"
-reason = "Internal collection implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata.InitialInventory"
-reason = "Internal collection implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata.McpMetadataFailure"
-reason = "Internal collection implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata.NormalizeDeclaration"
-reason = "Internal collection implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata.ParseReply"
-reason = "Internal collection implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata.ReadScope"
-reason = "Internal collection implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata.RpcObject"
-reason = "Internal collection implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata.RpcResult"
-reason = "Internal collection implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata.CollectScopedMetadata"
-reason = "Internal session-owning implementation excluded from module __all__."
-
-[[surfaces]]
-# Experimental first-party governed MCP metadata wire SDK.
-module = "fuzzy1337.mcp_metadata_http"
-source = "src/fuzzy1337/mcp_metadata_http.py"
-mode = "authored"
-page = "api/fuzzy1337.mcp_metadata_http.md"
-
-[[exclusions]]
-symbol = "fuzzy1337.policy.AuthorizedPermission"
-reason = "Internal shared policy check used by the existing planning and SAFE boundaries."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.CheckPost"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.CollectOwnedHttpMetadata"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.CurrentAuthority"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.McpHttpExchange"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.McpHttpExchange.CheckAuthority"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.McpHttpExchange.Post"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.McpHttpExchange.ReadCredential"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.McpHttpReader"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.McpHttpReader.ReadBody"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.McpHttpReader.ReadChunks"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.McpHttpReader.ReadData"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.McpHttpReader.ReadFixed"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.McpHttpReader.ReadUntil"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.McpHttpReader.Receive"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.McpHttpWireError"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.ReadEventPayload"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.ReadHeaders"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.ReadReply"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_metadata_http.VerifiedTls"
-reason = "Internal governed exchange implementation excluded from module __all__."
-
-[[surfaces]]
-# Internal offline MCP bridge transport; the versioned receipt is a CLI contract.
-module = "fuzzy1337.mcp_commands"
-source = "src/fuzzy1337/mcp_commands.py"
-mode = "authored"
-page = "api/fuzzy1337.mcp_commands.md"
-
-[[exclusions]]
-symbol = "fuzzy1337.bridge_commands.ParseBridgeArguments"
-reason = "Internal bridge transport helper excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_commands.AddMcpBridgeActions"
-reason = "Internal bridge transport helper excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_commands.McpChangeFields"
-reason = "Internal bridge transport helper excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_commands.RunMcpBridge"
-reason = "Internal bridge transport helper excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.mcp_commands.WriteMcpReceipt"
-reason = "Internal bridge transport helper excluded from module __all__."
-
-[[exclusions]]
-symbol = "fuzzy1337.image_package_layer_view.FileAttribution"
-reason = "Internal projection helper behind ViewRetainedImagePackages."
-
-[[exclusions]]
-symbol = "fuzzy1337.image_package_layer_view.PackageAttribution"
-reason = "Internal projection helper behind ViewRetainedImagePackages."
-
-[[exclusions]]
-symbol = "fuzzy1337.image_package_layer_view.PackageOccurrences"
-reason = "Internal projection helper behind ViewRetainedImagePackages."
-
-[[exclusions]]
-symbol = "fuzzy1337.web_response_calibration.FallbackSource"
-reason = "Internal implementation detail of the saved response review."
-
-[[exclusions]]
-symbol = "fuzzy1337.web_response_calibration.FallbackSource.BodyIdentity"
-reason = "Internal implementation detail of the saved response review."
-
-[[exclusions]]
-symbol = "fuzzy1337.web_response_calibration.ReadFallbackSource"
-reason = "Internal implementation detail of the saved response review."
 
 [[exclusions]]
 symbol = "fuzzy1337.web_redirect_posture.ReferenceAuthority"
@@ -1790,3 +649,9 @@ reason = "Internal saved-web comparison presentation detail."
 [[exclusions]]
 symbol = "fuzzy1337.web_saved_comparison_html.RenderEvidence"
 reason = "Internal saved-web comparison presentation detail."
+
+[[surfaces]]
+module = "fuzzy1337.workspace_commands"
+source = "src/fuzzy1337/workspace_commands.py"
+mode = "authored"
+page = "api/fuzzy1337.workspace_commands.md"

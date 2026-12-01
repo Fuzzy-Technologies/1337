@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.integration
-def test_ReleaseCleanWheelInstallRunsOwnedDemoAndReopensOriginalModel(tmp_path):
+def test_ReleaseCleanWheelInstallRelocatesSavedDemoAndReopensOriginalModel(tmp_path):
     """Build a real wheel and run the release coordinator outside the source checkout."""
 
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
@@ -26,7 +26,8 @@ def test_ReleaseCleanWheelInstallRunsOwnedDemoAndReopensOriginalModel(tmp_path):
     result = subprocess.run((sys.executable, "-m", "build", "--no-isolation", "--outdir",
         str(distributions)), cwd=ROOT, capture_output=True, text=True, timeout=120, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
-    metadata = delivery.DistributionMetadata(distributions, version, project["requires-python"])
+    metadata = delivery.DistributionMetadata(distributions, version, project["requires-python"],
+        tuple(project["dependencies"]))
     receipt = delivery.Smoke(tmp_path / "installed", version,
         distributions / f"1337-{version}-py3-none-any.whl")
     delivery.VerifyLocalInstall(receipt,
@@ -37,9 +38,9 @@ def test_ReleaseCleanWheelInstallRunsOwnedDemoAndReopensOriginalModel(tmp_path):
         "Both original archives must retain their actual package metadata")
     assert receipt["state"] == "verified-installed-demo" and receipt["source"] == "local-wheel", (
         "Only actual successful clean installation and owned demo outcomes can pass")
-    assert receipt["demo"]["target_teardown_completed"] is True, (
-        "The installed demo must verify target teardown before recording success")
-    assert len(commands) == 12 and all(item["exit_code"] == item["expected_exit_code"]
+    assert receipt["demo"]["evidence_verified"] is True and receipt["demo"]["finding_count"] == 7, (
+        "Seven saved findings must reference verified evidence in the installed demo")
+    assert len(commands) == 11 and all(item["exit_code"] == item["expected_exit_code"]
                                      for item in commands), (
         "Every actual installed command must preserve its original invocation and exit status")
     assert receipt["pip_install"]["install"][0]["metadata"]["version"] == version, (

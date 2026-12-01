@@ -5,21 +5,18 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import shutil
-from dataclasses import asdict, replace
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from fuzzy1337.adapters import (
     AdapterExecution,
-    EvidenceReference,
     ExecutionState,
     NormalizedFinding,
 )
-from fuzzy1337.cli import Main
 from fuzzy1337.evidence import (
     EvidenceError,
     EvidenceIntegrityError,
@@ -41,15 +38,11 @@ from fuzzy1337.model import (
     ObjectKind,
     SecurityObject,
 )
-from fuzzy1337.report_formats import SerializeJson
-from fuzzy1337.reporting import ReportSnapshot, VerifyReportEvidence
-from fuzzy1337.scope import LocalScopeStore, ScopeSnapshot
 from fuzzy1337.workspace import (
     LocalWorkspaceStore,
     WorkspaceConfiguration,
     WorkspaceConflictError,
 )
-from tests.contract.report_export_fixture import DenyExecution, Files, OutcomeValidator
 
 
 def Context(tmp_path: Path, workspace_id="synthetic"):
@@ -166,157 +159,6 @@ def EndpointSubjects(store, initial, host):
     store.Save(state, expected_revision=delta.previous_revision)
 
     return endpoints
-
-
-def test_VerifiedFindingReplayMatchesOfflineShowcaseMarker(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
-):
-    """Export the replayed marker with its original acquisition and refuse a missing manifest."""
-
-    scenarioPath = (
-        Path(__file__).resolve().parents[2] / "labs" / "targets" / "attack-path-mini"
-        / "scenario.v1.json"
-    )
-    scenario = json.loads(scenarioPath.read_text(encoding="utf-8"))
-    seed, = [item for item in scenario["evidence"] if item["id"] == "evidence.initial-topology"]
-    marker = {key: seed[key] for key in ("id", "provenance", "type")}
-    payload = json.dumps(marker, sort_keys=True, separators=(",", ":")).encode("utf-8")
-
-    # The expected fingerprint binds the synthetic host, fixture check, and topology seed ID.
-    expectedPayload = (
-        b'{"id":"evidence.initial-topology","provenance":"seeded","type":"topology-seed"}'
-    )
-    expectedDigest = hashlib.sha256(expectedPayload).hexdigest()
-    expectedReference = EvidenceReference(
-        "fixture-marker", f"blobs/sha256/{expectedDigest}", expectedDigest,
-        "application/json", len(expectedPayload),
-    )
-    expectedFindingId = "194079f67003d052139dad7483ab63a98d4dad81d1df8f848585854113738ffb"
-    expectedObjectReference = (
-        "object:63deebee5c6fd6bb60b49be44083dd82a4ddc66773552cacca83b6e6a230ddd7"
-    )
-    store, initial, host = Context(tmp_path, "showcase-replay")
-    workspaceStore = LocalWorkspaceStore(store.root)
-    scope = LocalScopeStore(store.root).Create(ScopeSnapshot("local", initial.workspace_id))
-    evidenceStore = LocalEvidenceStore(store.root / "evidence")
-    observedAt = "2026-10-11T10:00:00Z"
-    acquisition = evidenceStore.Put(
-        payload, "fixture-marker", "application/json",
-        EvidenceProvenance(
-            initial.workspace_id, scope.Reference(), "showcase-fixture", "1", None,
-            observedAt, observedAt,
-        ),
-    )
-    workspaceStore.Save(replace(
-        workspaceStore.Open(),
-        scope_references=(scope.Reference(),),
-        evidence_references=(acquisition.reference,),
-        evidence_record_references=(acquisition.evidence_id,),
-    ))
-    provenance = ModelProvenance(
-        "showcase-fixture", acquisition.evidence_id, observedAt, scope.Reference(),
-        host.Reference(), evidence_references=(acquisition.reference,),
-    )
-    detections = (Finding(
-        host.Reference(), "showcase.fixture-marker", seed["id"], "Synthetic topology marker",
-        (provenance,), FindingSeverity.INFORMATIONAL,
-    ),)
-
-    imported, delta = ApplyVerifiedFindings(initial, detections, store.root)
-    store.Save(imported, expected_revision=delta.previous_revision)
-    first = store.Open()
-    original = Files(store.root)
-    firstReport = SerializeJson(VerifyReportEvidence(ReportSnapshot(first), store.root))
-    assert Files(store.root) == original, "Offline reporting changed source workspace files"
-
-    replayed, replayDelta = ApplyVerifiedFindings(first, detections, store.root)
-    store.Save(replayed, expected_revision=replayDelta.previous_revision)
-    second = store.Open()
-    secondReport = SerializeJson(VerifyReportEvidence(ReportSnapshot(second), store.root))
-    assert Files(store.root) == original, "Offline reporting after replay changed source files"
-    assert secondReport == firstReport, "Exact replay changed the offline report"
-
-    assert first.revision == initial.revision + 1, "The first import did not persist a transition"
-    assert replayDelta.created == replayDelta.updated == (), "Identical replay changed findings"
-    assert second == first, "Identical replay changed persisted state or observation history"
-
-    for state in (first, second):
-        entity, = state.Objects(ObjectKind.FINDING)
-        attributed, = entity.provenance
-        assert entity.identity.key == expectedFindingId, "Unexpected persisted finding fingerprint"
-        assert attributed.evidence_references == (expectedReference,), "Finding evidence changed"
-        retained = evidenceStore.Get(attributed.run_reference)
-        assert retained == acquisition, "Finding lost its original fixture acquisition"
-        assert retained.provenance.workspace_id == state.workspace_id, "Wrong evidence workspace"
-        assert evidenceStore.Read(retained.reference) == expectedPayload, "Fixture bytes changed"
-
-    destination = tmp_path / "showcase.json"
-    arguments = ["report", "export", str(store.root), "--format", "json", "--json", "--output"]
-    DenyExecution(monkeypatch)
-    assert Main([*arguments, str(destination)]) == 0, "The saved marker must export through CLI"
-    outcome = json.loads(capsys.readouterr().out)
-    OutcomeValidator().validate(outcome)
-    assert outcome["status"] == "completed" and outcome["output_published"] is True, (
-        "The CLI must confirm publication of the selected report"
-    )
-    assert outcome["verified_retained_acquisitions"] == 1, "The original acquisition was skipped"
-    reportBytes = destination.read_bytes()
-    assert reportBytes == secondReport, "The CLI must serialize the exact verified saved snapshot"
-    assert Files(store.root) == original, "The CLI changed retained workspace files"
-    assert set(tmp_path.iterdir()) == {store.root, destination}, "The CLI wrote unexpected output"
-
-    document = json.loads(reportBytes)
-    projectedFinding, = document["findings"]
-    assert (
-        projectedFinding["reference"] == expectedObjectReference
-    ), "Report has an unexpected finding object reference"
-    serializedFinding, = [item for item in document["model"]["objects"]
-                          if item["reference"] == expectedObjectReference]
-    assert (
-        serializedFinding["identity"]["key"] == expectedFindingId
-    ), "Report finding fingerprint changed"
-    serializedProvenance, = serializedFinding["provenance"]
-    assert (
-        serializedProvenance["run_reference"] == acquisition.evidence_id
-    ), "Report lost the original evidence acquisition"
-    expectedReportEvidence = [asdict(expectedReference)]
-    assert (
-        serializedProvenance["evidence_references"] == expectedReportEvidence
-    ), "Report finding evidence references changed"
-    originalObservation, = (item for item in first.observations if item.kind == "finding-detection")
-    detectionObservations = [
-        item for item in document["model"]["observations"] if item["kind"] == "finding-detection"
-    ]
-    assert detectionObservations == [{
-        "reference": originalObservation.Reference(),
-        "kind": "finding-detection",
-        "subject_reference": expectedObjectReference,
-        "attributes": projectedFinding["normalized"],
-        "provenance": serializedProvenance,
-    }], "The report must join the original observation to its finding and acquisition"
-    assert (
-        document["evidence_integrity"]["checked_references"] == expectedReportEvidence
-    ), "Report checked evidence references changed"
-    assert (
-        document["evidence_integrity"]["unverified_count"] == 0
-    ), "Report contains unverified evidence"
-
-    # Leave the linked bytes available so only the missing original acquisition blocks export.
-    manifestDigest = acquisition.evidence_id.removeprefix("sha256:")
-    (evidenceStore.root / "records" / f"{manifestDigest}.json").unlink()
-    assert evidenceStore.Read(expectedReference) == expectedPayload, "Raw marker must remain intact"
-    retainedFiles = Files(tmp_path)
-    refusedDestination = tmp_path / "refused.json"
-    assert Main([*arguments, str(refusedDestination)]) == 4, "Missing acquisition must block export"
-    refusal = json.loads(capsys.readouterr().out)
-    OutcomeValidator().validate(refusal)
-    assert refusal["status"] == "failed" and refusal["failure"] == "integrity", (
-        "Missing acquisition must produce the existing integrity failure"
-    )
-    assert refusal["output_published"] is False and not refusedDestination.exists(), (
-        "Integrity refusal must leave the selected destination absent"
-    )
-    assert Files(tmp_path) == retainedFiles, "Refusal wrote output or changed retained bytes"
 
 
 def test_VerifiedFindingReplayKeepsEndpointEvidenceSeparate(tmp_path):

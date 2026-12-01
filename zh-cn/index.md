@@ -4,7 +4,7 @@ lang: zh-CN
 utility_label: API 参考和外观
 light_label: 浅色主题
 title: 1337 Security Workbench
-description: Fuzzy Technologies 打造的开源、本地优先安全工作台。执行经过授权的检查，保留原始证据，并离线复核结果。
+description: Fuzzy Technologies 打造的开源、本地优先安全工作台。工程师、CI 与 AI 助手可以根据同一份原始证据复核发现并生成报告。
 ---
 
 <header class="site-header">
@@ -22,7 +22,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <section class="hero hero-grid" aria-labelledby="intro">
 <div class="hero-secondary">
 <p class="eyebrow">开源安全工作台</p>
-<h2 class="hero-hook" id="intro">执行安全检查。<br><strong>保留原始证据。</strong></h2>
+<h2 class="hero-hook" id="intro">追溯每项发现，<br><strong>保留原始证据。</strong></h2>
 <p>1337 为安全工程师提供了一个用于渗透测试和事件调查的开源工作台。工程师可以从一项发现追溯到原始证据，让 AI 助手复核同一条记录，再把工作空间和报告一起交给同事。</p>
 <div class="links hero-actions">
 <a class="primary-action" href="#get-started">试用离线演示</a>
@@ -39,20 +39,20 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <div class="model-panel">
 <div class="model-summary">
 <h3>安全对象模型</h3>
-<p>内置检查梳理资产、服务和端点。后续检查和接入的工具会把新的观测结果和发现项补充到模型中。1337 将发现项与受影响的对象及原始证据关联起来。</p>
+<p>安全对象模型将资产、服务和端点与观测记录、发现及原始证据关联起来。即使原系统已经离线，分析人员仍能沿着这些关联查看证据。</p>
 </div>
 <div class="grid model-roles">
 <article class="card">
 <h3>工程师</h3>
-<p>确定检查范围，批准执行计划，并根据证据复核结论。</p>
+<p>选择要复核的材料，根据原始证据核实结论。</p>
 </article>
 <article class="card">
 <h3>CI</h3>
-<p>运行已获批准的检查，按预设规则判断结果，并将工作空间保存为构建产物。</p>
+<p>校验已保存的工作空间，导出报告，并将证据与构建产物一起保存。</p>
 </article>
 <article class="card">
 <h3>AI 智能体</h3>
-<p>通过同一个命令行接口提出检查建议，协助解读已保存工作空间中的发现项。</p>
+<p>通过命令行或 Python SDK 比较观测记录，在答复中引用原始证据。</p>
 </article>
 </div>
 <p class="model-handoff">如果 CI 检查阻止了发布，AI 智能体可以指出哪一项发现触发了规则。工程师可以离线打开同一个模型，核对原始证据后决定如何处理。</p>
@@ -61,11 +61,11 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 </section>
 
 <section class="content-section">
-<h2 id="workflow">从安全检查到报告</h2>
+<h2 id="workflow">从原始证据到报告</h2>
 <div class="grid">
 <article class="card">
-<h3>设定检查范围</h3>
-<p>选择已获授权的系统和检查项。执行策略规定哪些操作可以执行、哪些需要确认。</p>
+<h3>准备原始记录</h3>
+<p>可以从七条内置的门户记录或选定的漏洞情报文件入手。工作区保留来源和 SHA-256 摘要，方便其他人核验。</p>
 </article>
 <article class="card">
 <h3>构建系统模型</h3>
@@ -80,11 +80,13 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 
 <section class="content-section">
 <h2 id="community">社区版 v0.4.0</h2>
-<p>同一项发现可以有多个信息来源。在教学示例中，检测器将 Git 元数据暴露的严重性定为低（LOW）。CVSS 8.1/10 来自另一条虚构的 CVE 教学记录。离线报告列出每个评分的来源，并用 FuzzyRoutines 的五级尺度解读这条记录中的分数。</p>
-<p>你可以核对选定的 CVE、CWE、CISA KEV 和 EPSS 记录的来源和数据版本，也可以复核 CycloneDX 1.6 软件物料清单、SARIF 2.1.0 报告或 RFC 5424 syslog 日志中受支持的记录。导入时会保留原文件，以便日后校验。</p>
+<p>演示中的七项提示性发现都能追溯到相应的原始记录。进阶示例另附一条虚构的 CVE 记录，其 CVSS 基础分为 8.1。可以查看评分出处，并通过 Python SDK 独立计算该分数。</p>
+<p>每条选定的 CVE、CWE、CISA KEV 和 EPSS 记录都可以追溯到发布者和数据版本。对同一对象、同一位置执行同一项检查时，多次观测可以归入一项发现，并分别保留证据。与标准的映射还会记录版本、依据和审核历史。</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/releases">GitHub 版本与下载</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">版本说明与下载</a>
 <a href="{{ '/guide/en/guided-assessment/' | relative_url }}">了解两项评分的来源（英文）</a>
+<a href="{{ '/guide/en/findings/' | relative_url }}">了解发现与证据的关联（英文）</a>
+<a href="{{ '/guide/en/standards/' | relative_url }}">查阅标准映射（英文）</a>
 </div>
 </section>
 
@@ -105,7 +107,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <div class="grid">
 <article class="card">
 <h3>应用安全与渗透测试</h3>
-<p>评估获准测试的服务，将开发人员复核问题所需的证据交给他们。</p>
+<p>把发现和相关原始记录一并交给开发人员，方便对方核查问题。</p>
 </article>
 <article class="card">
 <h3>DevSecOps</h3>
@@ -123,7 +125,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <div class="architecture-grid">
 <article class="architecture-card">
 <h3>Web Scanner NG 与可达性分析</h3>
-<p>扩展内置的 Web 应用和 API 检查，用图谱展示资产之间的可达性与潜在攻击路径，并追溯对应证据。</p>
+<p>Web Scanner NG 和主动检查功能正在为后续版本开发。路线图还包括展示资产之间的关系，并从中追溯相关证据。</p>
 </article>
 <article class="architecture-card">
 <h3>交互式分析</h3>
@@ -143,11 +145,11 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 
 <section class="content-section">
 <h2 id="get-started">在本机试用 1337</h2>
-<p>0.4.0 示例需要 CPython 3.13 或更高版本。安装前请在 <a href="https://pypi.org/project/1337/">PyPI</a> 上确认可用版本。如果已安装 0.3.0，请参阅<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/zh-cn/">0.3.0 使用手册</a>。</p>
+<p>安装 <a href="https://pypi.org/project/1337/0.4.0/">1337 0.4.0</a> 需要 CPython 3.13 或更高版本。使用 0.3.0 时，请参阅<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/zh-cn/">对应版本的使用手册</a>。</p>
 <div class="links">
 <a class="primary-action" href="{{ '/guide/zh-cn/quickstart/' | relative_url }}">中文快速入门</a>
-<a href="{{ '/guide/en/agents/' | relative_url }}">AI 智能体指南（英文）</a>
-<a href="{{ '/guide/en/ci/' | relative_url }}">CI 指南（英文）</a>
+<a href="{{ '/guide/zh-cn/agents/' | relative_url }}">AI 智能体指南</a>
+<a href="{{ '/guide/zh-cn/ci/' | relative_url }}">CI 指南</a>
 <a href="{{ '/guide/zh-cn/' | relative_url }}">使用手册</a>
 <a href="{{ '/api/latest/zh-cn/' | relative_url }}">Python API 参考</a>
 </div>

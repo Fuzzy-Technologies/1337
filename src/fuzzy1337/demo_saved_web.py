@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Run the same offline web scan on demo bytes or explicitly selected saved files."""
+"""Build the bundled seven-observation saved-workspace demo and its verified reports."""
 
 from __future__ import annotations
 
@@ -11,30 +11,26 @@ from typing import TextIO
 from fuzzy1337.demo import DemoFailure, RequireNewDemoRoot
 from fuzzy1337.evidence import EvidenceError
 from fuzzy1337.report_commands import PublishReport, ReportFailure
-from fuzzy1337.response_commands import ReviewResponseObservationBytes, ReviewSuppliedResponse
 from fuzzy1337.saved_web_demo_inputs import SavedWebDemoInputs
-from fuzzy1337.scan_commands import WriteJson
 from fuzzy1337.scope import ScopeBusyError, ScopeConflictError
-from fuzzy1337.web_saved_scan import MAX_SAVED_WEB_SCAN_INPUTS, BuildSavedWebScan
+from fuzzy1337.web_saved_scan import BuildSavedWebScan
 from fuzzy1337.web_saved_scan_model import PersistSavedWebScan
 from fuzzy1337.web_saved_scan_report import PublishSavedWebScanReports
 from fuzzy1337.workspace import WorkspaceBusyError, WorkspaceConflictError
+from fuzzy1337.workspace_commands import WriteJson
 
 __all__ = ["RunSavedWebScan"]
 
 
-def RunSavedWebScan(
-    outputRoot: Path, observations: tuple[Path, ...] | None = None,
-) -> dict[str, object]:
-    """Assess saved HTTP responses and publish an evidence-backed workspace and reports.
+def RunSavedWebScan(outputRoot: Path) -> dict[str, object]:
+    """Create a workspace and reports from seven bundled synthetic HTTP observations.
 
     Args:
         outputRoot: New destination under an existing physical parent directory.
-        observations: Between one and sixteen explicitly selected, pre-redacted observation
-            files. None selects the bundled synthetic demo observations.
 
     Returns:
-        Completed schema-one result containing the durable custody and report summary.
+        Schema-v1 receipt with finding counts, verified evidence, and relative report paths.
+        The overview identifies the bundled inputs and their synthetic account portal.
 
     Raises:
         DemoFailure: Input admission, workspace creation, or report verification failed.
@@ -49,22 +45,8 @@ def RunSavedWebScan(
     except OSError:
         raise DemoFailure("output") from None
 
-    if observations is not None and (
-        type(observations) is not tuple or not 1 <= len(observations) <= MAX_SAVED_WEB_SCAN_INPUTS
-        or any(not isinstance(path, Path) for path in observations)
-    ):
-        raise DemoFailure("input", 2)
-
-    originals = SavedWebDemoInputs() if observations is None else ()
-
     try:
-        if observations is None:
-            reviews = tuple(ReviewResponseObservationBytes(raw) for raw in originals)
-
-        else:
-            reviews = tuple(ReviewSuppliedResponse(path) for path in observations)
-
-        scan = BuildSavedWebScan(reviews)
+        scan = BuildSavedWebScan()
 
     except ValueError:
         raise DemoFailure("input", 2) from None
@@ -84,19 +66,18 @@ def RunSavedWebScan(
     phase = "inputs"
 
     try:
-        if originals:
-            sourceDirectory = root / "inputs"
-            sourceDirectory.mkdir(mode=0o700)
+        sourceDirectory = root / "inputs"
+        sourceDirectory.mkdir(mode=0o700)
 
-            for position, raw in enumerate(originals, start=1):
-                PublishReport(sourceDirectory / f"{position:02}.json", raw)
+        for position, raw in enumerate(SavedWebDemoInputs(), start=1):
+            PublishReport(sourceDirectory / f"{position:02}.json", raw)
 
         phase = "workspace"
         workspace = root / "workspace"
         receipt = PersistSavedWebScan(workspace, scan)
         phase = "report"
         artifacts = PublishSavedWebScanReports(
-            root, workspace, scan, receipt, bundledDemo=observations is None,
+            root, workspace, scan, receipt, bundledDemo=True,
         )
 
     except ReportFailure as failure:
@@ -108,20 +89,19 @@ def RunSavedWebScan(
 
     return {
         "schema_version": 1, "state": "completed",
-        "command": "demo.saved-web" if observations is None else "response.scan-saved",
+        "command": "demo.saved-web",
         "source_kind": scan["source_kind"], "counts": scan["counts"], **receipt, **artifacts,
     }
 
 
 def RunSavedWebScanCommand(
-    outputRoot: Path, output: TextIO, *, observations: tuple[Path, ...] | None = None,
+    outputRoot: Path, output: TextIO,
 ) -> int:
-    """Present one scan summary through both the demo and selected-file CLI actions.
+    """Present one scan summary for the bundled offline demo.
 
     Args:
         outputRoot: Explicit new destination for this run.
         output: Caller-owned terminal or machine output stream.
-        observations: Explicit selection, or None for the bundled demo.
 
     Returns:
         Zero after verification, two for invalid selection, four on storage/report failure,
@@ -129,10 +109,10 @@ def RunSavedWebScanCommand(
     """
 
     try:
-        document = RunSavedWebScan(outputRoot, observations)
+        document = RunSavedWebScan(outputRoot)
 
     except (DemoFailure, KeyboardInterrupt) as failure:
-        command = "demo.saved-web" if observations is None else "response.scan-saved"
+        command = "demo.saved-web"
         phase, status = (failure.phase, failure.status) if isinstance(failure, DemoFailure) else (
             "cancelled", 130
         )

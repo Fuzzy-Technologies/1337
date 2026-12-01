@@ -1,4 +1,4 @@
-# Saved web response scan demo
+# Review seven saved portal responses
 
 Use this offline demo to assess seven pre-redacted inputs that depict a
 synthetic account portal. The recorded redirect and form sources use
@@ -52,37 +52,6 @@ Use a fresh output root for each run. On success, the CLI JSON includes an
 | `workspace/`                              | Canonical workspace, model and retained derived evidence                         |
 | `inputs/01.json` through `inputs/07.json` | Exact bundled synthetic inputs in scan order                                     |
 
-## Assess your own saved observations
-
-Supply 1 to 16 pre-redacted UTF-8 JSON observation files, up to 512 KiB each,
-in the order you want them assessed. This example reuses two demo inputs.
-Replace those paths with your own pre-redacted files.
-
-```sh
-1337 response scan-saved artifacts/saved-web-review \
-  artifacts/saved-web-demo/inputs/01.json \
-  artifacts/saved-web-demo/inputs/03.json --json
-```
-
-Use schema version 1 and supply only the fields for the selected profile. The
-[saved response review guide](SAVED_RESPONSE_REVIEW.md) documents redirect and
-session fields. The cache profile accepts `schema_version`, `profile` set to
-`cache`, `sensitive` as a boolean and `cache_control_values` as an array of
-strings, one per recorded field value. Supply cookie attribute facts without
-cookie names or values. Remove credentials, tokens and personal data from
-URLs, headers and HTML before running the command.
-
-The command creates the overview, workspace, scan summary and standard model
-reports in the new root. Its CLI JSON also includes `overview`. The overview
-identifies selected inputs by position and SHA-256 digest. The command persists
-redacted derived facts. The original files stay at their supplied locations.
-
-Both commands identify the inputs as `operator-supplied` and record the
-exact-byte SHA-256 digest as `input_sha256`. The saved model records each input
-as a source observation. The command identifiers `demo.saved-web` and
-`response.scan-saved` identify which workflow ran. The workspace uses the
-`saved-web-inputs` scope for local provenance.
-
 ## Review in a browser, with an AI assistant or in CI
 
 - Open `reports/overview.html` for input statuses and Findings. Use
@@ -95,7 +64,7 @@ as a source observation. The command identifiers `demo.saved-web` and
   `counts.observations == 7` in `scan-summary.json`, and `finding_count == 7`
   in the CLI outcome. Match input positions and digests to the model report
   when checking the corresponding Findings. Apply your own policy to the
-  reported unknowns and Findings for supplied observations.
+  reported unknowns and Findings in the saved review.
 
 ## Show how CI can compare two observations
 
@@ -124,8 +93,7 @@ shared-cache observations change from Yes to No.
 CI receives the same JSON result with or without the HTML option. Use a new
 filename in an existing directory for each report.
 
-Reopen the demo workspace or export its saved model again without rerunning
-the scan. Copy the complete `workspace/` directory to move the model and
+Reopen the demo workspace or export its saved model again from the saved model. Copy the complete `workspace/` directory to move the model and
 evidence together. Use a new filename for the export.
 
 ```sh

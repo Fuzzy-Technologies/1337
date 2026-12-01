@@ -43,11 +43,12 @@ MAX_DOCUMENTATION_BYTES = 128 * 1024 * 1024
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
 COMMIT = re.compile(r"[a-f0-9]{40}\Z")
 VALIDATION_MARKER = "<!-- RELEASE_VALIDATION -->"
-MASTER_JOBS = {
+# The fixed 0.3.0 recovery receipt retains its original workflows and interpreter lanes.
+ORIGINAL_MASTER_JOBS = {
     "python-quality.yml": {
         **{f"Python {python} / {system}": ("Run repository quality gate",)
-           for python, system in (("3.13", "ubuntu-24.04"), ("3.14", "ubuntu-24.04"),
-                                  ("3.13", "windows-2022"), ("3.13", "macos-15"))},
+           for python, system in (("3.11", "ubuntu-24.04"), ("3.14", "ubuntu-24.04"),
+                                  ("3.12", "windows-2022"), ("3.13", "macos-15"))},
         "Offline browser page acceptance": (
             "Verify real browser descendant cancellation and timeout",
             "Verify real offline DOM and original source custody"),
@@ -112,16 +113,15 @@ MASTER_JOBS = {
 
 
 ORIGINAL_V030_COMMIT = "04a2ea7f83fa57cda887e916df02daea8eb7313a"
-# The finite historical profile retains the actually executed 0.3.0 interpreter lanes.
-ORIGINAL_MASTER_JOBS = {
-    **MASTER_JOBS,
+MASTER_JOBS = {
     "python-quality.yml": {
-        **{name: steps for name, steps in MASTER_JOBS["python-quality.yml"].items()
-           if not name.startswith("Python ")},
         **{f"Python {python} / {system}": ("Run repository quality gate",)
-           for python, system in (("3.11", "ubuntu-24.04"), ("3.14", "ubuntu-24.04"),
-                                  ("3.12", "windows-2022"), ("3.13", "macos-15"))},
+           for python, system in (("3.13", "ubuntu-24.04"), ("3.14", "ubuntu-24.04"),
+                                  ("3.13", "windows-2022"), ("3.13", "macos-15"))},
+        "Container configuration and quality": ("Run container quality gate",),
+        "Synthetic lab lifecycle": ("Verify saved workspace lifecycle",),
     },
+    "documentation.yml": ORIGINAL_MASTER_JOBS["documentation.yml"],
 }
 
 
@@ -533,6 +533,94 @@ def DistributionMetadata(directory: Path, version: str, requires_python: str,
     return receipt
 
 
+def VerifyDistributionContents(directory: Path, source: Path) -> dict:
+    """Compare every shipped product file to the exact paths and bytes of the reviewed source.
+
+    Args:
+        directory: Original distributions built once from the annotated release.
+        source: Checkout with the reviewed packaging selections and original files.
+
+    Returns:
+        Counts of source files and supplemental materials verified across both formats.
+    """
+
+    project = tomllib.loads(Read(source / "pyproject.toml").decode())
+    version = project["project"]["version"]
+    build = project["tool"]["hatch"]["build"]
+    runtime = {name.removeprefix("/") for name in build["include"]}
+    extra = {name.removeprefix("/") for name in build["targets"]["sdist"]["artifacts"]}
+    extra.add(".gitignore")  # Hatch preserves the repository exclusions with the sdist.
+
+    if version != "0.4.0" or not runtime or any(
+        not name.startswith("src/fuzzy1337/") for name in runtime
+    ):
+        raise ValueError("M3 must select its reviewed package source files explicitly")
+
+    product = source / "src/fuzzy1337"
+    checkout = {path.relative_to(source).as_posix() for path in product.rglob("*")
+                if path.is_file() and "__pycache__" not in path.relative_to(product).parts}
+
+    if checkout != runtime:
+        raise ValueError("Reviewed package selections must match the complete M3 source tree")
+
+    expected = {name: Read(source / name) for name in runtime | extra}
+    stem = f"{PROJECT}-{version}"
+    wheel = directory / (stem + "-py3-none-any.whl")
+    sdist = directory / (stem + ".tar.gz")
+    metadata = {f"{stem}.dist-info/{name}" for name in
+                ("WHEEL", "METADATA", "RECORD", "entry_points.txt", "licenses/LICENSE")}
+    payload = {name.removeprefix("src/"): name for name in runtime}
+
+    with zipfile.ZipFile(io.BytesIO(Read(wheel))) as archive:
+        members = archive.infolist()
+
+        if len(members) != len(payload) + len(metadata) or (
+            {item.filename for item in members} != set(payload) | metadata
+            or any(stat.S_ISLNK(item.external_attr >> 16) for item in members)
+        ):
+            raise ValueError("Wheel file inventory differs from the reviewed M3 package")
+
+        for name, original in payload.items():
+            raw = expected[original]
+
+            if archive.getinfo(name).file_size != len(raw) or archive.read(name) != raw:
+                raise ValueError("Wheel product bytes differ from the annotated source")
+
+        if archive.read(f"{stem}.dist-info/licenses/LICENSE") != expected["LICENSE"]:
+            raise ValueError("Wheel license differs from the annotated source")
+
+    seen = set()
+
+    with tarfile.open(fileobj=io.BytesIO(Read(sdist)), mode="r:gz") as archive:
+        for member in archive:
+            name = member.name.removeprefix(stem + "/")
+
+            if not member.isfile() or name == member.name or name in seen or (
+                name not in expected and name != "PKG-INFO"
+            ):
+                raise ValueError("Source archive contains an unexpected, repeated or aliased path")
+
+            seen.add(name)
+
+            if name == "PKG-INFO":
+                continue
+
+            raw = expected[name]
+            contents = archive.extractfile(member)
+
+            if contents is None:
+                raise ValueError("Source archive contains an unreadable file")
+
+            with contents:
+                if member.size != len(raw) or contents.read(len(raw) + 1) != raw:
+                    raise ValueError("Source archive bytes differ from the annotated source")
+
+    if seen != set(expected) | {"PKG-INFO"}:
+        raise ValueError("Source archive omitted reviewed files")
+
+    return {"version": version, "product_files": len(runtime), "source_materials": len(extra)}
+
+
 def VerifyDocumentationTransfer(directory: Path, source: dict) -> dict:
     """Consume only the original versioned documentation pair from the accepted master build.
 
@@ -659,8 +747,8 @@ def Seal(root: Path, source: dict, checks: dict, smoke: dict, card: bytes,
     links = "\n".join(f"- [{item['workflow']}]({item['url']}) — named execution jobs passed."
                       for item in checks["accepted_workflows"])
     notes = card.decode().replace(VALIDATION_MARKER, links + (
-        "\n- Clean wheel installation, installed CLI and owned demo/reopen/export passed; "
-        "see the attached clean-install.json."))
+        "\n- The installed wheel passed the saved demo, relocation and re-export checks. "
+        "See the attached clean-install.json."))
 
     if VALIDATION_MARKER in notes or not links:
         raise ValueError("Release notes require actual accepted master validation links")
@@ -746,14 +834,14 @@ def Invoke(arguments: tuple[str, ...], cwd: Path, expected: int = 0, *,
 
 
 
-def PublicWheelUrl(url: object, filename: str) -> bool:
-    """Match an HTTPS PyPI file URL with the exact wheel filename and no other URL components.
+def PublicArtifactUrl(url: object, filename: str) -> bool:
+    """Match a public PyPI file URL with the exact artifact name and no other URL components.
 
     Args:
-        url: Original download URL from a pip report or the reviewed lock.
-        filename: Exact wheel basename expected for this distribution.
+        url: Original download URL from the registry, pip report or reviewed lock.
+        filename: Exact artifact basename expected for this distribution.
     Returns:
-        True only for a public PyPI package path to that wheel.
+        True only for a public PyPI package path to that artifact.
     """
 
     prefix = r"https://files\.pythonhosted\.org(?::443)?/packages/(?:[A-Za-z0-9_-]+/)*"
@@ -785,7 +873,9 @@ def LockedRuntimeWheel() -> dict:
 
     selected = wheels[0]
 
-    if not isinstance(selected, dict) or not PublicWheelUrl(selected.get("url"), RUNTIME_WHEEL) or (
+    if not isinstance(selected, dict) or not PublicArtifactUrl(
+        selected.get("url"), RUNTIME_WHEEL
+    ) or (
         not isinstance(selected.get("hash"), str)
         or re.fullmatch(r"sha256:[a-f0-9]{64}", selected["hash"]) is None
     ):
@@ -871,7 +961,7 @@ def ProvisionLocalWheelRuntime(wheel: Path, python: Path, root: Path) -> bool:
 
 
 def Smoke(root: Path, version: str, wheel: Path | None = None) -> dict:
-    """Install outside the source checkout and exercise one owned demo, denial and offline reuse.
+    """Check a clean install, the saved demo, no-clobber refusal and relocation.
 
     Args:
         root: New owned environment and demo directory outside the checkout.
@@ -881,7 +971,7 @@ def Smoke(root: Path, version: str, wheel: Path | None = None) -> dict:
         Actual checked installation, owned demo and original offline model evidence.
     """
 
-    if VERSION.fullmatch(version) is None or root.exists():
+    if version != "0.4.0" or root.exists():
         raise ValueError("Installed release smoke needs an exact version and new owned directory")
 
     root.mkdir(parents=True)
@@ -906,36 +996,40 @@ def Smoke(root: Path, version: str, wheel: Path | None = None) -> dict:
     Invoke((str(cli), "help"), root)
     Invoke((str(cli), "doctor"), root)
     demo = root / "demo"
-    denied = Json(Invoke((str(cli), "demo", "local", str(demo), "--json"), root, 3).stdout.encode())
+    completed = Json(Invoke((str(cli), "demo", "saved-web", str(demo), "--json"),
+                            root).stdout.encode())
 
-    if denied["state"] != "denied" or denied["failure"] != "approval_required" or demo.exists():
-        raise ValueError("Installed demo planning cannot create a target or imply approval")
-
-    completed = Json(Invoke((str(cli), "demo", "local", str(demo), "--approve-safe-http",
-                            "--json"), root).stdout.encode())
-
-    if completed["state"] != "completed" or completed["target_teardown_completed"] is not True:
-        raise ValueError("Installed release demo did not complete with verified target teardown")
-
-    reopened = Json(Invoke((str(cli), "workspace", "open", str(demo / "workspace"),
-                           "--json"), root).stdout.encode())
-    export = root / "reopened.json"
-    Invoke((str(cli), "report", "export", str(demo / "workspace"), "--format", "json",
-            "--output", str(export), "--json"), root)
-
-    if Read(export) != Read(demo / "reports/model.json") or reopened["model_revision"] != 3:
-        raise ValueError("Installed offline reopen/export differs from its retained original model")
+    if completed.get("state") != "completed" or completed.get("evidence_verified") is not True or (
+        completed.get("counts") != {"assessed": 6, "unknown": 1, "observations": 7}
+        or completed.get("finding_count") != 7 or completed.get("model_revision") != 1
+    ):
+        raise ValueError("Installed offline demo did not verify its seven original findings")
 
     before = Inventory(demo)
-    Invoke((str(cli), "demo", "local", str(demo), "--approve-safe-http", "--json"), root, 2)
+    Invoke((str(cli), "demo", "saved-web", str(demo), "--json"), root, 2)
 
     if Inventory(demo) != before:
         raise ValueError("Installed existing-root refusal changed retained original material")
 
+    relocated = root / "relocated"
+    demo.rename(relocated)
+    workspace = relocated / "workspace"
+    reopened = Json(Invoke((str(cli), "workspace", "open", str(workspace), "--json"),
+                           root).stdout.encode())
+    export = root / "reopened.json"
+    Invoke((str(cli), "report", "export", str(workspace), "--format", "json",
+            "--output", str(export), "--json"), root)
+
+    if Read(export) != Read(relocated / "reports/model.json") or (
+        reopened.get("model_revision") != 1 or reopened.get("verified_evidence_records") != 1
+    ):
+        raise ValueError("Relocated workspace evidence or re-export differs from its original")
+
     installation = Json(Read(root / "pip-install.json", MAX_JSON_BYTES))
 
     return {"schema_version": 1, "state": "verified-installed-demo", "version": version,
-        "source": "local-wheel" if wheel is not None else "pypi", "model_revision": 3,
+        "source": "local-wheel" if wheel is not None else "pypi",
+        "model_revision": reopened["model_revision"],
         "model_sha256": hashlib.sha256(Read(export)).hexdigest(),
         "pip_install": installation, "demo": completed}
 
@@ -991,9 +1085,68 @@ def VerifyIndexInstall(smoke: dict, manifest: dict) -> None:
         filename = f"{name}-{expectedVersion}-py3-none-any.whl"
 
         if installedVersion != expectedVersion or installedDigest != expectedDigest or (
-            not PublicWheelUrl(url, filename) or (lockedUrl is not None and url != lockedUrl)
+            not PublicArtifactUrl(url, filename) or (lockedUrl is not None and url != lockedUrl)
         ):
             raise ValueError("The installed PyPI wheel differs from its reviewed artifact")
+
+
+def VerifyPublicDistributions(manifest: dict) -> dict:
+    """Download both public distributions and match their bytes to the sealed build.
+
+    Args:
+        manifest: Independently verified bundle containing the exact version, sizes and hashes.
+
+    Returns:
+        By-version registry identity and verified public artifact URLs, sizes and SHA-256 digests.
+    """
+
+    version = manifest["source"]["version"]
+
+    if VERSION.fullmatch(version) is None:
+        raise ValueError("PyPI verification requires a canonical release version")
+
+    opener = urllib.request.build_opener(NoRedirect())
+    endpoint = f"https://pypi.org/pypi/{PROJECT}/{version}/json"
+
+    with opener.open(endpoint, timeout=30) as response:
+        metadata = Json(response.read(MAX_JSON_BYTES + 1))
+
+    if metadata["info"]["name"] != PROJECT or metadata["info"]["version"] != version:
+        raise ValueError("PyPI metadata does not identify the selected project and version")
+
+    names = {f"{PROJECT}-{version}-py3-none-any.whl": "bdist_wheel",
+             f"{PROJECT}-{version}.tar.gz": "sdist"}
+    verified = {}
+
+    for row in metadata["urls"]:
+        name = row["filename"]
+
+        if name not in names or name in verified:
+            raise ValueError("PyPI lists an unexpected or duplicate release artifact")
+
+        original = manifest["files"]["dist/" + name]
+        size = original["size_bytes"]
+        digest = original["sha256"]
+        url = row["url"]
+
+        if row["yanked"] is not False or row["packagetype"] != names[name] or (
+            not PublicArtifactUrl(url, name) or not 0 < size <= MAX_FILE_BYTES
+            or row["size"] != size or row["digests"]["sha256"] != digest
+        ):
+            raise ValueError("PyPI artifact identity differs from the original release")
+
+        with opener.open(url, timeout=30) as response:
+            raw = response.read(size + 1)
+
+        if len(raw) != size or hashlib.sha256(raw).hexdigest() != digest:
+            raise ValueError("Public artifact bytes differ from the original release")
+
+        verified[name] = {**original, "url": url}
+
+    if set(verified) != set(names):
+        raise ValueError("PyPI must serve the original wheel and source distribution")
+
+    return {"project": PROJECT, "version": version, "index": endpoint, "files": verified}
 
 
 def VerifyLocalInstall(smoke: dict, wheel: Path, version: str) -> None:
@@ -1034,7 +1187,7 @@ def Main(arguments: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("source", "gates", "smoke", "seal", "verify",
-                                           "verify-index", "docs-artifact"))
+                                           "verify-index", "docs-artifact", "contents"))
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--tag")
@@ -1058,6 +1211,12 @@ def Main(arguments: list[str] | None = None) -> int:
     elif selected.command == "smoke":
         result = Smoke(selected.root, selected.version or "", selected.wheel)
 
+    elif selected.command == "contents":
+        if selected.source is None:
+            parser.error("contents requires the checkout containing the packaging selection")
+
+        result = VerifyDistributionContents(selected.root, selected.source)
+
     elif selected.command == "seal":
         if not all((selected.source, selected.checks, selected.smoke, selected.card,
                     selected.documentation)):
@@ -1079,8 +1238,9 @@ def Main(arguments: list[str] | None = None) -> int:
         if selected.smoke is None:
             parser.error("verify-index requires the actual clean PyPI smoke file")
 
-        result = Verify(selected.root, selected.checksums_sha256 or "")
-        VerifyIndexInstall(Json(Read(selected.smoke)), result)
+        manifest = Verify(selected.root, selected.checksums_sha256 or "")
+        VerifyIndexInstall(Json(Read(selected.smoke)), manifest)
+        result = VerifyPublicDistributions(manifest)
 
     if selected.output is not None:
         WriteJson(selected.output, result)

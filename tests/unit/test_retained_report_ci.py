@@ -63,9 +63,10 @@ def test_GithubSampleIsOptInAndUploadsOnlyAfterSuccessfulOfflineExport():
         "Providing the sample must create no workflow or automatic job"
     )
     export, upload = action["runs"]["steps"]
-    demo = yaml.safe_load((ROOT / "docs/examples/ci/github-actions.yml").read_text())
-    original, = [step for step in demo["jobs"]["local-demo"]["steps"] if "uses" in step]
-    assert upload["uses"] == original["uses"], "Reuse the exact reviewed artifact action pin"
+    actionName, pin = upload["uses"].split("@")
+    assert actionName == "actions/upload-artifact" and (
+        len(pin) == 40 and all(character in "0123456789abcdef" for character in pin)
+    ), "The report bundle must be uploaded through an immutable artifact action"
     assert upload["if"] == "${{ success() && steps.export.outcome == 'success' }}", (
         "Failed or cancelled export must never upload even an older complete bundle"
     )

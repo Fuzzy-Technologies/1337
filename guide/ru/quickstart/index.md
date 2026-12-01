@@ -9,14 +9,16 @@ translations: "/quickstart/"
 
 Нужен CPython 3.13 или новее. В PyCharm откройте терминал проекта в каталоге, где будет лежать пример.
 
-Это руководство для 0.4.0. Если этой версии ещё нет в [истории выпусков PyPI](https://pypi.org/project/1337/#history), откройте [быстрый старт 0.3.0](https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/quickstart/) или установите проверенный локальный wheel 0.4.0, как описано ниже.
+Установите [1337 0.4.0 с PyPI](https://pypi.org/project/1337/0.4.0/) в отдельное окружение. Для более раннего выпуска есть [быстрый старт 0.3.0](https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/quickstart/).
 
 ## Установите 1337
 
 **Windows (PowerShell или терминал PyCharm)**
 
+Проверьте, что `python --version` в терминале показывает 3.13 или новее. Если выбираете интерпретатор через uv, первую команду можно заменить на `uv venv --seed --python 3.13 .venv-demo`.
+
 ```powershell
-py -3.13 -m venv .venv-demo
+python -m venv .venv-demo
 .\.venv-demo\Scripts\python.exe -m pip install 1337==0.4.0
 .\.venv-demo\Scripts\python.exe -m fuzzy1337 --version
 ```
@@ -31,7 +33,7 @@ python3.13 -m venv .venv-demo
 
 В PyCharm выберите созданный `python.exe` или `bin/python` интерпретатором проекта.
 
-Проверьте, что команда вывела `1337 0.4.0`. Если нужен локальный wheel, используйте файл с независимо полученной контрольной суммой. После публикации wheel и `SHA256SUMS` доступны в [файлах выпуска](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0). Сверьте SHA-256 и в команде установки выше замените `1337==0.4.0` на `./1337-0.4.0-py3-none-any.whl`.
+Проверьте, что команда вывела `1337 0.4.0`. Если нужен локальный wheel, используйте файл с независимо полученной контрольной суммой. Wheel и `SHA256SUMS` лежат в [файлах выпуска](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0). Сверьте SHA-256 и в команде установки выше замените `1337==0.4.0` на `./1337-0.4.0-py3-none-any.whl`.
 
 ## Откройте первый отчёт
 

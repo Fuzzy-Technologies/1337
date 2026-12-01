@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Retain redacted operator-supplied web posture in the existing local stores."""
+"""Retain the demo's redacted observations and findings in the local stores."""
 
 from __future__ import annotations
 
@@ -107,7 +107,7 @@ def ProjectSavedWebScan(
 
 
 def PersistSavedWebScan(workspaceRoot: Path, scan: dict[str, object]) -> dict[str, object]:
-    """Create and reopen a new local workspace for an operator-supplied posture result.
+    """Create and reopen a local workspace for the reduced saved-response assessment.
 
     Args:
         workspaceRoot: Explicit absent child of an existing physical output directory.

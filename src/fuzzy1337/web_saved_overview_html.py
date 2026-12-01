@@ -236,8 +236,8 @@ def RenderScope(context: dict[str, object], metrics: dict[str, object]) -> str:
 
     return (
         '<section id="scope" aria-labelledby="report-title">'
-        '<div class="intro"><div><p class="eyebrow">Saved-response posture report</p>'
-        '<h1 id="report-title">Web Scanner NG</h1>'
+        '<div class="intro"><div><p class="eyebrow">1337 Security Workbench</p>'
+        '<h1 id="report-title">Saved response review</h1>'
         '<p class="lead">Review redirect, session-cookie, credential-form, and sensitive-cache '
         'posture from saved web responses.</p>'
         '<p class="context">Offline analysis of pre-redacted evidence.</p></div>'
@@ -416,7 +416,7 @@ def RenderSavedWebOverview(view: dict[str, object]) -> bytes:
             grouped findings, and safe evidence identifiers from the overview producer.
 
     Returns:
-        A self-contained UTF-8 Web Scanner NG report. It links only to named
+        A self-contained UTF-8 report for the saved observations. It links only to named
         sections and scenario anchors within the document and requires no scripts
         or remote assets.
     """
@@ -435,7 +435,7 @@ def RenderSavedWebOverview(view: dict[str, object]) -> bytes:
         '<meta name="color-scheme" content="dark">'
         '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; '
         'style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">'
-        f'<title>Web Scanner NG · Saved-response posture report</title>'
+        f'<title>Saved response review · 1337 Security Workbench</title>'
         f'<style>{REPORT_THEME_CSS}{_STYLE}</style>'
         '</head><body><a class="skip" href="#report">Skip to report</a>'
         '<header class="masthead"><div class="wrap masthead-inner">'

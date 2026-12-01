@@ -11,7 +11,6 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-import yaml
 
 from fuzzy1337 import intelligence_acquisition
 from fuzzy1337.evidence import EvidenceError, LocalEvidenceStore
@@ -325,30 +324,4 @@ def test_MainReportsSetupRefusalWithoutUntrustedPath(
     assert json.loads(capsys.readouterr().out) == {"status": "failed",
                                                   "failure": "acceptance-setup"}, (
         "Setup refusal leaked path details or an invented acceptance result."
-    )
-
-
-@pytest.mark.parametrize("job_name", ["pinned-kev", "pinned-epss"])
-def test_HostedLaneHasOnlyExplicitDraftSameRepositoryReadOnlyAuthority(job_name) -> None:
-    """The live data retrieval lane cannot run on a schedule, fork or ordinary ready PR."""
-
-    root = Path(__file__).absolute().parents[2]
-    workflow = yaml.load((root / ".github/workflows/intel-source-acceptance.yml").read_text(),
-                         Loader=yaml.BaseLoader)
-    assert set(workflow["on"]) == {"pull_request"} and workflow["on"]["pull_request"] == {
-        "branches": ["develop"], "types": ["opened", "synchronize", "reopened"],
-    }, "Official-source acquisition gained an unrequested schedule or event authority."
-    assert workflow["permissions"] == {"contents": "read"}, (
-        "Read-only official-source acceptance gained repository mutation permission."
-    )
-    job = workflow["jobs"][job_name]
-    assert all(condition in job["if"] for condition in (
-        "github.event.pull_request.draft", "github.repository",
-        "github.event.pull_request.head.repo.full_name == github.repository",
-        "contains(github.event.pull_request.body, '[intel-source-acceptance-checkpoint]')",
-    )), "Live source retrieval lost draft, same-repository or explicit checkpoint guards."
-    assert int(job["timeout-minutes"]) <= 8, "Live source job lost its finite whole-job deadline."
-    checkout = next(step for step in job["steps"] if "actions/checkout@" in step.get("uses", ""))
-    assert checkout["with"]["persist-credentials"] == "false", (
-        "Read-only acceptance unexpectedly persisted repository credentials in checkout."
     )

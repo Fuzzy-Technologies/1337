@@ -6,16 +6,18 @@
 from __future__ import annotations
 
 import ast
+import cmd
 import io
 import re
 import sys
 import tokenize
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-PYTHON_ROOTS = ("src", "tests", "labs")
+PYTHON_ROOTS = ("src", "tests")
 CYRILLIC_PATTERN = re.compile(r"[\u0400-\u04FF]")
 PASCAL_PATTERN = re.compile(r"[A-Z][A-Za-z0-9]*")
 # The compiler-backed naming gate owns the finite snake_case baseline.
@@ -25,7 +27,7 @@ TEST_FUNCTION_PATTERN = re.compile(r"test_[A-Z][A-Za-z0-9]*")
 FRAMEWORK_FUNCTIONS = {
     "completenames",
     "default",
-    # StringIO/TextIO owns these callbacks; DemoEventOutput implements their exact interface.
+    # StringIO/TextIO owns its stream callbacks.
     "flush",
     # socketserver.BaseRequestHandler owns the request-dispatch callback spelling.
     "handle",
@@ -98,70 +100,17 @@ def IsFrameworkFunction(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     )
 
 
-def test_TextIoOverridesRetainFrameworkNamesWithoutExemptingOwnedHelpers():
-    """Recognize real StringIO callbacks while ordinary project-owned helpers retain PascalCase."""
+@pytest.mark.parametrize("base,method", [
+    (io.StringIO, "write"), (io.StringIO, "flush"), (cmd.Cmd, "precmd"),
+    (HTMLParser, "handle_starttag"), (HTMLParser, "handle_data"),
+])
+def test_RecognizesDocumentedFrameworkMethodsWithoutExemptingOwnedHelpers(base, method):
+    """The style contract must allow real callbacks while retaining its normal naming rule."""
 
-    tree = ast.parse((REPOSITORY_ROOT / "src/fuzzy1337/demo.py").read_text(encoding="utf-8"))
-    recorder = next(node for node in tree.body
-                    if isinstance(node, ast.ClassDef) and node.name == "DemoEventOutput")
-    assert any(isinstance(base, ast.Name) and base.id == "StringIO" for base in recorder.bases), (
-        "The demo recorder must implement its actual standard-library StringIO boundary."
-    )
-    callbacks = [node for node in recorder.body
-                 if isinstance(node, ast.FunctionDef) and node.name in {"write", "flush"}]
-    assert {node.name for node in callbacks} == {"write", "flush"}, (
-        "The recorder must preserve both framework-owned TextIO callback names."
-    )
-    assert all(IsFrameworkFunction(node) for node in callbacks), (
-        "The style checker must recognize the recorder's genuine StringIO overrides."
-    )
-    helper = ast.parse("def retain_events():\n    pass\n").body[0]
-    assert isinstance(helper, ast.FunctionDef) and not IsFrameworkFunction(helper), (
-        "Adding TextIO callbacks must not exempt unrelated lowercase project-owned helpers."
-    )
-
-
-def test_SocketServerOverridesRetainFrameworkNamesWithoutExemptingOwnedHelpers():
-    """Preserve the actual StreamRequestHandler callback without renaming its dispatch boundary."""
-
-    source = REPOSITORY_ROOT / "tests/functional/test_native_prometheus.py"
-    tree = ast.parse(source.read_text(encoding="utf-8"))
-    handler = next(node for node in ast.walk(tree)
-                   if isinstance(node, ast.ClassDef) and node.name == "Handler")
-    assert any(isinstance(base, ast.Attribute) and base.attr == "StreamRequestHandler"
-               for base in handler.bases), "The owned fixture must use the real server boundary."
-    callback = next(node for node in handler.body
-                    if isinstance(node, ast.FunctionDef) and node.name == "handle")
-    assert IsFrameworkFunction(callback), "The server callback must retain its external name."
-    helper = ast.parse("def serve_request():\n    pass\n").body[0]
-    assert isinstance(helper, ast.FunctionDef) and not IsFrameworkFunction(helper), (
-        "Recognizing the server callback must not exempt ordinary project-owned helpers."
-    )
-
-
-def test_HtmlParserCallbacksRetainFrameworkNamesWithoutExemptingOwnedHelpers():
-    """Preserve actual stdlib markup callbacks while requiring PascalCase for owned helpers."""
-
-    from html.parser import HTMLParser
-
-    source = REPOSITORY_ROOT / "src/fuzzy1337/adapters/directory_listing.py"
-    tree = ast.parse(source.read_text(encoding="utf-8"))
-    parser = next(node for node in tree.body
-                  if isinstance(node, ast.ClassDef) and node.name == "DirectoryIndexParser")
-    assert any(isinstance(base, ast.Name) and base.id == "HTMLParser" for base in parser.bases), (
-        "The parser must implement the actual standard-library dispatch interface."
-    )
-    callbacks = [node for node in parser.body if isinstance(node, ast.FunctionDef)
-                 and node.name in {"handle_startendtag", "handle_comment", "handle_decl",
-                                   "handle_pi", "unknown_decl"}]
-    assert len(callbacks) == 5 and all(hasattr(HTMLParser, node.name)
-                                      and IsFrameworkFunction(node) for node in callbacks), (
-        "Every new callback exemption must correspond to the inherited HTMLParser contract."
-    )
-    helper = ast.parse("def parse_directory():\n    pass\n").body[0]
-    assert isinstance(helper, ast.FunctionDef) and not IsFrameworkFunction(helper), (
-        "HTMLParser callbacks must not exempt an unrelated lowercase project-owned helper."
-    )
+    callback = ast.parse(f"def {method}(self): pass").body[0]
+    assert hasattr(base, method) and IsFrameworkFunction(callback), method
+    helper = ast.parse("def rewrite_record(self): pass").body[0]
+    assert not IsFrameworkFunction(helper), "An unrelated helper must follow project naming"
 
 
 def ModuleConstants(tree: ast.Module) -> tuple[ast.Name, ...]:
@@ -341,9 +290,9 @@ def test_RepeatedValidationSeesChangedAndNewFilesWithoutAProcessCache(tmp_path, 
 
     selected.write_text(valid, encoding="utf-8")
     test_RepositoryPythonSourcesFollowCompleteStyleContract()
-    added = tmp_path / "labs" / "added.py"
+    added = tmp_path / "tests" / "added.py"
     added.parent.mkdir()
     added.write_text('"""Owned module."""\nassert True\n', encoding="utf-8")
 
-    with pytest.raises(AssertionError, match="labs/added.py:2: assert without message"):
+    with pytest.raises(AssertionError, match="tests/added.py:2: assert without message"):
         test_RepositoryPythonSourcesFollowCompleteStyleContract()

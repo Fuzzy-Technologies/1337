@@ -1,6 +1,7 @@
 ---
 layout: guide
 lang: en
+translations: "/ci/"
 title: Read a saved assessment in CI
 ---
 
@@ -24,3 +25,5 @@ For the bundled example only, check the following recorded values in `portal-rev
 | `counts.observations` | 7              |
 
 Apply your team's policy to the findings and unresolved inputs. To compare saved inputs within this example, follow the [redirect comparison](../saved-web/#show-how-ci-can-compare-two-observations).
+
+For a reusable CI job, use the [GitHub composite action](https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/examples/ci/github-retained-report/action.yml) with `saved_workspace` and a unique `report_key`, or extend [the GitLab job template](https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/examples/ci/gitlab-retained-report.yml) and set `F1337_SAVED_WORKSPACE`. Both examples run with an installed 0.4.0 package and export JSON and JUnit with their original receipts.

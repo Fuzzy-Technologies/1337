@@ -28,36 +28,30 @@ DEFAULT_LENS = "pentest"
 DEFAULT_VIEW = "context"
 LENSES = tuple(descriptor.identifier for descriptor in LENS_CATALOG)
 SHELL_COMMANDS = (
-    "api",
-    "bridge",
-    "business",
-    "ci",
     "commands",
     "context",
     "demo",
-    "extension",
     "help",
     "history",
-    "image",
     "intel",
     "lens",
     "model",
     "palette",
-    "paths",
     "quit",
-    "raw",
     "report",
-    "runtime",
-    "sbom",
-    "scan",
+    "response",
     "scope",
     "select",
-    "trace",
     "update",
     "updates",
     "view",
     "workspace",
 )
+# Redact legacy product namespaces when an older command is pasted into a new shell.
+_HISTORY_NAMESPACES = frozenset({
+    "api", "bridge", "business", "ci", "demo", "extension", "image", "intel", "paths", "raw",
+    "report", "response", "runtime", "sbom", "scan", "scope", "trace", "workspace",
+})
 VIEWS = ("context", "updates", "model")
 HISTORY_LIMIT = 100
 MAX_LENS_QUERY_BYTES = 64 * 1024
@@ -284,11 +278,7 @@ class NativeInputHistory:
             parsed, _, _ = shell.parseline(value)
             command = parsed.lower() if parsed else ""
 
-            if command in {
-                "workspace", "scope", "scan", "report", "demo", "intel", "ci", "runtime",
-                "paths", "sbom", "api", "trace", "response", "raw", "image", "extension",
-                "business", "bridge"
-            }:
+            if command in _HISTORY_NAMESPACES:
                 position = index - firstIndex
 
                 if not 0 <= position < count:
@@ -456,39 +446,19 @@ class InteractiveShell(cmd.Cmd):
 
         if normalized and command != "history":
             self._history.append(
-                command if command in {
-                    "workspace", "scope", "scan", "report", "demo", "intel", "ci", "runtime",
-                    "paths", "sbom", "api", "trace", "response", "raw", "image", "extension",
-                    "business",
-                    "bridge"
-                }
+                command if command in _HISTORY_NAMESPACES
                 else normalized
             )
 
-        if command in {
-            "workspace", "scope", "scan", "report", "demo", "intel", "ci", "runtime",
-            "paths", "sbom", "api", "trace", "response", "raw", "image", "extension", "business",
-            "bridge"
-        }:
-            handlers = {"business": self.do_business,
-                        "workspace": self.do_workspace, "scope": self.do_scope,
-                        "scan": self.do_scan, "report": self.do_report, "demo": self.do_demo,
-                        "ci": self.do_ci,
-                        "image": self.do_image,
-                        "extension": self.do_extension,
-                        "runtime": self.do_runtime,
-                        "paths": self.do_paths,
-                        "sbom": self.do_sbom,
-                        "api": self.do_api,
-                        "response": self.do_response,
-                        "raw": self.do_raw,
-                        "trace": self.do_trace,
-                        "bridge": self.do_bridge,
-                        "intel": self.do_intel}
+        if command in _HISTORY_NAMESPACES:
             self.lastcmd = command
 
             try:
-                handlers[command](argument or "")
+                if command in {"workspace", "scope", "report", "response", "intel", "demo"}:
+                    getattr(self, "do_" + command)(argument or "")
+
+                else:
+                    self.Write(f"Unknown command: {command}")
 
                 return False
 
@@ -578,49 +548,12 @@ class InteractiveShell(cmd.Cmd):
 
         topic = argument.strip().lower()
         helpText = {
-            "": (
-                "api import graphql-introspection, bridge <sarif|mcp>, "
-                "business inspect, ci scan, ci review-native, commands, "
-                "context, demo local, "
-                "history [query], image export-local, extension validate, "
-                "lens [<name>] [--json], "
-                "intel <import|inspect|preview|apply>, model <workspace-path>, palette [query], "
-                "paths analyze, raw <plan|run|replay>, report export, "
-                "runtime import <docker-inspect|kubernetes-list>, "
-                "trace ioc <import|inspect|export-bundle|verify-bundle>, "
-                "trace syslog <import|inspect>, "
-                "select <object-id>, "
-                "sbom <image|import spdx-graph|import cyclonedx>, "
-                "scan <quick|crawl|ports|web|nuclei|image|config>, "
-                "scope create, "
-                "workspace <create|open>, "
-                "update [--json], updates, view <name> [--query <file>] [--json], quit"
-            ),
-            "api": (
-                "api import graphql-introspection <workspace>: import one explicit owned offline "
-                "file or retained original manifest with endpoint/scope and exact revision bases."
-            ),
-            "business": (
-                "business inspect <workspace>: verify one retained owner declaration and "
-                "its saved critical Assets with explicit original and model pins."
-            ),
-            "extension": (
-                "extension validate <manifest>: validate metadata offline without activation."
-            ),
-            "image": "image export-local <workspace>: plan or explicitly approve local export; "
-                     "archive scanning requires separate scope and approval.",
+            "": "Commands: " + ", ".join(SHELL_COMMANDS),
             "commands": "commands: list interactive and current top-level CLI commands.",
-            "ci": (
-                "ci scan <workspace>: run the explicitly selected closed image/configuration "
-                "profile, "
-                "finding predicate and new JSON/SARIF/JUnit exports. "
-                "ci review-native --help: show options for offline native completion review."
-            ),
-            "ci review-native": "ci review-native --help: show the retained review options.",
             "context": "context: show the current lens and selected object reference.",
             "demo": (
-                "demo local <new-output-root> [--approve-safe-http]: "
-                "run only the explicitly approved command-owned localhost demo."
+                "demo saved-web <new-output-root>: build the offline example workspace and "
+                "reports."
             ),
             "history": "history [query]: search previous shell commands from newest to oldest.",
             "intel": (
@@ -628,52 +561,18 @@ class InteractiveShell(cmd.Cmd):
                 "verified snapshots/receipts, or one finding's enrichment."
             ),
             "lens": (
-                "lens [<name>] [--json]: select pentest, dfir, devsecops, or purple; "
-                "--json describes the selected lens."
+                "lens [<name>] [--json]: select pentest, dfir, devsecops, or purple; --json "
+                "describes the selected lens."
             ),
             "model": "model <workspace-path>: open an existing read-only workspace model snapshot.",
             "palette": (
-                "palette [query]: instantly search local commands and selected-object actions."
+                "palette [query]: instantly search local commands and selected-object "
+                "actions."
             ),
             "select": "select <object-id>: keep an opaque object reference in the current context.",
-            "paths": (
-                "paths analyze <workspace>: explain an exact saved-model selection using original "
-                "assessment manifests, an explicit analysis clock and finite search/cut budgets."
-            ),
-            "raw": (
-                "raw <plan|run|replay> <workspace>: use explicit governed native Nmap profiles; "
-                "separate exact native tokens with --; replay verifies original custody offline."
-            ),
             "report": (
-                "report export <workspace>: verify and export saved JSON, SARIF, HTML or JUnit."
-            ),
-            "runtime": (
-                "runtime import <docker-inspect|kubernetes-list> <workspace>: import one explicit "
-                "owned file or retained manifest with existing HOST/cluster, scope and exact bases."
-            ),
-            "sbom": (
-                "sbom image <workspace>: inspect verified saved inventory by exact digest/kind; "
-                "sbom import <spdx-graph|cyclonedx> <workspace>: import an owned file or replay "
-                "original product custody with explicit image/scope/run and both revision bases; "
-                "CycloneDX file mode requires --expected-sha256."
-            ),
-            "bridge": (
-                "bridge sarif <import|inspect> <workspace>: retain an explicit saved file or "
-                "verify original/receipt/SHA pins. "
-                "bridge mcp <import|approve|review> <workspace>: review saved declarations."
-            ),
-            "trace": (
-                "trace ioc <import|inspect|export-bundle|verify-bundle>: import selected "
-                "candidates, inspect originals or transfer and verify one explicit "
-                "evidence bundle. "
-                "trace syslog <import|inspect>: retain an explicit saved RFC 5424 file "
-                "or inspect independently pinned original source records."
-            ),
-            "scan": (
-                "scan <quick|crawl|ports|web|nuclei|image|config> <workspace>: run governed scans; "
-                "crawl requires explicit selected URLs/policy and --approve-safe-crawl; "
-                "config requires explicit synthetic/native profile and selected source/consent; "
-                "native Kubernetes input must already be rendered."
+                "report export <workspace>: verify and export saved JSON, SARIF, HTML or "
+                "JUnit."
             ),
             "scope": "scope create <workspace>: record explicit targets, rules and consent.",
             "workspace": "workspace <create|open>: initialize or verify durable shared state.",
@@ -681,9 +580,11 @@ class InteractiveShell(cmd.Cmd):
             "updates": "updates: render queued progress or future model updates.",
             "view": (
                 "view <name> [--query <file>] [--json]: select context, updates, or model; "
-                "query and JSON require model. Query replaces the lens preset for this view only."
+                "query and JSON require model. Query replaces the lens preset for this view "
+                "only."
             ),
             "quit": "quit: leave the interactive shell.",
+            "response": "response <review-posture|compare-posture>: review saved observations.",
         }
         message = helpText.get(topic)
         if message is None:
@@ -700,109 +601,14 @@ class InteractiveShell(cmd.Cmd):
             argument: Quoted operator argument line, parsed without a subprocess shell.
         """
 
+        from fuzzy1337.cli import RunProductCommand
+
         try:
             arguments = shlex.split(argument)
-            separator = (arguments.index("--") if command == "raw" and "--" in arguments
-                         else len(arguments))
-            prefix, native = arguments[:separator], arguments[separator:]
-            jsonOutput = "--json" in prefix
-            arguments = [item for item in prefix if item != "--json"] + native
-
-            if command == "business":
-                from fuzzy1337.business_commands import RunBusinessCommands
-
-                status = RunBusinessCommands(arguments, cast(TextIO, self.stdout),
-                                             machine=jsonOutput)
-
-            elif command == "extension":
-                from fuzzy1337.extension_commands import RunExtensionCommands
-
-                status = RunExtensionCommands(arguments, cast(TextIO, self.stdout),
-                                              jsonOutput=jsonOutput)
-
-            elif command == "raw":
-                from fuzzy1337.raw_commands import RunRawCommands
-
-                status = RunRawCommands(arguments, cast(TextIO, self.stdout),
-                                        json_output=jsonOutput)
-
-            elif command == "image":
-                from fuzzy1337.local_image_commands import RunLocalImageCommands
-
-                status = RunLocalImageCommands(arguments, cast(TextIO, self.stdout),
-                                               json_output=jsonOutput)
-
-            elif command == "paths":
-                from fuzzy1337.path_commands import RunPathCommands
-
-                status = RunPathCommands(arguments, cast(TextIO, self.stdout),
-                                         json_output=jsonOutput)
-
-            elif command == "sbom":
-                from fuzzy1337.sbom_commands import RunSbomCommands
-
-                status = RunSbomCommands(arguments, cast(TextIO, self.stdout),
-                                         json_output=jsonOutput)
-
-            elif command == "api":
-                from fuzzy1337.api_commands import RunApiCommands
-
-                status = RunApiCommands(arguments, cast(TextIO, self.stdout),
-                                        json_output=jsonOutput)
-
-            elif command == "response":
-                from fuzzy1337.response_commands import RunResponseCommands
-
-                status = RunResponseCommands(arguments, cast(TextIO, self.stdout),
-                                             json_output=jsonOutput)
-
-            elif command == "runtime":
-                from fuzzy1337.runtime_commands import RunRuntimeCommands
-
-                status = RunRuntimeCommands(arguments, cast(TextIO, self.stdout),
-                                            json_output=jsonOutput)
-
-            elif command == "bridge":
-                from fuzzy1337.bridge_commands import RunBridgeCommands
-
-                status = RunBridgeCommands(arguments, cast(TextIO, self.stdout),
-                                           jsonOutput=jsonOutput)
-
-            elif command == "trace":
-                from fuzzy1337.ioc_commands import RunIocCommands
-
-                status = RunIocCommands(arguments, cast(TextIO, self.stdout),
-                                        json_output=jsonOutput)
-
-            elif command == "ci":
-                from fuzzy1337.ci_commands import RunCiCommands
-
-                status = RunCiCommands(arguments, cast(TextIO, self.stdout),
-                                       json_output=jsonOutput)
-
-            elif command == "intel":
-                from fuzzy1337.intelligence_commands import RunIntelCommands
-
-                status = RunIntelCommands(arguments, cast(TextIO, self.stdout),
-                                          json_output=jsonOutput)
-
-            elif command == "report":
-                from fuzzy1337.report_commands import RunReportCommands
-
-                status = RunReportCommands(arguments, cast(TextIO, self.stdout),
-                                           json_output=jsonOutput)
-
-            elif command == "demo":
-                from fuzzy1337.demo_commands import RunDemoCommands
-
-                status = RunDemoCommands(arguments, cast(TextIO, self.stdout),
-                                         json_output=jsonOutput)
-
-            else:
-                from fuzzy1337.scan_commands import RunCommands
-
-                status = RunCommands(command, arguments, cast(TextIO, self.stdout),
-                                     json_output=jsonOutput)
+            jsonOutput = "--json" in arguments
+            arguments = [item for item in arguments if item != "--json"]
+            status = RunProductCommand(command, arguments, cast(TextIO, self.stdout),
+                                       jsonOutput=jsonOutput)
 
             if status:
                 self.Write(f"Command exit status: {status}")
@@ -832,51 +638,6 @@ class InteractiveShell(cmd.Cmd):
 
         self.RunLocalCommand("scope", argument)
 
-    def do_business(self, argument: str) -> None:
-        """Inspect explicit retained owner declarations without deriving facts from shell context.
-
-        Args:
-            argument: Inspect action, workspace, original definition, scope and complete model pins.
-        """
-
-        self.RunLocalCommand("business", argument)
-
-    def do_extension(self, argument: str) -> None:
-        """Validate one explicit local manifest without resolving or activating its entry points.
-
-        Args:
-            argument: Validate action, manifest path and optional JSON presentation.
-        """
-
-        self.RunLocalCommand("extension", argument)
-
-    def do_image(self, argument: str) -> None:
-        """Plan or export a local reference with the same explicit CLI authority requirements.
-
-        Args:
-            argument: Export action and full explicit selected inputs and authority arguments.
-        """
-
-        self.RunLocalCommand("image", argument)
-
-    def do_scan(self, argument: str) -> None:
-        """Run foreground endpoint or closed synthetic scans with explicit authorization.
-
-        Args:
-            argument: Scan action and its full explicit CLI argument list.
-        """
-
-        self.RunLocalCommand("scan", argument)
-
-    def do_raw(self, argument: str) -> None:
-        """Run a foreground exact-native profile or offline replay without implicit authority.
-
-        Args:
-            argument: Explicit wrapper arguments and untouched separated native token tail.
-        """
-
-        self.RunLocalCommand("raw", argument)
-
     def do_report(self, argument: str) -> None:
         """Export an explicitly selected saved workspace; shell context is never implicit input.
 
@@ -886,77 +647,14 @@ class InteractiveShell(cmd.Cmd):
 
         self.RunLocalCommand("report", argument)
 
-    def do_bridge(self, argument: str) -> None:
-        """Import or inspect saved SARIF and review owned offline MCP declarations.
-
-        Args:
-            argument: Explicit bridge profile, action and owned file or immutable selections.
-        """
-
-        self.RunLocalCommand("bridge", argument)
-
-    def do_trace(self, argument: str) -> None:
-        """Use explicit local IOC or saved syslog sources without implicit shell authority.
-
-        Args:
-            argument: IOC or syslog action, workspace, source selections or independent anchors.
-        """
-
-        self.RunLocalCommand("trace", argument)
-
-    def do_ci(self, argument: str) -> None:
-        """Run an explicit current-execution finding predicate and verified report exports.
-
-        Args:
-            argument: Explicit profile, inputs, authority, criterion and three new output paths.
-        """
-
-        self.RunLocalCommand("ci", argument)
-
-    def do_paths(self, argument: str) -> None:
-        """Analyze explicit retained paths without deriving scope or selection from shell context.
-
-        Args:
-            argument: Analyze action, saved-model pins, original selections, clock and budgets.
-        """
-
-        self.RunLocalCommand("paths", argument)
-
-    def do_sbom(self, argument: str) -> None:
-        """Inspect saved inventory or import owned SPDX/CycloneDX without implicit authority.
-
-        Args:
-            argument: Explicit view/import profile, original source, image identity and owner bases.
-        """
-
-        self.RunLocalCommand("sbom", argument)
-
-    def do_api(self, argument: str) -> None:
-        """Import an explicit offline API source without deriving authority from shell context.
-
-        Args:
-            argument: Import profile, source, exact endpoint/scope and owner revision bases.
-        """
-
-        self.RunLocalCommand("api", argument)
-
     def do_response(self, argument: str) -> None:
-        """Capture originals, separately check headers or replay without implicit authority.
+        """Review or compare saved response observations.
 
         Args:
-            argument: Capture, header-check or historical replay with complete explicit inputs.
+            argument: Review or comparison mode, selected local files, and optional output.
         """
 
         self.RunLocalCommand("response", argument)
-
-    def do_runtime(self, argument: str) -> None:
-        """Import explicitly owned offline source without deriving authority from shell context.
-
-        Args:
-            argument: Import profile, selected source, existing HOST/scope and exact owner bases.
-        """
-
-        self.RunLocalCommand("runtime", argument)
 
     def do_intel(self, argument: str) -> None:
         """Use explicit local intelligence selections without deriving them from shell context.
@@ -968,10 +666,10 @@ class InteractiveShell(cmd.Cmd):
         self.RunLocalCommand("intel", argument)
 
     def do_demo(self, argument: str) -> None:
-        """Run the explicit local demo without deriving approval from selected shell context.
+        """Build the bundled offline demo in an explicit new output directory.
 
         Args:
-            argument: Demo action, new output root and the separate explicit SAFE approval.
+            argument: The saved-web action and a new output root.
         """
 
         self.RunLocalCommand("demo", argument)

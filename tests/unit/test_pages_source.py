@@ -28,8 +28,12 @@ SITE_SOURCE_FILES = {
     "guide/en/reports/index.md",
     "guide/en/vision/index.md",
     "guide/en/workspaces/index.md",
+    "guide/ru/agents/index.md",
+    "guide/ru/ci/index.md",
     "guide/ru/index.md",
     "guide/ru/quickstart/index.md",
+    "guide/zh-cn/agents/index.md",
+    "guide/zh-cn/ci/index.md",
     "guide/zh-cn/index.md",
     "guide/zh-cn/quickstart/index.md",
     "index.md",
@@ -321,7 +325,9 @@ def test_SitemapIncludesProductRootsAndPublicHandbookPages() -> None:
         "Missing a product or handbook sitemap entry."
     )
 
-    assert "chapter.layout == 'guide'" in sitemap and "{{ chapter.url | absolute_url }}" in sitemap
+    assert "chapter.layout == 'guide'" in sitemap and (
+        "{{ chapter.url | absolute_url }}" in sitemap
+    ), "The sitemap must enumerate every built operator chapter at its absolute URL"
 
     for language in ("en", "ru", "zh-CN", "x-default"):
         assert f'hreflang="{language}"' in sitemap, (

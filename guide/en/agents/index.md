@@ -1,6 +1,7 @@
 ---
 layout: guide
 lang: en
+translations: "/agents/"
 title: Review saved evidence with an AI assistant
 ---
 

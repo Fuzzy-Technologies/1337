@@ -6,6 +6,6 @@ rows and preserves incomplete coverage by section.
 
 `CompareSuppliedResponsePosture` reads the original observation files and
 adds both content digests. See the
-[saved response guide](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_RESPONSE_REVIEW.md).
+[saved response guide](/1337/guide/en/saved-responses/).
 
 ::: fuzzy1337.web_posture_comparison

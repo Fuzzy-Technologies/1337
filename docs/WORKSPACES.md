@@ -18,11 +18,9 @@ configuration and references must be non-secret. No credential value, executable
 configuration, arbitrary model payload, or installation path belongs in this
 metadata.
 
-Scope references establish context only. They do not establish authorization or
-replace the governed executor's scope/impact checks. Object references do not
-certify an object or its evidence. The CLI and foreground shell
-expose explicit [workspace, scope and Quick Scan commands](QUICK_SCAN.md) over
-these same stores. The metadata SDK does not infer scan configuration or approval.
+Scope references record the context in which the evidence was collected. The CLI
+and foreground shell use the same local stores for workspace creation and reopening.
+Follow the [quickstart](QUICKSTART.md) to create a saved review and verify its evidence.
 
 ## Reopen a copy of the demo
 

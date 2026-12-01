@@ -133,76 +133,16 @@ contracts into `master`.
 
 A release is cut only from an accepted `develop` state.
 
-```text
-develop
-   ↓
-release/X.Y.Z
-   ↓
-release validation + version/changelog finalization
-   ↓ PR
-master
-   ↓
-annotated tag vX.Y.Z
-   ↓
-GitHub Release from the existing tag
-   ↓ PR/back-merge
- develop
-```
+The release branch carries a reviewed milestone scope from development into protected `master`. Each public version gets its own annotated tag, package files and GitHub Release.
 
-Release procedure:
+Release procedure for Community 0.4.0:
 
-1. Create `release/X.Y.Z` from the exact accepted `develop` commit.
-2. Freeze unrelated feature work out of the release branch.
-3. Run the complete configured release gates after the final tracked change.
-4. Finalize release metadata, including package/version metadata once packaging exists, plus the strict changelog entry.
-5. Open a PR from `release/X.Y.Z` to `master`.
-6. Review the exact release diff and evidence.
-7. Merge to `master` without bypassing required checks.
-8. Wait for the actual required `master` push jobs to finish successfully on the
-   exact resulting release SHA, including the deployed documentation. A skipped
-   job, PR run or workflow summary alone does not satisfy this requirement.
-   For v0.3.0, also complete the [GitHub CI onboarding pre-tag platform gate](CI_QUICKSTART.md#github-pre-tag-platform-gate):
-   dispatch the exact public-template workflow twice on the same accepted master
-   SHA and fixed reviewed Python image, with approval false then true. Inspect
-   original artifacts, denied-before-target behavior, successful offline reopen
-   and explicit owned-resource teardown. The denied workflow must fail with
-   actual exit 3. Hold finalizer/tag dispatch until both observed outcomes are
-   accepted; ordinary master checks alone do not establish this manual gate.
-   In a trusted local Git checkout, create the annotated tag **`vX.Y.Z` on the
-   resulting `master` release commit**, then push that tag. Do not use the GitHub
-   Release UI to create the tag.
-
-   ```bash
-   git tag -a vX.Y.Z <master-release-sha> -m "1337 Security Workbench vX.Y.Z"
-   git push origin vX.Y.Z
-   ```
-
-9. Verify the tag before creating the GitHub Release:
-
-   ```bash
-   git cat-file -t vX.Y.Z
-   git rev-parse vX.Y.Z^{}
-   ```
-
-   The first command must print `tag`; the second must print the exact resulting
-   `master` release SHA. A `commit` result is a lightweight tag and fails this
-   release requirement.
-10. The tag-triggered `release.yml` workflow validates the annotated source and
-    actual master job evidence, builds the sdist and wheel once, and verifies the
-    clean installed wheel before any upload. Its protected `pypi` environment
-    gates publication of those same bytes through Trusted Publishing.
-11. The workflow installs the exact version from PyPI in a fresh environment
-    with dependency resolution enabled and runs `pip check`. It matches the
-    product wheel to the original build and checks each required dependency
-    against the release's `uv.lock`. For 0.4.0 the installation report includes
-    `1337` and `fuzzyroutines==2.1.0`. The dependency-free 0.3.0 report contains
-    only the product wheel. The workflow also exercises
-    the installed owned demo, target teardown and offline reopen/export. Only
-    after that succeeds does it create the GitHub Release from the existing tag,
-    with the accepted release card, distributions, checksums and original build
-    evidence. Do not create another tag or release through the UI.
-12. Propagate the released `master` state back to `develop` through a PR so release-only fixes/metadata cannot be lost.
-13. Delete the release branch after the back-merge is complete unless a specific support reason requires retaining it.
+1. Stabilize the M3 release branch. Review the [edition scope](adr/0170-m3-release-scope.md), package contents, release card and operator examples. Build the wheel from the source distribution and install it in a new environment.
+2. Run the release PR checks and review their job results. Merge into protected `master` after the required checks pass.
+3. Wait for successful checks on the actual master push, including Pages deployment. Confirm that the served site offers the three operator quickstarts and API editions. Record the master SHA and the original API artifact identity.
+4. Dispatch `release-finalize.yml` from `master` for `0.4.0` with that exact `expected_master_sha`. The finalizer verifies release gates and creates an annotated tag. The separate `release.yml` publisher verifies the tag, builds and tests the source distribution and wheel and delivers them through the protected PyPI environment.
+5. The publisher installs `1337==0.4.0` from the public index with dependency resolution, verifies the downloaded wheel against the build, runs `pip check` and exercises the saved review. Only then does the GitHub Release attach the distributions, checksums, release evidence and the versioned API files.
+6. Verify that both the new release and v0.3.0 remain publicly available. Selectively bring common documentation or distribution fixes back to development. The active modules stay in `develop`.
 
 ### PyPI publisher setup and immutable delivery
 
@@ -264,7 +204,7 @@ cut an owner-approved corrective version. A transport-only publication recovery
 must reuse the independently verified original artifact and require a reviewed,
 explicit recovery procedure.
 
-M2 acceptance that requires installation from PyPI is complete only after the
+Public release acceptance is complete only after the
 actual public-index installation and installed product checks pass. Source CI,
 local wheel installation and a successful upload alone are separate evidence.
 Pages publication remains independent; release-version documentation is prepared

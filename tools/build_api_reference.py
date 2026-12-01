@@ -555,37 +555,35 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
                 shutil.rmtree(content, ignore_errors=True)
                 shutil.copytree(root / manifest["contentRoot"] / "en", content)
 
-                if locale != "en":
-                    for page in content.rglob("*.md"):
-                        page.write_text(
-                            "!!! note \"English fallback\"\n"
-                            "    This translation is missing; "
-                            "the canonical English reference follows.\n\n"
-                            + page.read_text(encoding="utf-8"), encoding="utf-8"
-                        )
-
-                if channel != "latest":
-                    for page in content.rglob("*.md"):
-                        page.write_text(page.read_text(encoding="utf-8").replace(
-                            "https://github.com/Fuzzy-Technologies/1337/blob/develop/",
-                            f"https://github.com/Fuzzy-Technologies/1337/blob/v{channel}/",
-                        ).replace(
-                            "https://github.com/Fuzzy-Technologies/1337/tree/develop/",
-                            f"https://github.com/Fuzzy-Technologies/1337/tree/v{channel}/",
-                        ).replace(
-                            f"{manifest['publicationPath']}/api/latest/",
-                            f"{manifest['publicationPath']}/api/{channel}/",
-                        ), encoding="utf-8")
+                sourceRef = "master" if channel == "latest" else f"v{channel}"
+                for page in content.rglob("*.md"):
+                    body = page.read_text(encoding="utf-8")
+                    for action in ("blob", "tree"):
+                        origin = f"https://github.com/Fuzzy-Technologies/1337/{action}/"
+                        body = body.replace(origin + "develop/", f"{origin}{sourceRef}/")
+                    body = body.replace(f"{manifest['publicationPath']}/api/latest/",
+                                        f"{manifest['publicationPath']}/api/{channel}/")
+                    if locale != "en":
+                        handbook = f"{manifest['publicationPath']}/guide"
+                        for chapter in ("quickstart", "agents", "ci"):
+                            body = body.replace(f"{handbook}/en/{chapter}/",
+                                                f"{handbook}/{locale}/{chapter}/")
+                        body = body.replace(f"[operator handbook]({handbook}/en/)",
+                                            f"[operator handbook]({handbook}/{locale}/)")
+                        body = ("!!! note \"English fallback\"\n"
+                                "    This translation is missing; "
+                                "the canonical English reference follows.\n\n" + body)
+                    page.write_text(body, encoding="utf-8")
 
                 baseUrl = f"{manifest['publicationPath']}/api/{channel}/{locale}/"
                 config = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(encoding="utf-8"))
                 config["docs_dir"] = str(content)
                 rendered = Path(temporaryRoot) / channel / locale
                 config["site_dir"] = str(rendered)
-                config["site_url"] = "https://fuzzy-technologies.github.io" + baseUrl
+                config["site_url"] = "https://fuzzy-technologies.com" + baseUrl
                 config["theme"]["language"] = "zh" if locale == "zh-cn" else locale
                 config["extra"]["alternate"] = [
-                    {**entry, "link": "https://fuzzy-technologies.github.io"
+                    {**entry, "link": "https://fuzzy-technologies.com"
                      + f"{manifest['publicationPath']}/api/{channel}/{target}/"}
                     for entry, target in zip(config["extra"]["alternate"], manifest["locales"],
                                              strict=True)

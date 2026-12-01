@@ -30,12 +30,12 @@ def EpssHttpsParser(action: str | None = None) -> argparse.ArgumentParser:
         Parser rejecting unsupported options through the fixed runtime diagnostic boundary.
     """
 
-    from fuzzy1337.runtime_commands import RuntimeArgumentParser
+    from fuzzy1337.intelligence_commands import IntelArgumentParser
 
-    parser = RuntimeArgumentParser(prog="1337 intel epss https", add_help=False,
+    parser = IntelArgumentParser(prog="1337 intel epss https", add_help=False,
                                    allow_abbrev=False)
     actions = parser.add_subparsers(dest="action", required=True,
-                                   parser_class=RuntimeArgumentParser)
+                                   parser_class=IntelArgumentParser)
     fetch = actions.add_parser("fetch", add_help=False, allow_abbrev=False)
     fetch.add_argument("workspace", type=Path)
 
@@ -60,7 +60,7 @@ def EpssHttpsArguments(arguments: Sequence[str]) -> None:
         arguments: Explicit HTTPS namespace arguments; only identifier flags may repeat.
     """
 
-    from fuzzy1337.runtime_commands import RuntimeFailure
+    from fuzzy1337.intelligence_commands import IntelFailure
 
     seen: set[str] = set()
 
@@ -69,7 +69,7 @@ def EpssHttpsArguments(arguments: Sequence[str]) -> None:
 
         if name.startswith("--") and name != "--identifier":
             if name in seen:
-                raise RuntimeFailure("configuration", 2)
+                raise IntelFailure("configuration", 2)
 
             seen.add(name)
 
@@ -154,7 +154,6 @@ def RunEpssHttpsCommands(
         EpssHttpsSource,
         LoadHttpsEpssSelection,
     )
-    from fuzzy1337.runtime_commands import RuntimeFailure
 
     if list(arguments) in (["--help"], ["-h"], ["fetch", "--help"], ["fetch", "-h"],
                            ["inspect", "--help"], ["inspect", "-h"]):
@@ -237,7 +236,7 @@ def RunEpssHttpsCommands(
         })
         status = 0
 
-    except (IntelFailure, RuntimeFailure) as error:
+    except IntelFailure as error:
         outcome["failure"] = error.category
         status = error.status
 

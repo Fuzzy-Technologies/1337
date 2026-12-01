@@ -4,7 +4,7 @@ lang: en
 utility_label: API reference and appearance
 light_label: Light theme
 title: 1337 Security Workbench
-description: An open, local-first security workbench from Fuzzy Technologies. Run approved checks, keep the evidence, and review the results offline.
+description: An open, local-first security workbench from Fuzzy Technologies. Share findings, source evidence and reproducible reports with engineers, CI and AI assistants.
 ---
 
 <header class="site-header">
@@ -22,7 +22,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <section class="hero hero-grid" aria-labelledby="intro">
 <div class="hero-secondary">
 <p class="eyebrow">Open security workbench</p>
-<h2 class="hero-hook" id="intro">Run security checks.<br><strong>Keep the evidence.</strong></h2>
+<h2 class="hero-hook" id="intro">Trace every finding.<br><strong>Keep the evidence.</strong></h2>
 <p>1337 gives security engineers a shared workspace for assessments and investigations. An engineer can trace a finding to the original evidence, ask an AI assistant to review the same record, and hand the workspace to a colleague with the report.</p>
 <div class="links hero-actions">
 <a class="primary-action" href="#get-started">Try the offline demo</a>
@@ -39,20 +39,20 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <div class="model-panel">
 <div class="model-summary">
 <h3>Security Object Model</h3>
-<p>Built-in checks map assets, services, and endpoints. Further checks and connected tools enrich the model with observations and findings. 1337 links findings to the affected objects and the original evidence.</p>
+<p>The Security Object Model connects assets, services and endpoints to observations, findings and their original evidence. A reviewer can follow those links even after the underlying system goes offline.</p>
 </div>
 <div class="grid model-roles">
 <article class="card">
 <h3>Engineer</h3>
-<p>Sets the scope, approves the plan, and verifies conclusions against the evidence.</p>
+<p>Chooses the evidence to review and checks each conclusion against its source.</p>
 </article>
 <article class="card">
 <h3>CI</h3>
-<p>Runs approved checks, evaluates results against configured rules, and retains the workspace as a build artifact.</p>
+<p>Verifies saved workspaces, exports reports and keeps the evidence alongside a build.</p>
 </article>
 <article class="card">
 <h3>AI agent</h3>
-<p>Uses the same CLI to propose checks and help interpret findings in a saved workspace.</p>
+<p>Uses the CLI or Python SDK to compare observations and cite original records in its answers.</p>
 </article>
 </div>
 <p class="model-handoff">If a CI check blocks a release, an AI agent can show which finding matched the rule. An engineer can then open the same model offline, review the original evidence, and decide what to do.</p>
@@ -61,11 +61,11 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 </section>
 
 <section class="content-section">
-<h2 id="workflow">From a check to a report</h2>
+<h2 id="workflow">From evidence to a report</h2>
 <div class="grid">
 <article class="card">
-<h3>Set the scope</h3>
-<p>Choose authorized systems and checks. An execution policy defines the allowed actions and when approval is required.</p>
+<h3>Bring the original records</h3>
+<p>Start with the seven saved portal records or a selected vulnerability intelligence file. The workspace keeps the source and its SHA-256 digest so another reviewer can check it.</p>
 </article>
 <article class="card">
 <h3>Build a model</h3>
@@ -80,11 +80,13 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 
 <section class="content-section">
 <h2 id="community">Community v0.4.0</h2>
-<p>A finding can have more than one source of information. In the guided example, the detector rates a Git metadata exposure LOW. A separate, fictional CVE record supplies a CVSS score of 8.1/10. The offline report shows who supplied each assessment and how FuzzyRoutines interprets the source score on a five-level scale.</p>
-<p>Review selected CVE, CWE, CISA KEV and EPSS records with their source and catalog version. You can also read supported records from a CycloneDX 1.6 inventory, a SARIF 2.1.0 report or an RFC 5424 syslog file. Each importer retains the original for later verification.</p>
+<p>Follow a finding from a saved response to the original input. The demo shows seven informational findings. In the guided example, a separate fictional CVE carries a CVSS Base score of 8.1. You can trace the score to its source and verify it independently with the Python SDK.</p>
+<p>Trace selected CVE, CWE, CISA KEV and EPSS records to their publisher and catalog version. Repeated observations of the same subject, check and location can share one finding while retaining their separate evidence. Framework mappings carry their own version, rationale and review history.</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/releases">GitHub releases and downloads</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">Release notes and downloads</a>
 <a href="{{ '/guide/en/guided-assessment/' | relative_url }}">See how the scores are attributed</a>
+<a href="{{ '/guide/en/findings/' | relative_url }}">How findings keep their evidence</a>
+<a href="{{ '/guide/en/standards/' | relative_url }}">Explore standards mappings</a>
 </div>
 </section>
 
@@ -105,7 +107,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <div class="grid">
 <article class="card">
 <h3>AppSec and pentesting</h3>
-<p>Assess an authorized service and share the evidence a developer needs to review a finding.</p>
+<p>Share the original inputs and evidence a developer needs to review a reported security issue.</p>
 </article>
 <article class="card">
 <h3>DevSecOps</h3>
@@ -123,7 +125,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <div class="architecture-grid">
 <article class="architecture-card">
 <h3>Web Scanner NG and exposure mapping</h3>
-<p>Broader native web and API checks alongside a graph of asset reachability and potential attack paths, with links back to the evidence.</p>
+<p>Web Scanner NG and active checks are in development for later releases. The roadmap also covers relationships between assets and evidence.</p>
 </article>
 <article class="architecture-card">
 <h3>Interactive analysis</h3>
@@ -143,7 +145,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 
 <section class="content-section">
 <h2 id="get-started">Try 1337 on your machine</h2>
-<p>The 0.4.0 quickstart uses CPython 3.13 or newer. Check the version available on <a href="https://pypi.org/project/1337/">PyPI</a> before installing. For an existing 0.3.0 installation, use the <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/">0.3.0 operator handbook</a>.</p>
+<p>Install <a href="https://pypi.org/project/1337/0.4.0/">1337 0.4.0</a> with CPython 3.13 or newer. For an existing 0.3.0 installation, use the <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/">0.3.0 operator handbook</a>.</p>
 <div class="links">
 <a class="primary-action" href="{{ '/guide/en/quickstart/' | relative_url }}">Quickstart</a>
 <a href="{{ '/guide/en/agents/' | relative_url }}">AI agent guide</a>

@@ -2,7 +2,7 @@ site_name: 1337 Security Workbench API Reference
 site_description: Static Community Python API reference.
 repo_url: https://github.com/Fuzzy-Technologies/1337
 repo_name: Fuzzy-Technologies/1337
-edit_uri: edit/develop/docs/site/content/en/
+edit_uri: blob/master/docs/site/content/en/
 strict: true
 use_directory_urls: true
 theme:
@@ -26,13 +26,13 @@ theme:
 extra:
   alternate:
     - name: English
-      link: https://fuzzy-technologies.github.io/1337/api/latest/en/
+      link: https://fuzzy-technologies.com/1337/api/latest/en/
       lang: en
     - name: Русский
-      link: https://fuzzy-technologies.github.io/1337/api/latest/ru/
+      link: https://fuzzy-technologies.com/1337/api/latest/ru/
       lang: ru
     - name: 简体中文
-      link: https://fuzzy-technologies.github.io/1337/api/latest/zh-cn/
+      link: https://fuzzy-technologies.com/1337/api/latest/zh-cn/
       lang: zh
 plugins:
   - search

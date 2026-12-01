@@ -1,0 +1,1 @@
+{"allow":[{"kind":"ip","value":"192.0.2.1"}],"authorization":{"authority_reference":null,"record_reference":null,"state":"unknown","valid_from":null,"valid_until":null},"deny":[],"exclusions":[],"revision":0,"schema_version":1,"scope_id":"historical-scope","targets":[{"kind":"ip","value":"192.0.2.1"}],"workspace_id":"historical-030"}

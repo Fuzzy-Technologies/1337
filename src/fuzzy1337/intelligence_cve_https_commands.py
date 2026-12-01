@@ -32,12 +32,12 @@ def CveHttpsParser(action: str | None = None) -> argparse.ArgumentParser:
         Parser rejecting unsupported options through the fixed runtime diagnostic boundary.
     """
 
-    from fuzzy1337.runtime_commands import RuntimeArgumentParser
+    from fuzzy1337.intelligence_commands import IntelArgumentParser
 
-    parser = RuntimeArgumentParser(prog="1337 intel cve https", add_help=False,
+    parser = IntelArgumentParser(prog="1337 intel cve https", add_help=False,
                                    allow_abbrev=False)
     actions = parser.add_subparsers(dest="action", required=True,
-                                   parser_class=RuntimeArgumentParser)
+                                   parser_class=IntelArgumentParser)
     fetch = actions.add_parser("fetch", add_help=False, allow_abbrev=False)
     fetch.add_argument("workspace", type=Path)
 
@@ -66,7 +66,7 @@ def CveHttpsArguments(arguments: Sequence[str]) -> None:
         arguments: Explicit HTTPS arguments; only inspect-set member pairs may repeat.
     """
 
-    from fuzzy1337.runtime_commands import RuntimeFailure
+    from fuzzy1337.intelligence_commands import IntelFailure
 
     seen: set[str] = set()
 
@@ -75,7 +75,7 @@ def CveHttpsArguments(arguments: Sequence[str]) -> None:
 
         if name.startswith("--"):
             if name in seen and not (list(arguments[:1]) == ["inspect-set"] and name == "--member"):
-                raise RuntimeFailure("configuration", 2)
+                raise IntelFailure("configuration", 2)
 
             seen.add(name)
 
@@ -155,7 +155,6 @@ def RunCveSavedSetInspection(
 
     from fuzzy1337.intelligence_commands import IntelFailure, IntelPath
     from fuzzy1337.intelligence_cve_remote import LoadHttpsCveSelection
-    from fuzzy1337.runtime_commands import RuntimeFailure
 
     if list(arguments) in (["inspect-set", "--help"], ["inspect-set", "-h"]):
         CveHttpsParser("inspect-set").print_help(file=output)
@@ -196,7 +195,7 @@ def RunCveSavedSetInspection(
         outcome["status"] = "succeeded"
         status = 0
 
-    except (IntelFailure, RuntimeFailure) as error:
+    except IntelFailure as error:
         outcome["failure"] = error.category
         status = error.status
 
@@ -295,7 +294,6 @@ def RunCveHttpsCommands(
         CveHttpsSource,
         LoadHttpsCveSelection,
     )
-    from fuzzy1337.runtime_commands import RuntimeFailure
 
     if list(arguments[:1]) == ["inspect-set"]:
         return RunCveSavedSetInspection(arguments, output, jsonOutput=json_output)
@@ -380,7 +378,7 @@ def RunCveHttpsCommands(
         })
         status = 0
 
-    except (IntelFailure, RuntimeFailure) as error:
+    except IntelFailure as error:
         outcome["failure"] = error.category
         status = error.status
 

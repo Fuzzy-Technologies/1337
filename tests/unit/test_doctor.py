@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import subprocess
 from io import StringIO
 from pathlib import Path
 
@@ -109,48 +108,6 @@ def test_WorkspaceCheckHandlesReadabilityAndWriteAccess(monkeypatch, tmp_path):
     )
 
 
-def test_DockerComposeCheckHandlesOptionalToolOutcomes(monkeypatch):
-    """Verify docker compose check handles optional tool outcomes."""
-
-    monkeypatch.setattr(doctor.shutil, "which", lambda _: None)
-    assert doctor.CheckDockerCompose().status is DoctorStatus.WARN, (
-        "docker compose check handles optional tool outcomes invariant failed."
-    )
-
-    monkeypatch.setattr(doctor.shutil, "which", lambda _: "/usr/bin/docker")
-    monkeypatch.setattr(doctor.subprocess, "run", lambda *_, **__: (_ for _ in ()).throw(OSError()))
-    assert doctor.CheckDockerCompose().status is DoctorStatus.WARN, (
-        "docker compose check handles optional tool outcomes invariant failed."
-    )
-
-    monkeypatch.setattr(
-        doctor.subprocess,
-        "run",
-        lambda *_, **__: (_ for _ in ()).throw(subprocess.TimeoutExpired(("docker",), 5)),
-    )
-    assert doctor.CheckDockerCompose().status is DoctorStatus.WARN, (
-        "docker compose check handles optional tool outcomes invariant failed."
-    )
-
-    monkeypatch.setattr(
-        doctor.subprocess,
-        "run",
-        lambda *_, **__: subprocess.CompletedProcess(("docker",), 1, "", "unavailable"),
-    )
-    assert doctor.CheckDockerCompose().status is DoctorStatus.WARN, (
-        "docker compose check handles optional tool outcomes invariant failed."
-    )
-
-    monkeypatch.setattr(
-        doctor.subprocess,
-        "run",
-        lambda *_, **__: subprocess.CompletedProcess(("docker",), 0, "Docker Compose", ""),
-    )
-    assert doctor.CheckDockerCompose().status is DoctorStatus.PASS, (
-        "docker compose check handles optional tool outcomes invariant failed."
-    )
-
-
 def test_CollectAndRunDoctorKeepTheConfigurationBoundaryExplicit(monkeypatch):
     """Verify collect and run doctor keep the configuration boundary explicit."""
 
@@ -158,14 +115,12 @@ def test_CollectAndRunDoctorKeepTheConfigurationBoundaryExplicit(monkeypatch):
         DoctorCheck("python", DoctorStatus.PASS, "ready"),
         DoctorCheck("package", DoctorStatus.PASS, "installed"),
         DoctorCheck("workspace", DoctorStatus.PASS, "writable"),
-        DoctorCheck("docker-compose", DoctorStatus.WARN, "optional"),
         DoctorCheck("configuration", DoctorStatus.INFO, "not available"),
     )
     monkeypatch.setattr(doctor, "CheckPythonRuntime", lambda: checks[0])
     monkeypatch.setattr(doctor, "CheckPackageInstallation", lambda: checks[1])
     monkeypatch.setattr(doctor, "CheckWorkingDirectory", lambda _: checks[2])
-    monkeypatch.setattr(doctor, "CheckDockerCompose", lambda: checks[3])
-    monkeypatch.setattr(doctor, "CheckConfigurationBoundary", lambda: checks[4])
+    monkeypatch.setattr(doctor, "CheckConfigurationBoundary", lambda: checks[3])
 
     report = CollectDoctorReport(workingDirectory=Path("/workspace"))
     assert report.checks == checks, (

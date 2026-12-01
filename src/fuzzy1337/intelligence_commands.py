@@ -419,7 +419,11 @@ def IntelParser(action: str | None = None) -> argparse.ArgumentParser:
         Complete namespace parser, or the known action parser; errors never echo rejected values.
     """
 
-    parser = IntelArgumentParser(prog="1337 intel", add_help=False)
+    parser = IntelArgumentParser(
+        prog="1337 intel", add_help=False,
+        epilog=("Selected source commands: cve https --help, cwe --help, "
+                "cwe https --help, epss --help, epss https --help."),
+    )
     actions = parser.add_subparsers(dest="action", required=True, parser_class=IntelArgumentParser)
     importer = actions.add_parser("import", add_help=False)
     importer.add_argument("workspace", type=Path)

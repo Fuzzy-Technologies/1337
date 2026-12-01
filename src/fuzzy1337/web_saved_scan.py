@@ -1,13 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Aggregate offline reviews of operator-supplied web response observations."""
+"""Summarize the bundled offline saved-response reviews for the example workspace."""
 
 from __future__ import annotations
 
 import re
 from typing import cast
 
+from fuzzy1337.response_commands import ReviewResponseObservationBytes
+from fuzzy1337.saved_web_demo_inputs import SavedWebDemoInputs
 from fuzzy1337.web_posture_comparison import (
     RequirePostureFields,
     SummarizeCookiePosture,
@@ -98,26 +100,14 @@ def SummarizeScanReview(profile: str, value: object) -> tuple[bool, dict[str, in
     }
 
 
-def BuildSavedWebScan(reviews: tuple[dict[str, object], ...]) -> dict[str, object]:
-    """Report bounded saved web response posture using only the completed reviews.
-
-    Args:
-        reviews: One to sixteen review dictionaries in operator input order. Each is
-            from a redirect, session or cache review of distinct operator-supplied bytes.
+def BuildSavedWebScan() -> dict[str, object]:
+    """Summarize the bundled synthetic observations for the offline workspace demo.
 
     Returns:
-        One status and positive observation counts per input, with position and digest
-        for traceability. Batch counts total assessed inputs, unknown inputs and all
-        observation occurrences. Unknown inputs retain independent observations.
-
-    Raises:
-        ValueError: The batch size, review shape or contents are unsupported, or input
-            digests repeat. The diagnostic does not include any supplied values.
+        Per-observation status and digest, with totals for assessed and unknown observations.
     """
 
-    if type(reviews) is not tuple or not 1 <= len(reviews) <= MAX_SAVED_WEB_SCAN_INPUTS:
-        raise ValueError(_INVALID_REVIEWS)
-
+    reviews = tuple(ReviewResponseObservationBytes(raw) for raw in SavedWebDemoInputs())
     inputs: list[dict[str, object]] = []
     digests: set[str] = set()
     counts = {"assessed": 0, "unknown": 0, "observations": 0}

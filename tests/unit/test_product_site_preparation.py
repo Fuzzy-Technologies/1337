@@ -56,8 +56,12 @@ def test_OnlyReviewedSourcesAreCopied(tmp_path: Path) -> None:
     PrepareProductSite(root, output)
     actual = {path.relative_to(output).as_posix() for path in output.rglob("*") if path.is_file()}
     chapters = {f"guide/en/{slug}/index.md" for slug in HANDBOOK_CHAPTERS.values()}
-    assert actual == set(PRODUCT_SOURCES) | chapters | {TRAINING_DESTINATION}
-    assert (output / TRAINING_DESTINATION).read_bytes() == (root / TRAINING_FIXTURE).read_bytes()
+    assert actual == set(PRODUCT_SOURCES) | chapters | {TRAINING_DESTINATION}, (
+        "Only reviewed product sources, handbook pages and the training fixture may be staged"
+    )
+    assert (output / TRAINING_DESTINATION).read_bytes() == (root / TRAINING_FIXTURE).read_bytes(), (
+        "The public training fixture must retain the distributed bytes"
+    )
 
     for name in PRODUCT_SOURCES:
         assert (output / name).read_bytes() == (root / name).read_bytes(), (
@@ -201,11 +205,19 @@ def test_HandbookRendersCanonicalPagesAndPreservesExamples(tmp_path: Path) -> No
     output = tmp_path / "staging"
     PrepareProductSite(root, output)
     chapter = (output / "guide/en/saved-web/index.md").read_text(encoding="utf-8")
-    assert "layout: guide" in chapter
-    assert "[Read](../saved-responses/#redirect)" in chapter
+    assert "layout: guide" in chapter, (
+        "Rendered handbook chapters must select the operator layout"
+    )
+    assert "[Read](../saved-responses/#redirect)" in chapter, (
+        "An internal chapter link must point to its published HTML anchor"
+    )
     url = "https://github.com/Fuzzy-Technologies/1337/blob/v1.2.3/docs/adr/design.md"
-    assert f"[Decision]({url})" in chapter
-    assert "```text\n[Literal](SAVED_RESPONSE_REVIEW.md)\n```" in chapter
+    assert f"[Decision]({url})" in chapter, (
+        "An ancillary source link must retain the revision of the product"
+    )
+    assert "```text\n[Literal](SAVED_RESPONSE_REVIEW.md)\n```" in chapter, (
+        "A fenced Markdown example must retain its literal link text"
+    )
 
 
 def test_MissingHandbookTitleRollsBackStaging(tmp_path: Path) -> None:
@@ -216,7 +228,9 @@ def test_MissingHandbookTitleRollsBackStaging(tmp_path: Path) -> None:
     output = tmp_path / "output"
     with pytest.raises(ValueError, match="chapter title"):
         PrepareProductSite(root, output)
-    assert not output.exists()
+    assert not output.exists(), (
+        "Invalid handbook source must leave no partial staging directory"
+    )
 
 
 def test_HandbookSourceLinksUseThePublishedCheckout(
@@ -232,4 +246,6 @@ def test_HandbookSourceLinksUseThePublishedCheckout(
     output = tmp_path / "handbook"
     PrepareProductSite(root, output)
     chapter = (output / "guide/en/saved-web/index.md").read_text(encoding="utf-8")
-    assert f"/blob/{revision}/docs/adr/design.md" in chapter
+    assert f"/blob/{revision}/docs/adr/design.md" in chapter, (
+        "Source links must use the exact checkout that built this handbook"
+    )

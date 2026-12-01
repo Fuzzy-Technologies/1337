@@ -14,7 +14,6 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
-import yaml
 
 from fuzzy1337 import intelligence_cwe_remote as remote
 from fuzzy1337.evidence import LocalEvidenceStore
@@ -334,39 +333,3 @@ def test_InstalledSourceAndWheelIdentityRequireExactPackageBytes(tmp_path, monke
     installed.write_bytes(body + b"# Changed")
     with pytest.raises(ValueError, match="differ from committed source"):
         acceptance.VerifyInstallation(root, wheel)
-
-
-def test_HostedLaneRequiresExactDraftSourceAndScopedArtifacts():
-    """Protect the same-repository Draft guard and narrow checkout/artifact boundary."""
-
-    workflow = yaml.safe_load(
-        (ROOT / ".github/workflows/intel-source-acceptance.yml").read_text(encoding="utf-8")
-    )
-    marker = "[cwe-https-source-acceptance-checkpoint]"
-    jobs = [job for job in workflow["jobs"].values() if marker in job.get("if", "")]
-    assert len(jobs) == 1, "The fixed CWE source marker admitted unexpected jobs."
-    job = jobs[0]
-    assert " ".join(job["if"].split()) == (
-        "!(github.event_name == 'pull_request' && github.base_ref == 'develop' "
-        "&& startsWith(github.head_ref, 'feature/passive-batch-')) && ( "
-        "github.event.pull_request.draft && "
-        "github.event.pull_request.head.repo.full_name == github.repository && "
-        "contains(github.event.pull_request.body, '[cwe-https-source-acceptance-checkpoint]'))"
-    ), (
-        "Hosted CWE fetch must exclude passive batch requests and preserve its exact "
-        "same-repository Draft guard"
-    )
-    assert workflow["permissions"] == {"contents": "read"}, "Source acceptance gained authority."
-    assert job["steps"][0]["with"] == {
-        "ref": "${{ github.event.pull_request.head.sha }}", "persist-credentials": False,
-    }, "Hosted acquisition changed checkout identity or retained credentials."
-    build = next(step["run"] for step in job["steps"]
-                 if "uv export --locked" in step.get("run", ""))
-    assert "--require-hashes" in build and "--no-deps" in build and "uv pip check" in build, (
-        "Hosted wheel installation lost the locked dependency and integrity boundary."
-    )
-    artifact = job["steps"][-1]
-    assert artifact["if"] == "always()" and artifact["with"]["path"].split() == [
-        "functional-evidence/cwe-https-source/", "functional-evidence/cwe-https-wheel/*.whl",
-        "functional-evidence/cwe-https-source-wrapper.xml",
-    ], "Artifact upload lost its narrow source evidence scope."

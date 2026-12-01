@@ -9,6 +9,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 from importlib.metadata import version
+from typing import TextIO
 
 from fuzzy1337.command_registry import COMMAND_REGISTRY, CommandRegistry
 from fuzzy1337.component_health import RunUpdate
@@ -16,6 +17,7 @@ from fuzzy1337.dev_commands import DescribeCommands
 from fuzzy1337.doctor import RunDoctor
 from fuzzy1337.shell import RunInteractiveShell
 
+PRODUCT_COMMANDS = ("workspace", "scope", "report", "demo", "intel", "response")
 
 class InstalledVersionAction(argparse.Action):
     """Read distribution metadata only when argparse dispatches --version."""
@@ -76,26 +78,66 @@ def CommandEpilog(registry: CommandRegistry) -> str:
 
     lines = ["Currently available commands:"]
     lines.extend(
-        f"  {descriptor.usage:<28}{descriptor.summary}" for descriptor in registry.Commands
+        f"  {descriptor.usage}\n    {descriptor.summary}" for descriptor in registry.Commands
     )
     lines.append("Run '1337 shell' to start the interactive workbench.")
     return "\n".join(lines)
 
 
-def Main(argv: Sequence[str] | None = None) -> int:
-    """Dispatch local workspace/scope commands, bounded scans, explicit CI gates and reports.
+def RunProductCommand(
+    command: str, arguments: Sequence[str], output: TextIO, *, jsonOutput: bool = False,
+) -> int:
+    """Dispatch one explicitly selected product namespace for the CLI or interactive shell.
 
-    Writes to the terminal and may enter the interactive shell. The default dispatch does not
-    start a scan.
+    Args:
+        command: Canonical product namespace.
+        arguments: Command arguments after top-level option processing.
+        output: Caller-owned output stream.
+        jsonOutput: Select the machine-readable presentation.
+
+    Returns:
+        Exit status from the selected command.
+
+    Raises:
+        ValueError: The namespace is unsupported.
+    """
+
+    if command in {"workspace", "scope"}:
+        from fuzzy1337.workspace_commands import RunCommands
+
+        return RunCommands(command, arguments, output, jsonOutput=jsonOutput)
+
+    if command == "report":
+        from fuzzy1337.report_commands import RunReportCommands
+
+        return RunReportCommands(arguments, output, json_output=jsonOutput)
+
+    if command == "intel":
+        from fuzzy1337.intelligence_commands import RunIntelCommands
+
+        return RunIntelCommands(arguments, output, json_output=jsonOutput)
+
+    if command == "demo":
+        from fuzzy1337.demo_commands import RunDemoCommands
+
+        return RunDemoCommands(arguments, output, json_output=jsonOutput)
+
+    if command == "response":
+        from fuzzy1337.response_commands import RunResponseCommands
+
+        return RunResponseCommands(arguments, output, json_output=jsonOutput)
+
+    raise ValueError("unsupported product command")
+
+
+def Main(argv: Sequence[str] | None = None) -> int:
+    """Dispatch the selected workbench command.
 
     Args:
         argv: Arguments excluding the executable, or None for process arguments.
 
     Returns:
-        Zero for completed commands or satisfied explicit CI predicates; one for CI violation,
-        two for invalid setup, three for scan denial,
-        four for scan/export integrity, execution or storage failure, 130 for interruption,
-        or inspection status.
+        The exit status reported by the selected command.
 
     Raises:
         SystemExit: Argument parsing rejects input or handles help/version.
@@ -119,9 +161,8 @@ def Main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument(
         "command",
-        choices=("doctor", "help", "shell", "update", "workspace", "scope", "scan", "report",
-                 "demo", "intel", "ci", "runtime", "paths", "sbom", "api", "trace", "response",
-                 "raw", "image", "extension", "business", "bridge"),
+        choices=tuple(item.identifier for item in registry.Commands
+                      if item.identifier != "version"),
         nargs="?",
         help=argparse.SUPPRESS,
     )
@@ -132,134 +173,12 @@ def Main(argv: Sequence[str] | None = None) -> int:
     )
     arguments, remaining = parser.parse_known_args(argv)
 
-    if arguments.command == "business":
-        from fuzzy1337.business_commands import RunBusinessCommands
-
+    if arguments.command in PRODUCT_COMMANDS:
         if arguments.help:
             remaining.append("--help")
 
-        return RunBusinessCommands(remaining, sys.stdout, machine=arguments.json)
-
-    if arguments.command == "extension":
-        from fuzzy1337.extension_commands import RunExtensionCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunExtensionCommands(remaining, sys.stdout, jsonOutput=arguments.json)
-
-    if arguments.command == "raw":
-        from fuzzy1337.raw_commands import RunRawCommands
-
-        if arguments.help:
-            separator = remaining.index("--") if "--" in remaining else len(remaining)
-            remaining.insert(separator, "--help")
-
-        return RunRawCommands(remaining, sys.stdout, json_output=arguments.json)
-
-    if arguments.command == "image":
-        from fuzzy1337.local_image_commands import RunLocalImageCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunLocalImageCommands(remaining, sys.stdout, json_output=arguments.json)
-
-    if arguments.command == "response":
-        from fuzzy1337.response_commands import RunResponseCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunResponseCommands(remaining, sys.stdout, json_output=arguments.json)
-
-    if arguments.command == "paths":
-        from fuzzy1337.path_commands import RunPathCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunPathCommands(remaining, sys.stdout, json_output=arguments.json)
-
-    if arguments.command == "sbom":
-        from fuzzy1337.sbom_commands import RunSbomCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunSbomCommands(remaining, sys.stdout, json_output=arguments.json)
-
-    if arguments.command == "api":
-        from fuzzy1337.api_commands import RunApiCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunApiCommands(remaining, sys.stdout, json_output=arguments.json)
-
-    if arguments.command == "runtime":
-        from fuzzy1337.runtime_commands import RunRuntimeCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunRuntimeCommands(remaining, sys.stdout, json_output=arguments.json)
-
-    if arguments.command == "bridge":
-        from fuzzy1337.bridge_commands import RunBridgeCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunBridgeCommands(remaining, sys.stdout, jsonOutput=arguments.json)
-
-    if arguments.command == "trace":
-        from fuzzy1337.ioc_commands import RunIocCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunIocCommands(remaining, sys.stdout, json_output=arguments.json)
-
-    if arguments.command == "ci":
-        from fuzzy1337.ci_commands import RunCiCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunCiCommands(remaining, sys.stdout, json_output=arguments.json)
-
-    if arguments.command == "intel":
-        from fuzzy1337.intelligence_commands import RunIntelCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunIntelCommands(remaining, sys.stdout, json_output=arguments.json)
-
-    if arguments.command == "demo":
-        from fuzzy1337.demo_commands import RunDemoCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunDemoCommands(remaining, sys.stdout, json_output=arguments.json)
-
-    if arguments.command == "report":
-        from fuzzy1337.report_commands import RunReportCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunReportCommands(remaining, sys.stdout, json_output=arguments.json)
-
-    if arguments.command in {"workspace", "scope", "scan"}:
-        from fuzzy1337.scan_commands import RunCommands
-
-        if arguments.help:
-            remaining.append("--help")
-
-        return RunCommands(arguments.command, remaining, sys.stdout, json_output=arguments.json)
+        return RunProductCommand(arguments.command, remaining, sys.stdout,
+                                 jsonOutput=arguments.json)
 
     if arguments.help:
         parser.print_help()
@@ -270,9 +189,7 @@ def Main(argv: Sequence[str] | None = None) -> int:
 
     if arguments.json and arguments.command != "update":
         parser.error(
-            "--json is only available for update, workspace, scope, scan, report, demo, "
-            "intel, ci, runtime, paths, sbom, api, trace, response, raw, image, extension "
-            "and business"
+            "--json is available for update, workspace, scope, report, demo, intel and response"
         )
 
     if arguments.command == "shell" or (arguments.command is None and sys.stdin.isatty()):
