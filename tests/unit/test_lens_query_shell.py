@@ -25,11 +25,11 @@ def test_WindowsArgumentsKeepLiteralPathsAndQuotes(monkeypatch):
 
     monkeypatch.setattr(shell.sys, "platform", "win32")
     path = r"C:\Users\reviewer\query.json"
-    assert shell._SplitShellArguments(f"model --query {path} --json") == [
+    assert shell.SplitShellArguments(f"model --query {path} --json") == [
         "model", "--query", path, "--json",
     ], "A Windows path must arrive unchanged at the saved-query reader"
     shared = r"\\server\team files\workspace"
-    assert shell._SplitShellArguments(f'open "{shared}"') == ["open", shared], (
+    assert shell.SplitShellArguments(f'open "{shared}"') == ["open", shared], (
         "Quoted Windows paths must retain UNC syntax and spaces"
     )
 

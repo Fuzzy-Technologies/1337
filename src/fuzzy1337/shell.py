@@ -57,7 +57,7 @@ HISTORY_LIMIT = 100
 MAX_LENS_QUERY_BYTES = 64 * 1024
 
 
-def _SplitShellArguments(argument: str) -> list[str]:
+def SplitShellArguments(argument: str) -> list[str]:
     """Split quoted workbench arguments while retaining native Windows path separators.
 
     Args:
@@ -626,7 +626,7 @@ class InteractiveShell(cmd.Cmd):
         from fuzzy1337.cli import RunProductCommand
 
         try:
-            arguments = _SplitShellArguments(argument)
+            arguments = SplitShellArguments(argument)
             jsonOutput = "--json" in arguments
             arguments = [item for item in arguments if item != "--json"]
             status = RunProductCommand(command, arguments, cast(TextIO, self.stdout),
@@ -867,7 +867,7 @@ class InteractiveShell(cmd.Cmd):
         usage = "usage: view <name> [--query <file>] [--json]"
 
         try:
-            parts = _SplitShellArguments(argument)
+            parts = SplitShellArguments(argument)
 
         except ValueError:
             self.Write(usage)

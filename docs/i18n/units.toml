@@ -8785,6 +8785,19 @@ state = "missing"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.shell.SplitShellArguments"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/shell.py"
+sourceHash = "sha256:f94d81c1c5d691ec25b1ae1fc00d89b807c29f4be7e77d65052f358c4fe46489"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
 id = "page:api.fuzzy1337.retained-report-ci"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.retained_report_ci.md"
