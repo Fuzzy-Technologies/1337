@@ -151,7 +151,7 @@ COMMAND_REGISTRY = CommandRegistry(
     (
         CommandDescriptor(
             identifier="doctor",
-            summary="Diagnose the local 1337 runtime and optional lab prerequisites.",
+            summary="Diagnose the installed 1337 package and local workspace prerequisites.",
             usage="1337 doctor",
             capabilities=("core.diagnostics",),
         ),
@@ -193,30 +193,6 @@ COMMAND_REGISTRY = CommandRegistry(
             capabilities=("workbench.scope",),
         ),
         CommandDescriptor(
-            identifier="image",
-            summary="Plan or export an explicitly governed local Docker image reference.",
-            usage="1337 image export-local <workspace>",
-            capabilities=("image.local-reference-export",),
-        ),
-        CommandDescriptor(
-            identifier="scan",
-            summary=("Run governed discovery, owned content crawl, checks, "
-                     "synthetic/native images or configurations."),
-            usage="1337 scan <quick|crawl|ports|web|nuclei|image|config> <workspace>",
-            capabilities=("http.endpoint-discovery", "web.git-head-check",
-                          "http.owned-loopback-crawl",
-                          "network.tcp-connect",
-                          "image.archive-vulnerabilities",
-                          "config.dockerfile-misconfigurations",
-                          "config.kubernetes-misconfigurations"),
-        ),
-        CommandDescriptor(
-            identifier="raw",
-            summary="Plan, confirm or replay exact governed native Nmap profiles.",
-            usage="1337 raw <plan|run|replay> <workspace>",
-            capabilities=("network.tcp-connect", "network.service-discovery"),
-        ),
-        CommandDescriptor(
             identifier="report",
             summary="Export a verified saved model to bounded JSON, SARIF, HTML or JUnit.",
             usage=(
@@ -227,62 +203,21 @@ COMMAND_REGISTRY = CommandRegistry(
         ),
         CommandDescriptor(
             identifier="intel",
-            summary="Import explicit local intelligence and verify or apply selected snapshots.",
-            usage="1337 intel <import|inspect|apply> <workspace>",
+            summary="Inspect, enrich or apply findings with selected intelligence snapshots.",
+            usage="1337 intel <import|inspect|preview|apply|cve|cwe|epss> ...",
             capabilities=("intelligence.local-snapshot", "intelligence.finding-enrichment"),
         ),
         CommandDescriptor(
             identifier="demo",
-            summary="Run an explicitly approved command-owned local SAFE discovery demo.",
-            usage="1337 demo local <new-output-root> [--approve-safe-http]",
-            capabilities=("workbench.local-demo",),
-        ),
-        CommandDescriptor(
-            identifier="ci",
-            summary="Evaluate an explicit current-run finding predicate with verified reports.",
-            usage=(
-                "1337 ci scan <workspace> --profile "
-                "<synthetic-dockerfile|synthetic-kubernetes|synthetic-image>"
-            ),
-            capabilities=("workbench.selected-finding-gate",),
-        ),
-        CommandDescriptor(
-            identifier="paths",
-            summary="Analyze selected saved-model paths and original reachability proof.",
-            usage="1337 paths analyze <workspace>",
-            capabilities=("model.reachability-path-analysis",),
-        ),
-        CommandDescriptor(
-            identifier="sbom",
-            summary="Inspect verified saved image inventory or import an owned SPDX graph.",
-            usage="1337 sbom <image|import spdx-graph> <workspace>",
-            capabilities=("image.owned-spdx-graph-import",),
-        ),
-        CommandDescriptor(
-            identifier="api",
-            summary="Import an owned offline GraphQL introspection or OpenAPI JSON source.",
-            usage="1337 api import <graphql-introspection|openapi-json> <workspace>",
-            capabilities=("api.owned-offline-import",),
+            summary="Build a saved workspace and reports from bundled response observations.",
+            usage="1337 demo saved-web <new-output-root>",
+            capabilities=("workbench.saved-web-demo",),
         ),
         CommandDescriptor(
             identifier="response",
-            summary="Capture original responses, check original headers or replay known custody.",
-            usage="1337 response <capture|replay|check-headers|replay-headers> <workspace>",
-            capabilities=("http.synthetic-response-capture", "http.owned-response-header-check"),
-        ),
-        CommandDescriptor(
-            identifier="runtime",
-            summary="Import explicit owned offline Docker inspect or Kubernetes List evidence.",
-            usage="1337 runtime import <docker-inspect|kubernetes-list> <workspace>",
-            capabilities=("runtime.owned-offline-import",),
-        ),
-        CommandDescriptor(
-            identifier="trace",
-            summary=(
-                "Import explicit local IOC candidates or inspect independently anchored artifacts."
-            ),
-            usage="1337 trace ioc <import|inspect> <workspace>",
-            capabilities=("trace.local-ioc-candidates",),
+            summary="Review or compare saved response observations offline.",
+            usage="1337 response <review-posture|compare-posture>",
+            capabilities=("workbench.saved-response-comparison",),
         ),
     )
 )

@@ -29,7 +29,7 @@ from fuzzy1337.model import (
 )
 
 
-def Provenance(source_id="native", run_reference="run:one", evidence=True):
+def Provenance(sourceId="native", runReference="run:one", evidence=True):
     """Supply typed synthetic acquisition or operator context without accessing storage."""
 
     references = (EvidenceReference(
@@ -37,16 +37,16 @@ def Provenance(source_id="native", run_reference="run:one", evidence=True):
     ),) if evidence else ()
 
     return ModelProvenance(
-        source_id, run_reference, "2026-10-11T10:00:00Z", "scope:local", "target:local",
+        sourceId, runReference, "2026-10-11T10:00:00Z", "scope:local", "target:local",
         evidence_references=references,
     )
 
 
-def Host(workspace_id="synthetic"):
+def Host(workspaceId="synthetic"):
     """Create a canonical subject already attributable to the synthetic workspace."""
 
     return SecurityObject(
-        ObjectIdentity(workspace_id, ObjectKind.HOST, "127.0.0.1"), {}, (Provenance(),),
+        ObjectIdentity(workspaceId, ObjectKind.HOST, "127.0.0.1"), {}, (Provenance(),),
     )
 
 
@@ -157,7 +157,7 @@ def test_DetectorDedupeUsesOneObjectAndRetainsAcquisitionHistory():
     )
     updated, delta = ApplyFindings(initial, (second,))
     entity = updated.Objects(ObjectKind.FINDING)[0]
-    replayed, replay_delta = ApplyFindings(updated, (second,))
+    replayed, replayDelta = ApplyFindings(updated, (second,))
     observations = [item for item in updated.observations if item.kind == "finding-detection"]
 
     assert len(Findings(updated)) == 1, "Repeated detection created a second canonical finding"
@@ -167,7 +167,7 @@ def test_DetectorDedupeUsesOneObjectAndRetainsAcquisitionHistory():
         first.summary, second.summary,
     }, "Dedupe erased earlier normalized interpretations"
     assert entity.Reference() in delta.updated, "Finding metadata change did not enter the delta"
-    assert replayed == updated and replay_delta.revision == updated.revision, (
+    assert replayed == updated and replayDelta.revision == updated.revision, (
         "Exact replay changed canonical state or created another revision"
     )
 
@@ -178,13 +178,13 @@ def test_BatchOrderingAndEmptyReplayAreExplicit():
     first = Detection()
     second = Detection(summary="Later in batch")
     state, delta = ApplyFindings(State(), (first, second))
-    unchanged, empty_delta = ApplyFindings(state, ())
+    unchanged, emptyDelta = ApplyFindings(state, ())
 
     assert len(Findings(state)) == 1 and Findings(state)[0].summary == second.summary, (
         "Ordered duplicate detections created a second finding or ignored the latest metadata"
     )
     assert delta.revision == delta.previous_revision + 1, "One batch advanced multiple revisions"
-    assert unchanged == state and empty_delta.created == empty_delta.updated == (), (
+    assert unchanged == state and emptyDelta.created == emptyDelta.updated == (), (
         "An empty batch changed canonical state"
     )
 

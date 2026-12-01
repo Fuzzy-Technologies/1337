@@ -32,11 +32,11 @@ from fuzzy1337.workspace import (
 )
 
 
-def Provenance(source_id: str = "native", run_reference: str = "run:one") -> ModelProvenance:
+def Provenance(sourceId: str = "native", runReference: str = "run:one") -> ModelProvenance:
     """Build explicit synthetic acquisition context without resolving authorization."""
 
     return ModelProvenance(
-        source_id, run_reference, "2026-10-05T23:00:00+03:00", "scope:local",
+        sourceId, runReference, "2026-10-05T23:00:00+03:00", "scope:local",
         "target:" + "a" * 64,
     )
 
@@ -49,10 +49,10 @@ def Host(address: str = "127.0.0.1") -> SecurityObject:
     )
 
 
-def Store(tmp_path: Path) -> tuple[LocalModelStore, ModelState]:
+def Store(tmpPath: Path) -> tuple[LocalModelStore, ModelState]:
     """Create a real isolated workspace and an independently owned empty model."""
 
-    root = tmp_path / "workspace"
+    root = tmpPath / "workspace"
     LocalWorkspaceStore(root).Create(WorkspaceConfiguration("Synthetic model"), "synthetic")
     store = LocalModelStore(root)
 
@@ -210,7 +210,7 @@ def test_UpdatesPreserveAttributableHistoryAndExactReplayIsIdempotent():
         (Provenance("sensor", "run:two"),),
     )
     updated, delta = first.Apply(objects=(patch,))
-    replayed, replay_delta = updated.Apply(objects=(patch,))
+    replayed, replayDelta = updated.Apply(objects=(patch,))
     entity = updated.Objects(ObjectKind.HOST)[0]
 
     assert created.previous_revision == 0 and created.revision == 1, (
@@ -222,10 +222,10 @@ def test_UpdatesPreserveAttributableHistoryAndExactReplayIsIdempotent():
     assert delta.updated == (Host().Reference(),), (
         'Model update lost patch history, provenance, or replay idempotency'
     )
-    assert replayed == updated and replay_delta.created == replay_delta.updated == (), (
+    assert replayed == updated and replayDelta.created == replayDelta.updated == (), (
         'Model update lost patch history, provenance, or replay idempotency'
     )
-    assert replay_delta.previous_revision == replay_delta.revision == 2, (
+    assert replayDelta.previous_revision == replayDelta.revision == 2, (
         'Model update lost patch history, provenance, or replay idempotency'
     )
     assert dict(entity.attributes) == {"state": "down", "reason": "synthetic"}, (
@@ -325,7 +325,7 @@ def test_SnapshotRejectsInconsistentReferencesAndWorkspaceOwnership(mutation):
 def test_ForcedDigestCollisionsAreNeverMerged(monkeypatch, operation):
     """Even an injected hash collision cannot silently conflate different immutable identities."""
 
-    real_reference = model.ModelReference
+    realReference = model.ModelReference
 
     def CollidingReference(namespace, value):
         """Inject one namespace collision while retaining real references for the others."""
@@ -333,7 +333,7 @@ def test_ForcedDigestCollisionsAreNeverMerged(monkeypatch, operation):
         if namespace == operation:
             return namespace + ":" + "a" * 64
 
-        return real_reference(namespace, value)
+        return realReference(namespace, value)
 
     monkeypatch.setattr(model, "ModelReference", CollidingReference)
 

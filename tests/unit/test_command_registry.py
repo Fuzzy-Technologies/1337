@@ -96,20 +96,12 @@ def test_RegistryCompletesAndSearchesDescriptors():
     )
 
 
-def test_CoreRegistryDescribesOnlyCurrentlyAvailableCommands():
-    """Verify core registry describes only currently available commands."""
+def test_CoreRegistryDescribesTheM3ProductSurface():
+    """Resolve every supported action and preserve the historical spelling for version."""
 
-    identifiers = [descriptor.identifier for descriptor in COMMAND_REGISTRY.Commands]
-    assert identifiers == [
-        "doctor", "help", "version", "shell", "update", "workspace", "scope", "image",
-        "scan", "raw", "report",
-        "intel", "demo", "ci", "paths", "sbom", "api", "response", "runtime", "trace",
-    ], (
-        "core registry describes only currently available commands invariant failed."
-    )
-    assert COMMAND_REGISTRY.Resolve("--version") is COMMAND_REGISTRY.Commands[2], (
-        "core registry describes only currently available commands invariant failed."
-    )
-    assert COMMAND_REGISTRY.Resolve("shell") is COMMAND_REGISTRY.Commands[3], (
-        "core registry describes only currently available commands invariant failed."
+    names = {descriptor.identifier for descriptor in COMMAND_REGISTRY.Commands}
+    assert names == {"doctor", "version", "help", "shell", "update", "workspace", "scope",
+                     "report", "demo", "intel", "response"}, names
+    assert COMMAND_REGISTRY.Resolve("--version") is COMMAND_REGISTRY.Resolve("version"), (
+        "The installed package version must retain its established public spelling"
     )

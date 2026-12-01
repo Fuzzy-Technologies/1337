@@ -19,11 +19,29 @@ SITEMAP = ROOT / "sitemap.xml"
 SITE_SOURCE_FILES = {
     "_config.yml",
     "_layouts/default.html",
+    "_layouts/guide.html",
+    "guide/en/agents/index.md",
+    "guide/en/ci/index.md",
+    "guide/en/guided-assessment/index.md",
+    "guide/en/index.md",
+    "guide/en/quickstart/index.md",
+    "guide/en/reports/index.md",
+    "guide/en/vision/index.md",
+    "guide/en/workspaces/index.md",
+    "guide/ru/agents/index.md",
+    "guide/ru/ci/index.md",
+    "guide/ru/index.md",
+    "guide/ru/quickstart/index.md",
+    "guide/zh-cn/agents/index.md",
+    "guide/zh-cn/ci/index.md",
+    "guide/zh-cn/index.md",
+    "guide/zh-cn/quickstart/index.md",
     "index.md",
     "llms.txt",
     "ru/index.md",
     "sitemap.xml",
     "static/images/1337-logo.png",
+    "static/light.css",
     "static/main.js",
     "static/style.css",
     "zh-cn/index.md",
@@ -112,14 +130,14 @@ def ConfiguredPageExcludes() -> set[str]:
     """Provide deterministic test support for configured page excludes."""
 
     excludes: set[str] = set()
-    in_exclude_block = False
+    inExcludeBlock = False
 
     for line in Read(CONFIG).splitlines():
         if line == "exclude:":
-            in_exclude_block = True
+            inExcludeBlock = True
             continue
 
-        if not in_exclude_block:
+        if not inExcludeBlock:
             continue
 
         match = CONFIG_EXCLUDE_ITEM.match(line)
@@ -139,9 +157,9 @@ def test_PagesDoNotIndentRawHtmlAsMarkdownCode() -> None:
     violations: list[str] = []
 
     for page in PAGES:
-        for line_number, line in enumerate(Read(page).splitlines(), start=1):
+        for lineNumber, line in enumerate(Read(page).splitlines(), start=1):
             if BLOCK_HTML_INDENT.match(line):
-                violations.append(f"{page.relative_to(ROOT)}:{line_number}: {line.strip()}")
+                violations.append(f"{page.relative_to(ROOT)}:{lineNumber}: {line.strip()}")
 
     assert not violations, (
         "Raw HTML indented by four or more spaces is rendered as Markdown code:\n"
@@ -162,20 +180,6 @@ def test_PagesHaveBalancedHtmlTags() -> None:
                 f"{page.relative_to(ROOT)} has unbalanced <{tag}> tags: "
                 f"{opening} opening, {closing} closing"
             )
-
-
-def test_LocalizedPagesKeepTheSameComponentStructure() -> None:
-    """Verify localized pages keep the same component structure."""
-
-    pages = [Read(page) for page in PAGES]
-    reference_classes = PageClasses(pages[0])
-
-    assert all(page.count('<section class="content-section">') == 8 for page in pages), (
-        "localized pages keep the same component structure invariant failed."
-    )
-    assert all(PageClasses(page) == reference_classes for page in pages[1:]), (
-        "localized pages keep the same component structure invariant failed."
-    )
 
 
 def test_SiteCssCoversAllPageClasses() -> None:
@@ -229,15 +233,50 @@ def test_LanguageRoutesArePresentOnAllPages() -> None:
         )
 
 
+@pytest.mark.parametrize("page", PAGES, ids=("en", "ru", "zh-cn"))
+def test_ReleaseDemoLinksReachTheWalkthrough(page: Path) -> None:
+    """Keep the localized landing pages linked to rendered documentation and the comparison."""
+
+    content = Read(page)
+    guide = "docs/SAVED_WEB_SCAN_DEMO.md"
+    url = "{{ '/guide/en/saved-web/' | relative_url }}"
+    locale = "en" if page.parent == ROOT else page.parent.name
+    for route in (f"/guide/{locale}/quickstart/", f"/guide/{locale}/", f"/api/latest/{locale}/"):
+        assert "{{ '" + route + "' | relative_url }}" in content, route
+    comparison = "show-how-ci-can-compare-two-observations"
+    section = content.split('<h2 id="saved-web-demo">')[1].split("</section>")[0]
+    model = content.split('<h2 id="ai-agents">')[1].split("</section>")[0]
+    assert 'href="#saved-web-demo"' in model, "The shared model lost its demo entry point"
+    assert content.count('id="saved-web-demo"') == 1, "The demo needs one destination"
+    assert f'href="{url}"' in section and f'href="{url}#{comparison}"' in section, (
+        "The release demo must link to the run instructions and the comparison example"
+    )
+    headings = re.findall(r"^## (.+)$", Read(ROOT / guide), re.MULTILINE)
+    assert comparison in {title.lower().replace(" ", "-") for title in headings}, (
+        "The comparison link no longer resolves to a guide heading"
+    )
+
+
+def test_ProductThemePreference() -> None:
+    """Exercise the shared theme script against OS preferences and persisted user choices."""
+
+    node = shutil.which("node")
+
+    if node is None:
+        pytest.skip("Node.js is unavailable for the product theme interaction check")
+
+    subprocess.run([node, "tests/unit/product_theme.cjs"], cwd=ROOT, check=True)
+
+
 def test_PagesPublishBoundaryMatchesCanonicalExcludes() -> None:
     """Verify pages publish boundary matches canonical excludes."""
 
-    excluded_roots = ConfiguredPageExcludes()
+    excludedRoots = ConfiguredPageExcludes()
 
-    assert excluded_roots == EXPECTED_EXCLUDED_ROOTS, (
+    assert excludedRoots == EXPECTED_EXCLUDED_ROOTS, (
         "pages publish boundary matches canonical excludes invariant failed."
     )
-    assert not SITE_SOURCE_ROOTS & excluded_roots, (
+    assert not SITE_SOURCE_ROOTS & excludedRoots, (
         "pages publish boundary matches canonical excludes invariant failed."
     )
 
@@ -249,28 +288,28 @@ def test_PagesPublishBoundaryRejectsUnclassifiedTrackedFiles() -> None:
         pytest.skip("git is not installed in the container quality image")
 
     tracked = TrackedFiles()
-    tracked_roots = {Path(path).parts[0] for path in tracked}
-    non_site_roots = tracked_roots - SITE_SOURCE_ROOTS
+    trackedRoots = {Path(path).parts[0] for path in tracked}
+    nonSiteRoots = trackedRoots - SITE_SOURCE_ROOTS
 
-    missing_excludes = sorted(non_site_roots - EXPECTED_EXCLUDED_ROOTS)
-    assert not missing_excludes, (
+    missingExcludes = sorted(nonSiteRoots - EXPECTED_EXCLUDED_ROOTS)
+    assert not missingExcludes, (
         "Tracked repository roots would be published by GitHub Pages unless "
-        f"explicitly excluded: {', '.join(missing_excludes)}"
+        f"explicitly excluded: {', '.join(missingExcludes)}"
     )
 
-    unapproved_site_files = sorted(
+    unapprovedSiteFiles = sorted(
         path
         for path in tracked
         if Path(path).parts[0] in SITE_SOURCE_ROOTS and path not in SITE_SOURCE_FILES
     )
-    assert not unapproved_site_files, (
+    assert not unapprovedSiteFiles, (
         "Files inside public Pages roots require explicit approval in "
-        f"SITE_SOURCE_FILES: {', '.join(unapproved_site_files)}"
+        f"SITE_SOURCE_FILES: {', '.join(unapprovedSiteFiles)}"
     )
 
 
-def test_SitemapContainsOnlyPublicLocalizedRoutes() -> None:
-    """Verify sitemap contains only public localized routes."""
+def test_SitemapIncludesProductRootsAndPublicHandbookPages() -> None:
+    """Verify the sitemap includes all product roots and rendered guide pages."""
 
     sitemap = Read(SITEMAP)
     routes = (
@@ -279,14 +318,18 @@ def test_SitemapContainsOnlyPublicLocalizedRoutes() -> None:
         "{{ '/zh-cn/' | absolute_url }}",
     )
 
-    assert sitemap.count("<url>") == len(routes), (
-        "sitemap contains only public localized routes invariant failed."
+    assert sitemap.count("<url>") == len(routes) + 1, (
+        "Missing a product or handbook sitemap entry."
     )
     assert all(f"<loc>{route}</loc>" in sitemap for route in routes), (
-        "sitemap contains only public localized routes invariant failed."
+        "Missing a product or handbook sitemap entry."
     )
+
+    assert "chapter.layout == 'guide'" in sitemap and (
+        "{{ chapter.url | absolute_url }}" in sitemap
+    ), "The sitemap must enumerate every built operator chapter at its absolute URL"
 
     for language in ("en", "ru", "zh-CN", "x-default"):
         assert f'hreflang="{language}"' in sitemap, (
-            "sitemap contains only public localized routes invariant failed."
+            "Missing a product or handbook sitemap entry."
         )

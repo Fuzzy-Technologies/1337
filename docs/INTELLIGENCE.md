@@ -60,12 +60,20 @@ These joins apply to direct construction and portable decoding as well as parser
 - Supported CVSS `3.0`, `3.1` and `4.0` vectors and base scores retain their source
   assessor. Vector grammar is validated, including the fixed CVSS 4.0 metric order.
   Source scores are not recalculated, merged, converted between versions, or applied
-  to finding severity. CVSS 2 and other metric formats remain visibly unsupported
-  and recoverable from the raw artifact.
+  to finding severity. Schema-v1 snapshots keep CVSS 2 and other metric formats
+  visibly unsupported and recoverable from raw evidence. Separate additive
+  [CVSS 2 source inspection](INTELLIGENCE_CVSS2.md) and
+  [base calculation](INTELLIGENCE_CVSS2_BASE.md) profiles are available; they do
+  not alter those retained snapshots or overwrite asserted scores.
 - CWE describes a catalog weakness, not the finding's verified applicability.
 - KEV membership describes a source exploitation assertion for a CVE, not an
   observed attack against the finding. `Unknown` ransomware use remains unknown.
   Missing catalog membership never proves non-exploitation or absence of risk.
+  Publisher prose in vendor, product, name and required-action fields maps Unicode
+  spacing separators (`Zs`) to ASCII spaces and removes surrounding whitespace.
+  This admits observed official catalog prose while retaining printable internal
+  spacing; internal controls and directional formatting still fail. Original raw
+  bytes, their digest, identifiers, dates and enumerated assertions are unchanged.
 - EPSS probability and percentile remain separate values with a source model
   revision and score date. The probability concerns exploitation within the model's
   next 30 days; it is not the probability that the specific target is vulnerable.
@@ -122,17 +130,30 @@ own persistence; there is no provider-specific or second authoritative findings 
 - [FIRST CVSS 3.1 specification](https://www.first.org/cvss/v3.1/specification-document).
 - [FIRST CVSS 4.0 specification](https://www.first.org/cvss/v4.0/specification-document).
 
-This delivery covers explicitly supplied offline artifacts and verified observation
-integration. Current-schema expansion, live acquisition/synchronization, publisher
-signature authentication, license decisions, applicability/version/CPE matching,
-risk calculations and CVSS 2 conversion are separate capabilities. No current
-official-corpus completeness or production feed acquisition is claimed.
+The schema-v1 parser consumes explicitly supplied bytes. The separately
+versioned Experimental acquisition SDK stores supplied sources or retrieves a
+pinned CISA KEV revision. It records original evidence, independent terminal
+receipts and observed receiver times for portable replay. CVE, CWE and EPSS
+have additional profiles with their own inputs, limits and receipts.
+[Schema-v1 snapshot acquisition](INTELLIGENCE_ACQUISITION.md)
 
-The separately versioned Experimental
-[snapshot acquisition boundary](INTELLIGENCE_ACQUISITION.md) now imports explicitly
-supplied bytes or one pinned official CISA KEV mirror revision into the owning
-immutable evidence store. It
-retains independent terminal receipts and observed receiver times, supports
-verified portable replay, and never changes this pure parser or finding consumer.
-Automatic live refresh, broader source providers, and live official-feed
-acceptance remain separate scope.
+The [local CLI and shell](INTELLIGENCE_CLI.md) now provide explicit
+`intel import|inspect|preview|apply`. Optional `inspect --identifier` exposes selected
+verified source assertions and the independent CVE 5.2 applicability/CVSS 2
+profiles. Source declarations remain distinct from target applicability and
+calculated scores remain separate from source assessments. See
+[ADR 0123](adr/0123-selected-intelligence-inspection.md) for the finite source
+matrix and selected output contract.
+
+`preview` verifies the same explicitly selected local source, saved finding,
+identifiers, revision and freshness inputs as `apply` and returns the proposed
+candidate observation without saving it. Its saved model revision remains
+separate from the proposed revision, and failed verification or interruption
+emits no candidate preview. See
+[ADR 0149](adr/0149-read-only-finding-intelligence-preview.md) for this read-only
+contract over the existing original local snapshot family.
+
+The [M3 support matrix](INTELLIGENCE_SOURCE_ACCEPTANCE.md#m3-source-support-and-acceptance)
+lists each feed's SDK and CLI surfaces, original-source HTTPS checkpoints and
+offline replay evidence. It also identifies the separate CVSS 2 and 3.1 Base
+calculations available for retained source assertions.

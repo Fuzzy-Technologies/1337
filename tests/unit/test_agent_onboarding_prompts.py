@@ -47,6 +47,7 @@ def test_OnboardingPromptProvenanceAndMachineInterfaceParity() -> None:
         blocks = re.findall(r"```text\n(.*?)\n```", path.read_text(encoding="utf-8"), re.DOTALL)
         assert len(blocks) == 1, f"{path.name} must provide one copyable task prompt"
 
-        for token in ("docs/AGENT_QUICKSTART.md", "--approve-safe-http", "--json",
-                      "scan_completeness: not-assessed"):
+        for token in ("1337 0.4.0", "portal-review/scan-summary.json",
+                      "portal-review/reports/model.json", "portal-review/inputs/", "SHA-256",
+                      "counts.assessed", "counts.unknown", "counts.observations"):
             assert token in blocks[0], f"{path.name} lost the canonical machine interface {token}"

@@ -30,12 +30,12 @@ SPEC.loader.exec_module(API)
 def test_DocumentationDirectRequirementMatchesHashedLock(requirement: str) -> None:
     """Prevent documentation upgrades from silently using an outdated renderer lock."""
 
-    locked_requirements = {
+    lockedRequirements = {
         line.split(" ", 1)[0]
         for line in (ROOT / "docs/requirements-api.lock").read_text(encoding="utf-8").splitlines()
         if line and not line.startswith(("#", " "))
     }
-    assert requirement in locked_requirements, (
+    assert requirement in lockedRequirements, (
         f"{requirement} is absent from the documentation lock; regenerate the hashed lock "
         "before validating or publishing upgraded documentation tooling"
     )
@@ -265,15 +265,15 @@ def test_OutputRequiresSourceAndFormulaResources(tmp_path: Path) -> None:
     (tmp_path / "search").mkdir()
     (tmp_path / "search/search_index.json").write_text("{}")
     (tmp_path / "api").mkdir()
-    api_page = tmp_path / "api/index.html"
-    api_page.write_text('<h1 id="docfixture">Fixture</h1>')
+    apiPage = tmp_path / "api/index.html"
+    apiPage.write_text('<h1 id="docfixture">Fixture</h1>')
     (tmp_path / "index.html").write_text('<p class="arithmatex">Formula</p>')
     module = {"module": "docfixture", "page": "api.md", "symbols": []}
 
     with pytest.raises(ValueError, match="statically analyzed source blocks"):
         API.CheckOutput(tmp_path, [module], "/1337/api/latest/en/")
 
-    api_page.write_text(api_page.read_text() + '<details class="mkdocstrings-source"></details>')
+    apiPage.write_text(apiPage.read_text() + '<details class="mkdocstrings-source"></details>')
 
     with pytest.raises(ValueError, match="locally hosted SVG renderer"):
         API.CheckOutput(tmp_path, [module], "/1337/api/latest/en/")
@@ -304,6 +304,34 @@ def test_OutputResolvesDirectoryAbsoluteAndExternalLinks(tmp_path: Path) -> None
     assert API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")["pages"] == 2, (
         "Relative and absolute reference links must resolve against the same output tree"
     )
+
+
+def test_SharedDirectoryLookupStillChecksEveryAnchorAndOriginalPath(tmp_path: Path) -> None:
+    """A valid cached destination must not admit a bad fragment or a missing directory."""
+
+    (tmp_path / "search").mkdir()
+    (tmp_path / "search/search_index.json").write_text("{}")
+    (tmp_path / "linked").mkdir()
+    (tmp_path / "linked/index.html").write_text('<h1 id="exists">Page</h1>')
+    page = tmp_path / "index.html"
+    valid = '<a href="linked/#exists">Valid</a>'
+    page.write_text(valid + '<a href="linked/#absent">Missing anchor</a>')
+
+    with pytest.raises(ValueError, match="Broken generated anchor"):
+        API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
+
+    page.write_text(valid + '<a href="linked/../linked/#exists">Valid traversal</a>')
+    assert API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")["pages"] == 2, (
+        "A parent step through an existing directory must stay valid"
+    )
+
+    for route in (
+        "missing/../linked/", "index.html/../linked/", "LINKED/", "linked/INDEX.html",
+        "linked%5Cindex.html",
+    ):
+        page.write_text(valid + f'<a href="{route}#exists">Invalid destination</a>')
+        with pytest.raises(ValueError, match="Broken generated local link"):
+            API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
 
 
 def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
@@ -570,6 +598,19 @@ if arguments[0] == "venv":
     (environment / "bin").mkdir(parents=True)
     shutil.copyfile(Path(__file__).parent / "fixture_interpreter.py", environment / "bin/python")
     (environment / "bin/python").chmod(0o755)
+
+elif arguments[0] == "export":
+    if os.environ.get("DOCUMENTATION_FIXTURE_MODE") == "runtime-export-failed":
+        raise SystemExit(17)
+
+    Path(arguments[arguments.index("--output-file") + 1]).write_text(
+        "# Controlled hash-locked runtime requirements.\\n"
+    )
+
+elif "--require-hashes" in arguments and os.environ.get(
+    "DOCUMENTATION_FIXTURE_MODE"
+) == "runtime-install-failed":
+    raise SystemExit(23)
 ''')
     executable.chmod(0o755)
 
@@ -582,6 +623,8 @@ if arguments[0] == "venv":
     ("multiple-wheels", "exactly one newly built wheel"),
     ("nondeterministic", "different outputs"),
     ("source-mutated", "modified tracked source inputs"),
+    ("runtime-export-failed", "exit status 17"),
+    ("runtime-install-failed", "exit status 23"),
 ))
 def test_ExternalBuildOrchestrationRejectsAmbiguousOrMutableResults(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str, diagnostic: str
@@ -597,14 +640,15 @@ def test_ExternalBuildOrchestrationRejectsAmbiguousOrMutableResults(
     (root / "tools/locale_documentation.py").write_text(
         '\"\"\"Validator process fixture for build orchestration.\"\"\"\n'
     )
-    fake_uv = FakeBuildExecutables(tmp_path / "executables")
+    fakeUv = FakeBuildExecutables(tmp_path / "executables")
     receipts = tmp_path / "receipts.jsonl"
-    monkeypatch.setenv("PATH", str(fake_uv.parent) + ":" + str(Path(shutil.which("git")).parent))
+    monkeypatch.setenv("PATH", str(fakeUv.parent) + ":" + str(Path(shutil.which("git")).parent))
     monkeypatch.setenv("DOCUMENTATION_FIXTURE_MODE", mode)
     monkeypatch.setenv("DOCUMENTATION_FIXTURE_RECEIPTS", str(receipts))
 
     if diagnostic:
-        with pytest.raises((ValueError, RuntimeError), match=diagnostic):
+        with pytest.raises((ValueError, RuntimeError, subprocess.CalledProcessError),
+                           match=diagnostic):
             API.Build(root)
 
     else:
@@ -618,11 +662,73 @@ def test_ExternalBuildOrchestrationRejectsAmbiguousOrMutableResults(
         assert len(evidence["wheelSha256"]) == 64, "Build evidence must bind the produced wheel"
         calls = [json.loads(line) for line in receipts.read_text().splitlines()]
 
-        assert "--require-hashes" in calls[1], "Documentation dependencies require hash enforcement"
-        assert "--no-deps" in calls[2], "Wheel installation must never resolve runtime dependencies"
-        assert not Path(calls[0][-1]).exists(), (
-            "The outside-checkout environment must be cleaned up"
+        assert calls[0][calls[0].index("--python") + 1] == sys.executable, (
+            "Documentation provisioning must retain the invoking supported Python interpreter"
         )
+        assert calls[1][:5] == [
+            "export", "--locked", "--no-default-groups", "--no-emit-project", "--format",
+        ], "Only base runtime requirements may be exported without changing the product lock"
+        runtimeRequirements = calls[1][calls[1].index("--output-file") + 1]
+        requirements = [
+            calls[2][index + 1] for index, value in enumerate(calls[2]) if value == "-r"
+        ]
+        assert "--require-hashes" in calls[2] and requirements == [
+            str(root / "docs/requirements-api.lock"), runtimeRequirements,
+        ], "Documentation and runtime dependencies must resolve together under their exact hashes"
+        assert "--no-deps" in calls[3], (
+            "Wheel installation must not resolve dependencies beyond the exported runtime lock"
+        )
+
+    calls = [json.loads(line) for line in receipts.read_text().splitlines()]
+    assert not Path(calls[0][-1]).exists(), (
+        "The outside-checkout environment must be cleaned up after success or failure"
+    )
+
+    if mode in {"runtime-export-failed", "runtime-install-failed"}:
+        assert not (root / "_build/docs/api-build.json").exists(), (
+            "A failed runtime provision cannot continue to rendering or create success evidence"
+        )
+
+
+@pytest.mark.parametrize("version,seconds", [(None, 240), ("0.4.0", 480)])
+def test_BothRenderPassesBudgetEverySelectedChannel(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str | None, seconds: int,
+) -> None:
+    """Check each render timeout at the subprocess boundary and retain second-pass failure."""
+
+    if sys.platform == "win32":
+        pytest.skip("Process fixture uses POSIX executable scripts")
+
+    root, _ = SmallProject(tmp_path)
+    (root / "pyproject.toml").write_text('[project]\nversion = "0.4.0"\n', encoding="utf-8")
+    InitializeTrackedFixture(root)
+    (root / "tools").mkdir()
+    (root / "tools/locale_documentation.py").write_text("", encoding="utf-8")
+    executable = FakeBuildExecutables(tmp_path / "executables")
+    monkeypatch.setenv("PATH", str(executable.parent) + ":" + str(Path(shutil.which("git")).parent))
+    monkeypatch.setenv("DOCUMENTATION_FIXTURE_RECEIPTS", str(tmp_path / "receipts.jsonl"))
+    original = subprocess.run
+    deadlines = []
+
+    def Run(arguments, **options):
+        """Exercise the first render and stop only the second render at its observed deadline."""
+
+        if "render" in arguments:
+            deadlines.append(options["timeout"])
+
+            if len(deadlines) == 2:
+                raise subprocess.TimeoutExpired(arguments, options["timeout"])
+
+        return original(arguments, **options)
+
+    monkeypatch.setattr(API.subprocess, "run", Run)
+
+    with pytest.raises(subprocess.TimeoutExpired):
+        API.Build(root, version)
+
+    assert deadlines == [seconds, seconds], "Each complete pass needs a budget for every channel"
+    assert not list((root / "_build/docs").glob("*-api-docs.tar.gz")), (
+        "An incomplete second pass must never seal a release archive")
 
 
 def test_InventoryCoversEverySourceModule() -> None:
@@ -630,9 +736,9 @@ def test_InventoryCoversEverySourceModule() -> None:
 
     surfaces = API.ValidateInventory(ROOT, API.ReadManifest(ROOT))
 
-    source_paths = {path.relative_to(ROOT).as_posix() for path in (ROOT / "src").rglob("*.py")}
+    sourcePaths = {path.relative_to(ROOT).as_posix() for path in (ROOT / "src").rglob("*.py")}
     assert {surface["source"] for surface in surfaces} == (
-        source_paths - {"src/fuzzy1337/__main__.py"}
+        sourcePaths - {"src/fuzzy1337/__main__.py"}
     ), "API inventory must cover all source modules and exclude only the CLI entry point"
     assert all(surface["mode"] == "authored" for surface in surfaces), (
         "Authored source owns canonical symbol documentation without duplicate package aliases"
@@ -779,7 +885,8 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
     (root / "pyproject.toml").write_text('[project]\nversion = "0.3.0"\n', encoding="utf-8")
     overview = root / "docs/site/content/en/index.md"
     overview.write_text(overview.read_text(encoding="utf-8") + (
-        '\n[Source](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_IMPORT.md)\n'
+        '\n[Source](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/FINDINGS.md)\n'
+        '[Quickstart](/1337/guide/en/quickstart/)\n'
         '[API](/1337/api/latest/en/)\n'
     ), encoding="utf-8")
     InitializeTrackedFixture(root)
@@ -790,8 +897,8 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
     ], cwd=root, check=True)
     monkeypatch.setattr(sys, "meta_path", list(sys.meta_path))
     API.Render(root, installed, "0.3.0")
-    version_root = root / "_build/api-versions/0.3.0"
-    provenance = json.loads((version_root / "api-version-provenance.json").read_bytes())
+    versionRoot = root / "_build/api-versions/0.3.0"
+    provenance = json.loads((versionRoot / "api-version-provenance.json").read_bytes())
     assert provenance["revision"] == subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=root, text=True,
     ).strip(), (
@@ -808,37 +915,44 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
 
     for locale in ("en", "ru", "zh-cn"):
         latest = (root / f"_build/api-reference/{locale}/index.html").read_text(encoding="utf-8")
-        immutable = (version_root / locale / "index.html").read_text(encoding="utf-8")
+        immutable = (versionRoot / locale / "index.html").read_text(encoding="utf-8")
         assert f"/1337/api/latest/{locale}/" in latest, (
             'The latest API rendering must retain its own locale-specific latest base route'
         )
         assert f"/1337/api/0.3.0/{locale}/" in immutable, (
             'The immutable API rendering must use the release-specific locale base route'
         )
+        for page in (latest, immutable):
+            assert "https://fuzzy-technologies.com/1337/api/" in page, (
+                "Canonical metadata and language links must use the public product host"
+            )
+            assert f"/1337/guide/{locale}/quickstart/" in page, (
+                "The API must send operators to the installation guide in the selected language"
+            )
         assert "/api/latest/" not in immutable, "Immutable navigation cannot drift to latest"
-        assert "/blob/v0.3.0/docs/SBOM_IMPORT.md" in immutable, (
+        assert "/blob/v0.3.0/docs/FINDINGS.md" in immutable, (
             'Immutable API source links must point to the release tag rather than a moving branch'
         )
-        assert "/blob/develop/docs/SBOM_IMPORT.md" in latest, (
-            'Latest API source links must continue to identify the development source branch'
+        assert "/blob/master/docs/FINDINGS.md" in latest, (
+            'Latest API source links must identify the published master branch'
         )
         assert f"/1337/api/0.3.0/{locale}/" in (
-            version_root / locale / "sitemap.xml"
+            versionRoot / locale / "sitemap.xml"
         ).read_text(encoding="utf-8"), (
             'Each immutable locale sitemap must contain its release-specific route'
         )
-        search = json.loads((version_root / locale / "search/search_index.json").read_bytes())
+        search = json.loads((versionRoot / locale / "search/search_index.json").read_bytes())
         assert any("docfixture.Execute" in str(document) for document in search["docs"]), (
             'Each immutable locale search index must expose the documented fixture symbol'
         )
-        assert (version_root / locale / "assets/images/1337-logo.png").is_file(), (
+        assert (versionRoot / locale / "assets/images/1337-logo.png").is_file(), (
             'Each immutable locale must include the approved project logo asset'
         )
 
     first = tmp_path / "first.tar.gz"
     second = tmp_path / "second.tar.gz"
-    manifest = API.SealVersionArchive(version_root, first)
-    API.SealVersionArchive(version_root, second)
+    manifest = API.SealVersionArchive(versionRoot, first)
+    API.SealVersionArchive(versionRoot, second)
     assert first.read_bytes() == second.read_bytes(), "Archive filename cannot affect sealed bytes"
     assert (
         manifest["revision"] == provenance["revision"] and manifest["tree"] == provenance["tree"]

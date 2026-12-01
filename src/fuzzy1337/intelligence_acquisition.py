@@ -6,12 +6,8 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import re
-import subprocess
-import sys
-import time
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from enum import StrEnum
@@ -33,13 +29,7 @@ from fuzzy1337.intelligence import (
     IntelligenceText,
     ParseIntelligenceSnapshot,
 )
-from fuzzy1337.intelligence_transport import (
-    FORMAT_EXIT,
-    HTTP_EXIT,
-    REDIRECT_EXIT,
-    SIZE_EXIT,
-    TIMEOUT_EXIT,
-)
+from fuzzy1337.intelligence_receiver import ReceiveIsolatedHttps
 from fuzzy1337.model import CanonicalModelJson
 from fuzzy1337.workspace import LocalWorkspaceStore
 
@@ -268,70 +258,11 @@ def FetchRemoteBytes(request: SnapshotRequest) -> tuple[bytes, AcquisitionState,
         Original bounded complete/partial bytes, terminal transport state, and observed HTTP status.
     """
 
-    worker = Path(__file__).with_name("intelligence_transport.py")
-    started = time.monotonic()
+    body, state, status = ReceiveIsolatedHttps(
+        request.source.source_url, request.max_bytes, request.timeout_seconds,
+    )
 
-    try:
-        process = subprocess.Popen(
-            [sys.executable, "-I", "-S", str(worker), request.source.source_url,
-             str(request.max_bytes), str(request.timeout_seconds)],
-            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={},
-        )
-
-    except OSError:
-        return b"", AcquisitionState.TRANSPORT_FAILED, None
-
-    timed_out = False
-
-    try:
-        remaining = max(0.0, request.timeout_seconds - (time.monotonic() - started))
-        output, _ = process.communicate(timeout=remaining)
-
-    except subprocess.TimeoutExpired:
-        timed_out = True
-        process.kill()
-        output, _ = process.communicate()
-
-    except BaseException:
-        process.kill()
-        process.communicate()
-
-        raise
-
-    line, separator, body = output.partition(b"\n")
-    status = None
-
-    if separator and len(line) <= 128:
-        try:
-            metadata = json.loads(line)
-
-            if (
-                isinstance(metadata, dict) and set(metadata) == {"status"}
-                and type(metadata["status"]) is int and 100 <= metadata["status"] <= 599
-            ):
-                status = metadata["status"]
-
-        except (ValueError, UnicodeError):
-            pass
-
-    if status is None or len(body) > request.max_bytes:
-        return b"", (
-            AcquisitionState.TIMED_OUT if timed_out else AcquisitionState.TRANSPORT_FAILED
-        ), status
-
-    state = {
-        0: AcquisitionState.SUCCEEDED, REDIRECT_EXIT: AcquisitionState.REDIRECT_REJECTED,
-        HTTP_EXIT: AcquisitionState.HTTP_REJECTED, FORMAT_EXIT: AcquisitionState.FORMAT_REJECTED,
-        SIZE_EXIT: AcquisitionState.SIZE_EXCEEDED, TIMEOUT_EXIT: AcquisitionState.TIMED_OUT,
-    }.get(process.returncode, AcquisitionState.TRANSPORT_FAILED)
-
-    if timed_out:
-        state = AcquisitionState.TIMED_OUT
-
-    if state is AcquisitionState.SUCCEEDED and status != 200:
-        state = AcquisitionState.TRANSPORT_FAILED
-
-    return body, state, status
+    return body, AcquisitionState(state), status
 
 
 def AcquireIntelligenceSnapshot(
@@ -356,7 +287,7 @@ def AcquireIntelligenceSnapshot(
     workspace = LocalWorkspaceStore(workspace_root)
     owner = workspace.Open()
     store = LocalEvidenceStore(workspace.root / "evidence")
-    started_at = AcquisitionTime()
+    startedAt = AcquisitionTime()
 
     if request.payload is None:
         payload, state, status = FetchRemoteBytes(request)
@@ -369,16 +300,16 @@ def AcquireIntelligenceSnapshot(
         )
         status = None
 
-    finished_at = AcquisitionTime()
+    finishedAt = AcquisitionTime()
     outcome = AcquisitionOutcome(
-        state, request.source, started_at, finished_at, len(payload),
+        state, request.source, startedAt, finishedAt, len(payload),
         state is AcquisitionState.SUCCEEDED, status,
         "https" if request.payload is None else "local-bytes",
         request.max_bytes, request.timeout_seconds,
     )
     provenance = EvidenceProvenance(
         owner.workspace_id, scope_reference, IMPORTER_ID, IMPORTER_VERSION, None,
-        started_at, finished_at,
+        startedAt, finishedAt,
     )
 
     try:
@@ -402,7 +333,7 @@ def AcquireIntelligenceSnapshot(
                 source = ReferenceSource(
                     request.source.origin, request.source.publisher, request.source.source_url,
                     outcome.raw.reference.sha256, request.source.license_name,
-                    request.source.license_url, finished_at, IMPORTER_ID, IMPORTER_VERSION,
+                    request.source.license_url, finishedAt, IMPORTER_ID, IMPORTER_VERSION,
                 )
 
                 try:
@@ -416,10 +347,10 @@ def AcquireIntelligenceSnapshot(
                     outcome = replace(outcome, state=AcquisitionState.PARSE_FAILED)
 
                 else:
-                    snapshot_record = store.Put(
+                    snapshotRecord = store.Put(
                         serialized, "intelligence-snapshot", "application/json", provenance,
                     )
-                    outcome = replace(outcome, snapshot=snapshot, snapshot_record=snapshot_record)
+                    outcome = replace(outcome, snapshot=snapshot, snapshot_record=snapshotRecord)
 
         receipt = store.Put(
             CanonicalModelJson(outcome.ToDict()), "intelligence-acquisition", "application/json",
@@ -502,9 +433,9 @@ def LoadAcquiredSnapshot(workspace_root: Path, evidence_id: str) -> Intelligence
     ):
         raise ValueError("snapshot acquisition attribution must match original receiver provenance")
 
-    raw_record = EvidenceRecord(snapshot.evidence, record.provenance)
+    rawRecord = EvidenceRecord(snapshot.evidence, record.provenance)
 
-    if store.Get(raw_record.evidence_id) != raw_record:
+    if store.Get(rawRecord.evidence_id) != rawRecord:
         raise ValueError("snapshot must retain the exact owning original acquisition manifest")
 
     reparsed = ParseIntelligenceSnapshot(

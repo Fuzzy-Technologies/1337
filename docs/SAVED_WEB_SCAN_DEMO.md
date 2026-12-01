@@ -1,0 +1,103 @@
+# Review seven saved portal responses
+
+Use this offline demo to assess seven pre-redacted inputs that depict a
+synthetic account portal. The recorded redirect and form sources use
+`account.invalid`. One sign-in form declares an HTTPS POST to `identity.invalid`.
+The cache fixtures supply sensitivity and cache directives only.
+
+## Run the demo
+
+With `1337` available, create the parent directory and select a new output root.
+
+```sh
+mkdir -p artifacts
+1337 demo saved-web artifacts/saved-web-demo --json
+```
+
+Use a fresh output root for each run. On success, the CLI JSON includes an
+`overview` key with the relative path `reports/overview.html`.
+
+## Walk through the results in 1–2 minutes
+
+1. Open `artifacts/saved-web-demo/reports/overview.html` locally. Read
+   **Scope** and **Outcomes**. Three inputs were assessed with policy
+   observations, three with zero observations, and one remains unknown.
+   The seven policy observations produce seven informational Findings.
+   Use the moon or sun at the top to switch themes for the room or screen.
+2. In **Scenarios**, compare redirect inputs 1 and 2, sign-in inputs 3 and 4,
+   and cache inputs 6 and 7. Check why input 5 stays unknown. The Findings
+   describe posture in the saved fixtures, including form actions from the
+   recorded markup.
+3. Pick a result in **Findings** and note its input position. Expand the
+   **Evidence** details to check the input SHA-256 digest. Use the position
+   and digest to find the input in `scan-summary.json` and its Findings in
+   the model report.
+
+| Input | Saved case                                                   | Result                                                                                                    |
+| ----- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| 1     | HTTPS redirect to HTTP                                       | HTTPS downgrade                                                                                           |
+| 2     | Same-origin HTTPS redirect                                   | Assessed, zero policy observations                                                                        |
+| 3     | Applicable cookie and cross-origin credential-form POST      | Three missing attributes (`Secure`, `HttpOnly`, explicit `SameSite`) and one declared cross-origin action |
+| 4     | `Secure`, `HttpOnly`, `SameSite=Strict` and same-origin POST | Assessed, zero policy observations                                                                        |
+| 5     | Unresolved cookie applicability                              | Unknown, zero Findings                                                                                    |
+| 6     | Sensitive response with `public, max-age=60`                 | Explicit shared caching and missing `no-store`                                                            |
+| 7     | Sensitive response with `private, no-store`                  | Assessed, zero policy observations                                                                        |
+
+| Path                                      | Contents                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `reports/overview.html`                   | Standalone browser entry point for reviewing the saved inputs and their Findings |
+| `reports/model.html`                      | Standard HTML report with the saved model and evidence references                |
+| `reports/model.json`                      | Standard JSON report for automated model and evidence review                     |
+| `scan-summary.json`                       | Derived scan result with per-input status, policy observations and counts        |
+| `workspace/`                              | Canonical workspace, model and retained derived evidence                         |
+| `inputs/01.json` through `inputs/07.json` | Exact bundled synthetic inputs in scan order                                     |
+
+## Review in a browser, with an AI assistant or in CI
+
+- Open `reports/overview.html` for input statuses and Findings. Use
+  `reports/model.html` to inspect the associated model and evidence references.
+- Give an AI assistant the derived JSON summary and model report. Ask it to
+  cite input positions, digests and Finding references from the same saved
+  evidence and to preserve unknowns in its answer.
+- In CI, check the command's exit status before reading the JSON. For the fixed
+  demo, check `counts.assessed == 6`, `counts.unknown == 1` and
+  `counts.observations == 7` in `scan-summary.json`, and `finding_count == 7`
+  in the CLI outcome. Match input positions and digests to the model report
+  when checking the corresponding Findings. Apply your own policy to the
+  reported unknowns and Findings in the saved review.
+
+## Show how CI can compare two observations
+
+Use input 02 as the baseline and input 01 as the candidate. The comparison
+records the change from a same-origin redirect to an HTTPS downgrade.
+Run the command below, then open `reports/comparison.html` in the demo directory
+to see the two observations side by side.
+The input digests in the comparison match the overview's **Evidence** section.
+
+```sh
+1337 response compare-posture artifacts/saved-web-demo/inputs/02.json \
+  artifacts/saved-web-demo/inputs/01.json \
+  --output-html artifacts/saved-web-demo/reports/comparison.html --json
+```
+
+Inputs 06 and 07 both designate sensitive responses. Compare the public-cache
+example with the no-store example to see the missing no-store and explicit
+shared-cache observations change from Yes to No.
+
+```sh
+1337 response compare-posture artifacts/saved-web-demo/inputs/06.json \
+  artifacts/saved-web-demo/inputs/07.json \
+  --output-html artifacts/saved-web-demo/reports/cache-comparison.html --json
+```
+
+CI receives the same JSON result with or without the HTML option. Use a new
+filename in an existing directory for each report.
+
+Reopen the demo workspace or export its saved model again from the saved model. Copy the complete `workspace/` directory to move the model and
+evidence together. Use a new filename for the export.
+
+```sh
+1337 workspace open artifacts/saved-web-demo/workspace --json
+1337 report export artifacts/saved-web-demo/workspace --format json \
+  --output artifacts/saved-web-demo/reports/reopened-model.json --json
+```

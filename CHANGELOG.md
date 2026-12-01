@@ -6,6 +6,1481 @@
 
 Major 0 — the pre-stable 1337 Security Workbench line, establishing the Community foundation, development contracts, security boundaries, core workbench experience, and the path toward the first stable release.
 
+## Minor 0.4
+
+The [Community v0.4.0 release card](docs/releases/v0.4.0.md) summarizes the public release.
+The patch entries below record development checkpoints. Public package versions follow the Git release tags.
+
+### Community v0.4.0 — M3 — 2026-12-01
+
+- Review evidence-linked findings, source-attributed intelligence and versioned mappings in a portable saved workspace. Export the same model to HTML, JSON, SARIF or JUnit.
+- Follow the seven-record example in the operator handbook. Reopen its evidence on another machine and inspect the source of a CVSS 3.1 Base score alongside the finding’s own severity.
+- Requires CPython 3.13 or newer and FuzzyRoutines 2.1.0. Active scanners and later-milestone integrations stay on the development line. Earlier checkpoint entries below document development history across milestones.
+- See the [release notes](docs/releases/v0.4.0.md) and [edition decision](docs/adr/0170-m3-release-scope.md).
+
+### Patch 93 — v0.4.93 — 2026-11-30
+
+#### Digest
+
+- Verify the dependencies installed by PyPI for the public Community v0.4.0 release.
+
+#### Fixed
+
+- Check the installed FuzzyRoutines 2.1.0 wheel against `uv.lock` and run `pip check`.
+  The verifier also accepts the original dependency-free v0.3.0 installation.
+
+### Patch 92 — v0.4.92 — 2026-11-29
+
+#### Digest
+
+- Compare cache policy observations from two saved sensitive responses.
+
+#### Added
+
+- `response compare-posture` includes the caller's sensitivity designations,
+  assessment coverage and both original input hashes in cache comparisons.
+  Its HTML view shows missing no-store and explicit shared-cache observations.
+
+### Patch 91 — v0.4.91 — 2026-11-29
+
+#### Digest
+
+- Distinguish unrelated cookies and incompatible SameSite settings in saved session reviews.
+
+#### Added
+
+- Report an applicable cookie's explicit SameSite=None and missing Secure combination.
+- Keep known non-session cookies distinct from expired or unresolved cookies in reviews
+  and comparison counts.
+
+### Patch 90 — v0.4.90 — 2026-11-29
+
+#### Digest
+
+- Import saved octet-counted RFC 5424 logs containing multiline and binary messages.
+
+#### Added
+
+- Select `--framing octet-counted` during offline syslog import. Verified replay
+  reports the original length prefix, message byte ranges and physical header
+  line. A truncated frame retains the original and its refusal receipt.
+
+### Patch 89 — v0.4.89 — 2026-11-29
+
+#### Digest
+
+- Compare finding dispositions and saved severities in the offline HTML report.
+
+#### Added
+
+- Show counts for each populated disposition and severity in a summary table.
+  Select a nonzero count to read the matching finding cards and follow their
+  saved subject and evidence links.
+
+### Patch 88 — v0.4.88 — 2026-11-29
+
+#### Digest
+
+- Make the saved-response comparison readable as a standalone HTML report.
+
+#### Added
+
+- Export the baseline, candidate, section outcomes and evidence digests from
+  `1337 response compare-posture --output-html`.
+
+#### Changed
+
+- Link the Fuzzy Technologies brand in HTML reports and on product pages.
+
+### Patch 87 — v0.4.87 — 2026-11-29
+
+#### Digest
+
+- Add an offline light and dark appearance control to HTML reports.
+
+#### Changed
+
+- Share the Fuzzy Technologies dark palette and a light theme across HTML reports.
+- Use the FuzzyRoutines scale colors for five-level memberships and finding severity.
+
+### Patch 86 — v0.4.86 — 2026-11-29
+
+#### Digest
+
+- Show the tested scope and findings in the saved-web demo overview.
+
+#### Added
+
+- Publish a standalone human overview with the verified pipeline, outcome chart,
+  scenario table and evidence references.
+- Show demo target roles and scenario labels when the bundled input digests match.
+
+### Patch 85 — v0.4.85 — 2026-11-29
+
+#### Digest
+
+- Run the saved-response Web Scanner NG demo from inputs to model and reports.
+
+#### Added
+
+- Assess selected saved redirect, session and cache observations in one run.
+- Retain redacted evidence, source observations and informational posture
+  findings in the shared model. Reopen the saved model for JSON and HTML reports.
+- Demonstrate the same checks and custody with seven synthetic response inputs.
+
+### Patch 84 — v0.4.84 — 2026-11-29
+
+#### Digest
+
+- Compare two saved response posture observations.
+
+#### Added
+
+- Detect declared cross-origin submission in supported static credential forms.
+- Compare saved redirect, cookie, and credential-form posture. Preserve unknown
+  sections and attribute the result to the exact two observation files.
+
+### Patch 83 — v0.4.83 — 2026-11-29
+
+#### Digest
+
+- Review saved web responses for fallback behavior and passive security posture.
+
+#### Added
+
+- Compare an acknowledged original response against two retained missing-page
+  observations using independently verified body identity.
+- Review redacted redirect, session-cookie, and credential-form facts from an
+  explicitly selected saved observation.
+
+### Patch 82 — v0.4.82 — 2026-11-29
+
+#### Digest
+
+- Correlate a retained Docker inspect original with a native image scan result.
+
+#### Added
+
+- Verify the explicitly selected config image in both retained sources and
+  show original inspect positions and attributed container relationships.
+
+### Patch 81 — v0.4.81 — 2026-11-29
+
+#### Digest
+
+- Order source timestamps across explicitly selected saved syslog files.
+
+#### Added
+
+- Read two to four original RFC 5424 selections with receipt and digest pins.
+  Show known UTC in order and preserve other records with their source positions.
+
+### Patch 80 — v0.4.80 — 2026-11-29
+
+#### Digest
+
+- Compare retained CVE source scores with calculated CVSS 3.1 Base scores.
+
+#### Added
+
+- Read an explicitly selected verified CVE snapshot offline and show each
+  assessor's original vector and score beside the derived Base result.
+
+### Patch 79 — v0.4.79 — 2026-11-29
+
+#### Digest
+
+- Review retained native image findings in CI against the original saved model.
+
+#### Added
+
+- Select the original native completion receipt and model revision/SHA-256 to
+  evaluate a finding criterion offline and export JSON, SARIF and JUnit.
+- Preserve the individual results of report publication on partial failure or
+  interruption.
+
+### Patch 78 — v0.4.78 — 2026-11-29
+
+#### Digest
+
+- Attribute original image package occurrences to verified layers.
+
+#### Added
+
+- Join two explicitly selected completion receipts by the exact archive and
+  config and report separate file suppliers and package layer decisions.
+- Preserve original occurrence coordinates and return fixed reasons for
+  unknown attribution.
+
+### Patch 77 — v0.4.77 — 2026-11-29
+
+#### Digest
+
+- Calculate CVSS 3.1 Base scores from explicitly supplied vectors.
+
+#### Added
+
+- Validate the eight Base metrics, return a canonical vector and report the
+  calculated score as exact integer tenths.
+
+### Patch 76 — v0.4.76 — 2026-11-29
+
+#### Digest
+
+- Retain selected native image completion evidence for offline replay.
+
+#### Added
+
+- Bind a completed SDK scan and its acknowledged saved state to the original
+  VERSION and SCAN acquisitions, exact archive input and admitted config image.
+- Verify the selected completion receipt after relocating the workspace.
+
+### Patch 75 — v0.4.75 — 2026-11-29
+
+#### Digest
+
+- Verify ordered image layers and inspect file suppliers from retained exports.
+
+#### Added
+
+- Resolve selected paths against the complete layer stack of an acknowledged
+  Docker-save export, including after workspace relocation.
+- Retain original layer and member positions for visible files and report
+  explicit unknowns for unsupported or absent paths.
+
+### Patch 74 — v0.4.74 — 2026-11-27
+
+#### Digest
+
+- Retain verifiable evidence that a selected image export completed.
+
+#### Added
+
+- Let SDK callers request a completion receipt for the acknowledged export.
+  Reopen its original inspect, save, and recheck records after relocating
+  the workspace.
+
+### Patch 73 — v0.4.73 — 2026-11-27
+
+#### Digest
+
+- Apply focused macOS compatibility checks to ready development pull requests.
+
+#### Changed
+
+- Exercise runner portability, persisted workspace relocation, and package
+  building in the macOS job.
+
+### Patch 72 — v0.4.72 — 2026-11-27
+
+#### Digest
+
+- Synchronize the locked developer and documentation tooling updates.
+
+#### Changed
+
+- Update Coverage to 7.17.5, Ruff to 0.17.6, and MkDocs Material to 9.8.2
+  with verified distribution hashes.
+
+### Patch 71 — v0.4.71 — 2026-11-27
+
+#### Digest
+
+- Collect declarations from one approved MCP server and retain the result in
+  the shared Workbench model.
+
+#### Added
+
+- Negotiate MCP Streamable HTTP and enumerate tool, resource, template and prompt
+  metadata within explicit time, byte and page limits.
+- Record the approved source, scope revision, protocol and collection completeness
+  alongside the redacted evidence. Compare live acquisitions with saved baselines.
+
+#### Security
+
+- Bind requests to an explicitly allowed literal endpoint and SAFE capability.
+  Verify TLS and keep bearer values, session identifiers and pagination cursors
+  transient.
+
+### Patch 70 — v0.4.70 — 2026-11-27
+
+#### Digest
+
+- Review saved MCP declarations from the bridge CLI.
+
+#### Added
+
+- Import an offline inventory, record an explicit baseline approval, and review
+  an immutable snapshot from the shell or CI.
+- Return distinct statuses for confirmed changes, incomplete reviews, and
+  operational failures. Export retained findings through the existing reports.
+
+### Patch 69 — v0.4.69 — 2026-11-27
+
+#### Digest
+
+- Update the optional offline page renderer to Playwright 1.65.2 and Chromium 159.0.8154.6.
+
+#### Changed
+
+- Require the new exact engine pair for acquisition and keep released version-one
+  browser evidence readable with its original pair.
+
+### Patch 68 — v0.4.68 — 2026-11-26
+
+#### Digest
+
+- Review saved MCP declarations against a human-approved inventory.
+
+#### Added
+
+- Record explicit approvals and review declared changes to tools, schemas,
+  side-effect hints, resources, and server instructions in the shared model.
+- Publish attributable findings and evidence for confirmed changes.
+  Incomplete sections preserve unknown membership.
+
+#### Security
+
+- Verify scoped snapshots and historical review evidence before approval replay.
+  Apply evidence size and digest checks before loading acquisition bytes.
+
+### Patch 67 — v0.4.67 — 2026-11-26
+
+#### Digest
+
+- Import owned offline MCP metadata into the shared Workbench model.
+
+#### Added
+
+- Define a version-one inventory for servers, capabilities, tool schemas and
+  annotations, resource and prompt descriptors, and optional instructions.
+- Preserve explicit section completeness, canonical identities, attributable
+  snapshots, and idempotent exact replay through the local import API.
+
+#### Security
+
+- Bound local input and retain verified redacted evidence for each acquisition.
+  Keep declaration text, schemas and resource locators inert.
+
+### Patch 66 — v0.4.66 — 2026-11-25
+
+#### Digest
+
+- Read existing external SARIF reports with exact original custody and portable source facts.
+
+#### Added
+
+- Add explicit `bridge sarif import|inspect` over caller-owned SARIF 2.1.0 files,
+  the existing bounded physical-file reader and immutable evidence owner.
+- Preserve source rule/tool/severity/position declarations, order, duplicates and
+  unknown fields without canonical Finding, target, execution or risk inference.
+- Reopen exact original/receipt/SHA pins after source deletion and workspace copy;
+  keep source URI/path/schema/help strings inert and owning state unchanged.
+
+#### Security
+
+- Bound complete source/projection/receipt/output, preflight original context
+  before body reads, retain independent publication acknowledgements and refuse
+  unsupported external properties or failed verification without partial facts.
+
+### Patch 65 — v0.4.65 — 2026-11-25
+
+#### Digest
+
+- Avoid repeating every unit for independently admitted changes to existing passive leaf tests.
+
+#### Changed
+
+- Select complete affected unit files and fixed ownership/profile regressions
+  only after exact event, ancestor, complete raw diff and tracked consumer checks.
+  Permit naming-baseline changes only for exact removed local findings.
+- Keep every product, shared-helper, configuration, tooling and unverified change
+  on the existing complete passive unit/boundary gate. Preserve master/full jobs,
+  parallel/serial execution and strict changed-production coverage.
+- Record actual selected files, measured case counts, source identities and the
+  limited coverage claim without accepting PR-supplied selectors.
+
+### Patch 64 — v0.4.64 — 2026-11-25
+
+#### Digest
+
+- Reopen an explicitly owned saved RFC 5424 log from exact retained bytes after
+  source removal or workspace relocation.
+
+#### Added
+
+- Add bounded source-only RFC 5424 v1 parsing and `trace syslog import|inspect`,
+  reusing the existing artifact/evidence owners. Preserve original header fields,
+  source timestamps/offset knowledge, NILs, ordered structured data, provenance
+  and byte coordinates behind independent original receipt and SHA-256 pins.
+- Keep raw and receipt acknowledgements independent; reproduce parser refusals
+  without partial records. Default output withholds SD values; explicit JSON
+  record export includes them. MSG content stays only in the retained original.
+  No live input, Core Event/Identity, incident, authentication or scoring follows.
+
+
+### Patch 63 — v0.4.63 — 2026-11-25
+
+#### Digest
+
+- Refuse model snapshots that the same saved-state reader cannot reopen.
+
+#### Fixed
+
+- Validate the complete final serialized model bytes before writer-path preparation
+  or locking, and publish exactly those bytes without a second serialization.
+  Return the snapshot decoded by the same strict reader used for saved state.
+- Preserve correct inherited record/scalar wire representations and previous
+  canonical model files; refuse unsupported fields and scalar JSON shapes without
+  replacing durable data. Keep the existing size limit before deep decoding.
+  This adds one proposed-document decode; read-only SDK contracts remain unchanged.
+
+### Patch 62 — v0.4.62 — 2026-11-25
+
+#### Digest
+
+- Preserve valid IPv6 registry image declarations in owned offline Kubernetes inventory.
+
+#### Fixed
+
+- Admit bracketed IPv6 registry literals with or without numeric ports in the
+  existing Kubernetes List profile, retaining exact configured image strings and
+  their original workload/evidence attribution without registry access or an
+  inferred runtime image digest domain.
+- Refuse malformed registry literals before applying any candidate inventory;
+  preserve ordinary image declarations, original custody and portable replay.
+
+### Patch 61 — v0.4.61 — 2026-11-25
+
+#### Digest
+
+- Look up new CWE IDs in an already retained full catalog without reacquiring its ZIP.
+
+#### Added
+
+- Add read-only `intel cwe lookup` over exact original selection/receipt verification
+  and the existing bounded decoder. Keep the original saved selection distinct from
+  the on-demand source assertions, with unsupported kinds and absent IDs separate.
+  Preserve original version, source hash, notices and acquisition facts after input
+  deletion or workspace relocation, without new storage, provider, model or score.
+
+
+### Patch 60 — v0.4.60 — 2026-11-25
+
+#### Digest
+
+- Check an extension's declared version against an explicitly selected offline SemVer profile.
+
+#### Added
+
+- Add `extension validate --version-profile semver-2.0.0` after canonical manifest
+  validation, with fixed diagnostics at `/extension/version`, explicit profile
+  reporting and unchanged default Stable v1 schema acceptance.
+- Distinguish numeric prerelease leading zeros from permitted build metadata;
+  reject empty identifiers, non-ASCII characters and trailing whitespace without
+  integer conversion, extension activation or Core range interpretation.
+
+### Patch 59 — v0.4.59 — 2026-11-25
+
+#### Digest
+
+- Inspect a retained owner-declared business outcome and its saved critical Assets offline.
+
+#### Added
+
+- Add explicit console/shell inspection bound to the original declaration manifest,
+  scope attribution and complete current model pin. Reuse the accepted declaration
+  owner and exact persisted memberships, verify selected provenance evidence, and
+  return unchanged canonical records only after complete verification. Preserve
+  owner-declared scenario semantics without scoring, paths, incident inference or
+  model/workspace writes; failures emit no partial inspection.
+
+
+### Patch 58 — v0.4.58 — 2026-11-25
+
+#### Digest
+
+- Read verified normalized IOC candidates from a transferred bundle without its workspace.
+
+#### Added
+
+- Accept explicit machine candidate export during detached bundle verification
+  using the existing snapshot DTO and independent original receipt/transfer pins.
+- Preserve default summaries, source order, duplicates, timestamps and original
+  provenance; refuse invalid disclosure combinations or damaged originals before
+  returning candidate data.
+
+#### Fixed
+
+- List the SPDX and CycloneDX import formats in interactive shell help, including
+  the source hash required for an original CycloneDX file.
+
+### Patch 57 — v0.4.57 — 2026-11-25
+
+#### Digest
+
+- Import owned CycloneDX inventory through the offline operator CLI.
+
+#### Added
+
+- Add `sbom import cyclonedx` over the existing verified CycloneDX 1.6 SDK and
+  explicitly selected config/manifest image identity. Require a local owned file,
+  exact source SHA-256, source metadata and read-consent descriptions. Retain
+  actual original product custody without scanner execution.
+- Reuse independent model/workspace revision and acknowledgement owners, exact
+  replay and relocated saved inventory views. Refuse SDK raw-only acquisitions,
+  substituted, corrupt or unsupported originals without a partial normalized import.
+
+### Patch 56 — v0.4.56 — 2026-11-25
+
+#### Digest
+
+- Export already retained models into one opt-in GitHub Actions artifact.
+
+#### Added
+
+- Provide a copyable composite action for existing saved workspaces and installed
+  runtimes, with one pinned artifact upload after successful offline JSON/JUnit
+  publication and original platform upload acknowledgements.
+
+#### Changed
+
+- Share the retained-report bundle owner with the standalone GitLab template;
+  preserve existing CLI entry points, report schemas and GitLab job selections.
+- Recheck both reports and original export receipts immediately before publishing
+  the complete bundle, refusing altered staged bytes without stale upload.
+
+
+
+### Patch 55 — v0.4.55 — 2026-11-25
+
+#### Digest
+
+- Remove repeated repository parsing from Python style validation.
+
+#### Changed
+
+- Check existing naming, documentation, comments, assertions and source-language
+  rules in one read and AST traversal per file. Exercise actual rejections with
+  inert source fixtures and observe changed/new files without a process cache.
+- Keep the independent compiler-backed naming and source-documentation audits
+  unchanged. Local focused timings do not establish a whole-CI speedup.
+- Select the complete repository audit with
+  `tests/unit/test_python_style.py::test_RepositoryPythonSourcesFollowCompleteStyleContract`.
+  Fixture-only matcher regressions use distinct names. Former separate repository
+  selectors are removed rather than running fixture checks: `-n0` reports
+  `NOT FOUND`; `-n2` exits nonzero with `no tests ran`.
+
+### Patch 54 — v0.4.54 — 2026-11-25
+
+#### Digest
+
+- Preserve single-record CVE inspection JSON on strict ASCII terminal streams.
+
+#### Fixed
+
+- Escape Unicode using standard JSON syntax when the caller's output codec
+  cannot represent original source text or mandatory notices. Keep existing
+  UTF-8 output bytes, decoded facts and saved custody identities unchanged.
+
+### Patch 53 — v0.4.53 — 2026-11-25
+
+#### Digest
+
+- Admit independent reviewed passive batches through separate immutable policy
+  registry entries without conflicting product-workflow pins.
+
+#### Changed
+
+- Capture one upstream policy registry commit and select each batch by its exact
+  base, branch and complete raw diff. Execute only the actual base classifier.
+
+#### Security
+
+- Require full old/new blob hashes and modes for every changed file. Refuse
+  normalized policy exceptions, candidate-owned entries and unsafe registry blobs.
+
+
+### Patch 52 — v0.4.52 — 2026-11-25
+
+#### Digest
+
+- Validate one local extension manifest against the installed Stable v1 schema offline.
+
+#### Added
+
+- Add `extension validate` to console, module and shell entry points through
+  optional `1337[validate]`, preserving the minimal mandatory runtime. Report
+  bounded code/path diagnostics and exact input/schema digests without resolving
+  entry points, evaluating Core ranges, loading extensions or accessing the network.
+  Preserve the actual v1 schema and its existing version acceptance unchanged.
+
+
+### Patch 51 — v0.4.51 — 2026-11-25
+
+#### Digest
+
+- Replay explicit saved lens queries against an already loaded model snapshot.
+
+#### Added
+
+- Accept `view model --query <file> [--json]` through the existing typed
+  `LensQuery` decoder and reference projection. Each query replaces the selected
+  lens preset for one render; omission retains the existing output and defaults.
+- Bound regular UTF-8 query inputs to 65,536 bytes and refuse ambiguous or invalid
+  documents without fallback, saved preferences, evidence acquisition or actions.
+
+### Patch 50 — v0.4.50 — 2026-11-25
+
+#### Digest
+
+- Reopen an explicit saved CVE selection in one offline operator command.
+
+#### Added
+
+- Add `intel cve https inspect-set` for two to four original selection/receipt
+  pairs in caller order. Preserve independent source notices, provenance and
+  custody, including after relocation, through the existing verified loaders.
+- Bound input and terminal output; refuse mixed or corrupt original custody
+  without partial positive assertions. Add no persisted set identity, network
+  receive, refresh, storage write, target association or new risk assessment.
+
+### Patch 49 — v0.4.49 — 2026-11-25
+
+#### Digest
+
+- Transfer one verified retained IOC acquisition without copying its workspace.
+
+#### Added
+
+- Explicitly export original IOC raw bytes, acquisition receipt and derived
+  snapshot with their original manifests to a deterministic bounded bundle.
+- Verify the bundle independently after source-workspace deletion using separately
+  retained transfer and receipt pins, with no evidence or model write.
+- Reuse complete atomic no-clobber publication and report any complete output
+  retained after a lost acknowledgement without claiming a partial success.
+
+
+### Patch 48 — v0.4.48 — 2026-11-25
+
+#### Digest
+
+- Export already saved workspaces into opt-in GitLab finding reports without starting scans.
+
+#### Added
+
+- Provide a reusable hidden GitLab job with the existing JUnit finding adapter,
+  complete canonical JSON and original offline export receipts. Publish only
+  matched complete bundles and keep stale results outside artifact selection.
+- Document GitLab's Tests UI projection, preserved JSON facts and the distinction
+  between successful export, finding failures and source execution outcomes.
+
+
+### Patch 47 — v0.4.47 — 2026-11-25
+
+#### Digest
+
+- Make the Stable extension manifest contract available from an installed wheel offline.
+
+#### Fixed
+
+- Include the canonical extension-manifest schema and example in wheels directly
+  from their existing contract sources, including builds from the source distribution.
+  Document local `importlib.resources` access without changing schema-v1 semantics.
+
+
+### Patch 46 — v0.4.46 — 2026-11-25
+
+#### Digest
+
+- Keep nested ToolAdapter SDK envelopes typed and immutable before serialization.
+
+#### Fixed
+
+- Reject mutable or untyped nested request, report, execution, evidence and
+  normalized-output records at construction. Preserve valid ordered collections
+  and the version-one wire representation without introducing execution or transport.
+- Refuse DTO subclasses at invocation/report/result wire boundaries, including
+  frozen dataclass subclasses with mutable extra fields. Provider extensions retain
+  the documented immutable attributes and structural adapter protocol.
+
+
+### Patch 45 — v0.4.45 — 2026-11-25
+
+#### Digest
+
+- Import supported saved Kubernetes Lists with bounded multiline annotations.
+
+#### Fixed
+
+- Apply single-line restrictions to selected inventory facts rather than ignored
+  original JSON text. Preserve exact annotation evidence, UTF-8 and string byte
+  ceilings, selected-field refusals and no-op replay after workspace relocation.
+
+
+### Patch 44 — v0.4.44 — 2026-11-25
+
+#### Digest
+
+- Import saved GraphQL introspection records that explicitly identify root types.
+
+#### Fixed
+
+- Accept optional `kind: "OBJECT"` on named query, mutation and subscription
+  roots while preserving indexed type validation, null optional roots and exact
+  original-byte provenance. Explicit null or conflicting kind declarations
+  remain normalization refusals before any model or workspace save.
+
+
+### Patch 43 — v0.4.43 — 2026-11-25
+
+#### Digest
+
+- Run the full unit suite once for reviewed offline development batches and
+  retain separate evidence for platform, packaging and container checks.
+
+#### Changed
+
+- Check the complete unit inventory in parallel, run shared-resource tests
+  separately, and measure changed production modules with offline product tests.
+- Exercise the isolated service lifecycle and its cleanup in the batch. Keep
+  the existing full validation for normal integration and stable-branch runs.
+
+#### Fixed
+
+- Surface serial-test collection errors and retain test outcomes on timeouts.
+
+
+### Patch 42 — v0.4.42 — 2026-11-25
+
+#### Digest
+
+- Reduce repeated passive page-header contract validation while preserving its boundaries.
+
+#### Changed
+
+- Replace interior header-count repetitions with explicit minimum, maximum and
+  token-width transition neighbors for both charset classes. Check each exact
+  admitted minimum and its one-byte-below refusal, plus independent worker,
+  schema and parent rejection immediately outside the supported count range.
+
+
+### Patch 41 — v0.4.41 — 2026-11-25
+
+#### Digest
+
+- Report capability detections only for checks applicable to the saved scenario.
+
+#### Fixed
+
+- Keep an inapplicable observation visible as unexpected without counting it as a
+  successful detection of another check in the same capability.
+
+
+### Patch 40 — v0.4.40 — 2026-11-25
+
+#### Digest
+
+- Preserve bounded saved-report verification while reusing verified reads.
+
+#### Fixed
+
+- Classify out-of-range saved observation timestamps as input integrity failures
+  and refuse publication without disclosing the rejected values.
+- Reuse verified acquisition reads and canonical snapshot bytes while preserving
+  evidence quotas, source-byte checks, and integrity failure ordering.
+
+
+### Patch 39 — v0.4.39 — 2026-11-25
+
+#### Digest
+
+- Keep serialized SDK execution records readable by canonical model consumers.
+
+#### Fixed
+
+- Reject boolean and nonnumeric execution durations at SDK record construction.
+
+
+### Patch 38 — v0.4.38 — 2026-11-25
+
+#### Digest
+
+- Review verified source matches and freshness for a saved finding before applying enrichment.
+
+#### Added
+
+- Add read-only `1337 intel preview` over the same source/receipt, explicit finding,
+  identifiers, revision, interpretation time and freshness budget as apply. Return
+  the exact new candidate observations, source/evidence links, unmatched IDs and
+  staleness without saving model or evidence state.
+
+
+### Patch 37 — v0.4.37 — 2026-11-25
+
+#### Digest
+
+- Surface score timing and remediation deadlines in offline inspection.
+
+#### Fixed
+
+- Show the verified UTC score timestamp alongside probability and percentile
+  in selected `1337 intel inspect` text output.
+- Show the retained KEV remediation due date beside the required action in
+  selected `1337 intel inspect` text output.
+- Show declared source/license attribution and keep source-wide CVE profiles
+  ahead of unmatched identifiers in selected text inspection.
+- Show the verified original source SHA-256 when selected text inspection
+  matches a retained record.
+
+
+### Patch 36 — v0.4.36 — 2026-11-25
+
+#### Digest
+
+- Make verified retained IOC occurrences available to offline machine consumers.
+
+#### Added
+
+- Export the original normalized IOC snapshot through explicit
+  `trace ioc inspect --export-candidates --json`, preserving tokens, source/parser
+  attribution, original times, duplicate occurrences and byte coordinates after
+  independently anchored replay. Default summaries remain unchanged; refused
+  exports never contain a partial candidate payload.
+
+
+### Patch 35 — v0.4.35 — 2026-11-25
+
+#### Digest
+
+- Make retained IOC source evidence easier to locate during offline inspection.
+
+#### Added
+
+- Locate every retained occurrence of one supplied IOC by its original physical
+  line and byte range, with the source-declared time and timezone when present.
+
+#### Changed
+
+- Show the verified original evidence manifest ID, source SHA-256 and byte length
+  in the default `1337 trace ioc inspect` summary.
+- Show the fixed failure category in the default IOC summary without echoing
+  rejected values or physical paths.
+
+
+### Patch 34 — v0.4.34 — 2026-11-25
+
+#### Digest
+
+- Keep saved nested image inventory bound to its exact source attribution.
+
+#### Fixed
+
+- Exclude unclaimed canonical containment attributed only to another image,
+  while preserving independently attributed selected-image edges even when
+  another source declares the same relation for another image.
+- Apply original SPDX relationship restrictions per complete provenance record;
+  missing or invalid image references cannot authorize that source context.
+
+
+### Patch 33 — v0.4.33 — 2026-11-25
+
+#### Digest
+
+- Distinguish saved report failures from invalid comparison selections.
+
+#### Fixed
+
+- Identify the affected baseline or candidate when a comparison rejects a
+  saved report or an invalid release or profile selection. The diagnostics
+  omit report paths, contents, and supplied selection values.
+
+
+### Patch 32 — v0.4.32 — 2026-11-23
+
+#### Digest
+
+- Reduce repeated lookups when rendering large offline reports.
+
+#### Fixed
+
+- Match finding evidence link numbers to their rows in the HTML evidence table.
+- Open the selected table when following a row-range link in the findings index.
+
+#### Changed
+
+- Group retained inventory by object kind and index finding history by canonical
+  subject reference for the HTML report.
+- Name offline report tables after their visible headings for screen reader
+  navigation.
+- Link to populated asset groups and show their retained object counts.
+- Order the offline Ports table by saved integer port number.
+- Order the offline Web addresses table by saved integer HTTP status, highest first.
+- Group offline HTML findings by saved disposition and link directly to each group.
+- Filter offline HTML findings by saved severity, including Unknown.
+- Add a severity-ordered index of retained findings to offline HTML reports.
+- Add row-range links to long indexes of findings by saved severity.
+- Paginate long saved-severity indexes with native page disclosures.
+- Page large asset tables by object kind and reveal the page for linked assets.
+- Link retained assets to finding cards by their exact saved subject references.
+- Filter offline HTML assets by direct saved finding subjects.
+- Show assets without retained findings for manual review.
+- Build JUnit metadata from one retained report projection.
+
+
+### Patch 31 — v0.4.31 — 2026-11-04
+
+#### Digest
+
+- Keep frameset documents out of native lexical reflection matches.
+
+#### Fixed
+
+- Exclude parsed frameset openers and retain matches when the same text occurs
+  only in a comment or attribute.
+
+
+### Patch 30 — v0.4.30 — 2026-11-04
+
+#### Digest
+
+- Bind native CI evidence to the job that captured it.
+
+#### Security
+
+- Refuse native CI predicates when terminal attachments differ from the current
+  job's ordered artifact events, even when original stream bytes are identical.
+
+
+### Patch 29 — v0.4.29 — 2026-11-04
+
+#### Digest
+
+- Explain native response observations in the offline HTML report.
+
+#### Added
+
+- Show retained HTML reflection and SQL sampling observations with subject and
+  evidence links, alongside separate findings and execution outcomes.
+
+
+### Patch 28 — v0.4.28 — 2026-11-04
+
+#### Digest
+
+- Keep script data out of native HTML reflection observations.
+
+#### Fixed
+
+- Exclude ambiguous script boundaries from the lexical match and verify
+  the distinction against both script data and ordinary element content.
+
+
+### Patch 27 — v0.4.27 — 2026-11-04
+
+#### Digest
+
+- Compose a finite set of explicitly pinned CVE records in one Experimental
+  SDK operation with independent per-record custody.
+
+#### Added
+
+- Accept two to four distinct wire-5.2 PUBLISHED CVE selections at one immutable
+  commit. Preserve caller order, partial outcomes and independently reopenable
+  original, selection and receipt records.
+
+#### Security
+
+- Check owning workspace identity before and after each receive. Refuse
+  inconsistent handles and keep later unattempted members explicit.
+
+
+### Patch 26 — v0.4.26 — 2026-11-04
+
+#### Digest
+
+- Sample owned SQLite boolean responses with exact native scope and evidence.
+
+#### Added
+
+- Add an Experimental native sampling profile that preserves the status and
+  body digest of one approved response without producing an injection verdict.
+- Verify stable, true and false responses on independently declared vulnerable
+  and parameterized SQLite targets. Retain broken responses as failed jobs.
+
+### Patch 25 — v0.4.25 — 2026-11-04
+
+#### Digest
+
+- Observe owned HTML reflection through a bounded 1337Scope native profile.
+
+#### Added
+
+- Record the exact inert HTML marker as a lexical observation through the
+  existing governed scan, worker evidence and model pipeline.
+- Exercise raw, escaped, comment and broken-target controls through the actual
+  native CLI. Malformed transport remains a failed job.
+
+### Patch 24 — v0.4.24 — 2026-11-04
+
+#### Digest
+
+- Align Python local names with the project naming contract.
+
+#### Changed
+
+- Use lowerCamelCase for owned local bindings and selected internal parameters.
+- Synchronize diagnostic docstrings and the API localization inventory.
+- Check naming drift in CI while preserving explicit compatibility spellings.
+
+### Patch 23 — v0.4.23 — 2026-11-04
+
+#### Digest
+
+- Compare saved 1337Scope functional results with explicit scanner, release and
+  profile selections.
+
+#### Added
+
+- Add an offline repository tool that binds both original report hashes,
+  compares exact compatible oracles and retains per-check outcome changes.
+- Keep missing and incompatible cases, partial runs and measured scanner
+  durations visible while withholding ineligible finite counts.
+
+
+### Patch 21 — v0.4.21 — 2026-11-04
+
+#### Digest
+
+- Require original installed 1337Scope acceptance evidence for the three existing
+  pinned Juice Shop cases before the external-target lane can pass.
+
+#### Changed
+
+- Join exact current-head JUnit cases, installed wheel/source bytes, original
+  Docker bundle, worker reports and retained Findings in a read-only final gate.
+- Require one true positive and two distinct negative controls, with zero skips;
+  keep other scanner tracks and whole-application accuracy explicitly unassessed.
+
+#### Security
+
+- Reject missing, stale, swapped or contradictory source/evidence identities
+  without starting another target or scanner execution.
+
+
+### Patch 20 — v0.4.20 — 2026-11-04
+
+#### Digest
+
+- Expose bounded selected CWE HTTPS acquisition and exact offline replay through
+  a separate experimental CLI profile.
+
+#### Added
+
+- Add `intel cwe https fetch` and `intel cwe https inspect` for fixed pinned
+  catalog sources and verified original evidence roots.
+- Show the full captured notice, independent custody acknowledgements and
+  matched, unsupported and unmatched selected identifiers in portable output.
+
+#### Security
+
+- Reject invalid source and selection inputs before storage or transport work.
+  Preserve known custody facts without usable selection output after failure.
+
+
+### Patch 17 — v0.4.17 — 2026-11-04
+
+#### Digest
+
+- Add a separate bounded selected-CWE HTTPS custody SDK with original-byte
+  replay and explicit evidence publication uncertainty.
+
+#### Added
+
+- Define fixed CWE version URLs, caller-pinned source/notice declarations,
+  canonical selected requests and a separate remote envelope/receipt family.
+- Preserve raw bytes, selected partitions and finite acquisition limits across
+  verified offline relocation without changing the local importer or legacy
+  JSON/gzip source families.
+
+#### Security
+
+- Bind original source, provenance, request, transport outcome and selected
+  content; refuse mixed or corrupted custody and changed canonical limits.
+- Keep independent raw/envelope/receipt acknowledgements and truthful partial,
+  digest, parse and storage failures. Provide no retry, local fallback, CLI,
+  publisher authentication or genuine HTTPS acceptance claim.
+
+
+### Patch 16 — v0.4.16 — 2026-11-04
+
+#### Digest
+
+- Add an opt-in ZIP media gate to the internal intelligence transport as a
+  prerequisite for future bounded remote CWE acquisition.
+
+#### Added
+
+- Admit the fixed `zip` resource preference while retaining exact original
+  bytes, status-only worker framing and existing finite transport limits.
+- Exercise actual standard-library response parsing and isolated worker argv,
+  malformed protocol, partial timeout and cleanup with deterministic fixtures.
+
+#### Security
+
+- Refuse missing, duplicate, parameterized, folded, non-ASCII or oversized ZIP
+  media values before reading a response body. Preserve legacy JSON/gzip
+  headers, argv and media behavior; add no remote CWE SDK or HTTPS acceptance.
+
+
+### Patch 13 — v0.4.13 — 2026-11-04
+
+#### Digest
+
+- Add an explicit 1337Scope native web CI predicate over original current-run
+  evidence, preserving manual triage and complete saved-snapshot reports.
+
+#### Added
+
+- Expose `ci scan --profile native-web` for the existing Git HEAD and Prometheus
+  checks, with ordinary exact STANDARD plan confirmation and explicit
+  severity/status/count selections.
+- Publish JSON/SARIF/JUnit from one verified saved model for both criterion
+  satisfaction and violation; retain independent partial publication outcomes.
+
+#### Security
+
+- Revalidate original successful job/invocation/acquisition and exact current
+  source/detection observations before selecting Findings. Earlier retained
+  positives cannot become detections in a new negative execution.
+- Keep metadata re-normalization separate from unavailable HTTP-body replay,
+  publisher authentication, global scan completeness and reachable-risk claims.
+- Preserve current authority, report no-clobber and truthful refusal, failure,
+  uncertainty and cancellation outcomes.
+
+
+### Patch 12 — v0.4.12 — 2026-11-04
+
+#### Digest
+
+- Add a command-owned 1337Scope assessment demo connecting actual native
+  vulnerability detection, verified original evidence and readable offline HTML.
+
+#### Added
+
+- Expose `demo assessment <new-output-root> --approve-standard-http` for one
+  inert Git HEAD exposure and a separately confirmed fixed-endpoint control.
+- Retain the actual open LOW Finding, original worker metadata and hashes,
+  per-endpoint plans and receipts, evidence index and JSON/HTML/SARIF exports.
+- Verify the clean installed CLI, offline reopen, existing-root refusal,
+  expired consent, changed confirmation, corruption and failure cleanup.
+
+#### Security
+
+- Require separate explicit STANDARD approval before acquiring resources;
+  preserve existing SAFE-only `demo local` behavior and ordinary policy checks.
+- Bind the Finding to the exact exposed endpoint, successful job, scope and
+  registered original evidence. Stop the target before offline processing and
+  require one pinned workspace/model snapshot across every export.
+- Preserve actual partial publication and lost-acknowledgement outcomes;
+  a different fixed endpoint does not resolve the original Finding or establish
+  attack paths, remediation, CVE applicability or complete scanner coverage.
+
+
+### Patch 11 — v0.4.11 — 2026-11-03
+
+#### Digest
+
+- Add an explicit 1337Scope classic directory-index observation through the
+  existing governed native web workflow.
+
+#### Added
+
+- Expose `scan web --check directory-index` and the corresponding SDK selection
+  with a bounded complete-HTML predicate, original worker metadata and a LOW
+  descriptive Finding.
+- Add an independent filesystem-backed local target/oracle covering genuine
+  enumeration, fixed/decoy controls, truthful failed transport and installed
+  SDK/CLI plus offline-reopen acceptance.
+
+#### Security
+
+- Preserve exact target scope, current consent, STANDARD confirmation and one
+  bounded GET without following redirects or listed entries. Filenames and
+  response contents remain transient; unsupported formats do not prove safety.
+- Keep previous native profile media/framing behavior and shared limits intact.
+  The finite profile does not establish sensitive-file contents, general scanner
+  completion or genuine external-application acceptance.
+
+
+### Patch 10 — v0.4.10 — 2026-11-03
+
+#### Digest
+
+- Expose explicit local selected CWE import and original offline inspection
+  through the ordinary Intel CLI and shell routes.
+
+#### Added
+
+- Add `intel cwe import` with exact catalog, mandatory source byte pin,
+  explicit selected identifiers, scope and a bounded local file read.
+- Add `intel cwe inspect` with exact immutable selection and receipt roots,
+  retaining source notices and original supported, unsupported and absent states.
+
+#### Security
+
+- Reuse accepted local custody and complete original ZIP replay; refuse changed
+  roots, source corruption and oversized input without model application.
+- Preserve independent publication acknowledgements, explicit failure outcomes
+  and catalog-day precision without network acquisition or inferred target risk.
+
+
+### Patch 9 — v0.4.9 — 2026-11-03
+
+#### Digest
+
+- Evaluate original native Trivy package-license occurrences against an explicit
+  local expression policy while retaining their source coordinates.
+
+#### Added
+
+- Keep repeated packages and license strings as separate original occurrences,
+  with independent policy decisions and explicit unknown source states.
+
+#### Security
+
+- Require verified original native report ownership and complete image admission
+  before projection; bound source reads, occurrence count and canonical output.
+- Preserve original provenance and digest domains without collection, model
+  writes, package-level aggregation or a legal-compliance verdict.
+
+
+### Patch 8 — v0.4.8 — 2026-11-03
+
+#### Digest
+
+- Add separate local selected CWE source custody with original ZIP retention,
+  fixed source notices and exact offline reconstruction.
+
+#### Added
+
+- Bind explicit catalog, byte pin, selected identifiers and effective input
+  limit to attributed selection envelopes and independent publication receipts.
+- Retain one complete versioned MITRE source-notice bundle and its capture
+  provenance through offline inspection.
+
+#### Security
+
+- Revalidate original owning evidence, context joins and complete ZIP decoding
+  before returning selected assertions; refuse mixed roots and changed notices.
+- Preserve independent publication acknowledgements and bounded failure facts,
+  without HTTP acquisition, model application or a legal-compliance verdict.
+
+
+### Patch 7 — v0.4.7 — 2026-11-03
+
+#### Digest
+
+- Add a pure selected CWE ZIP/XML foundation for explicit schema-8 and
+  compatible schema-7 modes, with original-byte identity and independent bounds.
+
+#### Added
+
+- Expose immutable version-one selected results for exact catalog 5.0 and 4.21
+  inputs, retaining civil-day metadata, source statuses, complete ZIP/expanded
+  facts and at most 64 explicit requested IDs.
+- Keep selected Weakness records, known unsupported Category/Grouping/View
+  identities and absent IDs in separate complete partitions.
+
+#### Security
+
+- Verify complete strict ZIP framing and actual DEFLATE EOF, size and CRC before
+  result publication; bound incremental XML, raw and expanded names, ignored
+  content and canonical selected JSON independently.
+- Refuse DTD/entities, XInclude, malformed unselected entries and resource excess
+  without source acquisition, model writes, inferred applicability or zero risk.
+- Preserve legacy parser/snapshot limits and references; full XSD validation,
+  notice custody, publisher authentication and product import remain separate.
+
+
+### Patch 6 — v0.4.6 — 2026-11-03
+
+#### Digest
+
+- Add an explicit offline comparison of two original selected-path analyses on
+  one exact saved model, with a bounded static Before/After artifact.
+
+#### Added
+
+- Expose `paths compare` with separate original assessment selections, common
+  model/query/clock/budget pins and one explicitly selected focus transition.
+- Retain both complete original outcomes, exact JSON/SVG downloads and static
+  graphs without new JavaScript or changes to the single-state renderer.
+
+#### Security
+
+- Reuse unchanged source admission and path analysis twice, then reread the
+  actual owning basis before success; reject out-of-focus state changes and
+  oversized paired output without model, workspace or evidence writes.
+- Preserve UNKNOWN and separate completeness indicators; derive no causal,
+  remediation-efficacy, physical-access or compromise-probability verdict.
+
+
+### Patch 5 — v0.4.5 — 2026-11-03
+
+#### Digest
+
+- Add finite selected CVE 5.2 HTTPS acquisition and offline inspection with
+  original source custody and retained data notices.
+
+#### Added
+
+- Expose `intel cve https fetch|inspect` for one explicitly pinned published
+  record, with mandatory commit/CVE/SHA-256 and distinct version-one roots.
+- Retain the unchanged normalized snapshot inside a bounded selection envelope,
+  including original source, request limits and complete attributed data notices.
+
+#### Security
+
+- Revalidate original role/media/budgets, acquisition provenance, exact receipt
+  and source bytes before interpreting assertions; preserve independent storage
+  acknowledgements and honest partial/failure outcomes without model writes.
+- Keep data terms separate from schema licensing, publisher authentication,
+  target applicability and contextual risk.
+
+
+### Patch 4 — v0.4.4 — 2026-11-03
+
+#### Digest
+
+- Add bounded, read-only policy projection of original CycloneDX 1.6 license
+  occurrences through the existing image/SBOM evidence owners.
+
+#### Added
+
+- Provide an opt-in Internal SDK projection retaining original component aliases,
+  license indexes, image digest kind, acquisition manifest, source hash and policy.
+- Evaluate accepted expression and identifier occurrences independently; preserve
+  omitted, empty and unsupported information as explicit unknown states.
+
+#### Security
+
+- Revalidate the complete existing inventory and original evidence before
+  interpretation, with finite row/result budgets and whole-operation refusal.
+  No compliance verdict, model write or runtime collection is introduced.
+
+
+### Patch 3 — v0.4.3 — 2026-11-03
+
+#### Digest
+
+- Add explicit pinned EPSS HTTPS acquisition and offline inspection with original
+  remote custody, finite selected-ID normalization and honest failure outcomes.
+
+#### Added
+
+- Expose `intel epss https fetch|inspect` with mandatory archive commit, day, model
+  and raw SHA-256 pins, retained FIRST attribution/terms and separate remote roots.
+- Verify installed original-source acquisition and relocated replay through a
+  guarded hosted acceptance checkpoint, separately from deterministic tests.
+
+#### Fixed
+
+- Return explicit storage failure when a local selected-EPSS receipt exceeds its
+  ceiling, preserving earlier publication acknowledgements without claiming rollback.
+
+#### Changed
+
+- Share isolated child lifetime/framing ownership between typed CISA and EPSS
+  profiles; preserve default CISA request admission and JSON worker invocation.
+
+#### Security
+
+- Keep finite gzip/selection budgets, exact original-source joins, independent
+  acknowledgements and unmatched IDs; byte pins do not authenticate publishers.
+
+
+### Patch 2 — v0.4.2 — 2026-11-03
+
+#### Digest
+
+- Connect explicit local selected-EPSS imports to original evidence custody and
+  offline inspection. HTTPS and publisher authentication remain separate.
+
+#### Added
+
+- Add separate selected-envelope and acquisition-receipt identities retaining
+  source terms, model/time, exact gzip evidence and requested/unmatched CVEs.
+- Expose explicit `intel epss import|inspect` without model mutation or changes
+  to legacy intelligence import, replay and Finding application.
+
+#### Security
+
+- Enforce caller-expected artifact roles, types and finite content budgets before
+  original reads; reparse source bytes on reopen and reject future score clocks.
+- Preserve independent raw/selection/receipt acknowledgements, including uncertain
+  publication, instead of inferring rollback or complete custody after failure.
+
+
+### Patch 1 — v0.4.1 — 2026-11-03
+
+#### Digest
+
+- Establish a bounded experimental EPSS gzip selection decoder for the remaining
+  M3 profile work. Acquisition, original receipt replay and installed CLI
+  inspection remain separate; this does not publish a release.
+
+#### Added
+
+- Validate one complete finite gzip/CSV corpus while retaining only explicitly
+  selected CVE assertions, exact publisher model/time metadata and unmatched IDs.
+  Separate selection references bind source hashes and decode facts without
+  changing legacy intelligence schemas or shared byte limits.
+
+
+### Patch 0 — v0.4.0 — 2026-11-02
+
+#### Digest
+
+- Prepare the next M3 development assessment: a Python 3.13 baseline, required
+  pinned FuzzyRoutines, selected source interpretation and readable offline HTML.
+  This records development progress; it does not publish a release or claim live
+  publisher authentication or complete M3 intelligence acceptance.
+
+#### Added
+
+- Interpret explicit numeric CVSS base scores using FuzzyRoutines 2.1.0's public
+  five-level UFS, retaining original grades, unknowns and reproducibility versions.
+- Explain retained actions, object inventory, Findings, source assertions and next
+  steps in HTML. Internal JSON, identifiers and provenance remain in disclosures;
+  JSON/SARIF/JUnit and saved report schema 1 retain their existing contracts.
+- Expose bounded `intel inspect --identifier` details, separate publisher CVSS
+  assertions and derived CVSS 2 base calculations, with explicit applicability limits.
+- Connect actual owned detection, a fixed control, clearly fictional training
+  Intel and readable saved reports in a verified installed walkthrough.
+- Add bounded offline selected-graph inspection through `paths analyze --html`,
+  preserving original proof, uncertainty and structural-cut semantics, with exact
+  JSON and static SVG downloads from the same artifact.
+
+- Add opt-in source-bound SPDX license-expression policy inspection to the
+  verified image view, preserving separate declared/concluded assertions,
+  explicit unknowns and exact original acquisition/alias provenance.
+
+#### Fixed
+
+- Accept observed CISA KEV publisher prose with outer whitespace and Unicode Zs
+  separators while retaining original raw bytes and strict structured fields.
+- Synchronize documentation pins and hashes, Actions/public-template copies and
+  clean-wheel documentation dependency preparation; use the active milestone.
+
+#### Changed
+
+- Require Python 3.13 or newer and exactly `fuzzyroutines==2.1.0` in new builds;
+  update tooling, containers, package tests and cross-platform CI. Historical
+  v0.3.0 recovery remains bound to its actual original runtime/evidence profile.
+- Update current source installation instructions to install declared runtime
+  dependencies. PyPI publisher setup, authentication and uploads remain paused.
+
 ## Minor 0.3
 
 ### Patch 0 — v0.3.0 — 2026-10-29

@@ -6,8 +6,6 @@
 from __future__ import annotations
 
 import os
-import shutil
-import subprocess
 import sys
 from dataclasses import dataclass
 from enum import StrEnum
@@ -15,8 +13,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import TextIO
 
-MINIMUM_PYTHON_VERSION = (3, 11)
-DOCKER_COMPOSE_TIMEOUT_SECONDS = 5
+MINIMUM_PYTHON_VERSION = (3, 13)
 
 
 class DoctorStatus(StrEnum):
@@ -68,26 +65,22 @@ class DoctorReport:
         return "\n".join(lines)
 
 
-def CollectDoctorReport(working_directory: Path | None = None) -> DoctorReport:
+def CollectDoctorReport(workingDirectory: Path | None = None) -> DoctorReport:
     """Inspect the local runtime without modifying configuration or user state.
 
-    May run a bounded docker compose version query. Does not start targets or change
-    configuration.
-
     Args:
-        working_directory: Directory to inspect, or None for the current directory.
+        workingDirectory: Directory to inspect, or None for the current directory.
 
     Returns:
-        Ordered runtime, package, directory, optional Compose and configuration checks.
+        Ordered runtime, package, directory, and configuration checks.
     """
 
-    directory = working_directory or Path.cwd()
+    directory = workingDirectory or Path.cwd()
     return DoctorReport(
         checks=(
             CheckPythonRuntime(),
             CheckPackageInstallation(),
             CheckWorkingDirectory(directory),
-            CheckDockerCompose(),
             CheckConfigurationBoundary(),
         )
     )
@@ -141,7 +134,7 @@ def CheckPackageInstallation() -> DoctorCheck:
     """
 
     try:
-        installed_version = version("1337")
+        installedVersion = version("1337")
 
     except PackageNotFoundError:
         return DoctorCheck(
@@ -153,7 +146,7 @@ def CheckPackageInstallation() -> DoctorCheck:
     return DoctorCheck(
         identifier="package",
         status=DoctorStatus.PASS,
-        summary=f"1337 {installed_version} is installed.",
+        summary=f"1337 {installedVersion} is installed.",
     )
 
 
@@ -185,53 +178,6 @@ def CheckWorkingDirectory(directory: Path) -> DoctorCheck:
         identifier="workspace",
         status=DoctorStatus.PASS,
         summary=f"{directory} is readable and writable.",
-    )
-
-
-def CheckDockerCompose() -> DoctorCheck:
-    """Check optional Compose support without starting a container or target.
-
-    Runs only a bounded version query when Docker exists; no daemon workload is started.
-
-    Returns:
-        PASS for available Compose, or WARN for absent, failing or timed-out queries.
-    """
-
-    if shutil.which("docker") is None:
-        return DoctorCheck(
-            identifier="docker-compose",
-            status=DoctorStatus.WARN,
-            summary="Docker is unavailable; target-backed functional tests will skip.",
-        )
-
-    try:
-        result = subprocess.run(
-            ("docker", "compose", "version"),
-            capture_output=True,
-            check=False,
-            shell=False,
-            text=True,
-            timeout=DOCKER_COMPOSE_TIMEOUT_SECONDS,
-        )
-
-    except (OSError, subprocess.TimeoutExpired):
-        return DoctorCheck(
-            identifier="docker-compose",
-            status=DoctorStatus.WARN,
-            summary="Docker Compose could not be queried; functional tests will skip.",
-        )
-
-    if result.returncode:
-        return DoctorCheck(
-            identifier="docker-compose",
-            status=DoctorStatus.WARN,
-            summary="Docker Compose is unavailable; functional tests will skip.",
-        )
-
-    return DoctorCheck(
-        identifier="docker-compose",
-        status=DoctorStatus.PASS,
-        summary="Docker Compose is available for repository-owned synthetic targets.",
     )
 
 

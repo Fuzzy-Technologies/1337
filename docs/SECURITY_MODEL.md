@@ -74,11 +74,7 @@ can query `ModelState.Objects()` or filter by a typed `ObjectKind`. Future TUI,
 graph, domain-profile, and index consumers must query the same snapshot; they must
 not establish another authoritative model.
 
-The generic Asset identity/attributes and typed relationship boundary leave room
-for future domain profiles under [ADR 0011](adr/0011-domain-profiles-for-robotics-and-cyber-physical-systems.md).
-Robotics/CPS objects and graph analysis are not implemented by this foundation.
-New object/relation kinds require an explicit schema/compatibility decision.
-Unknown kind values are rejected rather than silently stored as extensions.
+Asset attributes and typed relationships retain the recorded domain context. Unknown object and relation kinds are rejected when the model is reopened.
 
 ## Portable persistence
 
@@ -100,6 +96,22 @@ transition. Exact current-state replay does not write. A stale proposal raises
 same-directory temporary file, file flush/fsync, atomic replacement, and POSIX
 directory synchronization. Windows retains file synchronization and atomic
 replacement without claiming POSIX directory durability.
+
+Before publication, the store serializes the proposed `ToDict()` once and checks
+the complete final UTF-8 bytes, including the terminal newline, against the
+existing size limit. The same strict JSON decoder and `ModelState.FromDict` used
+by `Open` must accept those bytes before writer-path preparation or locking.
+The exact admitted bytes are published without reserialization; the returned
+snapshot is the concrete decoded state. No runtime-class shortcut substitutes
+for checking the actual wire.
+
+Correct inherited record and scalar representations remain usable. Unknown
+serialized fields and scalar values rendered as unsupported JSON objects fail
+before durable changes. Readable JSON attributes retain their actual wire
+representation. The caller's Python object is not changed; extra Python fields
+do not define new persisted model semantics. This costs one proposed-document
+decode in addition to reading the current snapshot, while payload serialization
+still occurs once. Generic attributes remain the documented extension boundary.
 
 If writing raises after replacement, the new revision may already exist. Reopen
 before retrying. Failed saves clean owned temporary files and locks. The store
@@ -136,42 +148,6 @@ assert store.Open().Objects(ObjectKind.HOST) == (host,), "Portable host state ch
 This bounded example only writes synthetic state. Its opaque context references
 are illustrative and grant no permission to execute a tool.
 
-## Explicit adapter ingestion
+## Reports
 
-`ModelState.ApplyAdapterResult(result, bindings, provenance)` consumes existing
-SDK `NormalizedObservation`, `ObjectEnrichment`, and `RelationEnrichment` values.
-`bindings` is a first-party mapping from each used provider reference to a validated
-`ObjectIdentity`. A model object must exist already or be created by the same
-batch before observations or relations can refer to it.
-
-For example, an SDK host reference maps to a Host identity with the reported
-literal address. A provider's TCP port reference maps to a Port key built from that
-canonical host identity, protocol, and number. Changing the provider's reference
-spelling does not change the authoritative object when the mapping stays the same.
-
-The boundary requires provenance to match the executor-owned adapter ID, target,
-provider version, raw evidence references, and terminal outcome. Failed acquisition
-can retain explicitly reported partial observations with its actual failed outcome;
-normalization does not convert it into success. Unsupported kinds, mismatched
-bindings, missing subjects, malformed envelopes, and inconsistent attribution fail
-without changing the original model. Scope authorization remains upstream.
-`NormalizedFinding` values remain in the original SDK result until explicitly
-bound by the [finding owner](FINDINGS.md). That owner normalizes evidence-linked
-findings into the same canonical model; this generic SDK boundary does not infer
-check equivalence or finding identity.
-
-## Focused verification
-
-```bash
-PYTHONPATH=src python -m pytest -o addopts='' \
-  tests/unit/test_model.py \
-  tests/contract/test_security_model_contract.py \
-  tests/integration/test_security_model_integration.py
-```
-
-These suites cover identity normalization, exact replay, attributable patch
-history, typed relations/projections, strict schemas, explicit SDK ingestion,
-real evidence/workspace persistence, workspace relocation, competing writers,
-unsafe paths, corruption, and pre/post-commit failure behavior. They never execute
-an external tool or scan a network target. Full product/documentation gates remain
-with PR CI under the owner's development workflow.
+An exported report records the model revision and snapshot digest. See [evidence-linked reports](REPORTING.md) and [report export](REPORT_EXPORT.md) for the formats and receipts.

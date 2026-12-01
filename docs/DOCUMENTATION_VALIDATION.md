@@ -8,7 +8,7 @@ API reference. Publication is a separate protected-branch operation.
 
 ## Reproduce the gate
 
-The `Documentation` workflow uses Python 3.11 and the repository's pinned uv.
+The `Documentation` workflow uses Python 3.13 and the repository's pinned uv.
 Documentation dependencies have their own fully hashed transitive lock; none are
 added to the product wheel's runtime requirements.
 
@@ -18,13 +18,23 @@ uv pip install --python .venv/bin/python --require-hashes -r docs/requirements-a
 .venv/bin/python tools/documentation_publication_policy.py .github/workflows/documentation.yml
 .venv/bin/python tools/source_documentation_audit.py --check
 .venv/bin/python tools/locale_documentation.py validate --output _build/docs/locales.json
-.venv/bin/python tools/build_api_reference.py
-.venv/bin/python tools/verify_documentation_render.py
 .venv/bin/python tools/prepare_product_site.py --output _build/product-source
 ```
 
+Select the registered versions and build the API using the
+[versioned build and transfer commands](site/README.md#versioned-api-publication-and-release-transfer).
+Before tagging, 0.4.0 gets its own immutable render. On subsequent builds the
+selector verifies the published 0.4.0 and 0.3.0 archives and the builder renders
+`latest`. Verify the rendered math with the real local browser after the build.
+
+```bash
+.venv/bin/python tools/verify_documentation_render.py
+```
+
 The strict builder provisions a fresh environment outside the checkout, installs
-the new wheel without runtime dependencies, rejects runtime imports and dynamic
+the documentation tooling and exported base runtime dependencies together under
+their locked hashes, and installs the new wheel without further dependency resolution.
+It rejects runtime imports and dynamic
 inspection, compares every packaged Python source byte with the checkout, and
 renders twice into fresh temporary output outside the checkout before copying
 validated public files to the artifact staging area. `SOURCE_DATE_EPOCH` fixes generated dates to the
@@ -42,12 +52,14 @@ Build staged product sources with the official pinned `actions/jekyll-build-page
 action as the workflow does, or an equivalent installed GitHub Pages Jekyll stack:
 
 ```bash
-jekyll build --source _build/product-source --destination _build/product-site
+jekyll build --source "$PWD/_build/product-source" --destination "$PWD/_build/product-site"
 mkdir -p _build/pages
-.venv/bin/python tools/compose_documentation.py \
-  --product-site _build/product-site --api-root _build/api-reference \
-  --output _build/pages/site --base-path /1337 --revision "$(git rev-parse HEAD)"
 ```
+
+Compose the product and API using the verified archives selected above. The
+[composition guide](PAGES_COMPOSITION.md#cli-contract) lists the inputs for the
+initial release and subsequent deployments. Both serve the current reference,
+the separate 0.4.0 edition and the original 0.3.0 edition.
 
 The API renderer excludes generated source maps, the optional intersphinx binary
 inventory and the compressed sitemap; the HTML, XML sitemap, search data and

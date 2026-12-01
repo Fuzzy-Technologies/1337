@@ -1,8 +1,10 @@
 ---
 layout: default
 lang: ru
+utility_label: Справочник API и оформление
+light_label: Светлая тема
 title: 1337 Security Workbench
-description: Открытая рабочая среда для задач информационной безопасности от Fuzzy Technologies. Запускайте согласованные проверки, сохраняйте доказательства и разбирайте результаты офлайн.
+description: Открытая рабочая среда ИБ от Fuzzy Technologies. Инженеры, ИИ-помощники и CI работают с одними находками, исходными данными и отчётами.
 ---
 
 <header class="site-header">
@@ -20,10 +22,10 @@ description: Открытая рабочая среда для задач инф
 <section class="hero hero-grid" aria-labelledby="intro">
 <div class="hero-secondary">
 <p class="eyebrow">Открытая рабочая среда для ИБ</p>
-<h2 class="hero-hook" id="intro">Проверяйте системы.<br><strong>Сохраняйте доказательства.</strong></h2>
-<p>1337 собирает согласованные проверки, их результаты и исходные доказательства в одном локальном рабочем пространстве. К результатам можно вернуться, проверить, на чём основан каждый вывод, и передать отчёт коллегам, даже если проверенная система уже недоступна.</p>
+<h2 class="hero-hook" id="intro">Разбирайте находки.<br><strong>Сохраняйте доказательства.</strong></h2>
+<p>1337 — открытая рабочая среда для пентеста и расследования инцидентов. Инженер может проследить находку до исходных данных, поручить ИИ-помощнику разобрать ту же запись и передать коллеге отчёт вместе с доказательствами.</p>
 <div class="links hero-actions">
-<a class="primary-action" href="#get-started">Попробовать демо</a>
+<a class="primary-action" href="#get-started">Попробовать офлайн-демо</a>
 <a href="#roadmap">Планы развития</a>
 </div>
 </div>
@@ -37,32 +39,33 @@ description: Открытая рабочая среда для задач инф
 <div class="model-panel">
 <div class="model-summary">
 <h3>Модель объектов ИБ</h3>
-<p>Встроенные проверки строят карту активов, сервисов и конечных точек. Последующие проверки и подключаемые инструменты обогащают модель наблюдениями и находками. 1337 связывает каждую находку с затронутыми объектами и исходными доказательствами.</p>
+<p>Модель объектов ИБ связывает активы, сервисы и конечные точки с наблюдениями, находками и исходными данными. Эти связи сохраняются, даже если проверенная система уже недоступна.</p>
 </div>
 <div class="grid model-roles">
 <article class="card">
 <h3>Инженер</h3>
-<p>Задаёт область проверки, утверждает план и сверяет выводы с доказательствами.</p>
+<p>Выбирает материалы для разбора и сверяет выводы с первоисточником.</p>
 </article>
 <article class="card">
 <h3>CI</h3>
-<p>Запускает согласованные проверки, оценивает результаты по заданным правилам и сохраняет рабочее пространство как артефакт сборки.</p>
+<p>Проверяет сохранённое рабочее пространство, экспортирует отчёты и хранит доказательства вместе со сборкой.</p>
 </article>
 <article class="card">
 <h3>ИИ-агент</h3>
-<p>Через тот же CLI предлагает проверки и помогает разобраться с находками в сохранённом рабочем пространстве.</p>
+<p>Сравнивает наблюдения через CLI или Python SDK и указывает, какая исходная запись подтверждает вывод.</p>
 </article>
 </div>
 <p class="model-handoff">Если проверка в CI блокирует выпуск, ИИ-агент может показать, из-за какой находки сработало правило. Инженер открывает ту же модель офлайн, проверяет первоисточник и решает, что делать дальше.</p>
+<p><a href="#saved-web-demo">Проследить находку до источника в офлайн-демо →</a></p>
 </div>
 </section>
 
 <section class="content-section">
-<h2 id="workflow">От проверки к отчёту</h2>
+<h2 id="workflow">От исходных данных к отчёту</h2>
 <div class="grid">
 <article class="card">
-<h3>Задайте область проверки</h3>
-<p>Выберите системы и проверки, на которые у вас есть разрешение. Политика определяет допустимые действия и где нужно подтверждение.</p>
+<h3>Соберите исходные материалы</h3>
+<p>Начните с семи готовых примеров или выбранного файла с данными об уязвимостях. Рабочее пространство сохраняет источник и его SHA-256, чтобы коллега мог проверить результат.</p>
 </article>
 <article class="card">
 <h3>Соберите картину системы</h3>
@@ -76,16 +79,27 @@ description: Открытая рабочая среда для задач инф
 </section>
 
 <section class="content-section">
-<h2 id="community">Доступно в Community v0.3.0</h2>
-<p>Начать можно с демо, которое целиком работает на вашем компьютере. В релизе есть интерактивная консоль, базовые HTTP-проверки и собственные веб-проверки, а также сценарии с Nmap, Nuclei и Trivy. Рабочее пространство можно сохранить, а отчёты выгрузить в HTML, JSON, SARIF или JUnit. В CI можно запускать согласованные проверки и принимать решение по заданным критериям.</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">Что вошло в релиз →</a></p>
+<h2 id="community">Community v0.4.0</h2>
+<p>В демо семь информационных находок, и от каждой можно перейти к сохранённой записи. В учебном примере отдельная вымышленная запись CVE содержит базовую оценку CVSS 8,1. Можно проверить источник оценки и пересчитать её через Python SDK.</p>
+<p>Для выбранных записей CVE, CWE, CISA KEV и EPSS можно сверить издателя и версию каталога. Наблюдения одного и того же признака в одном месте объединяются в находку с историей источников. У связей со стандартами есть собственная версия, обоснование и история проверки.</p>
+<div class="links">
+<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">Что нового и файлы выпуска</a>
+<a href="{{ '/guide/en/guided-assessment/' | relative_url }}">Откуда взялись две оценки (EN)</a>
+<a href="{{ '/guide/en/findings/' | relative_url }}">Как находка сохраняет доказательства (EN)</a>
+<a href="{{ '/guide/en/standards/' | relative_url }}">Привязка к стандартам (EN)</a>
+</div>
 </section>
 
-<section class="content-section">
-<h2 id="development">Уже в ветке develop</h2>
-<p>В ветке 0.4 появился пошаговый сценарий оценки и более наглядные офлайн-отчёты в HTML. Выбранные записи CVE, CWE и EPSS дополняют сведения о найденной проблеме. FuzzyRoutines даёт пятиуровневую интерпретацию оценки CVSS, а исходный балл виден в отчёте.</p>
-<p>Добавились собственные веб-проверки и офлайн-импорт перечней компонентов в формате CycloneDX (SBOM), отчётов SARIF и журналов syslog. Первые инструменты анализа графа позволяют исследовать отдельные пути и сравнивать их состояние по сохранённым данным.</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">История изменений develop →</a></p>
+<section class="content-section" id="development">
+<h2 id="saved-web-demo">Разберите семь сохранённых ответов портала</h2>
+<p>После установки 1337 выполните <code>python -m fuzzy1337 demo saved-web portal-review --json</code> в каталоге, где ещё нет папки <code>portal-review</code>. Демо читает подготовленные примеры с перенаправлениями, формами входа, cookie и настройками кеширования. Всё работает офлайн.</p>
+<p>Откройте <code>portal-review/reports/overview.html</code>, чтобы проследить любую из семи информационных находок до исходной записи. Шесть примеров удалось оценить. В одном случае данных недостаточно, чтобы определить, применима ли cookie, и результат помечен как неизвестный. CI может сверить те же числа в <code>scan-summary.json</code>.</p>
+<p>Демо создаёт обзор и отчёт по модели. Чтобы сопоставить два перенаправления, выполните команду ниже: в одном ответе сохраняется HTTPS, другой переводит на HTTP. Команда запишет <code>portal-review/reports/comparison.html</code>. Передайте коллеге папку <code>portal-review/</code> целиком, чтобы вместе с отчётом у него были исходные записи.</p>
+<pre><code>python -m fuzzy1337 response compare-posture portal-review/inputs/02.json portal-review/inputs/01.json --output-html portal-review/reports/comparison.html --json</code></pre>
+<div class="links">
+<a href="{{ '/guide/en/saved-web/' | relative_url }}">Запустить офлайн-демо (EN)</a>
+<a href="{{ '/guide/en/saved-web/' | relative_url }}#show-how-ci-can-compare-two-observations">Сравнить перенаправления (EN)</a>
+</div>
 </section>
 
 <section class="content-section">
@@ -93,7 +107,7 @@ description: Открытая рабочая среда для задач инф
 <div class="grid">
 <article class="card">
 <h3>AppSec и пентест</h3>
-<p>Проверьте согласованный сервис и передайте разработчикам доказательства по обнаруженной проблеме.</p>
+<p>Передайте разработчику находку вместе с записями, которые помогут проверить проблему.</p>
 </article>
 <article class="card">
 <h3>DevSecOps</h3>
@@ -111,7 +125,7 @@ description: Открытая рабочая среда для задач инф
 <div class="architecture-grid">
 <article class="architecture-card">
 <h3>Web Scanner NG и граф достижимости</h3>
-<p>Расширяем собственные проверки веб-приложений и API. В графе можно будет увидеть, какие активы достижимы, какие пути атаки возможны и на каких данных основаны выводы.</p>
+<p>Web Scanner NG и активные проверки разрабатываются для следующих версий. В планах также карта связей между активами с переходом к исходным данным.</p>
 </article>
 <article class="architecture-card">
 <h3>Интерактивный анализ</h3>
@@ -123,7 +137,7 @@ description: Открытая рабочая среда для задач инф
 </article>
 <article class="architecture-card">
 <h3>Интеграции и ИИ</h3>
-<p>API, SDK, интеграции с CI и доступ к 1337 через MCP с контролем по политикам и свободой выбора ИИ-модели и поставщика.</p>
+<p>Расширяем Python SDK и интеграции с CI. В планах — доступ через MCP с контролем разрешений и возможностью выбрать ИИ-модель и её поставщика.</p>
 </article>
 </div>
 <p><a href="https://github.com/Fuzzy-Technologies/1337/milestones">Открытый план разработки →</a></p>
@@ -131,23 +145,26 @@ description: Открытая рабочая среда для задач инф
 
 <section class="content-section">
 <h2 id="get-started">Попробуйте 1337 на своём компьютере</h2>
-<p>Быстрый старт покажет, как запустить локальное демо, сохранить доказательства и открыть готовый отчёт офлайн. Инструкции на английском.</p>
+<p>Для установки <a href="https://pypi.org/project/1337/0.4.0/">1337 0.4.0</a> нужен CPython 3.13 или новее. Для установленной 0.3.0 доступно <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/">руководство этой версии</a>.</p>
 <div class="links">
-<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md">Быстрый старт</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md">Для ИИ-агентов</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md">Для CI</a>
+<a class="primary-action" href="{{ '/guide/ru/quickstart/' | relative_url }}">Быстрый старт на русском</a>
+<a href="{{ '/guide/ru/agents/' | relative_url }}">Для ИИ-агентов</a>
+<a href="{{ '/guide/ru/ci/' | relative_url }}">Для CI</a>
+<a href="{{ '/guide/ru/' | relative_url }}">Руководство по эксплуатации</a>
+<a href="{{ '/api/latest/ru/' | relative_url }}">Справочник Python API</a>
 </div>
 </section>
 
 <section class="content-section">
 <h2 id="project">Открытое ядро Community</h2>
-<p>Fuzzy Technologies разрабатывает 1337 открыто. Ядро Community распространяется по лицензии Apache 2.0.</p>
+<p><a href="https://fuzzy-technologies.com/ru/">Fuzzy Technologies</a> разрабатывает 1337 открыто. Ядро Community распространяется по лицензии Apache 2.0.</p>
 <div class="links">
 <a href="https://github.com/Fuzzy-Technologies/1337">Код на GitHub</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/VISION.md">Видение проекта</a>
+<a href="{{ '/guide/en/vision/' | relative_url }}">Видение проекта (EN)</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">Предыдущий выпуск · v0.3.0</a>
 </div>
 </section>
 
 <footer class="site-footer">
-<strong>1337 Security Workbench by Fuzzy Technologies</strong>
+<strong>1337 Security Workbench by <a href="https://fuzzy-technologies.com/">Fuzzy Technologies</a></strong>
 </footer>

@@ -18,8 +18,8 @@ Keep latest behavior. An explicit `--release-version 0.3.0` additionally renders
 `/1337/api/0.3.0/{locale}/` independently from the same clean installed wheel.
 The requested stable numeric version must match package metadata. Every route
 gets its own site URL, language navigation, relative assets, search and sitemap.
-The existing 180-second renderer allowance remains for latest alone; two
-independent channels receive a finite 360-second allowance.
+The 0.3.0 renderer allowed 180 seconds for latest alone and 360 seconds for
+both channels. The 0.4.0 allowances are recorded below.
 Release source links select the exact `v0.3.0` tag. English remains canonical;
 RU/zh-cn remain visibly marked English fallback where translation is missing.
 
@@ -74,6 +74,36 @@ provider-specific token format. The existing 1024-character ceiling remains;
 whitespace, control/non-ASCII characters and interior padding refuse before
 transport. Credentials still travel only through private child stdin to the
 fixed API request header and never to asset/CDN requests or child argv/environment.
+
+### Extension for the 0.4.0 release
+
+Register 0.3.0 and 0.4.0 as the two immutable API versions. A 0.4.0
+candidate must acquire the original published 0.3.0 pair. Only a 404 for the
+current version's exact tag can select a new 0.4.0 render and transfer archive.
+Once both versions are tagged, every later checkout mounts both original
+archives beside fresh latest locales. The `/1337/api/latest/` entry point
+links all three current locales. Adding a future immutable version requires
+an explicit update to the registration and retention policy.
+
+Retained source selection verifies the annotated tag, its commit and tree,
+commit timestamp, both release asset digests and the complete transfer
+inventory. The two released 0.3.0 asset digests are fixed in the selector.
+The 0.3.0 archive is 24,093,777 bytes with SHA-256
+`cb6be49340862ff2fef1319124f17962299b162fc0e83b6b2f5d480b3016ebca`.
+Its transfer manifest has SHA-256
+`df18085c6f553a6506323b9a54be563df9948cb440175dd5b295df4f7b750142`.
+Both files in artifact `12930591256` from the [accepted master render](https://github.com/Fuzzy-Technologies/1337/actions/runs/40946925623)
+match the [published 0.3.0 release assets](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0).
+
+Each 0.4.0 reproducibility pass allows 240 seconds per three-locale reference
+channel, giving latest and the release reference 480 seconds together. Both
+complete passes and their byte comparison must succeed before sealing. The
+30-minute documentation job also covers setup, source checks and site assembly.
+
+Each release has its own 120-second acquisition budget. The selector publishes
+its retained directory only after every required release passes verification.
+Release delivery continues to select the original archive and manifest by the
+exact accepted master Documentation run and attempt.
 
 ## Consequences
 

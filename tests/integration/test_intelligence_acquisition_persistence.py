@@ -13,6 +13,7 @@ from dataclasses import replace
 import pytest
 
 from fuzzy1337 import intelligence_acquisition as acquisition
+from fuzzy1337 import intelligence_receiver as receiver
 from fuzzy1337.evidence import EvidenceError, EvidenceProvenance, LocalEvidenceStore
 from fuzzy1337.findings import ApplyVerifiedFindings, Finding, FindingSeverity
 from fuzzy1337.intel_references import SourceOrigin
@@ -156,8 +157,8 @@ def test_OwnedActualReceiverSuccessPublishesRawSnapshotReceiptAndReplaysThroughP
         'sys.stdout.buffer.write(b\'{"status":200}\\n\' + ' + repr(raw) + ')\n',
         encoding="utf-8",
     )
-    monkeypatch.setattr(acquisition, "__file__", str(tmp_path / "intelligence_acquisition.py"))
-    original = acquisition.subprocess.Popen
+    monkeypatch.setattr(receiver, "__file__", str(tmp_path / "intelligence_receiver.py"))
+    original = receiver.subprocess.Popen
     processes = []
 
     def Popen(*args, **kwargs):
@@ -172,7 +173,7 @@ def test_OwnedActualReceiverSuccessPublishesRawSnapshotReceiptAndReplaysThroughP
 
         return process
 
-    monkeypatch.setattr(acquisition.subprocess, "Popen", Popen)
+    monkeypatch.setattr(receiver.subprocess, "Popen", Popen)
     outcome = AcquireIntelligenceSnapshot(
         model.root, SnapshotRequest(source, max_bytes=len(raw) + 1, timeout_seconds=3),
         scope_reference="scope:owned",
@@ -207,8 +208,8 @@ def test_ProductionImportReplayAndVerifiedConsumerPreserveOriginalSourceAndFindi
 ):
     """The implemented API feeds the actual canonical consumer without changing owner triage."""
 
-    model, finding_reference = Context(tmp_path)
-    original_model = (model.root / "state/model/model.json").read_bytes()
+    model, findingReference = Context(tmp_path)
+    originalModel = (model.root / "state/model/model.json").read_bytes()
     times = iter(("2026-10-13T10:00:00.000000+00:00", "2026-10-13T10:00:01.000000+00:00"))
     monkeypatch.setattr(acquisition, "AcquisitionTime", lambda: next(times))
     outcome = AcquireIntelligenceSnapshot(
@@ -218,7 +219,7 @@ def test_ProductionImportReplayAndVerifiedConsumerPreserveOriginalSourceAndFindi
     assert outcome.state is AcquisitionState.SUCCEEDED and outcome.snapshot_record is not None, (
         "Actual production import did not publish a replayable parsed source"
     )
-    assert (model.root / "state/model/model.json").read_bytes() == original_model, (
+    assert (model.root / "state/model/model.json").read_bytes() == originalModel, (
         "Acquisition silently mutated the canonical finding/model state"
     )
     moved = tmp_path / "moved"
@@ -229,7 +230,7 @@ def test_ProductionImportReplayAndVerifiedConsumerPreserveOriginalSourceAndFindi
     provenance = ModelProvenance("intel", "run:enrichment", "2026-10-13T11:00:00Z",
                                  "scope:owned", "target:owned")
     proposal, delta = ApplyVerifiedEnrichment(
-        state, finding_reference, (CVE,), (replayed,), provenance, moved,
+        state, findingReference, (CVE,), (replayed,), provenance, moved,
         as_of="2026-10-13T11:00:00Z", max_age_seconds=86400,
     )
     model.Save(proposal, expected_revision=delta.previous_revision)

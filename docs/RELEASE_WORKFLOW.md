@@ -133,72 +133,16 @@ contracts into `master`.
 
 A release is cut only from an accepted `develop` state.
 
-```text
-develop
-   ↓
-release/X.Y.Z
-   ↓
-release validation + version/changelog finalization
-   ↓ PR
-master
-   ↓
-annotated tag vX.Y.Z
-   ↓
-GitHub Release from the existing tag
-   ↓ PR/back-merge
- develop
-```
+The release branch carries a reviewed milestone scope from development into protected `master`. Each public version gets its own annotated tag, package files and GitHub Release.
 
-Release procedure:
+Release procedure for Community 0.4.0:
 
-1. Create `release/X.Y.Z` from the exact accepted `develop` commit.
-2. Freeze unrelated feature work out of the release branch.
-3. Run the complete configured release gates after the final tracked change.
-4. Finalize release metadata, including package/version metadata once packaging exists, plus the strict changelog entry.
-5. Open a PR from `release/X.Y.Z` to `master`.
-6. Review the exact release diff and evidence.
-7. Merge to `master` without bypassing required checks.
-8. Wait for the actual required `master` push jobs to finish successfully on the
-   exact resulting release SHA, including the deployed documentation. A skipped
-   job, PR run or workflow summary alone does not satisfy this requirement.
-   For v0.3.0, also complete the [GitHub CI onboarding pre-tag platform gate](CI_QUICKSTART.md#github-pre-tag-platform-gate):
-   dispatch the exact public-template workflow twice on the same accepted master
-   SHA and fixed reviewed Python image, with approval false then true. Inspect
-   original artifacts, denied-before-target behavior, successful offline reopen
-   and explicit owned-resource teardown. The denied workflow must fail with
-   actual exit 3. Hold finalizer/tag dispatch until both observed outcomes are
-   accepted; ordinary master checks alone do not establish this manual gate.
-   In a trusted local Git checkout, create the annotated tag **`vX.Y.Z` on the
-   resulting `master` release commit**, then push that tag. Do not use the GitHub
-   Release UI to create the tag.
-
-   ```bash
-   git tag -a vX.Y.Z <master-release-sha> -m "1337 Security Workbench vX.Y.Z"
-   git push origin vX.Y.Z
-   ```
-
-9. Verify the tag before creating the GitHub Release:
-
-   ```bash
-   git cat-file -t vX.Y.Z
-   git rev-parse vX.Y.Z^{}
-   ```
-
-   The first command must print `tag`; the second must print the exact resulting
-   `master` release SHA. A `commit` result is a lightweight tag and fails this
-   release requirement.
-10. The tag-triggered `release.yml` workflow validates the annotated source and
-    actual master job evidence, builds the sdist and wheel once, and verifies the
-    clean installed wheel before any upload. Its protected `pypi` environment
-    gates publication of those same bytes through Trusted Publishing.
-11. The workflow performs a new clean install of the exact version from PyPI,
-    verifies the downloaded wheel hash against the original build, and exercises
-    the installed owned demo, target teardown and offline reopen/export. Only
-    after that succeeds does it create the GitHub Release from the existing tag,
-    with the accepted release card, distributions, checksums and original build
-    evidence. Do not create another tag or release through the UI.
-12. Propagate the released `master` state back to `develop` through a PR so release-only fixes/metadata cannot be lost.
-13. Delete the release branch after the back-merge is complete unless a specific support reason requires retaining it.
+1. Stabilize the M3 release branch. Review the [edition scope](adr/0170-m3-release-scope.md), package contents, release card and operator examples. Build the wheel from the source distribution and install it in a new environment.
+2. Run the release PR checks and review their job results. Merge into protected `master` after the required checks pass.
+3. Wait for successful checks on the actual master push, including Pages deployment. Confirm that the served site offers the three operator quickstarts and API editions. Record the master SHA and the original API artifact identity.
+4. Dispatch `release-finalize.yml` from `master` for `0.4.0` with that exact `expected_master_sha`. The finalizer verifies release gates and creates an annotated tag. The separate `release.yml` publisher verifies the tag, builds and tests the source distribution and wheel and delivers them through the protected PyPI environment.
+5. The publisher installs `1337==0.4.0` from the public index with dependency resolution, verifies the downloaded wheel against the build, runs `pip check` and exercises the saved review. Only then does the GitHub Release attach the distributions, checksums, release evidence and the versioned API files.
+6. Verify that both the new release and v0.3.0 remain publicly available. Selectively bring common documentation or distribution fixes back to development. The active modules stay in `develop`.
 
 ### PyPI publisher setup and immutable delivery
 
@@ -260,12 +204,100 @@ cut an owner-approved corrective version. A transport-only publication recovery
 must reuse the independently verified original artifact and require a reviewed,
 explicit recovery procedure.
 
-M2 acceptance that requires installation from PyPI is complete only after the
+Public release acceptance is complete only after the
 actual public-index installation and installed product checks pass. Source CI,
 local wheel installation and a successful upload alone are separate evidence.
 Pages publication remains independent; release-version documentation is prepared
 and validated before the release merge, then the exact master deployment must
 pass before tagging.
+
+### Fixed v0.3.0 original-artifact publication recovery
+
+The first v0.3.0 delivery run [40950150194](https://github.com/Fuzzy-Technologies/1337/actions/runs/40950150194)
+validated and sealed its original distributions, installed-wheel evidence and API
+archive. Its pinned PyPI publisher v1.13.0 rejected Core Metadata 2.5 during
+metadata validation, before distribution upload. Both original distributions
+subsequently passed an actual Twine 7.0.0 check; the exact public-index version
+returned HTTP 404. This is a transport-tool compatibility recovery, not a product
+rebuild or another version. The compatible publisher is pinned to PyPA v1.14.3
+commit `7245906fb61fa33a13554f9d5fb856fe61758086`.
+
+Keep these original product and producer identities immutable:
+
+| Identity                        | Fixed value                                                                             |
+| ------------------------------- | --------------------------------------------------------------------------------------- |
+| Product tag / annotated object  | `v0.3.0` / `955aa1f5d85e2ca7a8d04e316d5b4f178b7bffa7`                                   |
+| Product commit / tree           | `04a2ea7f83fa57cda887e916df02daea8eb7313a` / `c68d7271cde0a2f7c5a8579af8b9c2d9dda21a5d` |
+| Original producer run / attempt | `40950150194` / `1`                                                                     |
+| Original artifact ID            | `12931865374`                                                                           |
+| Original ZIP SHA-256            | `f30831d5bf9b6fb8f1adf46673e3a4b33060de8bff44299688e645bdd6aef8f3`                      |
+| Original checksum-file SHA-256  | `5ba67d64eb1a528491edf20a8a0655991656a78683d329f10483d88bdeb51edf`                      |
+| Original wheel SHA-256          | `39009b6988a8fa16bc9d29f9b509a1e3c211c1551c6862d456597983d6471bea`                      |
+
+The fixed recovery implementation lives on `fix/release-publication-recovery`,
+reviewed through [PR388](https://github.com/Fuzzy-Technologies/1337/pull/388). It must
+pass the actual final-head readiness workflows, all 23 required PR jobs and 41
+named steps. It separately revalidates the original accepted master push. Keep
+`master` at the original product commit throughout this operation; ordinary
+`SourceFacts` and master-equality checks remain unchanged.
+
+After those checks and independent review, dispatch `release-finalize.yml` from
+that exact reviewed branch, with version `0.3.0`, `publication_recovery=true`,
+`expected_master_sha` equal to the original product commit and
+`expected_recovery_sha` equal to the full accepted PR388 head. The finalizer
+refuses retries and existing operational tags, verifies original refs again, and
+creates one annotated **operational execution tag** `v-publish-recovery-0.3.0-1`.
+This ref identifies delivery-control code only. It is not a SemVer product tag,
+receives no GitHub Release and must never replace or move `v0.3.0`.
+
+The finalizer explicitly dispatches the same `release.yml` filename at that
+operational tag with `recovery=true` and the accepted recovery SHA. That preserves
+the owner-configured Trusted Publisher filename, `pypi` environment, designated
+reviewer and existing tag-only rule. No new credential, publisher registration or
+environment permission is introduced. A shared logical v0.3.0 concurrency group
+prevents normal and recovery refs from uploading independently at the same time.
+
+Before publication, the product tag exists but its GitHub Release assets do not.
+Only the ready, owned recovery PR388 documentation gate may select the fixed
+original producer bundle. The documentation build has `contents: read` and
+`actions: read` to download that public original artifact; its policy admits that
+read-only scope only alongside the exact conditional fixed-artifact step and
+matching selection guard. It verifies the original producer, sealed checksum
+inventory, exact original product source and unchanged API archive/manifest before
+passing that archive to the ordinary documentation composer. The public
+retained-release acquisition and all build, rendering, composition and coverage
+checks remain required. Other PRs and master retain the ordinary public release
+asset source selection. The build receives no write, deployment, OIDC or
+secret-based publication authority.
+
+Recovery has a read-only preflight and verification job. It checks the fixed
+original producer run, attempt, actual build/failure jobs, immutable artifact ID
+and ZIP digest, then downloads that exact cross-run artifact. It verifies the
+closed original inventory/checksums, original source and master gates, both
+distribution metadata records, original installed-wheel evidence and original
+API transfer pair. It checks both files with pinned Twine 7.0.0 and performs
+another clean installation of the **same wheel**, without building or resealing
+anything. Only unchanged original bundle files enter a new same-run transport
+artifact. Recovery receipts and renewed install evidence are retained separately;
+they must not relabel or modify the original product manifest or card.
+
+The protected publisher keeps only `id-token: write`, no checkout/build/install,
+metadata verification, PEP 740 attestations and `skip-existing: false`. Its normal
+review gate applies to the exact selected artifact and checksum identity. An
+existing exact PyPI version or an unknown index response refuses recovery; 404
+does not establish project-name ownership. Successful upload must still be
+followed by actual clean public-index installation and wheel-hash verification.
+GitHub release publication then checks out the original `v0.3.0`, verifies its
+source again and publishes the **original card and assets** from that product tag.
+Operational workflow provenance remains distinct from original product source.
+
+After actual delivery passes, integrate the reviewed release propagation and
+recovery code into `develop` with a merge commit; close overlapping draft #387 as
+absorbed only after the accepted integration. Retain the operational tag and
+recovery run evidence for audit. This fixed procedure is not a generic retry or
+permission to rebuild, overwrite a version, disable validation or create another
+recovery ref. Any new uncertainty or partial upload needs a separate reviewed
+recovery decision.
 
 ## Published release notes
 

@@ -1,33 +1,27 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Explicit original-response acquisition, separate offline header checks and known replay."""
+"""Review and compare saved response observations in local files."""
 
 from __future__ import annotations
 
-import asyncio
-import json
+import hashlib
 from collections.abc import Sequence
+from io import BytesIO
 from pathlib import Path
-from typing import TextIO
+from typing import TextIO, cast
 
-from fuzzy1337.adapters import SerializeContract
+from fuzzy1337.artifact_inputs import ReadArtifactFile
 from fuzzy1337.evidence import EvidenceError
-from fuzzy1337.jobs import JobEvent
-from fuzzy1337.nucleiscan import ReadNucleiPolicy
-from fuzzy1337.owned_response_workflow import (
-    OwnedResponseAuthorityDeniedError,
-    PlanOwnedResponseCapture,
-    ReplayOwnedResponse,
-    RunOwnedResponseCapture,
-)
-from fuzzy1337.policy import ImpactPolicy, PolicyDenialReason, PolicyDeniedError
-from fuzzy1337.scan_commands import ProductArgumentParser, WriteJson
-from fuzzy1337.workspace import WorkspaceBusyError, WorkspaceConflictError
+from fuzzy1337.intel_references import ReferenceFields
+from fuzzy1337.intelligence import BoundedJson, IntelligenceArray, IntelligenceObject
+from fuzzy1337.workspace_commands import ProductArgumentParser, WriteJson
+
+MAX_RESPONSE_REVIEW_BYTES = 512 * 1024
 
 
 def ResponseParser() -> ProductArgumentParser:
-    """Declare distinct capture, PASSIVE header check and historical replay operations.
+    """Select a bounded, local saved-observation review or comparison.
 
     Returns:
         Finite response namespace parser preserving all other existing command contracts.
@@ -35,185 +29,271 @@ def ResponseParser() -> ProductArgumentParser:
 
     parser = ProductArgumentParser(prog="1337 response")
     actions = parser.add_subparsers(dest="action", required=True)
-    capture = actions.add_parser("capture", help="Capture one reviewed owned original response.")
-    capture.add_argument("workspace", type=Path)
-    capture.add_argument("--target", required=True)
-    capture.add_argument("--scope", required=True)
-    capture.add_argument("--owner", required=True)
-    capture.add_argument("--policy", type=Path, required=True)
-    capture.add_argument("--approve-safe-response-capture", action="store_true")
-    capture.add_argument("--plan", action="store_true")
-    capture.add_argument("--events-json", action="store_true")
-    replay = actions.add_parser("replay", help="Verify known original receipt offline; no Save.")
-    replay.add_argument("workspace", type=Path)
-    replay.add_argument("--receipt", required=True)
-    headers = actions.add_parser("check-headers",
-        help="Assess acknowledged original headers offline.")
-    headers.add_argument("workspace", type=Path)
-    headers.add_argument("--receipt", required=True)
-    headers.add_argument("--target", required=True)
-    headers.add_argument("--scope", required=True)
-    headers.add_argument("--owner", required=True)
-    headers.add_argument("--policy", type=Path, required=True)
-    headers.add_argument("--analysis-reference", required=True)
-    headers.add_argument("--approve-passive-header-check", action="store_true")
-    header_replay = actions.add_parser("replay-headers",
-        help="Verify a retained original-header assessment offline; no Save.")
-    header_replay.add_argument("workspace", type=Path)
-    header_replay.add_argument("--assessment", required=True)
-
+    posture = actions.add_parser("review-posture", help="Review one saved response observation.")
+    posture.add_argument("observation", type=Path)
+    comparison = actions.add_parser("compare-posture",
+        help="Compare posture across two saved response observations.")
+    comparison.add_argument("baseline", type=Path)
+    comparison.add_argument("candidate", type=Path)
+    comparison.add_argument("--output-html", type=Path,
+        help="Publish a standalone comparison to a new file.")
     return parser
 
 
-def CheckOriginalHeaders(workspace_root: Path, scope_id: str, receipt_id: str, target_url: str,
-                         owner_reference: str, policy_path: Path, analysis_reference: str,
-                         approved: bool) -> tuple[dict[str, object], int]:
-    """Pass fresh original revision bases to the existing offline SDK exactly once.
+def ReviewSuppliedResponse(path: Path) -> dict[str, object]:
+    """Interpret one explicitly selected pre-redacted response observation offline.
 
     Args:
-        workspace_root: Explicit existing workspace, never a new capture destination.
-        scope_id: Existing original source scope identity.
-        receipt_id: Original acknowledged seven-role receipt manifest ID.
-        target_url: Exact original URL spelling, checked before Target normalization.
-        owner_reference: Explicit operator attribution, without an authentication claim.
-        policy_path: Explicit current typed policy source, reread at each SDK boundary.
-        analysis_reference: Explicit independent analysis identity.
-        approved: Separate PASSIVE workflow opt-in, default denied by the parser.
+        path: Operator-selected physical JSON file with only the selected profile's metadata.
 
     Returns:
-        The unchanged SDK summary and its closed CLI exit classification.
+        Safe posture result tied to the exact supplied bytes and identified as supplied input.
+
+    Raises:
+        ValueError: The profile, saved artifact, or exact input schema is invalid.
+        OSError: The selected artifact cannot be read.
     """
 
-    from fuzzy1337.adapters.owned_response_capture import Destination
-    from fuzzy1337.model import LocalModelStore
-    from fuzzy1337.native_response_header_workflow import ApplyOwnedResponseHeaderCheck
-    from fuzzy1337.scope import Target, TargetKind
-    from fuzzy1337.workspace import LocalWorkspaceStore
+    review, _ = ReviewSelectedResponse(path)
 
-    Destination(target_url)
+    return review
 
-    if not approved:
-        raise PolicyDeniedError(PolicyDenialReason.CONFIRMATION_REQUIRED)
 
-    workspace = LocalWorkspaceStore(workspace_root).Open()
-    model = LocalModelStore(workspace_root).Open()
+def ReviewSelectedResponse(path: Path) -> tuple[dict[str, object], bool | None]:
+    """Read one stable file and bind its cache designation to the same bytes as its review.
 
-    def ReadHeaderPolicy() -> ImpactPolicy:
-        """Refresh only the explicitly selected policy; approval supplies no permission."""
+    Args:
+        path: Explicit operator-selected physical observation file.
 
-        return ReadNucleiPolicy(policy_path)
+    Returns:
+        The original review envelope and the optional cache sensitivity declaration.
+    """
 
-    summary = ApplyOwnedResponseHeaderCheck(workspace_root, scope_id, receipt_id,
-        Target(TargetKind.URL, target_url), owner_reference, ReadHeaderPolicy,
-        analysis_reference=analysis_reference, expected_model_revision=model.revision,
-        expected_workspace_revision=workspace.revision, approve_passive_header_check=approved)
-    status = 0 if summary.state in ("completed", "already-applied") else (
-        3 if summary.state == "denied" else 4)
+    with BytesIO() as buffer:
+        ReadArtifactFile(path.absolute(), "response-posture.json", buffer,
+                         max_bytes=MAX_RESPONSE_REVIEW_BYTES)
 
-    return summary.ToDict(), status
+        return ReviewSelectedBytes(buffer.getvalue())
+
+
+def ReviewResponseObservationBytes(raw: bytes) -> dict[str, object]:
+    """Interpret original pre-redacted observation bytes through a closed offline profile.
+
+    Args:
+        raw: One complete, bounded saved UTF-8 observation selected by the caller.
+
+    Returns:
+        A redacted posture result and exact byte digest with supplied-source attribution.
+
+    Raises:
+        ValueError: The observation exceeds the bounds or has unsupported data.
+    """
+
+    review, _ = ReviewSelectedBytes(raw)
+
+    return review
+
+
+def ReviewSelectedBytes(raw: bytes) -> tuple[dict[str, object], bool | None]:
+    """Interpret selected bytes while preserving the original review envelope.
+
+    Args:
+        raw: Bounded saved observation bytes, including the original sensitivity declaration.
+
+    Returns:
+        A redacted, byte-identified review and the declared sensitivity for cache inputs.
+    """
+
+    if type(raw) is not bytes or len(raw) > MAX_RESPONSE_REVIEW_BYTES:
+        raise ValueError("response posture requires bounded observation bytes")
+
+    document = IntelligenceObject(BoundedJson(raw))
+
+    version = document.get("schema_version")
+
+    if type(version) is not int or version != 1:
+        raise ValueError("response posture requires schema version one")
+
+    profile = document.get("profile")
+    designation = None
+
+    if profile == "redirect":
+        from fuzzy1337.web_redirect_posture import ViewSavedRedirectPosture
+
+        fields = ReferenceFields(document, {
+            "schema_version", "profile", "source_url", "status", "location_values",
+        })
+        sourceUrl, status = fields["source_url"], fields["status"]
+        locations = IntelligenceArray(fields["location_values"], 64)
+
+        if type(sourceUrl) is not str or type(status) is not int or any(
+            type(value) is not str for value in locations
+        ):
+            raise ValueError("redirect metadata requires an exact source, status and locations")
+
+        locationValues = cast(tuple[str, ...], tuple(locations))
+        result = ViewSavedRedirectPosture(sourceUrl, status, locationValues)
+
+    elif profile == "session":
+        from fuzzy1337.web_session_posture import (
+            AssessCredentialFormPosture,
+            AssessSessionCookiePosture,
+        )
+
+        fields = ReferenceFields(document, {
+            "schema_version", "profile", "document_url", "html", "cookie_facts",
+        })
+        url, html = fields["document_url"], fields["html"]
+        cookies = IntelligenceArray(fields["cookie_facts"], 128)
+
+        if url is None and html is None:
+            forms = None
+
+        elif type(url) is str and type(html) is str:
+            forms = AssessCredentialFormPosture(url, html)
+
+        else:
+            raise ValueError("form posture requires a supplied URL and HTML together")
+
+        result = {"cookie_posture": AssessSessionCookiePosture(cookies), "form_posture": forms}
+
+    elif profile == "cache":
+        from fuzzy1337.web_cache_posture import AssessSavedCachePosture
+
+        fields = ReferenceFields(document, {
+            "schema_version", "profile", "sensitive", "cache_control_values",
+        })
+        sensitive = fields["sensitive"]
+        controls = IntelligenceArray(fields["cache_control_values"], 64)
+
+        if type(sensitive) is not bool or any(type(value) is not str for value in controls):
+            raise ValueError("cache posture requires explicit sensitivity and header values")
+
+        designation = sensitive
+        result = AssessSavedCachePosture(sensitive, cast(list[str], controls))
+
+    else:
+        raise ValueError("response posture requires a supported profile")
+
+    return {"schema_version": 1, "state": "completed", "review": profile,
+        "source_kind": "operator-supplied", "input_sha256": hashlib.sha256(raw).hexdigest(),
+        "result": result}, designation
+
+
+def CacheComparisonSide(
+    review: dict[str, object], designation: bool | None,
+) -> tuple[dict[str, object], bool]:
+    """Summarize cache observations and their applicability to sensitive content.
+
+    Args:
+        review: Completed cache review from the selected original.
+        designation: Sensitivity declared in the same original as the reviewed policy.
+
+    Returns:
+        Redacted cache facts and whether the sensitive-response checks apply.
+    """
+
+    from fuzzy1337.web_saved_scan import SummarizeCacheReview
+
+    assessed, observations = SummarizeCacheReview(review["result"])
+    applicable = assessed and designation is True
+
+    return {"sensitive": designation, "status": "assessed" if assessed else "unknown",
+            "observations": observations if applicable else None}, applicable
+
+
+def CompareSuppliedResponsePosture(baseline: Path, candidate: Path) -> dict[str, object]:
+    """Compare posture from two selected, pre-redacted observations offline.
+
+    Args:
+        baseline: Operator-selected baseline observation file.
+        candidate: Operator-selected candidate using the same redirect, session or cache profile.
+
+    Returns:
+        Aggregate observed changes for comparable sections and explicit unknowns,
+        bound to the exact bytes of both supplied observations.
+
+    Raises:
+        ValueError: Either observation is invalid or the selected profiles differ.
+        OSError: Either observation cannot be read.
+    """
+
+    from fuzzy1337.web_posture_comparison import ComparePostureFacts, ComparePostureSection
+
+    baselineReview, baselineDesignation = ReviewSelectedResponse(baseline)
+    candidateReview, candidateDesignation = ReviewSelectedResponse(candidate)
+    profile = baselineReview["review"]
+
+    if type(profile) is not str or profile not in {"redirect", "session", "cache"} or (
+        profile != candidateReview["review"]
+    ):
+        raise ValueError("response comparison requires one shared saved posture profile")
+
+    if profile == "cache":
+        check = ComparePostureSection(CacheComparisonSide(baselineReview, baselineDesignation),
+                                     CacheComparisonSide(candidateReview, candidateDesignation))
+        result: dict[str, object] = {"outcome": check["outcome"], "checks": {"cache": check}}
+
+    else:
+        result = ComparePostureFacts(profile, IntelligenceObject(baselineReview["result"]),
+            IntelligenceObject(candidateReview["result"]))
+
+    return {"schema_version": 1, "state": "completed", "review": "posture-comparison",
+        "source_kind": "operator-supplied", "profile": profile,
+        "baseline_sha256": baselineReview["input_sha256"],
+        "candidate_sha256": candidateReview["input_sha256"], "result": result}
 
 
 def RunResponseCommands(argv: Sequence[str], output: TextIO, *, json_output: bool = False) -> int:
-    """Dispatch shared CLI/shell capture, separate PASSIVE interpretation or historical replay.
+    """Write a redacted review or comparison of saved observations.
 
     Args:
-        argv: Exact explicit namespace arguments, excluding global --json.
-        output: Existing presentation stream, never a raw evidence destination.
-        json_output: Emit the one safe schema-versioned result as JSON.
+        argv: Local input selections and optional HTML destination.
+        output: Caller-owned output stream.
+        json_output: Accepted for compatibility with the JSON presentation.
 
     Returns:
-        Zero for completed/already-applied interpretation or acknowledged capture/verified replay,
-        two for invalid inputs, three for denial, four for failed/partial custody or persistence,
-        or 130 for capture cancellation.
+        Zero for success, two for invalid input or four for a storage failure.
     """
 
     parser = ResponseParser()
     args = parser.parse_args(argv)
 
-    if args.action == "capture" and (args.events_json and json_output or args.plan and (
-        args.events_json or args.approve_safe_response_capture
-    )):
-        parser.error("choose read-only plan, one JSON summary or one structured event stream")
-
     try:
-        if args.action in ("replay", "replay-headers"):
+        if args.action == "review-posture":
+            WriteJson(output, ReviewSuppliedResponse(args.observation))
+
+            return 0
+
+        comparison = CompareSuppliedResponsePosture(args.baseline, args.candidate)
+
+        if args.output_html is not None:
+            from fuzzy1337.report_commands import PublishReport, ReportFailure, ReportOutputPath
+            from fuzzy1337.web_saved_comparison_html import RenderSavedWebComparisonHtml
+
             try:
-                if args.action == "replay-headers":
-                    from fuzzy1337.native_response_header_workflow import (
-                        ReplayOwnedResponseHeaderCheck,
-                    )
+                destination = ReportOutputPath(args.output_html)
+                PublishReport(destination, RenderSavedWebComparisonHtml(comparison))
 
-                    document = ReplayOwnedResponseHeaderCheck(args.workspace,
-                        args.assessment).ToDict()
+            except ReportFailure as error:
+                code = "invalid_configuration" if error.status == 2 else error.kind
+                WriteJson(output, {"schema_version": 1, "state": "failed",
+                    "failure": {"code": code, "message": "Comparison HTML could not complete"},
+                    "output_published": error.published})
 
-                else:
-                    document = ReplayOwnedResponse(args.workspace, args.receipt).ToDict()
+                return error.status
 
-            except ValueError:
-                WriteJson(output, {"schema_version": 1, "state": "failed", "failure": {
-                    "code": "integrity", "message": "Original response association is unknown"}})
+        WriteJson(output, comparison)
 
-                return 4
+        return 0
 
-            status = 0
-
-        elif args.action == "check-headers":
-            document, status = CheckOriginalHeaders(args.workspace, args.scope, args.receipt,
-                args.target, args.owner, args.policy, args.analysis_reference,
-                args.approve_passive_header_check)
-
-        else:
-            def ReadPolicy() -> ImpactPolicy:
-                """Read selected current policy without deriving permission from approval."""
-
-                return ReadNucleiPolicy(args.policy)
-
-            if args.plan:
-                document = PlanOwnedResponseCapture(args.workspace, args.scope, args.target,
-                    args.owner, ReadPolicy).ToDict()
-                WriteJson(output, document)
-
-                return 0
-
-            def OnEvent(event: JobEvent) -> None:
-                """Stream only original safe job events, without executor response fragments."""
-
-                if args.events_json:
-                    WriteJson(output, {"schema_version": 1, "type": "event",
-                                       "event": json.loads(SerializeContract(event))})
-
-            summary = asyncio.run(RunOwnedResponseCapture(args.workspace, args.scope, args.target,
-                args.owner, ReadPolicy,
-                approve_safe_response_capture=args.approve_safe_response_capture, on_event=OnEvent))
-            document = summary.ToDict()
-            status = summary.ExitCode()
-
-            if args.events_json:
-                WriteJson(output, {"schema_version": 1, "type": "summary", "summary": document})
-
-                return status
-
-        if json_output:
-            WriteJson(output, document)
-
-        else:
-            output.write(f"Response {args.action}: {document['state']}; "
-                         f"model revision {document['model_revision']}; "
-                         f"workspace revision {document['workspace_revision']}\n")
-            output.flush()
-
-        return status
-
-    except (OwnedResponseAuthorityDeniedError, PolicyDeniedError):
-        code, status = "authorization", 3
-
-    except (EvidenceError, OSError, WorkspaceBusyError, WorkspaceConflictError):
+    except (EvidenceError, OSError):
         code, status = "storage", 4
 
     except ValueError:
         code, status = "invalid_configuration", 2
 
     WriteJson(output, {"schema_version": 1, "state": "failed",
-        "failure": {"code": code, "message": "Owned response command could not complete"}})
+        "failure": {"code": code, "message": "Saved response review could not complete"}})
 
     return status

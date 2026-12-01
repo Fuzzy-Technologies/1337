@@ -1,56 +1,140 @@
 [build-system]
-requires = ["hatchling==1.32.4"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
 name = "1337"
-version = "0.3.0"
+version = "0.4.0"
 description = "1337 Security Workbench open-source core"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-requires-python = ">=3.11"
-dependencies = []
+requires-python = ">=3.13"
+dependencies = ["fuzzyroutines==2.1.0"]
+
+[project.urls]
+Homepage = "https://fuzzy-technologies.com/1337/"
+Documentation = "https://fuzzy-technologies.com/1337/guide/en/"
+"Python API" = "https://fuzzy-technologies.com/1337/api/0.4.0/en/"
+Repository = "https://github.com/Fuzzy-Technologies/1337"
+"Release notes" = "https://github.com/Fuzzy-Technologies/1337/releases"
 
 [project.scripts]
 1337 = "fuzzy1337.cli:Main"
 1337-dev = "fuzzy1337.dev_commands:Main"
 
 [project.optional-dependencies]
-openapi-yaml = ["PyYAML==6.0.3"]
 dev = [
     "build==1.6.1",
-    "coverage==7.16.2",
-    "hatchling==1.32.4",
+    "coverage==7.17.5",
+    "hatchling==1.33.0",
     "jsonschema==4.26.0",
-    "mypy==2.4.0",
-    "pytest==9.1.1",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytest-timeout==2.4.0",
     "pytest-xdist==3.8.0",
     "PyYAML==6.0.3",
-    "ruff==0.16.10",
+    "ruff==0.17.6",
 ]
-browser = [
-    "playwright==1.64.1",
+
+# The final M3 archives share the exact same reviewed offline product surface.
+[tool.hatch.build]
+include = [
+    "/src/fuzzy1337/__init__.py",
+    "/src/fuzzy1337/__main__.py",
+    "/src/fuzzy1337/adapters/__init__.py",
+    "/src/fuzzy1337/adapters/contracts.py",
+    "/src/fuzzy1337/artifact_inputs.py",
+    "/src/fuzzy1337/assessments.py",
+    "/src/fuzzy1337/captured_web.py",
+    "/src/fuzzy1337/cli.py",
+    "/src/fuzzy1337/command_registry.py",
+    "/src/fuzzy1337/component_health.py",
+    "/src/fuzzy1337/coverage_gate.py",
+    "/src/fuzzy1337/data/standards_baseline_0_2_0.json",
+    "/src/fuzzy1337/demo.py",
+    "/src/fuzzy1337/demo_commands.py",
+    "/src/fuzzy1337/demo_saved_web.py",
+    "/src/fuzzy1337/dev_commands.py",
+    "/src/fuzzy1337/doctor.py",
+    "/src/fuzzy1337/evidence.py",
+    "/src/fuzzy1337/findings.py",
+    "/src/fuzzy1337/functional_metrics.py",
+    "/src/fuzzy1337/html_report_theme.py",
+    "/src/fuzzy1337/intel_references.py",
+    "/src/fuzzy1337/intelligence.py",
+    "/src/fuzzy1337/intelligence_acquisition.py",
+    "/src/fuzzy1337/intelligence_applicability.py",
+    "/src/fuzzy1337/intelligence_commands.py",
+    "/src/fuzzy1337/intelligence_cve_batch.py",
+    "/src/fuzzy1337/intelligence_cve_https_commands.py",
+    "/src/fuzzy1337/intelligence_cve_remote.py",
+    "/src/fuzzy1337/intelligence_cvss2.py",
+    "/src/fuzzy1337/intelligence_cvss2_base.py",
+    "/src/fuzzy1337/intelligence_cvss31_base.py",
+    "/src/fuzzy1337/intelligence_cvss31_comparison.py",
+    "/src/fuzzy1337/intelligence_cwe_acquisition.py",
+    "/src/fuzzy1337/intelligence_cwe_commands.py",
+    "/src/fuzzy1337/intelligence_cwe_https_commands.py",
+    "/src/fuzzy1337/intelligence_cwe_notice.py",
+    "/src/fuzzy1337/intelligence_cwe_remote.py",
+    "/src/fuzzy1337/intelligence_cwe_selection.py",
+    "/src/fuzzy1337/intelligence_cwe_xml.py",
+    "/src/fuzzy1337/intelligence_cwe_zip.py",
+    "/src/fuzzy1337/intelligence_epss_acquisition.py",
+    "/src/fuzzy1337/intelligence_epss_commands.py",
+    "/src/fuzzy1337/intelligence_epss_https_commands.py",
+    "/src/fuzzy1337/intelligence_epss_remote.py",
+    "/src/fuzzy1337/intelligence_epss_selection.py",
+    "/src/fuzzy1337/intelligence_receiver.py",
+    "/src/fuzzy1337/intelligence_transport.py",
+    "/src/fuzzy1337/lenses.py",
+    "/src/fuzzy1337/model.py",
+    "/src/fuzzy1337/performance.py",
+    "/src/fuzzy1337/report_commands.py",
+    "/src/fuzzy1337/report_formats.py",
+    "/src/fuzzy1337/reporting.py",
+    "/src/fuzzy1337/response_commands.py",
+    "/src/fuzzy1337/retained_report_ci.py",
+    "/src/fuzzy1337/saved_web_demo_context.py",
+    "/src/fuzzy1337/saved_web_demo_inputs.py",
+    "/src/fuzzy1337/scope.py",
+    "/src/fuzzy1337/shell.py",
+    "/src/fuzzy1337/standards_mapping.py",
+    "/src/fuzzy1337/test_progress.py",
+    "/src/fuzzy1337/test_runner.py",
+    "/src/fuzzy1337/web_cache_posture.py",
+    "/src/fuzzy1337/web_posture_comparison.py",
+    "/src/fuzzy1337/web_redirect_posture.py",
+    "/src/fuzzy1337/web_saved_comparison_html.py",
+    "/src/fuzzy1337/web_saved_overview.py",
+    "/src/fuzzy1337/web_saved_overview_html.py",
+    "/src/fuzzy1337/web_saved_scan.py",
+    "/src/fuzzy1337/web_saved_scan_model.py",
+    "/src/fuzzy1337/web_saved_scan_report.py",
+    "/src/fuzzy1337/web_session_posture.py",
+    "/src/fuzzy1337/workspace.py",
+    "/src/fuzzy1337/workspace_commands.py",
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/fuzzy1337"]
+sources = ["src"]
 dev-mode-dirs = ["src"]
 
 [tool.uv]
 build-constraint-dependencies = [
-    "editables==0.5", "hatchling==1.32.4", "packaging==26.3",
+    "editables==0.5", "hatchling==1.33.0", "packaging==26.3",
     "pathspec==1.1.1", "pluggy==1.6.0", "tomlkit==0.15.1",
     "trove-classifiers==2026.6.1.19",
 ]
 
 [tool.hatch.build.targets.sdist]
-include = [
-    "/src", "/tests", "/contracts", "/docs", "/pyproject.toml", "/uv.lock",
-    "/README.md", "/LICENSE", "/CHANGELOG.md", "/AGENTS.md",
-    "/DEVELOPMENT_PROTOCOL.md", "/SECURITY.md",
+artifacts = [
+    "/pyproject.toml", "/uv.lock", "/README.md", "/LICENSE",
+    "/docs/README.ru.md", "/docs/README.zh-cn.md", "/docs/releases/v0.4.0.md",
+    "/docs/examples/guided-assessment.cve.json", "/contracts/workflow-lens.schema.json",
+    "/tests/functional/test_m3_saved_workspace.py",
 ]
 
 [tool.pytest.ini_options]
@@ -63,7 +147,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "E501", "F", "I"]
@@ -73,7 +157,7 @@ select = ["E4", "E7", "E9", "E501", "F", "I"]
 known-third-party = ["coverage"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.13"
 files = ["src"]
 strict = true
 

@@ -11,11 +11,12 @@ import json
 import os
 import stat
 import tempfile
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Never, TextIO
 
+from fuzzy1337 import reporting
 from fuzzy1337.adapters import EvidenceReference
 from fuzzy1337.evidence import (
     CheckStorageEntry,
@@ -23,7 +24,13 @@ from fuzzy1337.evidence import (
     EvidenceIntegrityError,
     LocalEvidenceStore,
 )
-from fuzzy1337.model import LocalModelStore, Relation, SecurityObject
+from fuzzy1337.model import (
+    CanonicalModelJson,
+    LocalModelStore,
+    ModelState,
+    Relation,
+    SecurityObject,
+)
 from fuzzy1337.report_formats import RenderHtml, SerializeJson, SerializeJunit, SerializeSarif
 from fuzzy1337.reporting import MAX_REPORT_BYTES, ReportSnapshot, VerifyReportEvidence
 from fuzzy1337.scope import LocalScopeStore
@@ -90,6 +97,7 @@ class BoundedReportEvidenceStore(LocalEvidenceStore):
 
         super().__init__(root)
         self.seen: dict[str, int] = {}
+        self._seenBytes = 0
 
     def Check(self, reference: EvidenceReference) -> None:
         """Bound actual stored bytes before any owning raw read, without following input links.
@@ -110,12 +118,15 @@ class BoundedReportEvidenceStore(LocalEvidenceStore):
         if metadata.st_size > MAX_EXPORT_BLOB_BYTES:
             raise ReportFailure("limit")
 
-        proposed = {**self.seen, reference.sha256: metadata.st_size}
+        priorSize = self.seen.get(reference.sha256)
+        proposedCount = len(self.seen) + (priorSize is None)
+        proposedBytes = self._seenBytes - (priorSize or 0) + metadata.st_size
 
-        if len(proposed) > MAX_EXPORT_BLOBS or sum(proposed.values()) > MAX_EXPORT_EVIDENCE_BYTES:
+        if proposedCount > MAX_EXPORT_BLOBS or proposedBytes > MAX_EXPORT_EVIDENCE_BYTES:
             raise ReportFailure("limit")
 
-        self.seen = proposed
+        self.seen[reference.sha256] = metadata.st_size
+        self._seenBytes = proposedBytes
 
     def Read(self, reference: EvidenceReference) -> bytes:
         """Apply quotas to direct reads and the owner's Get path before delegating verification.
@@ -138,6 +149,42 @@ class ReportInput:
 
     workspace: WorkspaceState
     report: ReportSnapshot
+    _pinnedSnapshotDigest: str | None = field(default=None, init=False, repr=False, compare=False)
+    _checkedModelEvidenceReferenceCount: int | None = field(
+        default=None, init=False, repr=False, compare=False,
+    )
+
+    def PinSnapshotDigest(self) -> str:
+        """Retain this immutable report's canonical digest for the publication check.
+
+        Returns:
+            The exact selected report digest retained for the final source comparison.
+        """
+
+        digest = self.report.SnapshotDigest()
+        object.__setattr__(self, "_pinnedSnapshotDigest", digest)
+
+        return digest
+
+
+def OpenSavedReportModel(root: Path) -> ModelState:
+    """Classify out-of-range saved model values as input integrity failures.
+
+    Args:
+        root: Existing owner workspace containing the selected saved model.
+
+    Returns:
+        The unchanged model reopened through its owning store.
+
+    Raises:
+        ReportFailure: A stored value cannot be represented by the model reader.
+    """
+
+    try:
+        return LocalModelStore(root).Open()
+
+    except OverflowError as error:
+        raise ReportFailure("integrity") from error
 
 
 def OpenReportInput(root: Path) -> ReportInput:
@@ -151,24 +198,40 @@ def OpenReportInput(root: Path) -> ReportInput:
     """
 
     workspace = LocalWorkspaceStore(root).Open()
-    state = LocalModelStore(root).Open()
+    state = OpenSavedReportModel(root)
     report = ReportSnapshot(state)
     evidence = BoundedReportEvidenceStore(root / "evidence")
     scopes = set(workspace.scope_references)
+    pendingReferences: dict[EvidenceReference, None] = {}
+    deferredFailure = None
 
     if len(workspace.evidence_record_references) > MAX_EXPORT_ACQUISITIONS:
         raise ReportFailure("limit")
 
-    for reference in workspace.evidence_references:
+    try:
+        # Charge direct references first so acquisitions share the original quota order.
+        for reference in workspace.evidence_references:
+            evidence.Check(reference)
+            pendingReferences[reference] = None
+
+        for recordId in workspace.evidence_record_references:
+            record = evidence.Get(recordId)
+            pendingReferences.pop(record.reference, None)
+
+            if record.provenance.workspace_id != workspace.workspace_id:
+                raise EvidenceIntegrityError("report acquisition belongs to a different workspace")
+
+            scopes.add(record.provenance.scope_reference)
+
+    except ReportFailure as error:
+        # An earlier direct byte failure can still take precedence over a quota error.
+        deferredFailure = error
+
+    for reference in pendingReferences:
         evidence.Read(reference)
 
-    for record_id in workspace.evidence_record_references:
-        record = evidence.Get(record_id)
-
-        if record.provenance.workspace_id != workspace.workspace_id:
-            raise EvidenceIntegrityError("report acquisition belongs to a different workspace")
-
-        scopes.add(record.provenance.scope_reference)
+    if deferredFailure is not None:
+        raise deferredFailure
 
     entities: tuple[SecurityObject | Relation, ...] = (*state.objects, *state.relations)
 
@@ -180,22 +243,28 @@ def OpenReportInput(root: Path) -> ReportInput:
     if len(scopes) > MAX_EXPORT_SCOPES:
         raise ReportFailure("limit")
 
-    scope_store = LocalScopeStore(root)
+    scopeStore = LocalScopeStore(root)
 
-    for scope_reference in sorted(scopes):
-        if not scope_reference.startswith("scope:"):
+    for scopeReference in sorted(scopes):
+        if not scopeReference.startswith("scope:"):
             raise ValueError("report scope must name an existing workspace-local scope")
 
-        scope_store.Open(scope_reference[6:])
+        scopeStore.Open(scopeReference[6:])
 
-    for reference in report.EvidenceReferences():
+    references = report.EvidenceReferences()
+
+    for reference in references:
         evidence.Check(reference)
 
     # The immutable references are quota-checked before this owner's second read path.
     # Its own size check also rejects growth before loading bytes, without claiming live freshness.
     verified = VerifyReportEvidence(report, root)
+    original = ReportInput(workspace, verified)
 
-    return ReportInput(workspace, verified)
+    if verified.state is report.state:
+        object.__setattr__(original, "_checkedModelEvidenceReferenceCount", len(references))
+
+    return original
 
 
 def RequireReportPath(path: Path) -> Path:
@@ -218,32 +287,35 @@ def RequireReportPath(path: Path) -> Path:
     return path.absolute()
 
 
-def ReportOutputPath(destination: Path, root: Path) -> Path:
-    """Require a new selected output in an existing physical parent outside the source workspace.
+def ReportOutputPath(destination: Path, root: Path | None = None) -> Path:
+    """Require a new output in an existing physical parent outside any supplied source workspace.
 
     Args:
         destination: Explicit new output filename whose physical parent already exists.
-        root: Selected workspace boundary in which derived output is forbidden.
+        root: Optional source workspace boundary in which derived output is forbidden.
 
     Returns:
         Validated absolute destination without creating or replacing any file.
     """
 
     destination = RequireReportPath(destination)
-    source_metadata = StoragePathInfo(root)
+    sourceMetadata = None
 
-    if (
-        source_metadata is None or not stat.S_ISDIR(source_metadata.st_mode)
-        or source_metadata.st_ino <= 0 or destination.is_relative_to(root)
-    ):
-        raise ReportFailure("configuration", 2)
+    if root is not None:
+        sourceMetadata = StoragePathInfo(root)
+
+        if (
+            sourceMetadata is None or not stat.S_ISDIR(sourceMetadata.st_mode)
+            or sourceMetadata.st_ino <= 0 or destination.is_relative_to(root)
+        ):
+            raise ReportFailure("configuration", 2)
 
     for directory in (*reversed(destination.parent.parents), destination.parent):
         metadata = StoragePathInfo(directory)
 
         if (
             metadata is None or not stat.S_ISDIR(metadata.st_mode) or metadata.st_ino <= 0
-            or os.path.samestat(source_metadata, metadata)
+            or (sourceMetadata is not None and os.path.samestat(sourceMetadata, metadata))
         ):
             raise ReportFailure("configuration", 2)
 
@@ -290,25 +362,39 @@ def CheckReportSnapshot(root: Path, original: ReportInput) -> None:
     """
 
     workspace = LocalWorkspaceStore(root).Open()
-    state = LocalModelStore(root).Open()
+    state = OpenSavedReportModel(root)
 
-    if workspace != original.workspace or ReportSnapshot(state).SnapshotDigest() != (
-        original.report.SnapshotDigest()
+    if workspace != original.workspace:
+        raise ReportFailure("input-changed")
+
+    if not isinstance(state, ModelState):
+        raise ValueError("report state must be a ModelState")
+
+    # The recheck has no reference bindings. Use the same bytes for the model limit and digest.
+    snapshotBytes = CanonicalModelJson(state.ToDict())
+
+    if len(snapshotBytes) > reporting.MAX_MODEL_BYTES:
+        raise ValueError("report model exceeds the canonical snapshot byte limit")
+
+    if hashlib.sha256(snapshotBytes).hexdigest() != (
+        original._pinnedSnapshotDigest or original.report.SnapshotDigest()
     ):
         raise ReportFailure("input-changed")
 
 
-def PublishReport(destination: Path, payload: bytes) -> None:
+def PublishReport(destination: Path, payload: bytes, *,
+                  onConfirmed: Callable[[], None] | None = None) -> None:
     """Publish complete selected bytes without clobbering, retaining post-link failure truth.
 
     Args:
         destination: Validated new selected file in an existing physical parent.
         payload: Complete bounded report bytes serialized before publication.
+        onConfirmed: Optional caller acknowledgement recorded after directory synchronization.
     """
 
     temporary: Path | None = None
     published = False
-    owned_metadata: os.stat_result | None = None
+    ownedMetadata: os.stat_result | None = None
 
     try:
         with tempfile.NamedTemporaryFile(mode="wb", prefix=".1337-report-", suffix=".pending",
@@ -320,7 +406,7 @@ def PublishReport(destination: Path, payload: bytes) -> None:
 
             stream.flush()
             os.fsync(stream.fileno())
-            owned_metadata = os.fstat(stream.fileno())
+            ownedMetadata = os.fstat(stream.fileno())
 
         os.link(temporary, destination)
         published = True
@@ -328,15 +414,18 @@ def PublishReport(destination: Path, payload: bytes) -> None:
         temporary = None
         SyncStorageDirectory(destination.parent)
 
+        if onConfirmed is not None:
+            onConfirmed()
+
     except KeyboardInterrupt as error:
         if not published:
-            published = ConfirmReportPublication(destination, owned_metadata)
+            published = ConfirmReportPublication(destination, ownedMetadata)
 
         raise ReportFailure("interrupted", 130, published=published) from error
 
     except OSError as error:
         if not published:
-            published = ConfirmReportPublication(destination, owned_metadata)
+            published = ConfirmReportPublication(destination, ownedMetadata)
 
         raise ReportFailure("publication", published=published) from error
 
@@ -414,11 +503,15 @@ def RunReportCommands(
         destination = ReportOutputPath(options.output, root)
         phase = "integrity"
         original = OpenReportInput(root)
+        checkedEvidenceCount = original._checkedModelEvidenceReferenceCount
         outcome.update({
             "model_revision": original.report.state.revision,
-            "snapshot_sha256": original.report.SnapshotDigest(),
+            "snapshot_sha256": original.PinSnapshotDigest(),
             "verified_retained_acquisitions": len(original.workspace.evidence_record_references),
-            "checked_model_evidence_references": len(original.report.EvidenceReferences()),
+            "checked_model_evidence_references": (
+                checkedEvidenceCount if checkedEvidenceCount is not None
+                else len(original.report.EvidenceReferences())
+            ),
         })
         phase = "rendering"
 

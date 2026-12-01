@@ -6,7 +6,10 @@
 from __future__ import annotations
 
 import cmd
+import json
+import os
 import shlex
+import stat
 import sys
 from collections import deque
 from collections.abc import Iterable
@@ -17,42 +20,104 @@ from typing import TextIO, cast
 
 from fuzzy1337.command_registry import COMMAND_REGISTRY, CommandRegistry
 from fuzzy1337.component_health import RunUpdate
-from fuzzy1337.lenses import LENS_CATALOG, ResolveLens
+from fuzzy1337.lenses import LENS_CATALOG, LensQuery, ResolveLens
 from fuzzy1337.model import CanonicalModelJson, LocalModelStore, ModelState
+from fuzzy1337.workspace import RejectWorkspaceConstant, UniqueWorkspaceObject
 
 DEFAULT_LENS = "pentest"
 DEFAULT_VIEW = "context"
 LENSES = tuple(descriptor.identifier for descriptor in LENS_CATALOG)
 SHELL_COMMANDS = (
-    "api",
-    "ci",
     "commands",
     "context",
     "demo",
     "help",
     "history",
-    "image",
     "intel",
     "lens",
     "model",
     "palette",
-    "paths",
     "quit",
-    "raw",
     "report",
-    "runtime",
-    "sbom",
-    "scan",
+    "response",
     "scope",
     "select",
-    "trace",
     "update",
     "updates",
     "view",
     "workspace",
 )
+# Redact legacy product namespaces when an older command is pasted into a new shell.
+_HISTORY_NAMESPACES = frozenset({
+    "api", "bridge", "business", "ci", "demo", "extension", "image", "intel", "paths", "raw",
+    "report", "response", "runtime", "sbom", "scan", "scope", "trace", "workspace",
+})
 VIEWS = ("context", "updates", "model")
 HISTORY_LIMIT = 100
+MAX_LENS_QUERY_BYTES = 64 * 1024
+
+
+def SplitShellArguments(argument: str) -> list[str]:
+    """Split quoted workbench arguments while retaining native Windows path separators.
+
+    Args:
+        argument: One operator-entered argument line.
+
+    Returns:
+        Literal arguments for the selected command.
+
+    Raises:
+        ValueError: A quoted argument is unterminated.
+    """
+
+    lexer = shlex.shlex(argument, posix=True)
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    if sys.platform == "win32":
+        lexer.escape = ""
+
+    return list(lexer)
+
+
+def ReadLensQuery(path: Path) -> LensQuery:
+    """Read one bounded literal query file through the existing typed lens decoder.
+
+    Args:
+        path: Explicit regular UTF-8 JSON file, without a final symbolic link.
+
+    Returns:
+        Immutable replacement query with the standard six LensQuery fields.
+
+    Raises:
+        OSError: The selected file cannot be opened for reading.
+        ValueError: Input is not a regular bounded file or a strict typed query.
+    """
+
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise ValueError("lens query must be a regular file without a symbolic link")
+
+    flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+             | getattr(os, "O_NONBLOCK", 0))
+
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        metadata = os.fstat(stream.fileno())
+
+        if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > MAX_LENS_QUERY_BYTES:
+            raise ValueError("lens query must be a regular file of at most 65536 bytes")
+
+        payload = stream.read(MAX_LENS_QUERY_BYTES + 1)
+
+    if len(payload) > MAX_LENS_QUERY_BYTES:
+        raise ValueError("lens query exceeds 65536 bytes")
+
+    try:
+        document = json.loads(payload.decode("utf-8"), object_pairs_hook=UniqueWorkspaceObject,
+                              parse_constant=RejectWorkspaceConstant)
+
+        return LensQuery.FromDict(document)
+
+    except (UnicodeError, RecursionError) as error:
+        raise ValueError("lens query must be bounded valid UTF-8 JSON") from error
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,16 +183,16 @@ def FuzzyScore(query: str, candidate: str) -> int | None:
         return 0
 
     cursor = 0
-    previous_index = -1
+    previousIndex = -1
     score = 0
     for character in query:
         index = candidate.find(character, cursor)
         if index < 0:
             return None
 
-        score += index - previous_index - 1
+        score += index - previousIndex - 1
         cursor = index + 1
-        previous_index = index
+        previousIndex = index
 
     return score
 
@@ -158,17 +223,17 @@ class NativeInputHistory:
         if not count:
             return cls(editor, 0)
 
-        for first_index in range(1, HISTORY_LIMIT + 1):
-            if editor.get_history_item(first_index) is None:
+        for firstIndex in range(1, HISTORY_LIMIT + 1):
+            if editor.get_history_item(firstIndex) is None:
                 continue
 
-            last_index = first_index + count - 1
+            lastIndex = firstIndex + count - 1
 
             if (
-                editor.get_history_item(last_index) is not None
-                and editor.get_history_item(last_index + 1) is None
+                editor.get_history_item(lastIndex) is not None
+                and editor.get_history_item(lastIndex + 1) is None
             ):
-                return cls(editor, last_index)
+                return cls(editor, lastIndex)
 
         raise RuntimeError("Native terminal history cannot be identified safely.")
 
@@ -204,26 +269,26 @@ class NativeInputHistory:
 
             entries.append((index, value))
 
-        last_index = entries[-1][0] if entries else self.last_index
+        lastIndex = entries[-1][0] if entries else self.last_index
 
         if (
             not entries and line == "" and self.last_index
             and self.editor.get_history_item(self.last_index) is None
         ):
-            for previous_index in range(
+            for previousIndex in range(
                 self.last_index - 1, max(0, self.last_index - HISTORY_LIMIT - 1), -1
             ):
-                if self.editor.get_history_item(previous_index) is not None:
-                    last_index = previous_index
+                if self.editor.get_history_item(previousIndex) is not None:
+                    lastIndex = previousIndex
                     break
 
-        first_index = last_index - count + 1
+        firstIndex = lastIndex - count + 1
 
         if (
-            count <= 0 or first_index <= 0
-            or self.editor.get_history_item(first_index) is None
-            or self.editor.get_history_item(last_index) is None
-            or self.editor.get_history_item(last_index + 1) is not None
+            count <= 0 or firstIndex <= 0
+            or self.editor.get_history_item(firstIndex) is None
+            or self.editor.get_history_item(lastIndex) is None
+            or self.editor.get_history_item(lastIndex + 1) is not None
             or int(self.editor.get_current_history_length()) != count
         ):
             raise RuntimeError("Native terminal history cannot be identified safely.")
@@ -235,18 +300,15 @@ class NativeInputHistory:
             parsed, _, _ = shell.parseline(value)
             command = parsed.lower() if parsed else ""
 
-            if command in {
-                "workspace", "scope", "scan", "report", "demo", "intel", "ci", "runtime",
-                "paths", "sbom", "api", "trace", "raw", "image"
-            }:
-                position = index - first_index
+            if command in _HISTORY_NAMESPACES:
+                position = index - firstIndex
 
                 if not 0 <= position < count:
                     raise RuntimeError("Native terminal input no longer has an owned position.")
 
                 self.editor.replace_history_item(position, command)
 
-        self.last_index = last_index
+        self.last_index = lastIndex
 
 
 class InteractiveShell(cmd.Cmd):
@@ -380,11 +442,11 @@ class InteractiveShell(cmd.Cmd):
             ValueError: The object identifier is empty.
         """
 
-        normalized_object_id = object_id.strip()
-        if not normalized_object_id:
+        normalizedObjectId = object_id.strip()
+        if not normalizedObjectId:
             raise ValueError("Object identifiers must be non-empty")
 
-        self._context_actions[normalized_object_id] = tuple(actions)
+        self._context_actions[normalizedObjectId] = tuple(actions)
 
     def onecmd(self, line: str) -> bool:
         """Run a command while retaining bounded operator history for local search.
@@ -401,38 +463,24 @@ class InteractiveShell(cmd.Cmd):
         """
 
         normalized = line.strip()
-        parsed_command, argument, _ = self.parseline(normalized)
-        command = parsed_command.lower() if parsed_command else ""
+        parsedCommand, argument, _ = self.parseline(normalized)
+        command = parsedCommand.lower() if parsedCommand else ""
 
         if normalized and command != "history":
             self._history.append(
-                command if command in {
-                    "workspace", "scope", "scan", "report", "demo", "intel", "ci", "runtime",
-                    "paths", "sbom", "api", "trace", "raw", "image"
-                }
+                command if command in _HISTORY_NAMESPACES
                 else normalized
             )
 
-        if command in {
-            "workspace", "scope", "scan", "report", "demo", "intel", "ci", "runtime",
-            "paths", "sbom", "api", "trace", "response", "raw", "image"
-        }:
-            handlers = {"workspace": self.do_workspace, "scope": self.do_scope,
-                        "scan": self.do_scan, "report": self.do_report, "demo": self.do_demo,
-                        "ci": self.do_ci,
-                        "image": self.do_image,
-                        "runtime": self.do_runtime,
-                        "paths": self.do_paths,
-                        "sbom": self.do_sbom,
-                        "api": self.do_api,
-                        "response": self.do_response,
-                        "raw": self.do_raw,
-                        "trace": self.do_trace,
-                        "intel": self.do_intel}
+        if command in _HISTORY_NAMESPACES:
             self.lastcmd = command
 
             try:
-                handlers[command](argument or "")
+                if command in {"workspace", "scope", "report", "response", "intel", "demo"}:
+                    getattr(self, "do_" + command)(argument or "")
+
+                else:
+                    self.Write(f"Unknown command: {command}")
 
                 return False
 
@@ -507,10 +555,10 @@ class InteractiveShell(cmd.Cmd):
             self.Write("usage: context")
             return
 
-        selected_object = self._state.selected_object or "none"
+        selectedObject = self._state.selected_object or "none"
         self.Write(f"Lens: {self._state.lens}")
         self.Write(f"View: {self._state.view}")
-        self.Write(f"Selected object: {selected_object}")
+        self.Write(f"Selected object: {selectedObject}")
         self.Write(f"Pending updates: {len(self._updates)}")
 
     def do_help(self, argument: str) -> None:
@@ -521,89 +569,46 @@ class InteractiveShell(cmd.Cmd):
         """
 
         topic = argument.strip().lower()
-        help_text = {
-            "": (
-                "api import graphql-introspection, ci scan, commands, context, demo local, "
-                "history [query], image export-local, lens [<name>] [--json], "
-                "intel <import|inspect|apply>, model <workspace-path>, palette [query], "
-                "paths analyze, raw <plan|run|replay>, report export, "
-                "runtime import <docker-inspect|kubernetes-list>, "
-                "trace ioc <import|inspect>, "
-                "select <object-id>, "
-                "sbom <image|import spdx-graph>, scan <quick|crawl|ports|web|nuclei|image|config>, "
-                "scope create, "
-                "workspace <create|open>, "
-                "update [--json], updates, view <name> [--json], quit"
-            ),
-            "api": (
-                "api import graphql-introspection <workspace>: import one explicit owned offline "
-                "file or retained original manifest with endpoint/scope and exact revision bases."
-            ),
-            "image": "image export-local <workspace>: plan or explicitly approve local export; "
-                     "archive scanning requires separate scope and approval.",
+        helpText = {
+            "": "Commands: " + ", ".join(SHELL_COMMANDS),
             "commands": "commands: list interactive and current top-level CLI commands.",
-            "ci": (
-                "ci scan <workspace>: run the explicitly selected closed image/configuration "
-                "profile, "
-                "finding predicate and new JSON/SARIF/JUnit exports."
-            ),
             "context": "context: show the current lens and selected object reference.",
             "demo": (
-                "demo local <new-output-root> [--approve-safe-http]: "
-                "run only the explicitly approved command-owned localhost demo."
+                "demo saved-web <new-output-root>: build the offline example workspace and "
+                "reports."
             ),
             "history": "history [query]: search previous shell commands from newest to oldest.",
             "intel": (
-                "intel <import|inspect|apply> <workspace>: explicitly select local source files, "
+                "intel <import|inspect|preview|apply> <workspace>: select local source files, "
                 "verified snapshots/receipts, or one finding's enrichment."
             ),
             "lens": (
-                "lens [<name>] [--json]: select pentest, dfir, devsecops, or purple; "
-                "--json describes the selected lens."
+                "lens [<name>] [--json]: select pentest, dfir, devsecops, or purple; --json "
+                "describes the selected lens."
             ),
             "model": "model <workspace-path>: open an existing read-only workspace model snapshot.",
             "palette": (
-                "palette [query]: instantly search local commands and selected-object actions."
+                "palette [query]: instantly search local commands and selected-object "
+                "actions."
             ),
             "select": "select <object-id>: keep an opaque object reference in the current context.",
-            "paths": (
-                "paths analyze <workspace>: explain an exact saved-model selection using original "
-                "assessment manifests, an explicit analysis clock and finite search/cut budgets."
-            ),
-            "raw": (
-                "raw <plan|run|replay> <workspace>: use explicit governed native Nmap profiles; "
-                "separate exact native tokens with --; replay verifies original custody offline."
-            ),
             "report": (
-                "report export <workspace>: verify and export saved JSON, SARIF, HTML or JUnit."
-            ),
-            "runtime": (
-                "runtime import <docker-inspect|kubernetes-list> <workspace>: import one explicit "
-                "owned file or retained manifest with existing HOST/cluster, scope and exact bases."
-            ),
-            "sbom": (
-                "sbom image <workspace>: inspect verified saved inventory by exact digest/kind; "
-                "sbom import spdx-graph <workspace>: import explicit original evidence with "
-                "declared image identity, scope and exact owner revision bases."
-            ),
-            "trace": (
-                "trace ioc <import|inspect> <workspace>: use explicit local candidate files or "
-                "independent snapshot/receipt anchors without changing the Security Object Model."
-            ),
-            "scan": (
-                "scan <quick|crawl|ports|web|nuclei|image|config> <workspace>: run governed scans; "
-                "crawl requires explicit selected URLs/policy and --approve-safe-crawl; "
-                "config requires explicit synthetic/native profile and selected source/consent; "
-                "native Kubernetes input must already be rendered."
+                "report export <workspace>: verify and export saved JSON, SARIF, HTML or "
+                "JUnit."
             ),
             "scope": "scope create <workspace>: record explicit targets, rules and consent.",
             "workspace": "workspace <create|open>: initialize or verify durable shared state.",
             "update": "update [--json]: inspect local component health without installing updates.",
             "updates": "updates: render queued progress or future model updates.",
-            "view": "view <name> [--json]: select context, updates, or model; JSON requires model.",
+            "view": (
+                "view <name> [--query <file>] [--json]: select context, updates, or model; "
+                "query and JSON require model. Query replaces the lens preset for this view "
+                "only."
+            ),
             "quit": "quit: leave the interactive shell.",
+            "response": "response <review-posture|compare-posture>: review saved observations.",
         }
-        message = help_text.get(topic)
+        message = helpText.get(topic)
         if message is None:
             self.Write(f"No shell help for: {topic}")
             return
@@ -618,91 +623,14 @@ class InteractiveShell(cmd.Cmd):
             argument: Quoted operator argument line, parsed without a subprocess shell.
         """
 
+        from fuzzy1337.cli import RunProductCommand
+
         try:
-            arguments = shlex.split(argument)
-            separator = (arguments.index("--") if command == "raw" and "--" in arguments
-                         else len(arguments))
-            prefix, native = arguments[:separator], arguments[separator:]
-            json_output = "--json" in prefix
-            arguments = [item for item in prefix if item != "--json"] + native
-
-            if command == "raw":
-                from fuzzy1337.raw_commands import RunRawCommands
-
-                status = RunRawCommands(arguments, cast(TextIO, self.stdout),
-                                        json_output=json_output)
-
-            elif command == "image":
-                from fuzzy1337.local_image_commands import RunLocalImageCommands
-
-                status = RunLocalImageCommands(arguments, cast(TextIO, self.stdout),
-                                               json_output=json_output)
-
-            elif command == "paths":
-                from fuzzy1337.path_commands import RunPathCommands
-
-                status = RunPathCommands(arguments, cast(TextIO, self.stdout),
-                                         json_output=json_output)
-
-            elif command == "sbom":
-                from fuzzy1337.sbom_commands import RunSbomCommands
-
-                status = RunSbomCommands(arguments, cast(TextIO, self.stdout),
-                                         json_output=json_output)
-
-            elif command == "api":
-                from fuzzy1337.api_commands import RunApiCommands
-
-                status = RunApiCommands(arguments, cast(TextIO, self.stdout),
-                                        json_output=json_output)
-
-            elif command == "response":
-                from fuzzy1337.response_commands import RunResponseCommands
-
-                status = RunResponseCommands(arguments, cast(TextIO, self.stdout),
-                                             json_output=json_output)
-
-            elif command == "runtime":
-                from fuzzy1337.runtime_commands import RunRuntimeCommands
-
-                status = RunRuntimeCommands(arguments, cast(TextIO, self.stdout),
-                                            json_output=json_output)
-
-            elif command == "trace":
-                from fuzzy1337.ioc_commands import RunIocCommands
-
-                status = RunIocCommands(arguments, cast(TextIO, self.stdout),
-                                        json_output=json_output)
-
-            elif command == "ci":
-                from fuzzy1337.ci_commands import RunCiCommands
-
-                status = RunCiCommands(arguments, cast(TextIO, self.stdout),
-                                       json_output=json_output)
-
-            elif command == "intel":
-                from fuzzy1337.intelligence_commands import RunIntelCommands
-
-                status = RunIntelCommands(arguments, cast(TextIO, self.stdout),
-                                          json_output=json_output)
-
-            elif command == "report":
-                from fuzzy1337.report_commands import RunReportCommands
-
-                status = RunReportCommands(arguments, cast(TextIO, self.stdout),
-                                           json_output=json_output)
-
-            elif command == "demo":
-                from fuzzy1337.demo_commands import RunDemoCommands
-
-                status = RunDemoCommands(arguments, cast(TextIO, self.stdout),
-                                         json_output=json_output)
-
-            else:
-                from fuzzy1337.scan_commands import RunCommands
-
-                status = RunCommands(command, arguments, cast(TextIO, self.stdout),
-                                     json_output=json_output)
+            arguments = SplitShellArguments(argument)
+            jsonOutput = "--json" in arguments
+            arguments = [item for item in arguments if item != "--json"]
+            status = RunProductCommand(command, arguments, cast(TextIO, self.stdout),
+                                       jsonOutput=jsonOutput)
 
             if status:
                 self.Write(f"Command exit status: {status}")
@@ -732,33 +660,6 @@ class InteractiveShell(cmd.Cmd):
 
         self.RunLocalCommand("scope", argument)
 
-    def do_image(self, argument: str) -> None:
-        """Plan or export a local reference with the same explicit CLI authority requirements.
-
-        Args:
-            argument: Export action and full explicit selected inputs and authority arguments.
-        """
-
-        self.RunLocalCommand("image", argument)
-
-    def do_scan(self, argument: str) -> None:
-        """Run foreground endpoint or closed synthetic scans with explicit authorization.
-
-        Args:
-            argument: Scan action and its full explicit CLI argument list.
-        """
-
-        self.RunLocalCommand("scan", argument)
-
-    def do_raw(self, argument: str) -> None:
-        """Run a foreground exact-native profile or offline replay without implicit authority.
-
-        Args:
-            argument: Explicit wrapper arguments and untouched separated native token tail.
-        """
-
-        self.RunLocalCommand("raw", argument)
-
     def do_report(self, argument: str) -> None:
         """Export an explicitly selected saved workspace; shell context is never implicit input.
 
@@ -768,83 +669,29 @@ class InteractiveShell(cmd.Cmd):
 
         self.RunLocalCommand("report", argument)
 
-    def do_trace(self, argument: str) -> None:
-        """Use explicitly owned local IOC candidates without deriving authority from shell state.
-
-        Args:
-            argument: IOC action, owning workspace, source selections or independent anchors.
-        """
-
-        self.RunLocalCommand("trace", argument)
-
-    def do_ci(self, argument: str) -> None:
-        """Run an explicit current-execution finding predicate and verified report exports.
-
-        Args:
-            argument: Explicit profile, inputs, authority, criterion and three new output paths.
-        """
-
-        self.RunLocalCommand("ci", argument)
-
-    def do_paths(self, argument: str) -> None:
-        """Analyze explicit retained paths without deriving scope or selection from shell context.
-
-        Args:
-            argument: Analyze action, saved-model pins, original selections, clock and budgets.
-        """
-
-        self.RunLocalCommand("paths", argument)
-
-    def do_sbom(self, argument: str) -> None:
-        """Import an explicit local SPDX graph without deriving authority from shell context.
-
-        Args:
-            argument: Import action, original source, declared image identity and owner bases.
-        """
-
-        self.RunLocalCommand("sbom", argument)
-
-    def do_api(self, argument: str) -> None:
-        """Import an explicit offline API source without deriving authority from shell context.
-
-        Args:
-            argument: Import profile, source, exact endpoint/scope and owner revision bases.
-        """
-
-        self.RunLocalCommand("api", argument)
-
     def do_response(self, argument: str) -> None:
-        """Capture originals, separately check headers or replay without implicit authority.
+        """Review or compare saved response observations.
 
         Args:
-            argument: Capture, header-check or historical replay with complete explicit inputs.
+            argument: Review or comparison mode, selected local files, and optional output.
         """
 
         self.RunLocalCommand("response", argument)
-
-    def do_runtime(self, argument: str) -> None:
-        """Import explicitly owned offline source without deriving authority from shell context.
-
-        Args:
-            argument: Import profile, selected source, existing HOST/scope and exact owner bases.
-        """
-
-        self.RunLocalCommand("runtime", argument)
 
     def do_intel(self, argument: str) -> None:
         """Use explicit local intelligence selections without deriving them from shell context.
 
         Args:
-            argument: Import, inspect, or apply action with its complete explicit arguments.
+            argument: Import, inspect, preview, or apply action with complete explicit arguments.
         """
 
         self.RunLocalCommand("intel", argument)
 
     def do_demo(self, argument: str) -> None:
-        """Run the explicit local demo without deriving approval from selected shell context.
+        """Build the bundled offline demo in an explicit new output directory.
 
         Args:
-            argument: Demo action, new output root and the separate explicit SAFE approval.
+            argument: The saved-web action and a new output root.
         """
 
         self.RunLocalCommand("demo", argument)
@@ -875,9 +722,9 @@ class InteractiveShell(cmd.Cmd):
         """
 
         parts = argument.strip().lower().split()
-        json_output = bool(parts and parts[-1] == "--json")
+        jsonOutput = bool(parts and parts[-1] == "--json")
 
-        if json_output:
+        if jsonOutput:
             parts.pop()
 
         if len(parts) > 1:
@@ -887,7 +734,7 @@ class InteractiveShell(cmd.Cmd):
 
         lens = parts[0] if parts else ""
 
-        if not lens and json_output:
+        if not lens and jsonOutput:
             self.Write(CanonicalModelJson(ResolveLens(self._state.lens).ToDict()).decode("utf-8"))
 
             return
@@ -902,7 +749,7 @@ class InteractiveShell(cmd.Cmd):
 
         self._state = replace(self._state, lens=lens)
 
-        if json_output:
+        if jsonOutput:
             self.Write(CanonicalModelJson(ResolveLens(lens).ToDict()).decode("utf-8"))
 
             return
@@ -945,25 +792,25 @@ class InteractiveShell(cmd.Cmd):
         """
 
         query = argument.strip()
-        command_matches = FuzzyMatches(query, SHELL_COMMANDS)
-        registry_matches = tuple(
+        commandMatches = FuzzyMatches(query, SHELL_COMMANDS)
+        registryMatches = tuple(
             descriptor.identifier
             for descriptor in self._registry.Search(query)
-            if descriptor.identifier not in command_matches
+            if descriptor.identifier not in commandMatches
         )
-        contextual_matches = self.MatchingContextActions(query)
+        contextualMatches = self.MatchingContextActions(query)
 
-        if not (command_matches or registry_matches or contextual_matches):
+        if not (commandMatches or registryMatches or contextualMatches):
             self.Write("No palette matches.")
             return
 
-        for command in command_matches:
+        for command in commandMatches:
             self.Write(f"command: {command}")
 
-        for command in registry_matches:
+        for command in registryMatches:
             self.Write(f"cli: {command}")
 
-        for action in contextual_matches:
+        for action in contextualMatches:
             self.Write(f"action: {action.identifier} — {action.summary}")
 
     def do_select(self, argument: str) -> None:
@@ -973,13 +820,13 @@ class InteractiveShell(cmd.Cmd):
             argument: Nonempty opaque object identifier to retain in local shell state.
         """
 
-        object_id = argument.strip()
-        if not object_id:
+        objectId = argument.strip()
+        if not objectId:
             self.Write("usage: select <object-id>")
             return
 
-        self._state = replace(self._state, selected_object=object_id)
-        self.Write(f"Selected object: {object_id}")
+        self._state = replace(self._state, selected_object=objectId)
+        self.Write(f"Selected object: {objectId}")
 
     def do_updates(self, argument: str) -> None:
         """Render currently queued updates without blocking the shell.
@@ -1014,21 +861,44 @@ class InteractiveShell(cmd.Cmd):
         """Select a presentation view and render an explicitly bound model snapshot.
 
         Args:
-            argument: Supported view name with optional --json for model output.
+            argument: View name with optional --query file and --json for model output.
         """
 
-        parts = argument.strip().lower().split()
-        json_output = bool(parts and parts[-1] == "--json")
+        usage = "usage: view <name> [--query <file>] [--json]"
 
-        if json_output:
-            parts.pop()
+        try:
+            parts = SplitShellArguments(argument)
 
-        if len(parts) > 1 or (json_output and parts != ["model"]):
-            self.Write("usage: view <name> [--json]")
+        except ValueError:
+            self.Write(usage)
 
             return
 
-        view = parts[0] if parts else ""
+        view = parts[0].lower() if parts else ""
+        options = parts[1:]
+        jsonOutput = False
+        queryPath = None
+
+        while options:
+            option = options.pop(0).lower()
+
+            if option == "--json" and not jsonOutput:
+                jsonOutput = True
+
+            elif (option == "--query" and queryPath is None and options
+                  and options[0] and not options[0].startswith("--")):
+                queryPath = Path(options.pop(0))
+
+            else:
+                self.Write(usage)
+
+                return
+
+        if view.startswith("--") or ((jsonOutput or queryPath is not None) and view != "model"):
+            self.Write(usage)
+
+            return
+
         if not view:
             self.Write("Available views: " + ", ".join(VIEWS))
             return
@@ -1042,20 +912,32 @@ class InteractiveShell(cmd.Cmd):
 
             return
 
+        query = None
+
+        if queryPath is not None:
+            try:
+                query = ReadLensQuery(queryPath)
+
+            except (OSError, ValueError) as error:
+                self.Write(f"Could not open lens query: {error}")
+
+                return
+
         self._state = replace(self._state, view=view)
 
         if view == "model":
-            self.RenderModel(json_output=json_output)
+            self.RenderModel(json_output=jsonOutput, query=query)
 
             return
 
         self.Write(f"Selected view: {view}")
 
-    def RenderModel(self, *, json_output: bool = False) -> None:
+    def RenderModel(self, *, json_output: bool = False, query: LensQuery | None = None) -> None:
         """Render a read-only reference view; model records remain with the shared snapshot.
 
         Args:
             json_output: Emit the versioned reference document instead of compact terminal rows.
+            query: Explicit per-render replacement; None uses the descriptor's default query.
         """
 
         if self._model is None:
@@ -1064,7 +946,7 @@ class InteractiveShell(cmd.Cmd):
             return
 
         descriptor = ResolveLens(self._state.lens)
-        projected = descriptor.Project(self._model)
+        projected = descriptor.Project(self._model, query)
 
         if json_output:
             self.Write(CanonicalModelJson(projected).decode("utf-8"))
@@ -1147,14 +1029,14 @@ class InteractiveShell(cmd.Cmd):
             Cached matches in configured order, or empty when no object is selected.
         """
 
-        object_id = self._state.selected_object
-        if object_id is None:
+        objectId = self._state.selected_object
+        if objectId is None:
             return ()
 
         normalized = query.lower()
         return tuple(
             action
-            for action in self._context_actions.get(object_id, ())
+            for action in self._context_actions.get(objectId, ())
             if not normalized
             or normalized in action.identifier.lower()
             or normalized in action.summary.lower()

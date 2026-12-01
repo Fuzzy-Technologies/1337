@@ -1,6 +1,6 @@
 title: "1337 Security Workbench"
 description: "1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling."
-url: "https://fuzzy-technologies.github.io"
+url: "https://fuzzy-technologies.com"
 baseurl: "/1337"
 markdown: CommonMarkGhPages
 commonmark:
@@ -35,3 +35,21 @@ exclude:
   - tools
   - _build
   - uv.lock
+
+# Accessible control labels for the operator handbook.
+defaults:
+  - scope:
+      path: "guide/en"
+    values:
+      utility_label: "API reference and appearance"
+      light_label: "Light theme"
+  - scope:
+      path: "guide/ru"
+    values:
+      utility_label: "Справочник API и оформление"
+      light_label: "Светлая тема"
+  - scope:
+      path: "guide/zh-cn"
+    values:
+      utility_label: "API 参考与外观"
+      light_label: "浅色主题"

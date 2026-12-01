@@ -34,3 +34,8 @@ reports/
 # Repository-local Compose overrides must never enter an image build context.
 compose.override.yaml
 docker-compose.override.yml
+
+# CI outputs and local builds can contain large workspaces and tool environments.
+_build/
+functional-evidence/
+performance/

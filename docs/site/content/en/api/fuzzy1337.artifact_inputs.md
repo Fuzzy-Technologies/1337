@@ -1,12 +1,5 @@
-# fuzzy1337.artifact_inputs
+# Read a selected local file
 
-Experimental contract version 1 provides explicit selected-file read authority,
-portable role/profile-separated manifests and bounded observed staging integrity.
-The exports in `__all__` are the supported Experimental surface; other helpers
-remain Internal. Input manifest identities reuse the existing scope store and are
-distinct from file/OCI digests. Capture grants no execution authority and provides
-no hostile-writer, OS sandbox or publisher authenticity guarantee.
-
-See [Governed local artifacts](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/ARTIFACTS.md).
+The review commands use `ReadArtifactFile` to read one explicitly selected regular file and record its SHA-256 digest. The reader checks the file identity and byte limit during the read.
 
 ::: fuzzy1337.artifact_inputs
