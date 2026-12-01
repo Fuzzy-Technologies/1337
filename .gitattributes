@@ -26,3 +26,7 @@ tests/contract/owned_response_product_runner.py text eol=lf
 docs/i18n/agent-onboarding/en.md text eol=lf
 docs/i18n/agent-onboarding/ru.md text eol=lf
 docs/i18n/agent-onboarding/zh-cn.md text eol=lf
+
+# Authored API translation reviews authenticate the exact UTF-8 bytes.
+docs/site/content/ru/index.md text eol=lf
+docs/site/content/zh-cn/index.md text eol=lf
