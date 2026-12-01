@@ -33,7 +33,9 @@ extra:
       lang: ru
     - name: 简体中文
       link: https://fuzzy-technologies.github.io/1337/api/latest/zh-cn/
-      lang: zh
+      lang: zh-CN
+hooks:
+  - locale_links.py
 plugins:
   - search
   - mkdocstrings:
@@ -60,3 +62,5 @@ markdown_extensions:
       permalink: true
 extra_javascript:
   - assets/mathjax/tex-mml-svg.js
+  - path: assets/locale-links.js
+    defer: true

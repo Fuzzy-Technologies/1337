@@ -579,6 +579,15 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
 
                 baseUrl = f"{manifest['publicationPath']}/api/{channel}/{locale}/"
                 config = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(encoding="utf-8"))
+
+                for index, hook in enumerate(config.get("hooks", [])):
+                    sourceHook = LocalInput(root, f"docs/site/{hook}")
+                    # MkDocs imports hooks and may write Python caches beside them.
+                    stagedHook = Path(temporaryRoot) / "hooks" / str(index) / sourceHook.name
+                    stagedHook.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(sourceHook, stagedHook)
+                    config["hooks"][index] = str(stagedHook)
+
                 config["docs_dir"] = str(content)
                 rendered = Path(temporaryRoot) / channel / locale
                 config["site_dir"] = str(rendered)

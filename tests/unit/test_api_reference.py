@@ -69,7 +69,7 @@ def test_ReferenceBrandingRetainsApprovedArtworkAndThemeControls() -> None:
     assert all("toggle" in palette for palette in theme["palette"]), (
         'Each documentation palette must retain its interactive theme toggle'
     )
-    assert {item["lang"] for item in config["extra"]["alternate"]} == {"en", "ru", "zh"}, (
+    assert {item["lang"] for item in config["extra"]["alternate"]} == {"en", "ru", "zh-CN"}, (
         'Documentation language navigation must retain English, Russian and Chinese routes'
     )
 
@@ -117,6 +117,9 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
         '[units.translations.ru]\nstate = "missing"\n'
         '[units.translations.zh-cn]\nstate = "missing"\n'
     )
+    shutil.copyfile(ROOT / "docs/site/content/en/assets/locale-links.js",
+                    content / "assets/locale-links.js")
+    shutil.copyfile(ROOT / "docs/site/locale_links.py", docs / "site/locale_links.py")
     shutil.copyfile(ROOT / "docs/site/mkdocs.yml", docs / "site/mkdocs.yml")
 
     return root, installed
@@ -826,6 +829,31 @@ def test_ImmutableRouteRequiresCanonicalMatchingPackageVersion(
         API.ReleaseVersion(root, "0.4.0")
 
 
+def AssertTopicLanguageLinks(output: Path, edition: str) -> None:
+    """Verify language metadata, selector destinations, and the fragment script.
+
+    Args:
+        output: Generated output directory for one locale and edition.
+        edition: Expected latest or immutable API edition.
+    """
+
+    rendered = (output / "api/index.html").read_text(encoding="utf-8")
+
+    for locale, language in (("en", "en"), ("ru", "ru"), ("zh-cn", "zh-CN")):
+        topicUrl = f"https://fuzzy-technologies.github.io/1337/api/{edition}/{locale}/api/"
+        alternate = f'href="{topicUrl}" hreflang="{language}"'
+        assert f'<link rel="alternate" {alternate}>' in rendered, (
+            "The alternate metadata must identify the corresponding topic"
+        )
+        assert f'<a {alternate} class="md-select__link">' in rendered, (
+            "The language selector must link to the corresponding topic"
+        )
+
+    assert 'src="../assets/locale-links.js" defer' in rendered, (
+        "A generated topic must load its own deferred symbol-anchor script"
+    )
+
+
 def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -864,8 +892,11 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
     )
 
     for locale in ("en", "ru", "zh-cn"):
-        latest = (root / f"_build/api-reference/{locale}/index.html").read_text(encoding="utf-8")
+        latestRoot = root / f"_build/api-reference/{locale}"
+        latest = (latestRoot / "index.html").read_text(encoding="utf-8")
         immutable = (versionRoot / locale / "index.html").read_text(encoding="utf-8")
+        AssertTopicLanguageLinks(latestRoot, "latest")
+        AssertTopicLanguageLinks(versionRoot / locale, "0.3.0")
         assert f"/1337/api/latest/{locale}/" in latest, (
             'The latest API rendering must retain its own locale-specific latest base route'
         )
