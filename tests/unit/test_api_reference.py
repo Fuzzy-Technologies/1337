@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
+REFERENCE_STYLESHEET = "assets/stylesheets/1337.css"
 SPEC = importlib.util.spec_from_file_location(
     "api_reference", ROOT / "tools/build_api_reference.py"
 )
@@ -98,6 +99,9 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
     (content / "assets/images").mkdir()
     shutil.copyfile(ROOT / "static/images/1337-logo.png",
                     content / "assets/images/1337-logo.png")
+    stylesheet = content / REFERENCE_STYLESHEET
+    stylesheet.parent.mkdir()
+    shutil.copyfile(ROOT / "docs/site/content/en" / REFERENCE_STYLESHEET, stylesheet)
     (content / "index.md").write_text("# Static fixture\n\n$value$\n")
     (content / "api.md").write_text("# Fixture contract\n\n::: docfixture\n")
     (content / "assets/mathjax/tex-mml-svg.js").write_text("/* Formula renderer fixture. */\n")
@@ -350,6 +354,19 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
         assert (output / "assets/images/1337-logo.png").read_bytes() == (
             ROOT / "static/images/1337-logo.png"
         ).read_bytes(), "Every locale must contain the unchanged approved artwork"
+        assert f'href="{REFERENCE_STYLESHEET}"' in rendered, (
+            "The API landing must load its own reference stylesheet"
+        )
+        assert 'href="https://fuzzy-technologies.com/">Fuzzy Technologies</a>' in rendered, (
+            "The API footer must link the Fuzzy Technologies brand to the company site"
+        )
+        module = (output / "api/index.html").read_text(encoding="utf-8")
+        assert f'href="../{REFERENCE_STYLESHEET}"' in module, (
+            "Nested API pages must load the same locale-relative stylesheet"
+        )
+        assert (output / REFERENCE_STYLESHEET).read_bytes() == (
+            ROOT / "docs/site/content/en" / REFERENCE_STYLESHEET
+        ).read_bytes(), "Each rendered locale must contain the approved stylesheet"
 
     for locale in ("ru", "zh-cn"):
         rendered = (root / f"_build/api-reference/{locale}/api/index.html").read_text(
