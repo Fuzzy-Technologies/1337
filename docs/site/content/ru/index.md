@@ -1,21 +1,31 @@
+<a id="1337-python-api-reference"></a>
+
 # Справочник API 1337 { #1337-api-reference }
 
 ![1337 Security Workbench от Fuzzy Technologies](assets/images/1337-logo.png)
 
-В справочнике описаны интерфейсы Python редакции Community. Перед разработкой
-расширения проверьте статус стабильности нужного интерфейса в
+Интерфейсы Python редакции Community позволяют открывать сохранённые рабочие
+пространства, сопоставлять находки с сохранёнными доказательствами и выгружать
+офлайн-отчёты для коллег или заданий CI. Перед разработкой расширения проверьте
+статус стабильности нужного интерфейса в
 [политике совместимости](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/COMPATIBILITY.md).
 
 Справочные сведения об API формируются статическим анализом пакета,
 установленного из wheel в чистую среду. На страницах на русском и упрощённом
 китайском английский текст явно помечен до утверждения актуального перевода.
 
+<a id="start-with-a-saved-report"></a>
+
 ## Откройте первый офлайн-отчёт { #try-the-release }
 
 Установите проверенный wheel редакции Community в чистую среду с CPython 3.13
-или новее. Настройка интерпретатора и установка описаны в
+или новее по разделу об установке в
 [кратком руководстве оператора](https://fuzzy-technologies.com/1337/guide/ru/quickstart/).
-Запишите версию и выберите свободное имя каталога для результатов.
+Активируйте эту среду, чтобы выполнять команды в приведённом виде.
+Если используете интерпретатор из руководства напрямую, замените `python`
+в каждой команде на `.venv-demo/bin/python` в Linux и macOS или на
+`.\.venv-demo\Scripts\python.exe` в PowerShell. Запускайте команды из каталога,
+в котором имя `portal-review` свободно.
 
 ```sh
 python -m fuzzy1337 --version
@@ -25,19 +35,23 @@ python -m fuzzy1337 demo saved-web portal-review --json
 Откройте в браузере файл `portal-review/reports/overview.html`. Демонстрация
 читает семь встроенных синтетических входных записей. Шесть записей оценены,
 результат по записи 5 остаётся неопределённым. В обзоре показаны семь
-информационных находок (`Findings`). Выберите одну находку в разделе
-**Findings** и сверьте номер входной записи и её хеш SHA-256 с файлом
-`portal-review/scan-summary.json`.
+информационных находок (`Findings`). В разделе **Findings** выберите находку и
+запишите номер её входной записи. В разделе **Evidence** раскройте
+**Technical evidence** и найдите эту запись в списке **Saved input SHA-256**.
+Сверьте номер и хеш SHA-256 с данными в `portal-review/scan-summary.json`.
 [Руководство по демонстрации (на английском)](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md)
 разбирает каждую входную запись.
 
-Сохраните каталог `portal-review/` целиком, чтобы повторно открыть модель
-вместе с доказательствами. Для повторного экспорта укажите новый файл.
+Чтобы передать результаты, скопируйте каталог `portal-review/` целиком.
+Из родительского каталога копии откройте рабочее пространство с
+доказательствами и экспортируйте сохранённую модель в новый файл JSON.
 
 ```sh
 python -m fuzzy1337 workspace open portal-review/workspace --json
 python -m fuzzy1337 report export portal-review/workspace --format json --output reopened-model.json --json
 ```
+
+<a id="interpret-a-source-score-in-python"></a>
 
 ## Сопоставьте исходные оценки и наблюдения { #next-development-assessment }
 
@@ -51,7 +65,16 @@ python -m fuzzy1337 report export portal-review/workspace --format json --output
 коммит Git и файл wheel. У нескольких сборок из ветки разработки может быть
 одинаковая версия пакета.
 
-## Создайте и повторно откройте рабочее пространство
+## Выберите интерфейс { #choose-an-interface }
+
+См. [API рабочего пространства](api/fuzzy1337.workspace.md),
+[API области проверки](api/fuzzy1337.scope.md),
+[API модели](api/fuzzy1337.model.md) и
+[API доказательств](api/fuzzy1337.evidence.md).
+У этих интерфейсов статус Experimental. Для выполнения проверок требуются
+полномочия, предусмотренные контрактами области проверки и политики.
+
+### Создайте и повторно откройте рабочее пространство { #create-and-reopen-a-workspace }
 
 ```python
 from pathlib import Path
@@ -66,13 +89,7 @@ with TemporaryDirectory(prefix="1337-demo-") as directory:
     print(store.Open().revision)
 ```
 
-Пример выводит `1` и удаляет временное рабочее пространство. См.
-[API рабочего пространства](api/fuzzy1337.workspace.md),
-[API области проверки](api/fuzzy1337.scope.md),
-[API модели](api/fuzzy1337.model.md) и
-[API доказательств](api/fuzzy1337.evidence.md).
-У этих интерфейсов статус Experimental. Для выполнения проверок требуются
-полномочия, предусмотренные контрактами области проверки и политики.
+Пример выводит `1` и удаляет временное рабочее пространство.
 
 ## Правило покрытия { #coverage-rule }
 
@@ -84,6 +101,8 @@ with TemporaryDirectory(prefix="1337-demo-") as directory:
 $$
 x^2
 $$
+
+<a id="language-and-edition"></a>
 
 ## Сайт продукта и языки справочника { #product-site-and-language-routes }
 
