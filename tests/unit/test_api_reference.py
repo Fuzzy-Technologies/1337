@@ -152,7 +152,16 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
     stylesheet = content / REFERENCE_STYLESHEET
     stylesheet.parent.mkdir()
     shutil.copyfile(ROOT / "docs/site/content/en" / REFERENCE_STYLESHEET, stylesheet)
-    (content / "index.md").write_text("# Static fixture\n\n$value$\n")
+    navigation = (ROOT / "docs/site/content/en/index.md").read_text(encoding="utf-8").split(
+        '\n<a id="language-and-edition"></a>\n\n', 1,
+    )[1]
+    (content / "index.md").write_text(
+        "# Static fixture\n\n$value$\n\n"
+        "[Illustrative product route](/1337/) and "
+        "[Illustrative versions route](/1337/versions/en/).\n\n"
+        f"```\n{navigation}```\n\n{navigation}",
+        encoding="utf-8",
+    )
     (content / "api.md").write_text("# Fixture contract\n\n::: docfixture\n")
     (content / "assets/mathjax/tex-mml-svg.js").write_text("/* Formula renderer fixture. */\n")
     (docs / "i18n/project.toml").write_text(
@@ -470,6 +479,55 @@ def test_SharedDirectoryLookupStillChecksEveryAnchorAndOriginalPath(tmp_path: Pa
             API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
 
 
+@pytest.mark.parametrize("body, diagnostic", (
+    ("<p>New structure</p>", "has no link list"),
+    ('<h2>Other section</h2><ul><li><a href="/1337/">Product</a></li>'
+     '<li><a href="/1337/versions/en/">Versions</a></li></ul>', "has no link list"),
+    ('<ul><li><a href="/1337/">Product</a></li></ul>', "must link once to /1337/versions/en/"),
+    ('<ul><li><a href="/1337/">Product</a></li><li><a href="/1337/">Duplicate</a></li></ul>',
+     "must link once to /1337/"),
+))
+def test_IncompleteOverviewNavigationFailsBeforeEditing(
+    tmp_path: Path, body: str, diagnostic: str,
+) -> None:
+    """Reject missing or ambiguous product navigation before writing any edits.
+
+    Args:
+        tmp_path: Isolated directory for the original generated page.
+        body: Generated markup containing the incomplete navigation section.
+        diagnostic: Expected explanation for the rejected structure.
+    """
+
+    page = tmp_path / "index.html"
+    original = f'<h2 id="product-site-and-language-routes">Navigation</h2>\n{body}'
+    page.write_text(original, encoding="utf-8")
+
+    with pytest.raises(ValueError, match=diagnostic):
+        API.LocalizeOverviewProductLinks(page, "/1337", "ru")
+
+    assert page.read_text(encoding="utf-8") == original, (
+        "An invalid list must retain its complete original HTML"
+    )
+
+
+def test_OverviewWithoutProductNavigationKeepsAuthoredLinks(tmp_path: Path) -> None:
+    """Allow an API reference to omit the optional product navigation section.
+
+    Args:
+        tmp_path: Isolated directory for the generated page containing illustrative links.
+    """
+
+    page = tmp_path / "index.html"
+    original = (
+        b'<p><a href="/1337/">Product</a></p>\n'
+        b'<pre><code>&lt;h2 id="product-site-and-language-routes"&gt;</code></pre>'
+    )
+    page.write_bytes(original)
+    API.LocalizeOverviewProductLinks(page, "/1337", "ru")
+
+    assert page.read_bytes() == original, "Illustrative routes alone must leave the page intact"
+
+
 def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -497,6 +555,19 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
     for locale in ("en", "ru", "zh-cn"):
         output = root / f"_build/api-reference/{locale}"
         rendered = (output / "index.html").read_text(encoding="utf-8")
+        AssertOverviewProductLinks(rendered, locale)
+        assert '<a href="/1337/">Illustrative product route</a>' in rendered, (
+            "The example product link must preserve its authored destination"
+        )
+        assert '<a href="/1337/versions/en/">Illustrative versions route</a>' in rendered, (
+            "The example versions link must preserve its authored destination"
+        )
+        assert "- [Product overview](/1337/)" in rendered, (
+            "The fenced example must preserve the literal product route"
+        )
+        assert "- [Documentation versions](/1337/versions/en/)" in rendered, (
+            "The fenced example must preserve the literal versions route"
+        )
         assert rendered.count("assets/images/1337-logo.png") >= 2, (
             "Every locale must render both the branded header and favicon"
         )
@@ -535,6 +606,23 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
         assert "docfixture.Execute" in rendered, "Static renderer must expose public symbol anchors"
 
     AssertRenderedSearch(root / "_build/api-reference", fallbackMessages)
+
+
+def AssertOverviewProductLinks(rendered: str, locale: str) -> None:
+    """Check each rendered overview link against the expected destination locale.
+
+    Args:
+        rendered: Generated overview HTML containing the fallback fixture's links.
+        locale: Expected destination locale for both product navigation links.
+    """
+
+    productPath = "/1337/" if locale == "en" else f"/1337/{locale}/"
+    assert re.findall(r'<a href="([^"]+)">Product overview</a>', rendered) == [productPath], (
+        "The overview product link must resolve to the expected locale"
+    )
+    assert re.findall(r'<a href="([^"]+)">Documentation versions</a>', rendered) == [
+        f"/1337/versions/{locale}/",
+    ], "The overview versions link must resolve to the expected locale"
 
 
 def AssertRenderedSearch(output: Path, fallbackMessages: dict[str, str]) -> None:
@@ -751,8 +839,11 @@ def AssertIsolatedReviewedTranslationRender(parent: Path) -> None:
     root, installed = SmallProject(parent)
     title = "\u0421\u043f\u0440\u0430\u0432\u043a\u0430 API"
     description = "\u041e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 API"
+    source = root / "docs/site/content/en/index.md"
+    sourceBytes = source.read_bytes()
+    reviewedOverview = sourceBytes.decode().replace("# Static fixture", f"# {title}")
     ReviewFixturePages(root, {
-        "index.md": f"# {title}\r\n\r\n$value$\r\n".encode(),
+        "index.md": reviewedOverview.replace("\n", "\r\n").encode(),
         "api.md": f"# {description}\n\n::: docfixture\n".encode(),
     })
     candidateTitle = "\u5019\u9009\u53c2\u8003\u6587\u6863"
@@ -766,6 +857,7 @@ def AssertIsolatedReviewedTranslationRender(parent: Path) -> None:
         "state": "review", "path": candidate.relative_to(root).as_posix(),
     }
     ledger.write_text(tomlkit.dumps(records), encoding="utf-8")
+    ledgerBytes = ledger.read_bytes()
     execution = subprocess.run([
         sys.executable, "-I", str(ROOT / "tools/build_api_reference.py"), "render",
         "--root", str(root), "--installed-packages", str(installed),
@@ -783,7 +875,16 @@ def AssertIsolatedReviewedTranslationRender(parent: Path) -> None:
         r'id="docfixture\.Execute" class="doc doc-heading">\s*(<code \S+.*?</code>)', re.DOTALL,
     )
     canonicalSignatures = signatures.findall(englishApi)
+    review = LOCALE.ValidateLocales(root)
 
+    assert source.read_bytes() == sourceBytes and ledger.read_bytes() == ledgerBytes, (
+        "Rendering must preserve the canonical source and its review ledger bytes"
+    )
+    assert not review.diagnostics and review.states["page:index"] == {
+        "ru": "approved", "zh-cn": "review",
+    }, "Rendering must leave the canonically hashed source and locale review states valid"
+    AssertOverviewProductLinks(russianOverview, "en")
+    AssertOverviewProductLinks(chineseOverview, "zh-cn")
     assert title in russianOverview and "English fallback" not in russianOverview, (
         "Reviewed authored-only prose must render without a page-wide fallback"
     )
@@ -1352,6 +1453,8 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
         immutable = (versionRoot / locale / "index.html").read_text(encoding="utf-8")
         AssertTopicLanguageLinks(latestRoot, "latest")
         AssertTopicLanguageLinks(versionRoot / locale, "0.3.0")
+        AssertOverviewProductLinks(latest, locale)
+        AssertOverviewProductLinks(immutable, "en")
         assert f"/1337/api/latest/{locale}/" in latest, (
             'The latest API rendering must retain its own locale-specific latest base route'
         )

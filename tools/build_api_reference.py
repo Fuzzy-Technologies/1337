@@ -521,6 +521,59 @@ def AddCanonicalSearchIdentifiers(site: Path, modules: list[dict]) -> None:
     )
 
 
+def LocalizeOverviewProductLinks(page: Path, publicationPath: str, locale: str) -> None:
+    """Keep the rendered fallback overview's product navigation in the reader's locale.
+
+    Args:
+        page: Fresh latest overview HTML owned by the renderer.
+        publicationPath: Absolute path prefix for composed Pages routes.
+        locale: Reader locale used for product and documentation versions destinations.
+
+    Raises:
+        OSError: The overview could not be read or written.
+        ValueError: The navigation heading is present without both expected link entries.
+    """
+
+    html = page.read_bytes().decode("utf-8")
+    heading = re.search(
+        r'<(?P<tag>h[1-6])\b[^>]*\sid="product-site-and-language-routes"(?=[\s>])[^>]*>',
+        html,
+    )
+
+    if heading is None:
+        return
+
+    closingTag = f"</{heading['tag']}>"
+    closingOffset = html.find(closingTag, heading.end())
+
+    if closingOffset == -1:
+        raise ValueError(f"Latest API overview navigation has an unclosed heading: {page}")
+
+    listOffset = closingOffset + len(closingTag)
+    navigation = re.compile(r"\s*<ul>(.*?)</ul>", re.DOTALL).match(html, listOffset)
+
+    if navigation is None:
+        raise ValueError(f"Latest API overview navigation has no link list: {page}")
+
+    # Work on the actual generated list so that Markdown examples and other anchors stay literal.
+    links = navigation[1]
+    routes = (
+        (f"{publicationPath}/", f"{publicationPath}/{locale}/"),
+        (f"{publicationPath}/versions/en/", f"{publicationPath}/versions/{locale}/"),
+    )
+
+    for source, target in routes:
+        entry = f'<li><a href="{source}">'
+
+        if links.count(entry) != 1:
+            raise ValueError(f"Latest API overview navigation must link once to {source}: {page}")
+
+        links = links.replace(entry, f'<li><a href="{target}">', 1)
+
+    start, end = navigation.span(1)
+    page.write_bytes((html[:start] + links + html[end:]).encode("utf-8"))
+
+
 def PreparePublicOutput(site: Path) -> None:
     """Remove generated renderer auxiliaries outside the reviewed public artifact contract.
 
@@ -785,6 +838,15 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
                 configPath = buildRoot / f"mkdocs-{channel}-{locale}.yml"
                 configPath.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
                 build(load_config(config_file=str(configPath)), dirty=False)
+
+                if (
+                    channel == "latest" and locale != "en"
+                    and Path("index.md") not in approvedPages[locale]
+                ):
+                    LocalizeOverviewProductLinks(
+                        rendered / "index.html", manifest["publicationPath"], locale,
+                    )
+
                 PreparePublicOutput(rendered)
                 AddCanonicalSearchIdentifiers(rendered, surfaces)
                 checked = CheckOutput(rendered, surfaces, baseUrl)
