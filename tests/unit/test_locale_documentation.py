@@ -3,6 +3,7 @@
 
 """Verify portable locale identity, source drift, and accountable review contracts."""
 
+import hashlib
 import json
 import shutil
 import tomllib
@@ -367,6 +368,60 @@ def test_ApprovedReviewsMatchTheDeclaredContract(tmp_path: Path, review_class: s
     assert not report.diagnostics, f"Complete accountable review failed: {report.diagnostics}"
     assert report.states["page:index"]["ru"] == "approved", "Valid approval was not preserved."
     assert report.states["page:index"]["zh-cn"] == "missing", "Approval leaked across locales."
+
+
+def test_ReviewedTargetByteEditsInvalidateStandaloneApproval(tmp_path: Path) -> None:
+    """Report a previously approved translation as stale after its reviewed bytes change."""
+
+    root = FixtureProject(tmp_path)
+    manifest = ApprovePage(root)
+    page = next(unit for unit in manifest["units"] if unit["id"] == "page:index")
+    translation = page["translations"]["ru"]
+    target = root / translation["path"]
+    original = target.read_bytes()
+
+    for review in translation["reviews"]:
+        review["reviewedTranslationHash"] = f"sha256:{hashlib.sha256(original).hexdigest()}"
+
+    WriteToml(root / "docs/i18n/units.toml", manifest)
+    output = root / "locale-report.json"
+    command = ["validate", "--project-root", str(root), "--output", str(output)]
+    assert LOCALE.Main(command) == 0, "The exact reviewed target bytes must validate"
+    target.write_bytes(original + b"\nEdited after the fixture review.\n")
+
+    assert LOCALE.Main(command) == 1, "The standalone report must fail after a target-byte edit"
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["states"]["page:index"]["ru"] == "stale", (
+        "A changed target needs a new review before standalone validation can report approval"
+    )
+    assert any("translation hash does not match" in item for item in report["diagnostics"]), (
+        "A target-byte mismatch must report the review failure"
+    )
+
+
+def test_PageHashPolicyRequiresADigestFromEveryReviewer(tmp_path: Path) -> None:
+    """Require each authored page review to bind the target when the project opts in."""
+
+    root = FixtureProject(tmp_path)
+    projectPath = root / "docs/i18n/project.toml"
+    project = ReadToml(projectPath)
+    project["requireReviewedPageTranslationHashes"] = True
+    WriteToml(projectPath, project)
+    manifest = ApprovePage(root)
+    page = next(unit for unit in manifest["units"] if unit["id"] == "page:index")
+    translation = page["translations"]["ru"]
+    target = root / translation["path"]
+    translation["reviews"][0]["reviewedTranslationHash"] = (
+        f"sha256:{hashlib.sha256(target.read_bytes()).hexdigest()}"
+    )
+    WriteToml(root / "docs/i18n/units.toml", manifest)
+    report = LOCALE.ValidateLocales(root)
+    assert HasDiagnostic(report, "reviewedTranslationHash is required"), (
+        "Each reviewer must supply the target digest under the authored page policy"
+    )
+    assert report.states["page:index"]["ru"] == "stale", (
+        "Missing target review evidence must revoke the computed approval"
+    )
 
 
 @pytest.mark.parametrize(("mutation", "diagnosis"), [

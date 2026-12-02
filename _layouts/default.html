@@ -21,20 +21,39 @@
     <meta name="twitter:card" content="summary" />
 
     <link rel="canonical" href="{{ page.url | absolute_url }}" />
+    {% if page.layout == 'versions' %}
+    <link rel="alternate" hreflang="en" href="{{ '/versions/en/' | absolute_url }}" />
+    <link rel="alternate" hreflang="ru" href="{{ '/versions/ru/' | absolute_url }}" />
+    <link rel="alternate" hreflang="zh-CN" href="{{ '/versions/zh-cn/' | absolute_url }}" />
+    <link rel="alternate" hreflang="x-default" href="{{ '/versions/en/' | absolute_url }}" />
+    {% else %}
     <link rel="alternate" hreflang="en" href="{{ '/' | absolute_url }}" />
     <link rel="alternate" hreflang="ru" href="{{ '/ru/' | absolute_url }}" />
     <link rel="alternate" hreflang="zh-CN" href="{{ '/zh-cn/' | absolute_url }}" />
     <link rel="alternate" hreflang="x-default" href="{{ '/' | absolute_url }}" />
+    {% endif %}
     <link rel="stylesheet" href="{{ '/static/style.css' | relative_url }}" />
     <link id="light-palette" rel="stylesheet" href="{{ '/static/light.css' | relative_url }}" media="(prefers-color-scheme: light)" />
     <script defer src="{{ '/static/main.js' | relative_url }}"></script>
     <title>{{ page.title | default: site.title }}</title>
   </head>
   <body>
+    {% case page.lang %}
+    {% when 'ru' %}
+      {% assign versions_path = '/versions/ru/' %}
+      {% assign versions_label = 'Версии' %}
+    {% when 'zh-CN' %}
+      {% assign versions_path = '/versions/zh-cn/' %}
+      {% assign versions_label = '版本' %}
+    {% else %}
+      {% assign versions_path = '/versions/en/' %}
+      {% assign versions_label = 'Versions' %}
+    {% endcase %}
     <nav aria-label="{{ page.utility_label }}" class="documentation-links">
       <a href="{{ '/api/latest/en/' | relative_url }}">API EN</a>
       <a href="{{ '/api/latest/ru/' | relative_url }}">API RU</a>
       <a href="{{ '/api/latest/zh-cn/' | relative_url }}">API 简中</a>
+      <a href="{{ versions_path | relative_url }}"{% if page.url == versions_path %} aria-current="page"{% endif %}>{{ versions_label }}</a>
       <label class="theme-toggle" title="{{ page.light_label }}" hidden>
         <input id="light-theme" type="checkbox" aria-label="{{ page.light_label }}" autocomplete="off" />
         <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>

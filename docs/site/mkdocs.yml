@@ -10,6 +10,7 @@ theme:
   language: en
   logo: assets/images/1337-logo.png
   favicon: assets/images/1337-logo.png
+  custom_dir: overrides
   palette:
     - scheme: slate
       primary: black
@@ -24,6 +25,11 @@ theme:
         icon: material/weather-night
         name: Switch to dark mode
 extra:
+  fallback_notice:
+    ru: >-
+      Проверенный перевод этой страницы пока недоступен.
+      Ниже приведена исходная версия справки на английском.
+    zh-cn: 此页面目前没有经审核的译文。以下为英文参考文档原文。
   alternate:
     - name: English
       link: https://fuzzy-technologies.github.io/1337/api/latest/en/
@@ -33,7 +39,7 @@ extra:
       lang: ru
     - name: 简体中文
       link: https://fuzzy-technologies.github.io/1337/api/latest/zh-cn/
-      lang: zh
+      lang: zh-CN
 plugins:
   - search
   - mkdocstrings:
@@ -60,3 +66,5 @@ markdown_extensions:
       permalink: true
 extra_javascript:
   - assets/mathjax/tex-mml-svg.js
+  - path: assets/locale-links.js
+    defer: true

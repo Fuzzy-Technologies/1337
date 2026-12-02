@@ -508,6 +508,9 @@ def _LoadProjectManifest(path: Path) -> dict:
     if manifest.get("schemaVersion") != 1:
         raise ValueError(f"{path}: schemaVersion must be 1")
 
+    if not isinstance(manifest.get("requireReviewedPageTranslationHashes", False), bool):
+        raise ValueError(f"{path}: requireReviewedPageTranslationHashes must be a boolean")
+
     requiredText = (
         "projectId",
         "projectName",
@@ -822,6 +825,10 @@ def ValidateLocales(
         recordedHash = record.get("sourceHash", "")
         sourcePath = record.get("sourcePath", "")
         reviewClass = record.get("reviewClass", "")
+        requiresTargetHash = (
+            unit.kind == "page"
+            and projectManifest.get("requireReviewedPageTranslationHashes", False)
+        )
 
         identifierFormat = PAGE_ID_FORMAT if unit.kind == "page" else SYMBOL_ID_FORMAT
 
@@ -968,6 +975,32 @@ def ValidateLocales(
                         "set state=stale and obtain new accountable human reviews",
                     )
                 )
+
+            reviewedTargetHashes = [
+                review.get("reviewedTranslationHash") for review in reviews
+                if requiresTargetHash or "reviewedTranslationHash" in review
+            ]
+
+            if requiresTargetHash and (not reviewedTargetHashes or None in reviewedTargetHashes):
+                states[identifier][locale] = "stale"
+                diagnostics.append(
+                    f"{recordLabel}: {locale} reviewedTranslationHash is required for every review"
+                )
+
+            elif reviewedTargetHashes:
+                targetHash = (
+                    f"sha256:{hashlib.sha256(resolvedTranslation.read_bytes()).hexdigest()}"
+                    if resolvedTranslation is not None and resolvedTranslation.is_file() else None
+                )
+
+                if targetHash is None or any(
+                    digest != targetHash for digest in reviewedTargetHashes
+                ):
+                    states[identifier][locale] = "stale"
+                    diagnostics.append(
+                        f"{recordLabel}: {locale} reviewed translation hash does not match "
+                        f"the bytes at {translationPath!r}"
+                    )
 
     diagnostics.extend(_ValidateGlossaries(project_root, projectManifest))
 

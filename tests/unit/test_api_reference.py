@@ -12,6 +12,7 @@ import struct
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 import tomlkit
@@ -74,7 +75,7 @@ def test_ReferenceBrandingRetainsApprovedArtworkAndThemeControls() -> None:
     assert all("toggle" in palette for palette in theme["palette"]), (
         'Each documentation palette must retain its interactive theme toggle'
     )
-    assert {item["lang"] for item in config["extra"]["alternate"]} == {"en", "ru", "zh"}, (
+    assert {item["lang"] for item in config["extra"]["alternate"]} == {"en", "ru", "zh-CN"}, (
         'Documentation language navigation must retain English, Russian and Chinese routes'
     )
 
@@ -122,6 +123,9 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
         '[units.translations.ru]\nstate = "missing"\n'
         '[units.translations.zh-cn]\nstate = "missing"\n'
     )
+    shutil.copyfile(ROOT / "docs/site/content/en/assets/locale-links.js",
+                    content / "assets/locale-links.js")
+    shutil.copytree(ROOT / "docs/site/overrides", docs / "site/overrides")
     shutil.copyfile(ROOT / "docs/site/mkdocs.yml", docs / "site/mkdocs.yml")
 
     return root, installed
@@ -133,6 +137,7 @@ def ReviewFixturePages(root: Path, pages: dict[str, bytes]) -> None:
     project = root / "docs/i18n/project.toml"
     project.write_text(project.read_text(encoding="utf-8") + (
         'schemaVersion = 1\nprojectId = "fixture"\nprojectName = "Fixture"\nsourceLocale = "en"\n'
+        'requireReviewedPageTranslationHashes = true\n'
         '[branding]\norganization = "Fixture"\nassetRoot = "docs/site/content/en/assets"\n'
         '[glossaries]\nru = "docs/i18n/ru.toml"\nzh-cn = "docs/i18n/zh-cn.toml"\n'
     ), encoding="utf-8")
@@ -360,29 +365,54 @@ def test_OutputResolvesDirectoryAbsoluteAndExternalLinks(tmp_path: Path) -> None
 
 
 def test_SharedDirectoryLookupStillChecksEveryAnchorAndOriginalPath(tmp_path: Path) -> None:
-    """A valid cached destination must not admit a bad fragment or a missing directory."""
+    """Validate original path segments and each anchor when links share a destination."""
 
     (tmp_path / "search").mkdir()
     (tmp_path / "search/search_index.json").write_text("{}")
     (tmp_path / "linked").mkdir()
     (tmp_path / "linked/index.html").write_text('<h1 id="exists">Page</h1>')
+    (tmp_path / "regular-file").write_text("Not a directory")
     page = tmp_path / "index.html"
-    valid = '<a href="linked/#exists">Valid</a>'
-    page.write_text(valid + '<a href="linked/#absent">Missing anchor</a>')
+    valid = (
+        '<h1 id="root">Root</h1><a href="#root">Current page</a>'
+        '<a href="linked/#exists">Valid</a>'
+    )
+    page.write_text(
+        valid + '<a href="linked/../linked/#exists">Valid parent link</a>'
+        '<a href="linked/..#root">Valid terminal parent link</a>'
+        '<a href="/1337/api/latest/en/linked/../linked/index.html#exists">Valid absolute link</a>'
+    )
 
-    with pytest.raises(ValueError, match="Broken generated anchor"):
-        API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
+    assert API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")["pages"] == 2, (
+        "An existing directory must allow parent-relative links to its destination"
+    )
 
-    page.write_text(valid + '<a href="missing/../linked/#exists">Missing directory</a>')
+    for route in ("linked/#absent", "linked/../linked/#absent"):
+        page.write_text(valid + f'<a href="{route}">Missing anchor</a>')
 
-    with pytest.raises(ValueError, match="Broken generated local link"):
-        API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
+        with pytest.raises(ValueError, match="Broken generated anchor"):
+            API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
+
+    for route in (
+        "missing/../linked/#exists",
+        "regular-file/../linked/#exists",
+        "missing/../linked/index.html#exists",
+        "regular-file/../linked/index.html#exists",
+        "missing/..#root",
+        "regular-file/..#root",
+    ):
+        page.write_text(valid + f'<a href="{route}">Invalid directory</a>')
+
+        with pytest.raises(ValueError, match="Broken generated local link"):
+            API.CheckOutput(tmp_path, [], "/1337/api/latest/en/")
 
 
 def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Render actual Griffe reference pages from a small matching wheel-layout fixture."""
+
+    import yaml
 
     pytest.importorskip("mkdocs", reason="Strict rendering requires the separate docs tooling lock")
     pytest.importorskip("mkdocstrings_handlers.python")
@@ -393,6 +423,9 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
 
     assert evidence["runtimeImported"] is False, "Import-raising fixture must remain unexecuted"
     assert set(evidence["locales"]) == {"en", "ru", "zh-cn"}, "All locale routes must be generated"
+    fallbackMessages = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(
+        encoding="utf-8"
+    ))["extra"]["fallback_notice"]
 
     for locale in ("en", "ru", "zh-cn"):
         output = root / f"_build/api-reference/{locale}"
@@ -408,6 +441,7 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
         rendered = (root / f"_build/api-reference/{locale}/api/index.html").read_text(
             encoding="utf-8")
         assert "English fallback" in rendered, "Missing translations must expose fallback visibly"
+        assert fallbackMessages[locale] in rendered, "Readers must receive a localized explanation"
         assert "docfixture.Execute" in rendered, "Static renderer must expose public symbol anchors"
 
 
@@ -540,6 +574,7 @@ def test_RenderCommandLineUsesInstalledFixture(
     ])
 
     assert API.Main() == 0, "The strict installed-source renderer CLI must succeed"
+    AssertIsolatedReviewedTranslationRender(tmp_path / "reviewed")
 
 
 def test_RenderRejectsAlreadyImportedRuntime(
@@ -558,22 +593,35 @@ def test_RenderRejectsAlreadyImportedRuntime(
         API.Render(root, installed)
 
 
-def test_IsolatedRenderSelectsReviewedProseAndKeepsGeneratedApiCanonical(tmp_path: Path) -> None:
-    """Exercise reviewed authored prose, visible fallback, and unchanged compiled signatures."""
+def AssertIsolatedReviewedTranslationRender(parent: Path) -> None:
+    """Exercise reviewed authored prose, visible fallback, and unchanged compiled signatures.
 
-    pytest.importorskip("mkdocs", reason="Strict rendering requires the separate docs tooling lock")
-    pytest.importorskip("mkdocstrings_handlers.python")
-    root, installed = SmallProject(tmp_path)
+    Args:
+        parent: Separate directory for the reviewed fixtures and isolated subprocess.
+    """
+
+    root, installed = SmallProject(parent)
     title = "\u0421\u043f\u0440\u0430\u0432\u043a\u0430 API"
     description = "\u041e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 API"
     ReviewFixturePages(root, {
         "index.md": f"# {title}\r\n\r\n$value$\r\n".encode(),
         "api.md": f"# {description}\n\n::: docfixture\n".encode(),
     })
+    candidateTitle = "\u5019\u9009\u53c2\u8003\u6587\u6863"
+    candidate = root / "docs/site/content/zh-cn/index.md"
+    candidate.parent.mkdir()
+    candidate.write_text(f"# {candidateTitle}\n", encoding="utf-8")
+    ledger = root / "docs/i18n/units.toml"
+    records = tomlkit.parse(ledger.read_text(encoding="utf-8"))
+    overview = next(unit for unit in records["units"] if unit["id"] == "page:index")
+    overview["translations"]["zh-cn"] = {
+        "state": "review", "path": candidate.relative_to(root).as_posix(),
+    }
+    ledger.write_text(tomlkit.dumps(records), encoding="utf-8")
     execution = subprocess.run([
         sys.executable, "-I", str(ROOT / "tools/build_api_reference.py"), "render",
         "--root", str(root), "--installed-packages", str(installed),
-    ], cwd=tmp_path, capture_output=True, encoding="utf-8", check=False, timeout=60)
+    ], cwd=parent, capture_output=True, encoding="utf-8", check=False, timeout=60)
     assert execution.returncode == 0, (
         f"The isolated wheel-layout renderer failed: {execution.stderr}"
     )
@@ -592,7 +640,11 @@ def test_IsolatedRenderSelectsReviewedProseAndKeepsGeneratedApiCanonical(tmp_pat
         "Reviewed authored-only prose must render without a page-wide fallback"
     )
     assert "Static fixture" in chineseOverview and "English fallback" in chineseOverview, (
-        "A review in one locale cannot hide another locale's English fallback"
+        "An authored candidate in review must retain the canonical English fallback"
+    )
+    assert candidateTitle not in chineseOverview, "The renderer must keep candidate prose in review"
+    assert "This translation is missing" not in chineseOverview, (
+        "The fallback must describe review availability when a candidate exists"
     )
     assert description in russianApi, "The module page must render its reviewed authored prose"
     assert "English fallback for generated API descriptions" in russianApi, (
@@ -610,6 +662,26 @@ def test_IsolatedRenderSelectsReviewedProseAndKeepsGeneratedApiCanonical(tmp_pat
     assert any(document["title"] == description for document in search["docs"]), (
         "The generated locale search index must contain the reviewed module heading"
     )
+
+    selectPages = API.ReadApprovedPages
+
+    def SelectThenEditSource(
+        checkout: Path, manifest: dict,
+    ) -> tuple[dict[Path, bytes], dict[str, dict[Path, str]]]:
+        """Change the English page after the real renderer selects reviewed overlays."""
+
+        pages = selectPages(checkout, manifest)
+        (checkout / "docs/site/content/en/index.md").write_bytes(
+            b"# English changed after selection\n\n$value$\n"
+        )
+
+        return pages
+
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setattr(API, "ReadApprovedPages", SelectThenEditSource)
+
+        with pytest.raises(ValueError, match="Canonical API source changed during rendering"):
+            API.Render(root, installed)
 
 
 def test_BuildFailsWithoutLockedEnvironmentTool(
@@ -883,7 +955,7 @@ def test_UnapprovedPagesKeepEnglishFallback(tmp_path: Path, state: str) -> None:
         del translation["reviews"]
 
     ledger.write_text(tomlkit.dumps(records), encoding="utf-8")
-    assert API.ReadApprovedPages(root, API.ReadManifest(root)) == {"ru": {}, "zh-cn": {}}, (
+    assert API.ReadApprovedPages(root, API.ReadManifest(root)) == ({}, {"ru": {}, "zh-cn": {}}), (
         "Unapproved locales must use the marked canonical fallback"
     )
 
@@ -891,9 +963,9 @@ def test_UnapprovedPagesKeepEnglishFallback(tmp_path: Path, state: str) -> None:
 @pytest.mark.parametrize(("mutation", "diagnostic"), (
     ("source", "canonical source drift"),
     ("reviewed-source", "obtain new accountable human reviews"),
-    ("translation", "Reviewed API translation hash does not match"),
-    ("line-endings", "Reviewed API translation hash does not match"),
-    ("missing-content-hash", "Reviewed API translation hash does not match"),
+    ("translation", "translation hash does not match"),
+    ("line-endings", "translation hash does not match"),
+    ("missing-content-hash", "reviewedTranslationHash is required"),
 ))
 def test_ApprovedPagesRequireExactReviewedSourceAndTranslation(
     tmp_path: Path, mutation: str, diagnostic: str,
@@ -933,6 +1005,7 @@ def test_ApprovedPagesRequireExactReviewedSourceAndTranslation(
 
 @pytest.mark.parametrize(("content", "diagnostic"), (
     (b"# Fixture contract\n\n::: docfixture\n", "must contain localized Markdown"),
+    (b"\n# Fixture contract\n\n\n::: docfixture\n\n", "must contain localized Markdown"),
     (b"# Unchanged directive missing\n", "must preserve generated API blocks"),
     (b"# Different directive\n\n::: docfixture.Execute\n", "must preserve generated API blocks"),
     (b"# Added options\n\n::: docfixture\n\n    options:\n      show_signature: false\n",
@@ -949,6 +1022,37 @@ def test_ApprovalCannotDisguiseEnglishFallbackOrModifyGeneratedBlocks(
 
     root, _ = SmallProject(tmp_path)
     ReviewFixturePages(root, {"api.md": content})
+
+    with pytest.raises(ValueError, match=diagnostic):
+        API.ReadApprovedPages(root, API.ReadManifest(root))
+
+
+@pytest.mark.parametrize(("locale", "diagnostic"), (
+    ("en", "Canonical API source changed during validation"),
+    ("ru", "Reviewed API translation hash does not match"),
+))
+def test_EditDuringValidationInvalidatesTheSelectedReview(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, locale: str, diagnostic: str,
+) -> None:
+    """Refuse a review when its canonical or translated bytes change mid-selection."""
+
+    root, _ = SmallProject(tmp_path)
+    ReviewFixturePages(root, {"index.md": b"# Previously reviewed synthetic text\n"})
+    edited = root / f"docs/site/content/{locale}/index.md"
+    originalRun = API.subprocess.run
+
+    def ValidateThenEditSource(
+        command: list[str], **settings: Any
+    ) -> subprocess.CompletedProcess[str]:
+        """Complete the real standalone validation before changing a reviewed page."""
+
+        validation = originalRun(command, **settings)
+        assert validation.returncode == 0, "The fixture review must pass before the source edit"
+        edited.write_text("# Revised page source\n", encoding="utf-8")
+
+        return validation
+
+    monkeypatch.setattr(API.subprocess, "run", ValidateThenEditSource)
 
     with pytest.raises(ValueError, match=diagnostic):
         API.ReadApprovedPages(root, API.ReadManifest(root))
@@ -1023,6 +1127,40 @@ def test_ImmutableRouteRequiresCanonicalMatchingPackageVersion(
         API.ReleaseVersion(root, "0.4.0")
 
 
+def AssertTopicLanguageLinks(output: Path, edition: str) -> None:
+    """Verify language metadata, selector destinations, and the fragment script.
+
+    Args:
+        output: Generated output directory for one locale and edition.
+        edition: Expected latest or immutable API edition.
+    """
+
+    rendered = " ".join((output / "api/index.html").read_text(encoding="utf-8").split())
+    selector = rendered.split('<ul class="md-select__list">', 1)[1].split("</ul>", 1)[0]
+    assert selector.count('aria-current="page"') == 1, (
+        "The selector must announce the current language exactly once"
+    )
+
+    for locale, language in (("en", "en"), ("ru", "ru"), ("zh-cn", "zh-CN")):
+        localeRoot = f"https://fuzzy-technologies.github.io/1337/api/{edition}/{locale}/"
+        assert f'<link rel="alternate" href="{localeRoot}" hreflang="{language}">' in rendered, (
+            "Material discovers alternate sitemaps relative to the locale roots"
+        )
+        languageLink = (f'<a class="md-select__link" href="{localeRoot}api/" '
+                        f'lang="{language}" hreflang="{language}" target="_self"')
+        assert languageLink in selector, (
+            "The native language link must keep the topic and announce each link language"
+        )
+        if locale == output.name:
+            assert f'{languageLink} aria-current="page"' in selector, (
+                "The selector must announce the locale of the current topic"
+            )
+
+    assert 'src="../assets/locale-links.js" defer' in rendered, (
+        "A generated topic must load its own deferred symbol-anchor script"
+    )
+
+
 def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1061,8 +1199,11 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
     )
 
     for locale in ("en", "ru", "zh-cn"):
-        latest = (root / f"_build/api-reference/{locale}/index.html").read_text(encoding="utf-8")
+        latestRoot = root / f"_build/api-reference/{locale}"
+        latest = (latestRoot / "index.html").read_text(encoding="utf-8")
         immutable = (versionRoot / locale / "index.html").read_text(encoding="utf-8")
+        AssertTopicLanguageLinks(latestRoot, "latest")
+        AssertTopicLanguageLinks(versionRoot / locale, "0.3.0")
         assert f"/1337/api/latest/{locale}/" in latest, (
             'The latest API rendering must retain its own locale-specific latest base route'
         )

@@ -33,9 +33,11 @@ mandatory output gates.
 
 The reference opens in the dark palette by default, regardless of the operating
 system's appearance. The header includes a light/dark toggle; the browser remembers
-the reader's explicit choice. Its language selector links English, Russian and
-Simplified Chinese routes and keeps the current page when switching languages.
-Missing translations continue to show the explicit English fallback notice.
+the reader's explicit choice. Its language selector links directly to the current
+page in English, Russian and Simplified Chinese within the selected edition.
+The links also carry the current symbol anchor when JavaScript is enabled.
+Pages awaiting a reviewed translation show an English fallback notice in their
+locale.
 
 The header logo and PNG favicon reuse the exact approved
 `static/images/1337-logo.png` artwork, copied under the locale's own
@@ -63,14 +65,15 @@ Review English changes before updating the matching unit's `sourceHash` in
 `docs/i18n/units.toml`. The inherited `fuzzy-doc-unit-v1` hash binds identity,
 kind, signature, and source body. Path changes preserve stable page IDs.
 
-Russian and Simplified Chinese translations begin as `missing`; generated pages
-show a visible English fallback. The builder never creates translation approvals.
-This initial renderer rejects any target state other than `missing`; reviewed
-translation selection must be implemented before publishing draft or approved
-resources. It cannot silently substitute English for an approved translation.
-Approval requires the accountable editorial/technical or mathematical roles,
-UTC review time, reviewer identity, and reviewed source hash defined by the
-validator. Changed English invalidates approved translations as `stale`.
+The builder uses approved Russian and Simplified Chinese authored Markdown at
+the corresponding English page paths. Other pages show an English fallback.
+The renderer preserves canonical signatures and anchors and labels generated
+English descriptions on translated pages.
+
+Reviewed pages require the accountable editorial and technical or mathematical
+roles, UTC review time, reviewer identity, reviewed English source hash, and
+the hash of the exact reviewed translation bytes. Changes to English or to the
+reviewed translated bytes invalidate the approval.
 
 ## Dependency and asset maintenance
 
