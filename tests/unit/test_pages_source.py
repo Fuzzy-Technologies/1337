@@ -220,6 +220,50 @@ def test_LanguageRoutesArePresentOnAllPages() -> None:
         )
 
 
+@pytest.mark.parametrize(("page", "locale"), (
+    (PAGES[0], "en"),
+    (PAGES[1], "ru"),
+    (PAGES[2], "zh-cn"),
+), ids=("en", "ru", "zh-cn"))
+def test_ProductLandingLinksToReleasedDocumentation(page: Path, locale: str) -> None:
+    """Keep the first demo and documentation links available in the landing page's locale."""
+
+    content = Read(page)
+    hero = content.split('<div class="links hero-actions">', 1)[1].split("</div>", 1)[0]
+    gettingStarted = content.split('<h2 id="get-started">', 1)[1].split("</section>", 1)[0]
+    quickstart = f"{{{{ '/guide/0.4.0/{locale}/quickstart/' | relative_url }}}}"
+    assert f'class="primary-action" href="{quickstart}"' in hero, (
+        f"The {locale} hero must open the released quickstart directly"
+    )
+    assert f'class="primary-action" href="{quickstart}"' in gettingStarted, (
+        f"The {locale} quickstart must remain the primary documentation link"
+    )
+
+    for topic in ("", "quickstart/", "agents/", "ci/"):
+        retained = f"guide/{locale}/{topic}index.html"
+        assert (ROOT / ".github/documentation-custody/0.4.0/pages" / retained).is_file(), (
+            f"The {locale} link must have a reviewed guide page at {retained}"
+        )
+        destination = f"{{{{ '/guide/0.4.0/{locale}/{topic}' | relative_url }}}}"
+        assert f'href="{destination}"' in gettingStarted, (
+            f"The {locale} landing must link to the archived guide page {retained}"
+        )
+
+    api = f"{{{{ '/api/latest/{locale}/' | relative_url }}}}"
+    versions = f"{{{{ '/versions/{locale}/' | relative_url }}}}"
+    archive = Read(ROOT / f"versions/{locale}/index.md")
+    apiLabel = re.search(rf"^\[(.+)\]\({re.escape(api)}\)$", archive, re.MULTILINE)
+    assert apiLabel is not None and f'href="{api}">{apiLabel[1]}</a>' in gettingStarted, (
+        f"The {locale} API link must use the localized label and fallback disclosure from Versions"
+    )
+    assert f'href="{versions}"' in gettingStarted, (
+        f"The {locale} landing must link to the locale versions archive"
+    )
+    assert f"https://fuzzy-technologies.com/manuals/1337/0.3.0/{locale}/" in gettingStarted, (
+        f"The {locale} landing must retain access to the 0.3.0 operator handbook"
+    )
+
+
 @pytest.mark.parametrize("page", PAGES, ids=("en", "ru", "zh-cn"))
 def test_DevelopmentDemoLinksReachTheWalkthrough(page: Path) -> None:
     """Keep the shared-model example and its developer guide reachable in every locale."""

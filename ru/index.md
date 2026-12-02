@@ -25,7 +25,7 @@ description: Открытая рабочая среда для задач инф
 <h2 class="hero-hook" id="intro">Проверяйте системы.<br><strong>Сохраняйте доказательства.</strong></h2>
 <p>1337 собирает согласованные проверки, их результаты и исходные доказательства в одном локальном рабочем пространстве. К результатам можно вернуться, проверить, на чём основан каждый вывод, и передать отчёт коллегам, даже если проверенная система уже недоступна.</p>
 <div class="links hero-actions">
-<a class="primary-action" href="#get-started">Попробовать демо</a>
+<a class="primary-action" href="{{ '/guide/0.4.0/ru/quickstart/' | relative_url }}">Попробовать офлайн-демо</a>
 <a href="#roadmap">Планы развития</a>
 </div>
 </div>
@@ -79,22 +79,21 @@ description: Открытая рабочая среда для задач инф
 </section>
 
 <section class="content-section">
-<h2 id="community">Доступно в Community v0.3.0</h2>
-<p>Начать можно с демо, которое целиком работает на вашем компьютере. В релизе есть интерактивная консоль, базовые HTTP-проверки и собственные веб-проверки, а также сценарии с Nmap, Nuclei и Trivy. Рабочее пространство можно сохранить, а отчёты выгрузить в HTML, JSON, SARIF или JUnit. В CI можно запускать согласованные проверки и принимать решение по заданным критериям.</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">Что вошло в релиз →</a></p>
+<h2 id="community">Community v0.4.0</h2>
+<p>Откройте сохранённый HTML-отчёт, чтобы проследить находку до исходной записи и узнать, откуда взята оценка CVSS. Рабочее пространство можно передать коллеге, а результаты — выгрузить в HTML, JSON, SARIF или JUnit.</p>
+<p><a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">Описание выпуска и файлы для скачивания →</a></p>
 </section>
 
 <section class="content-section">
-<h2 id="development">Уже в ветке develop</h2>
-<p>В ветке 0.4 появился пошаговый сценарий оценки и более наглядные офлайн-отчёты в HTML. Выбранные записи CVE, CWE и EPSS дополняют сведения о найденной проблеме. FuzzyRoutines даёт пятиуровневую интерпретацию оценки CVSS, а исходный балл виден в отчёте.</p>
-<p>Добавились собственные веб-проверки и офлайн-импорт перечней компонентов в формате CycloneDX (SBOM), отчётов SARIF и журналов syslog. Первые инструменты анализа графа позволяют исследовать отдельные пути и сравнивать их состояние по сохранённым данным.</p>
+<h2 id="development">Что нового в ветке develop</h2>
+<p>В сборках из ветки develop расширены встроенные веб-проверки и добавлен офлайн-импорт перечней компонентов в формате CycloneDX (SBOM), отчётов SARIF и журналов syslog. Первые инструменты анализа графа позволяют исследовать отдельные пути и сравнивать их состояние по сохранённым данным.</p>
 <p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">История изменений develop →</a></p>
-<h3 id="saved-web-demo">Разбор сохранённых ответов портала в ветке develop</h3>
-<p>Демо разбирает семь синтетических примеров с перенаправлениями, формами входа, cookie и настройками кеширования. Откройте <code>reports/overview.html</code> и проследите находку до исходной записи. В одном случае данных недостаточно, чтобы определить, применима ли cookie, поэтому результат проверки остаётся неизвестным. ИИ-помощник может сослаться на ту же запись в JSON-отчёте, а CI — сверить число результатов в <code>scan-summary.json</code>.</p>
+<h3 id="saved-web-demo">Разбор сохранённых ответов портала</h3>
+<p>Демо из 0.4.0 разбирает семь синтетических примеров с перенаправлениями, формами входа, cookie и настройками кеширования. Откройте <code>reports/overview.html</code> и проследите находку до исходной записи. В одном случае данных недостаточно, чтобы определить, применима ли cookie, поэтому результат проверки остаётся неизвестным. ИИ-помощник может сослаться на ту же запись в JSON-отчёте, а CI — сверить число результатов в <code>scan-summary.json</code>.</p>
 <p>В примере сравнения исходное перенаправление сохраняет HTTPS, а новое ведёт на HTTP. Откройте <code>reports/comparison.html</code>, чтобы увидеть оба варианта рядом. CI может прочитать тот же результат и контрольные суммы входных файлов в формате JSON.</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">Запустить демо по сохранённым ответам (EN)</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Сравнить два перенаправления (EN)</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">Как запустить демо (ветка develop, на английском)</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Сравнить два перенаправления (ветка develop, на английском)</a>
 </div>
 </section>
 
@@ -141,12 +140,16 @@ description: Открытая рабочая среда для задач инф
 
 <section class="content-section">
 <h2 id="get-started">Попробуйте 1337 на своём компьютере</h2>
-<p>Быстрый старт покажет, как запустить локальное демо, сохранить доказательства и открыть готовый отчёт офлайн. Инструкции на английском.</p>
+<p>Быстрый старт для 0.4.0 поможет запустить офлайн-демо, открыть первый отчёт и передать коллеге сохранённое рабочее пространство.</p>
 <div class="links">
-<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md">Быстрый старт</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md">Для ИИ-агентов</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md">Для CI</a>
+<a class="primary-action" href="{{ '/guide/0.4.0/ru/quickstart/' | relative_url }}">Быстрый старт</a>
+<a href="{{ '/guide/0.4.0/ru/' | relative_url }}">Руководство по эксплуатации</a>
+<a href="{{ '/guide/0.4.0/ru/agents/' | relative_url }}">Для ИИ-агентов</a>
+<a href="{{ '/guide/0.4.0/ru/ci/' | relative_url }}">Для CI</a>
+<a href="{{ '/api/latest/ru/' | relative_url }}">Актуальный справочник по Python API (содержимое на английском)</a>
+<a href="{{ '/versions/ru/' | relative_url }}">Версии документации</a>
 </div>
+<p>Если у вас установлена версия 0.3.0, обратитесь к <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/">руководству по эксплуатации 0.3.0</a> или <a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">описанию выпуска 0.3.0</a>.</p>
 </section>
 
 <section class="content-section">

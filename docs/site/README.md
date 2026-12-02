@@ -37,7 +37,8 @@ the reader's explicit choice. Its language selector links directly to the curren
 page in English, Russian and Simplified Chinese within the selected edition.
 The links also carry the current symbol anchor when JavaScript is enabled.
 Pages awaiting a reviewed translation show an English fallback notice in their
-locale.
+locale. On the latest overview, the product and documentation versions links
+lead to the corresponding locale even when the overview text is English.
 
 The header logo and PNG favicon reuse the exact approved
 `static/images/1337-logo.png` artwork, copied under the locale's own

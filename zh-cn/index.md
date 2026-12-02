@@ -25,7 +25,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <h2 class="hero-hook" id="intro">执行安全检查。<br><strong>保留原始证据。</strong></h2>
 <p>1337 将经过授权的检查、发现项和原始证据保存在同一个本地工作空间。即使目标系统已离线，你也可以重新打开结果、核对每项发现的依据，并与同事分享报告。</p>
 <div class="links hero-actions">
-<a class="primary-action" href="#get-started">试用本地演示</a>
+<a class="primary-action" href="{{ '/guide/0.4.0/zh-cn/quickstart/' | relative_url }}">试用离线演示</a>
 <a href="#roadmap">查看路线图</a>
 </div>
 </div>
@@ -79,22 +79,21 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 </section>
 
 <section class="content-section">
-<h2 id="community">Community v0.3.0 已发布</h2>
-<p>你可以先运行完全在本机执行的演示。社区版提供交互式命令行、基础 HTTP 检查和内置 Web 检查，也支持选用 Nmap、Nuclei 和 Trivy 的工作流程。保存工作空间后可导出 HTML、JSON、SARIF 或 JUnit 报告。CI 可以执行经过授权的检查，并按预设规则判断结果。</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">查看社区版发布说明 →</a></p>
+<h2 id="community">社区版 v0.4.0</h2>
+<p>打开离线 HTML 报告，复核已保存的评估结果。你可以从发现项追溯到原始证据，核对 CVSS 评分的来源，并将保存好的工作空间交给同事复核。同一份结果可导出为 HTML、JSON、SARIF 或 JUnit 格式。</p>
+<p><a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">发布说明与下载 →</a></p>
 </section>
 
 <section class="content-section">
-<h2 id="development">开发分支已实现的功能</h2>
-<p>0.4 开发分支加入了分步评估流程和更易阅读的离线 HTML 报告。指定的 CVE、CWE 和 EPSS 记录可为发现项补充背景信息。FuzzyRoutines 提供 CVSS 分数的五级解读，报告同时保留原始分数。</p>
+<h2 id="development">开发进展</h2>
 <p>开发分支扩展了内置 Web 检查，能够离线导入 CycloneDX 软件物料清单（SBOM）、SARIF 报告和 syslog 日志，并可基于已保存的工作空间分析选定路径、比较其状态。</p>
 <p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">查看 develop 分支更新记录 →</a></p>
-<h3 id="saved-web-demo">在 develop 分支复核已保存的门户响应</h3>
-<p>演示读取七份模拟数据，涵盖重定向、登录表单、Cookie 和缓存设置。打开 <code>reports/overview.html</code> 即可从一项发现追溯到对应的输入记录。其中一项 Cookie 检查的结果为未知，因为现有记录不足以判断该 Cookie 是否适用。AI 助手可以在 JSON 报告中引用同一条记录，CI 则可以核对 <code>scan-summary.json</code> 中的统计数据。</p>
+<h3 id="saved-web-demo">复核已保存的门户响应</h3>
+<p>0.4.0 的演示读取七份模拟数据，涵盖重定向、登录表单、Cookie 和缓存设置。打开 <code>reports/overview.html</code> 即可从一项发现追溯到对应的输入记录。其中一项 Cookie 检查的结果为未知，因为现有记录不足以判断该 Cookie 是否适用。AI 助手可以在 JSON 报告中引用同一条记录，CI 则可以核对 <code>scan-summary.json</code> 中的统计数据。</p>
 <p>比较示例中的基准记录始终使用 HTTPS，待比较的记录则从 HTTPS 重定向到 HTTP。打开 <code>reports/comparison.html</code> 即可并排查看两条记录。CI 可以从 JSON 中读取相同的比较结果和两个输入文件的摘要。</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">运行已保存响应的演示（英文）</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">比较两条重定向记录（英文）</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">运行已保存响应的演示（develop 分支，英文）</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">比较两条重定向记录（develop 分支，英文）</a>
 </div>
 </section>
 
@@ -141,12 +140,16 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 
 <section class="content-section">
 <h2 id="get-started">在本机试用 1337</h2>
-<p>社区版快速入门会带你运行独立的本地演示、保存证据，再离线打开报告。以下指南为英文。</p>
+<p>按 0.4.0 快速入门指南运行离线演示，打开第一份报告，并将保存好的工作空间交给同事。</p>
 <div class="links">
-<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md">快速入门</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md">AI 智能体指南</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md">CI 指南</a>
+<a class="primary-action" href="{{ '/guide/0.4.0/zh-cn/quickstart/' | relative_url }}">快速入门</a>
+<a href="{{ '/guide/0.4.0/zh-cn/' | relative_url }}">使用指南</a>
+<a href="{{ '/guide/0.4.0/zh-cn/agents/' | relative_url }}">AI 智能体指南</a>
+<a href="{{ '/guide/0.4.0/zh-cn/ci/' | relative_url }}">CI 指南</a>
+<a href="{{ '/api/latest/zh-cn/' | relative_url }}">最新 Python API 参考（英文内容）</a>
+<a href="{{ '/versions/zh-cn/' | relative_url }}">文档版本</a>
 </div>
+<p>如果已安装 0.3.0，请查阅 <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/zh-cn/">0.3.0 使用手册</a>或 <a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">0.3.0 发布说明</a>。</p>
 </section>
 
 <section class="content-section">
