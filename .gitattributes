@@ -36,3 +36,5 @@ docs/site/api-latest-index.html text eol=lf
 # Authored API translation reviews authenticate the exact UTF-8 bytes.
 docs/site/content/ru/index.md text eol=lf
 docs/site/content/zh-cn/index.md text eol=lf
+docs/site/content/ru/api/*.md text eol=lf
+docs/site/content/zh-cn/api/*.md text eol=lf

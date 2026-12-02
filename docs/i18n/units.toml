@@ -138,12 +138,14 @@ state = "missing"
 id = "page:api.fuzzy1337.workspace"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.workspace.md"
-sourceHash = "sha256:ed971926aae80a03a85aac2237cc025f6d34b44e5de8c87a5c85a246c5841c10"
+sourceHash = "sha256:10cd271fe1df71a7c46ccc3c758f9ba7ee1e6799097616240b9d8a790b1e1932"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.workspace.md"
 [units.translations.zh-cn]
-state = "missing"
+state = "review"
+path = "docs/site/content/zh-cn/api/fuzzy1337.workspace.md"
 
 [[units]]
 id = "page:api.fuzzy1337.doctor"
@@ -6389,12 +6391,14 @@ state = "missing"
 id = "page:api.fuzzy1337.findings"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.findings.md"
-sourceHash = "sha256:ebcffe85807d12120dd5387e1d481e059bd4e0c3c8f5c867a86afba477181b0c"
+sourceHash = "sha256:6dfdc21843b92fea7c5644453f3c5057e467bbb3e1d74c8cb919ae503800517c"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.findings.md"
 [units.translations.zh-cn]
-state = "missing"
+state = "review"
+path = "docs/site/content/zh-cn/api/fuzzy1337.findings.md"
 
 [[units]]
 id = "symbol:fuzzy1337.findings.ApplyFindings"
@@ -6741,23 +6745,27 @@ state = "missing"
 id = "page:api.fuzzy1337.report-formats"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.report_formats.md"
-sourceHash = "sha256:28c0fcc787650f4c35d543b10ffa4ab13ff0a4cdf66bab173a42fa46a703e6e4"
+sourceHash = "sha256:65b18f834820880bcf584b30ac4f3013c23ec1fc281b39614b5de80dc2c106a1"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.report_formats.md"
 [units.translations.zh-cn]
-state = "missing"
+state = "review"
+path = "docs/site/content/zh-cn/api/fuzzy1337.report_formats.md"
 
 [[units]]
 id = "page:api.fuzzy1337.reporting"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.reporting.md"
-sourceHash = "sha256:c2224adf12685c5ead8776d70f9882c4fa6c700329a73d7715020ad528136739"
+sourceHash = "sha256:ec15f043ac2d239c008ec477ae23d4ae5a3caa93352a60496aa1968ce0f43e3d"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.reporting.md"
 [units.translations.zh-cn]
-state = "missing"
+state = "review"
+path = "docs/site/content/zh-cn/api/fuzzy1337.reporting.md"
 
 [[units]]
 id = "symbol:fuzzy1337.report_formats.AssetGroupFindingsMarker"
