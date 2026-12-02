@@ -17,8 +17,17 @@ from fuzzy1337.web_redirect_posture import HttpOrigin, ReferenceAuthority
 
 _MAX_COOKIES = 128
 _MAX_URL = 2048
+_MAX_URL_ROWS = 64
+_MAX_PARAMETER_NAMES = 32
 _ASCII_SPACE = "\t\n\f\r "
 _COOKIE_FIELDS = frozenset({"secure", "http_only", "same_site", "applicability"})
+_URL_FIELDS = frozenset({"query_parameter_names", "path_parameter_names", "applicability"})
+_PARAMETER_NAME = re.compile(r"[A-Za-z0-9._~-]{1,64}")
+_QUERY_SESSION_NAMES = frozenset({
+    "sessionid", "session_id", "jsessionid", "phpsessid", "asp.net_sessionid",
+})
+_PATH_SESSION_NAMES = frozenset({"jsessionid"})
+_INVALID_URL_FACTS = "session URL facts are outside the redacted parameter-name profile"
 _SAME_SITE = ("strict", "lax", "none", "omitted", "invalid", "unknown")
 _APPLICABILITY = ("applicable", "expired", "unrelated", "unknown")
 _TAG = re.compile(r"<(/?)([a-z][a-z0-9:-]*)(?=[\t\n\f\r />])(.*)>\Z",
@@ -141,6 +150,68 @@ def AssessSessionCookiePosture(cookieFacts: object) -> CookiePosture:
             row["observations"].append("invalid-same-site")
 
     return {"cookies": rows}
+
+
+def _SessionNamePresent(value: object, accepted: frozenset[str]) -> bool | None:
+    """Validate one source of parameter names and reduce it to presence or unknown."""
+
+    if value is None:
+        return None
+
+    if type(value) is not list or len(value) > _MAX_PARAMETER_NAMES:
+        raise ValueError(_INVALID_URL_FACTS)
+
+    present = False
+
+    for name in value:
+        if type(name) is not str or _PARAMETER_NAME.fullmatch(name) is None:
+            raise ValueError(_INVALID_URL_FACTS)
+
+        present = present or name.lower() in accepted
+
+    return present
+
+
+def _AssessSessionUrlPosture(facts: object) -> dict[str, object]:
+    """Classify session parameter name presence on selected redacted URL observations."""
+
+    if type(facts) is not list or not 1 <= len(facts) <= _MAX_URL_ROWS:
+        raise ValueError(_INVALID_URL_FACTS)
+
+    rows: list[PostureRow] = []
+
+    for position, row in enumerate(facts, 1):
+        if type(row) is not dict or row.keys() != _URL_FIELDS:
+            raise ValueError(_INVALID_URL_FACTS)
+
+        applicability = row["applicability"]
+
+        if type(applicability) is not str or applicability not in _APPLICABILITY:
+            raise ValueError(_INVALID_URL_FACTS)
+
+        query = _SessionNamePresent(row["query_parameter_names"], _QUERY_SESSION_NAMES)
+        path = _SessionNamePresent(row["path_parameter_names"], _PATH_SESSION_NAMES)
+        result: PostureRow = {"position": position, "status": "unknown", "observations": []}
+
+        if applicability == "applicable":
+            if query is not None and path is not None:
+                result["status"] = "assessed"
+
+            if query:
+                result["observations"].append("session-parameter-in-query")
+
+            if path:
+                result["observations"].append("session-parameter-in-path")
+
+        elif applicability == "expired":
+            result["status"] = "expired"
+
+        elif applicability == "unrelated":
+            result["status"] = "unrelated"
+
+        rows.append(result)
+
+    return {"urls": rows}
 
 
 def PostureUrlOrigin(

@@ -69,7 +69,8 @@ def ResponseParser() -> ProductArgumentParser:
     headerReplay.add_argument("workspace", type=Path)
     headerReplay.add_argument("--assessment", required=True)
     posture = actions.add_parser("review-posture", help="Review one saved response observation.")
-    posture.add_argument("observation", type=Path)
+    posture.add_argument("observation", type=Path,
+        help="Saved JSON for the redirect, session, session-url or cache profile.")
     comparison = actions.add_parser("compare-posture",
         help="Compare posture across two saved response observations.")
     comparison.add_argument("baseline", type=Path)
@@ -204,6 +205,12 @@ def ReviewSelectedBytes(raw: bytes) -> tuple[dict[str, object], bool | None]:
             raise ValueError("form posture requires a supplied URL and HTML together")
 
         result = {"cookie_posture": AssessSessionCookiePosture(cookies), "form_posture": forms}
+
+    elif profile == "session-url":
+        from fuzzy1337.web_session_posture import _AssessSessionUrlPosture
+
+        fields = ReferenceFields(document, {"schema_version", "profile", "url_facts"})
+        result = _AssessSessionUrlPosture(fields["url_facts"])
 
     elif profile == "cache":
         from fuzzy1337.web_cache_posture import AssessSavedCachePosture
