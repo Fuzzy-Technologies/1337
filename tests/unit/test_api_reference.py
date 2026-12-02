@@ -513,6 +513,49 @@ def test_OutputResolvesDirectoryAbsoluteAndExternalLinks(tmp_path: Path) -> None
     )
 
 
+def test_OutputChecksSiblingLocaleDestinationsWithinLatestEdition(tmp_path: Path) -> None:
+    """Resolve a language link within the staged edition and validate its fragment."""
+
+    edition = tmp_path / "latest"
+    english = edition / "en"
+    baseUrl = "/1337/api/latest/en/"
+    (english / "search").mkdir(parents=True)
+    (english / "search/search_index.json").write_text("{}")
+    reporting = english / "api/reporting"
+    reporting.mkdir(parents=True)
+    page = reporting / "index.html"
+    sibling = edition / "ru/api/reporting"
+    sibling.mkdir(parents=True)
+    (sibling / "index.html").write_text('<h1 id="snapshot">Report snapshot</h1>')
+    (tmp_path / "outside.html").write_text("Outside the edition")
+    languageLink = '<a class="md-select__link" hreflang="ru" href="{}">Russian</a>'
+    route = "../../../ru/api/reporting/#snapshot"
+    page.write_text(languageLink.format(route))
+
+    assert API.CheckOutput(english, [], baseUrl, editionRoot=edition)["pages"] == 1, (
+        "A sibling language page must be checked without adding it to this locale's inventory"
+    )
+
+    with pytest.raises(ValueError, match="Broken generated local link"):
+        API.CheckOutput(english, [], baseUrl)
+
+    page.write_text(f'<a href="{route}">Ordinary link</a>')
+
+    with pytest.raises(ValueError, match="Broken generated local link"):
+        API.CheckOutput(english, [], baseUrl, editionRoot=edition)
+
+    page.write_text(languageLink.format("../../../ru/api/reporting/#absent"))
+
+    with pytest.raises(ValueError, match="Broken generated anchor"):
+        API.CheckOutput(english, [], baseUrl, editionRoot=edition)
+
+    for route in ("../../../zh-cn/api/reporting/", "../../../../outside.html"):
+        page.write_text(languageLink.format(route))
+
+        with pytest.raises(ValueError, match="Broken generated local link"):
+            API.CheckOutput(english, [], baseUrl, editionRoot=edition)
+
+
 def test_SharedDirectoryLookupStillChecksEveryAnchorAndOriginalPath(tmp_path: Path) -> None:
     """Validate original path segments and each anchor when links share a destination."""
 
@@ -1462,6 +1505,8 @@ def AssertTopicLanguageLinks(output: Path, edition: str) -> None:
     """
 
     rendered = " ".join((output / "api/index.html").read_text(encoding="utf-8").split())
+    overview = " ".join((output / "index.html").read_text(encoding="utf-8").split())
+    errorPage = " ".join((output / "404.html").read_text(encoding="utf-8").split())
     selector = rendered.split('<ul class="md-select__list">', 1)[1].split("</ul>", 1)[0]
     assert selector.count('aria-current="page"') == 1, (
         "The selector must announce the current language exactly once"
@@ -1472,11 +1517,20 @@ def AssertTopicLanguageLinks(output: Path, edition: str) -> None:
         assert f'<link rel="alternate" href="{localeRoot}" hreflang="{language}">' in rendered, (
             "Material discovers alternate sitemaps relative to the locale roots"
         )
-        languageLink = (f'<a class="md-select__link" href="{localeRoot}api/" '
+        destination = f"../../{locale}/api/" if edition == "latest" else f"{localeRoot}api/"
+        languageLink = (f'<a class="md-select__link" href="{destination}" '
                         f'lang="{language}" hreflang="{language}" target="_self"')
         assert languageLink in selector, (
             "The native language link must keep the topic and announce each link language"
         )
+        overviewDestination = f"../{locale}/" if edition == "latest" else localeRoot
+        assert f'<a class="md-select__link" href="{overviewDestination}"' in overview, (
+            "The overview language link must resolve from the locale's home"
+        )
+        assert f'<a class="md-select__link" href="{localeRoot}"' in errorPage, (
+            "The 404 selector must recover to the locale root from any missing route"
+        )
+
         if locale == output.name:
             assert f'{languageLink} aria-current="page"' in selector, (
                 "The selector must announce the locale of the current topic"
