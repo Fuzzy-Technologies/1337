@@ -96,6 +96,13 @@ body[data-md-color-scheme="slate"] {
   background-color: var(--reference-code);
 }
 
+/* Material uses its lightest foreground token as a background on these controls. */
+.md-search-result__meta,
+.md-nav--primary .md-nav[data-md-level] > .md-nav__title,
+.md-select__link:focus {
+  background-color: var(--reference-highlight);
+}
+
 .md-footer {
   border-top: 1px solid var(--reference-border);
 }

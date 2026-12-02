@@ -5,6 +5,7 @@
 
 import importlib.util
 import json
+import re
 import shutil
 import struct
 import subprocess
@@ -73,6 +74,50 @@ def test_ReferenceBrandingRetainsApprovedArtworkAndThemeControls() -> None:
     assert {item["lang"] for item in config["extra"]["alternate"]} == {"en", "ru", "zh"}, (
         'Documentation language navigation must retain English, Russian and Chinese routes'
     )
+
+
+def RelativeLuminance(rgb: str) -> float:
+    """Return the WCAG relative luminance of a six-digit sRGB color."""
+
+    channels = [int(rgb[index:index + 2], 16) / 255 for index in (0, 2, 4)]
+    linear = [
+        value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+        for value in channels
+    ]
+
+    return sum(value * weight for value, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
+
+
+@pytest.mark.parametrize("scheme", ("slate", "default"))
+def test_ReferenceControlsKeepReadableText(scheme: str) -> None:
+    """Require normal-text contrast on the search status and navigation controls."""
+
+    css = (ROOT / "docs/site/content/en" / REFERENCE_STYLESHEET).read_text(encoding="utf-8")
+    schemeRules = css.split(f'[data-md-color-scheme="{scheme}"] {{', 1)[1].split("}", 1)[0]
+    colors = dict(re.findall(r"(--reference-[\w-]+):\s*#([\da-f]{6});", schemeRules))
+    inherited = dict(re.findall(r"(--md-[\w-]+):\s*var\((--reference-[\w-]+)\);", css))
+    backgrounds = {
+        selector.strip(): color
+        for selectors, color in re.findall(
+            r"^(\.[^{}]+)\{\s*background-color:\s*var\((--reference-[\w-]+)\);\s*\}",
+            css, flags=re.MULTILINE,
+        )
+        for selector in selectors.split(",")
+    }
+    controls = {
+        ".md-search-result__meta": "--md-default-fg-color--light",
+        ".md-nav--primary .md-nav[data-md-level] > .md-nav__title": "--md-default-fg-color--light",
+        ".md-select__link:focus": "--md-accent-fg-color",
+    }
+
+    for selector, foreground in controls.items():
+        background = backgrounds.get(selector, inherited["--md-default-fg-color--lightest"])
+        darker, lighter = sorted((
+            RelativeLuminance(colors[inherited[foreground]]),
+            RelativeLuminance(colors[background]),
+        ))
+        ratio = (lighter + 0.05) / (darker + 0.05)
+        assert ratio >= 4.5, f"{selector} text contrast in {scheme} is {ratio:.2f}:1"
 
 
 def SmallProject(parent: Path) -> tuple[Path, Path]:
@@ -356,6 +401,16 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
         ).read_bytes(), "Every locale must contain the unchanged approved artwork"
         assert f'href="{REFERENCE_STYLESHEET}"' in rendered, (
             "The API landing must load its own reference stylesheet"
+        )
+        assert 'class="md-search-result__meta"' in rendered, (
+            "The rendered search status must match the stylesheet's contrast rule"
+        )
+        assert re.search(r'<nav class="md-nav" data-md-level="1"[^>]*>\s*'
+                         r'<label class="md-nav__title"', rendered), (
+            "The nested mobile navigation title must match the stylesheet's contrast rule"
+        )
+        assert 'class="md-select__link"' in rendered, (
+            "The rendered language menu links must match the stylesheet's focus rule"
         )
         assert 'href="https://fuzzy-technologies.com/">Fuzzy Technologies</a>' in rendered, (
             "The API footer must link the Fuzzy Technologies brand to the company site"
