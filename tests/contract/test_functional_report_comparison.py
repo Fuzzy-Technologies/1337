@@ -79,7 +79,10 @@ def Compare(before_oracle, after_oracle, before_run, after_run, *, after=AFTER):
 def CoverageFixture():
     """Build a small inert catalog and independently selected saved records."""
 
-    exposed = Oracle(identifier="owned.exposed", checks=(OracleCheck("marker", "marker", True),))
+    exposed = Oracle(identifier="owned.exposed", checks=(
+        OracleCheck("marker", "marker", True),
+        OracleCheck("other", "other", None, applicable=False),
+    ))
     fixed = replace(exposed, identifier="owned.fixed",
                     checks=(OracleCheck("marker", "marker", False),))
     decoy = replace(fixed, identifier="owned.decoy")
@@ -89,7 +92,7 @@ def CoverageFixture():
     missing = replace(exposed, identifier="planned.case", target_pack="planned")
     catalog = Report((exposed, fixed, decoy, broken, unknown, missing), ())
     native = Report((exposed, fixed, decoy, broken, unknown, missing), (
-        Run(BEFORE, ("marker",), scenario_id=exposed.identifier),
+        Run(BEFORE, ("marker", "other"), scenario_id=exposed.identifier),
         Run(BEFORE, scenario_id=fixed.identifier),
         Run(BEFORE, ("partial",), scenario_id=broken.identifier, status=RunStatus.CRASHED),
         Run(BEFORE, scenario_id=unknown.identifier),
@@ -126,6 +129,7 @@ def test_CoverageCliSeparatesSelectedTracksAndPreservesOriginalBytes(tmp_path):
     nativeTrack, providerTrack = result["selections"]
     nativeCases = {item["scenario_id"]: item for item in nativeTrack["scenarios"]}
     providerCases = {item["scenario_id"]: item for item in providerTrack["scenarios"]}
+    exposedResult = nativeCases["owned.exposed"]
 
     assert process.stdout == reversedProcess.stdout, "Selection order must not affect output."
     assert result["acceptance_verified"] is False, "Synthetic records cannot verify acceptance."
@@ -135,10 +139,15 @@ def test_CoverageCliSeparatesSelectedTracksAndPreservesOriginalBytes(tmp_path):
     )
     assert nativeTrack["report_sha256"] == hashlib.sha256(native).hexdigest(), "Bind native bytes."
     assert providerTrack["report_sha256"] == hashlib.sha256(provider).hexdigest(), "Bind provider."
-    assert nativeCases["owned.exposed"]["finite_counts"] == {"tp": 1, "fp": 0, "fn": 0, "tn": 0}, (
+    assert exposedResult["finite_counts"] == {"tp": 1, "fp": 0, "fn": 0, "tn": 0}, (
         "Score only the finite expected positive."
     )
-    assert nativeCases["owned.exposed"]["retained_evidence"]["missing_roles"] == ["stderr"], (
+    assert exposedResult["detected_checks"] == ["marker", "other"], "Keep saved observations."
+    assert exposedResult["unexpected_detections"] == ["other"], "Keep the out-of-oracle result."
+    assert {check["identifier"]: check["detected"] for check in exposedResult["checks"]} == {
+        "marker": True, "other": None,
+    }, "Only an applicable check can have a coverage detection."
+    assert exposedResult["retained_evidence"]["missing_roles"] == ["stderr"], (
         "Evidence retention has its own field independent of scoring eligibility."
     )
     assert nativeCases["owned.fixed"]["finite_counts"]["tn"] == 1, "Preserve the fixed control."

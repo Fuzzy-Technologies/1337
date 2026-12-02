@@ -150,7 +150,9 @@ Each case retains oracle compatibility, execution state and evidence role
 presence independently. A compatible declaration without a selected run
 remains `not-run`. A missing declaration leaves execution and detection
 unknown. Crashed and timed-out runs preserve recorded observations. An absent
-observation from a partial run or incomplete oracle remains unknown. Only a
+observation from a partial run or incomplete oracle remains unknown. Saved
+observations on non-applicable checks appear in `detected_checks` and
+`unexpected_detections`. Their per-check coverage value remains `null`. Only a
 completed run on a compatible, complete and nonempty applicable oracle yields
 finite scores. Evidence role presence describes retained report fields. Track
 and profile are caller declarations, and the original v1 records do not
