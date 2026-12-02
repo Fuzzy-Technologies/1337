@@ -13,7 +13,7 @@ light_label: 浅色主题
 
 ## 0.4.0
 
-- [使用指南源文件（v0.4.0 标签）](https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/guide/zh-cn/index.md)
+- [使用指南]({{ '/guide/0.4.0/zh-cn/' | relative_url }})
 - [Python API 参考（英文内容）](https://fuzzy-technologies.com/1337/api/0.4.0/zh-cn/)
 - [下载 API 参考文档压缩包](https://github.com/Fuzzy-Technologies/1337/releases/download/v0.4.0/1337-0.4.0-api-docs.tar.gz)
 - [SHA-256 校验清单](https://github.com/Fuzzy-Technologies/1337/releases/download/v0.4.0/1337-0.4.0-api-docs.manifest.json)

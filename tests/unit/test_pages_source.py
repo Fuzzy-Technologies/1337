@@ -347,8 +347,12 @@ def test_VersionsArchivePreservesLocaleAndVersion(language: str) -> None:
 
     current, previous = content.split("\n## 0.3.0\n")
     assert "\n## 0.4.0\n" in current, f"The archive at {route} must list 0.4.0 before 0.3.0"
-    assert f"{repository}/blob/v0.4.0/guide/{locale}/index.md" in current, (
-        f"The 0.4.0 entry at {route} must link to the tagged {language} guide source"
+    retained = ROOT / ".github/documentation-custody/0.4.0/pages" / f"guide/{locale}/index.html"
+    guideHeading = re.search(r"<h1(?: [^>]*)?>([^<]+)</h1>", Read(retained))
+    assert guideHeading is not None, f"The retained {language} operator guide needs a title"
+    guideDestination = f"{{{{ '/guide/0.4.0/{locale}/' | relative_url }}}}"
+    assert f"[{guideHeading[1]}]({guideDestination})" in current, (
+        f"The 0.4.0 entry at {route} must link to the rendered {language} operator guide"
     )
     assert f"{site}/manuals/1337/0.3.0/{locale}/" in previous, (
         f"The 0.3.0 entry at {route} must link to the published {language} handbook"

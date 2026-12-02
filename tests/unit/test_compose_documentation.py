@@ -10,12 +10,15 @@ import hashlib
 import importlib.util
 import io
 import json
+import shutil
 import tarfile
 from email.message import Message
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
+
+from tools.prepare_product_site import PrepareProductSite
 
 
 def Composer() -> ModuleType:
@@ -463,6 +466,60 @@ def test_CompositionRetainsOriginalPriorVersionBesideLatestAndNewVersion(tmp_pat
     )
     assert manifest["api_versions"]["0.3.0"]["revision"] == "c" * 40, (
         'The retained prior API version must keep its original provenance revision'
+    )
+
+
+def test_CompositionInventoriesArchiveGuideAndPreservesExistingRoutes(tmp_path: Path) -> None:
+    """Validate generated guide links and record their hashes beside unchanged API assets.
+
+    Args:
+        tmp_path: Isolated fixture root for staged guide files, API assets, and composition output.
+    """
+    module = Composer()
+    product, api, output = Artifacts(tmp_path)
+    staged = tmp_path / "product-source"
+    PrepareProductSite(Path(__file__).resolve().parents[2], staged)
+    shutil.copytree(staged / "guide", product / "guide")
+    currentGuide = product / "guide/en/index.html"
+    currentGuide.parent.mkdir()
+    currentGuide.write_text("<h1>Current guide</h1>", encoding="utf-8")
+
+    for locale in module.LOCALES:
+        if locale != "en":
+            (product / locale).mkdir()
+            (product / locale / "index.html").write_text("<h1>Product</h1>", encoding="utf-8")
+
+        versions = product / "versions" / locale
+        versions.mkdir(parents=True)
+        (versions / "index.html").write_text(
+            f'<a href="/1337/guide/0.4.0/{locale}/">Archived guide</a>',
+            encoding="utf-8",
+        )
+
+    retained = VersionArtifact(tmp_path / "retained", "0.4.0", "c" * 40)
+    archive = tmp_path / "retained-api.tar.gz"
+    digest = VersionArchive(retained, archive)
+    manifest = module.ComposeDocumentation(
+        product, api, output, "a" * 40, retained_archive=archive, retained_sha256=digest,
+    )
+    guidePaths = module.Inventory(staged / "guide/0.4.0")
+    expectedGuide = {f"guide/0.4.0/{name}": sha for name, sha in guidePaths.items()}
+    assert len(expectedGuide) == 25, "All 21 HTML pages and four assets must be composed"
+    assert expectedGuide.items() <= manifest["sources"]["product"].items(), (
+        "Composer must inventory the generated guide bytes as product sources"
+    )
+    assert expectedGuide.items() <= manifest["files"].items(), (
+        "Generated guide hashes must match the final artifact ledger"
+    )
+    assert module.Inventory(output / "guide/0.4.0") == guidePaths, "Archive bytes changed"
+    assert (output / "guide/en/index.html").read_bytes() == currentGuide.read_bytes(), (
+        "The archive must preserve a concurrent current guide"
+    )
+    assert module.Inventory(output / "api/0.4.0") == module.Inventory(retained), (
+        "The guide must not change any original API archive byte"
+    )
+    assert module.Inventory(output / "api/latest") == module.Inventory(api), (
+        "The archive must not replace the current API routes"
     )
 
 
