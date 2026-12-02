@@ -1,0 +1,1 @@
+{"base_commit":"6b78922754714038f286ff80a997978e626da3b5","changes":[{"new_blob":"4268ebfbd9c0114c7da41fe1a0e5378e4874c2ec","new_mode":"100644","old_blob":"1798e77a99bbc9a47f674991c9357ad71d2f6b97","old_mode":"100644","path":".github/workflows/close-merged-tasks.yml"}],"head_ref":"feature/passive-batch-pin-github-script","schema_version":1}
