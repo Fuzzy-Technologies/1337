@@ -38,8 +38,11 @@ __all__ = ["KubernetesInventoryLimits", "ApplyVerifiedKubernetesList"]
 
 _SOURCE_ID = "inventory.kubernetes-list"
 _SOURCE_VERSION = "owned-kubernetes-list-v1"
+_ENDPOINT_SLICE_SERVICE_LABEL = "kubernetes.io/service-name"
+_MAX_ENDPOINTS_PER_SLICE = 1000
 _VERSIONS = {
     "Namespace": "v1", "Pod": "v1", "Service": "v1", "ServiceAccount": "v1",
+    "EndpointSlice": "discovery.k8s.io/v1",
     "Deployment": "apps/v1", "StatefulSet": "apps/v1", "DaemonSet": "apps/v1",
     "ReplicaSet": "apps/v1", "Job": "batch/v1", "CronJob": "batch/v1",
     "Ingress": "networking.k8s.io/v1", "NetworkPolicy": "networking.k8s.io/v1",
@@ -798,6 +801,33 @@ def ServicePorts(value: object, limits: KubernetesInventoryLimits
     return sorted(ports, key=CanonicalModelJson)
 
 
+def _EndpointSliceFacts(record: dict[str, object]) -> dict[str, object]:
+    """Count explicitly reported readiness flags without projecting backend endpoint details."""
+
+    addressType = record.get("addressType")
+
+    if type(addressType) is not str or addressType not in {"IPv4", "IPv6", "FQDN"}:
+        raise ValueError("Kubernetes inventory EndpointSlice address type is unsupported")
+
+    endpoints = record.get("endpoints")
+    endpointCount = None
+    counts = None
+
+    if endpoints is not None:
+        entries = Items(endpoints, _MAX_ENDPOINTS_PER_SLICE)
+        endpointCount = len(entries)
+        counts = {"ready": 0, "not_ready": 0, "unspecified": 0}
+        buckets = {True: "ready", False: "not_ready", None: "unspecified"}
+
+        for item in entries:
+            conditions = OptionalFields(Fields(item).get("conditions"))
+            ready = OptionalBool(conditions.get("ready"))
+            counts[buckets[ready]] += 1
+
+    return {"reported_address_type": addressType, "reported_endpoint_count": endpointCount,
+            "reported_readiness_counts": counts, "physical_reachability": None}
+
+
 def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
     """Normalize one supported exported resource's selected facts and direct advisory checks.
 
@@ -841,6 +871,9 @@ def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
             "configured_cluster_ip": address,
             "ports": ServicePorts(spec.get("ports"), batch.limits),
             "physical_reachability": None})
+
+    if kind == "EndpointSlice":
+        attributes.update(_EndpointSliceFacts(record))
 
     if kind in {"Role", "ClusterRole"}:
         rules = None if record.get("rules") is None else Rules(record, batch.limits)
@@ -1109,8 +1142,9 @@ def Associations(batch: InventoryBatch, record: dict[str, object]) -> None:
         ownerKind = owner.get("kind")
         name = Name(owner.get("name"))
 
-        if type(ownerKind) is not str or ownerKind not in _VERSIONS or (
-            owner.get("apiVersion") != _VERSIONS[ownerKind]
+        # EndpointSlices add descriptive inventory and keep the existing owner profile.
+        if type(ownerKind) is not str or ownerKind == "EndpointSlice" or (
+            ownerKind not in _VERSIONS or owner.get("apiVersion") != _VERSIONS[ownerKind]
         ):
             continue
 
@@ -1147,6 +1181,19 @@ def Associations(batch: InventoryBatch, record: dict[str, object]) -> None:
 
     if kind == "Ingress":
         Ingress(batch, record, entity)
+
+    if kind == "EndpointSlice":
+        labels = OptionalFields(metadata.get("labels"))
+
+        if _ENDPOINT_SLICE_SERVICE_LABEL in labels:
+            serviceName = Name(labels[_ENDPOINT_SLICE_SERVICE_LABEL], namespace=True)
+            service = batch.resources.get(("Service", serviceName, namespace))
+
+            if service is not None:
+                batch.Edge(
+                    service.Reference(), entity.Reference(), "declared-service-endpoint-slice",
+                    {"physical_reachability": None},
+                )
 
 
 class BoundedListStore(LocalEvidenceStore):

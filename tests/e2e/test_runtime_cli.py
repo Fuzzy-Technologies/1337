@@ -573,3 +573,73 @@ def test_InstalledKubernetesIpv6RegistryImagesPreserveLiteralInventoryAndPortabl
     assert LocalModelStore(moved).Open() == saved and relocated[3].Get(
         record.evidence_id
     ) == record, "Saved model and original manifest must survive portable rereading"
+
+
+def test_InstalledKubernetesEndpointSlicesRetainCountsServiceLinksAndPortableReplay(tmp_path):
+    """The offline console keeps declared readiness, service links and original custody."""
+
+    context = ConsoleContext(tmp_path, profile="kubernetes-list")
+    root, _, cluster, evidence, source = context
+    raw = (FIXTURES / "kubernetes-endpoint-slices.owned.v1.json").read_bytes()
+    source.write_bytes(raw)
+    status, imported = Import(tmp_path, context, profile="kubernetes-list")
+    assert status == 0 and all(imported[name] == "confirmed" for name in (
+        "acquisition_commit", "model_commit", "workspace_commit",
+    )), f"Owned EndpointSlice List must reach every storage acknowledgement: {imported}"
+    record = evidence.Get(imported["evidence_id"])
+    assert record.provenance.source_version == "owned-kubernetes-list-v1" and (
+        evidence.Read(record.reference) == raw
+    ), "EndpointSlice records must retain original bytes and the existing profile identity"
+    saved = LocalModelStore(root).Open()
+    resources = {item.Reference(): item for item in saved.objects
+                 if item.attributes.get("asset_type") == "kubernetes-resource"}
+    slices = {key: item for key, item in resources.items()
+              if item.attributes["resource_kind"] == "EndpointSlice"}
+    reported = {item.attributes["name"]: (
+        item.attributes["reported_address_type"], item.attributes["reported_endpoint_count"],
+        item.attributes["reported_readiness_counts"],
+    ) for item in slices.values()}
+    assert reported == {
+        "reviews-v4": ("IPv4", 4, {"ready": 1, "not_ready": 1, "unspecified": 2}),
+        "reviews-v6": ("IPv6", 0, {"ready": 0, "not_ready": 0, "unspecified": 0}),
+        "unresolved-v6": ("IPv6", None, None),
+        "unlabelled": ("FQDN", 1, {"ready": 0, "not_ready": 1, "unspecified": 0}),
+    }, "Readiness counts must distinguish explicit flags, empty collections and unknowns"
+    assert len(resources) == 9 and all(item.attributes["physical_reachability"] is None and (
+        item.identity.kind is ObjectKind.ASSET
+        and tuple(part.evidence_references for part in item.provenance) == ((record.reference,),)
+    ) for item in slices.values()), "Slice inventory must keep canonical original attribution"
+    links = [edge for edge in saved.relations
+             if edge.attributes["association"] == "declared-service-endpoint-slice"]
+    assert {(resources[edge.source_reference].attributes["namespace"],
+             resources[edge.source_reference].attributes["name"],
+             slices[edge.target_reference].attributes["name"]) for edge in links} == {
+        ("blue", "reviews", "reviews-v4"), ("blue", "reviews", "reviews-v6"),
+    }, "Slice Service links must resolve only complete same-namespace source coordinates"
+    assert len(links) == 2 and all(edge.attributes["physical_reachability"] is None and (
+        tuple(part.evidence_references for part in edge.provenance) == ((record.reference,),)
+    ) for edge in links), "Service links must retain source provenance and unknown reachability"
+    assert not Findings(saved), "Declared readiness must not become a finding"
+
+    moved = tmp_path / "Moved Slice Workspace"
+    root.rename(moved)
+    source.unlink()
+    movedEvidence = RuntimeEvidenceStore(moved / "evidence", profile="kubernetes-list")
+    relocated = (moved, saved, cluster, movedEvidence, source)
+    before = {path.relative_to(moved): path.read_bytes()
+              for path in moved.rglob("*") if path.is_file()}
+    status, replay = Import(tmp_path, relocated, evidence_id=record.evidence_id,
+                            profile="kubernetes-list")
+    assert status == 0 and replay["created"] == replay["updated"] == 0 and before == {
+        path.relative_to(moved): path.read_bytes() for path in moved.rglob("*") if path.is_file()
+    }, "Relocated replay must preserve the evidence, workspace and model bytes"
+
+    destination = tmp_path / "slice-report.json"
+    status, exported = Console(tmp_path, ["report", "export", str(moved), "--format", "json",
+        "--output", str(destination), "--json"])
+    assert status == 0 and exported["output_published"] is True, "Offline export failed"
+    report = destination.read_bytes()
+    assert json.loads(report)["model"] == saved.ToDict(), "The report must include the saved slices"
+    assert all(marker in raw and marker not in report for marker in (
+        b"private-slice-", b"192.0.2.61",
+    )), "Raw endpoint addressing or topology entered the report"

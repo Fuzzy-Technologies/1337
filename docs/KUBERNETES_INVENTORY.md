@@ -40,10 +40,11 @@ and strings above the byte ceiling continue to refuse the complete import.
 | `v1`                           | Namespace, Pod, Service, ServiceAccount            |
 | `apps/v1`                      | Deployment, StatefulSet, DaemonSet, ReplicaSet     |
 | `batch/v1`                     | Job, CronJob                                       |
+| `discovery.k8s.io/v1`          | EndpointSlice                                     |
 | `networking.k8s.io/v1`         | Ingress, NetworkPolicy                             |
 | `rbac.authorization.k8s.io/v1` | Role, ClusterRole, RoleBinding, ClusterRoleBinding |
 
-Secret, ConfigMap, Node, EndpointSlice, custom resources, alternate List shapes
+Secret, ConfigMap, Node, Endpoints, custom resources, alternate List shapes
 and other versions are outside this profile. No Secret value is normalized or
 acquired by the importer. Original evidence is preserved exactly and is **not
 redacted**: the caller must provide an owned, non-sensitive export. Unsupported
@@ -82,6 +83,18 @@ export and namespace. Workload and NetworkPolicy LabelSelectors support
 `NotIn` admits an absent key on known label data; missing label data stays unknown.
 Empty Service selectors select no automatic backend. Label keys/values and
 selector requirements are used transiently and are never projected.
+
+EndpointSlices retain their reported address type, endpoint record count and
+counts of explicit ready, explicit not-ready and unspecified readiness flags.
+An empty endpoint array has zero counts. An omitted or null array has unknown
+counts. The profile admits the API's IPv4, IPv6 and deprecated FQDN address
+types and up to 1,000 records per slice within the original document limits.
+These are facts reported in the supplied export, with physical reachability
+unknown. See the [EndpointSlice API](https://kubernetes.io/docs/reference/kubernetes-api/discovery/endpoint-slice-v1/).
+
+A `kubernetes.io/service-name` label can link the slice to a Service in the
+same namespace and the same export. Endpoint addresses, ports, topology and
+target references stay in the original evidence. See [EndpointSlice ownership](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/#ownership).
 
 RBAC objects retain supplied nominal rules, role references and exported
 ServiceAccount subject associations. A RoleBinding can reference a ClusterRole
