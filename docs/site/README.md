@@ -70,6 +70,9 @@ the corresponding English page paths. Other pages show an English fallback.
 The renderer preserves canonical signatures and anchors and labels generated
 English descriptions on translated pages.
 
+Search accepts canonical Python module and fully qualified symbol names in
+every locale. Results link to the original module page or symbol section.
+
 Reviewed pages require the accountable editorial and technical or mathematical
 roles, UTC review time, reviewer identity, reviewed English source hash, and
 the hash of the exact reviewed translation bytes. Changes to English or to the

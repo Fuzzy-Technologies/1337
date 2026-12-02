@@ -43,7 +43,10 @@ extra:
       link: https://fuzzy-technologies.github.io/1337/api/latest/zh-cn/
       lang: zh-CN
 plugins:
-  - search
+  - search:
+      fields:
+        identifier:
+          boost: 1
   - mkdocstrings:
       handlers:
         python:

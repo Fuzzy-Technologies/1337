@@ -365,6 +365,21 @@ def test_OutputRequiresSearchAndModuleAnchors(tmp_path: Path) -> None:
         API.CheckOutput(tmp_path, [module], "/1337/api/latest/en/")
 
 
+def test_MissingCanonicalSearchEntryFailsBeforeRewritingIndex(tmp_path: Path) -> None:
+    """Reject an index that omits an inventoried public section."""
+
+    index = tmp_path / "search/search_index.json"
+    index.parent.mkdir()
+    original = b'{"docs":[{"location":"api/#docfixture"}]}'
+    index.write_bytes(original)
+    module = {"module": "docfixture", "page": "api.md", "symbols": ["docfixture.Execute"]}
+
+    with pytest.raises(ValueError, match=r"search is missing.*docfixture\.Execute"):
+        API.AddCanonicalSearchIdentifiers(tmp_path, [module])
+
+    assert index.read_bytes() == original, "A failed update must retain the original index bytes"
+
+
 def test_OutputRequiresSourceAndFormulaResources(tmp_path: Path) -> None:
     """Reject rendering configurations that suppress source contracts or formula resources."""
 
@@ -514,6 +529,75 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
         assert "English fallback" in rendered, "Missing translations must expose fallback visibly"
         assert fallbackMessages[locale] in rendered, "Readers must receive a localized explanation"
         assert "docfixture.Execute" in rendered, "Static renderer must expose public symbol anchors"
+
+
+def test_RenderedSearchFindsCanonicalIdentifiersAndLocalizedProse(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Query the generated Material worker in each locale using static wheel-layout sources."""
+
+    import yaml
+
+    pytest.importorskip("mkdocs", reason="Strict rendering requires the separate docs tooling lock")
+    node = shutil.which("node")
+
+    if node is None:
+        pytest.skip("Node.js is unavailable for the generated search worker check")
+
+    root, installed = SmallProject(tmp_path)
+    modulePage = root / "docs/site/content/en/api.md"
+    with modulePage.open("a", encoding="utf-8") as page:
+        page.write("\n## Other information { #docfixture.Hidden }\n\nAuthored fixture section.\n")
+
+    monkeypatch.setattr(sys, "meta_path", list(sys.meta_path))
+    API.Render(root, installed)
+    fallback = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(
+        encoding="utf-8"
+    ))["extra"]["fallback_notice"]
+    nativeQueries = {
+        "en": "Static fixture",
+        "ru": fallback["ru"].split()[0],
+        "zh-cn": fallback["zh-cn"].partition("\u3002")[0],
+    }
+    canonical = "docfixture.Execute"
+    symbolLocation = f"api/#{canonical}"
+    internal = "docfixture.Hidden"
+    absent = "absentsearchfixture"
+
+    for locale, nativeQuery in nativeQueries.items():
+        site = root / "_build/api-reference" / locale
+        results = json.loads(subprocess.check_output([
+            node, str(ROOT / "tests/unit/api_reference_search.mjs"), str(site),
+            "docfixture", canonical, "Execute", nativeQuery, internal, absent,
+        ], cwd=ROOT, timeout=30))
+        assert results[canonical] == [[symbolLocation, "api/"]], (
+            f"{locale} full symbol query must link to its section"
+        )
+        assert any("api/#docfixture" in group and "api/" in group
+                   for group in results["docfixture"]), (
+            f"{locale} module query must link to the module"
+        )
+        assert symbolLocation in results["Execute"][0], f"{locale} short name must find its symbol"
+        assert any("" in group for group in results[nativeQuery]), (
+            f"{locale} localized prose must remain searchable"
+        )
+        assert results[internal] == results[absent] == [], (
+            f"{locale} unrelated queries must stay unmatched"
+        )
+
+        index = json.loads((site / "search/search_index.json").read_bytes())
+        entries = {entry["location"]: entry for entry in index["docs"]}
+        identifiers = {
+            location: entry["identifier"] for location, entry in entries.items()
+            if "identifier" in entry
+        }
+        assert identifiers == {"api/#docfixture": "docfixture", symbolLocation: canonical}, (
+            f"{locale} search aliases must bind only the checked module and symbol sections"
+        )
+        assert f"api/#{internal}" in entries, (
+            "Exercise an existing authored anchor outside the inventory"
+        )
+        assert canonical not in entries[symbolLocation]["title"], "Keep the original visible title"
 
 
 @pytest.mark.parametrize("condition", ("inside", "missing", "uninstalled"))
@@ -1294,7 +1378,9 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
             'Each immutable locale sitemap must contain its release-specific route'
         )
         search = json.loads((versionRoot / locale / "search/search_index.json").read_bytes())
-        assert any("docfixture.Execute" in str(document) for document in search["docs"]), (
+        assert any(document.get("identifier") == "docfixture.Execute"
+                   and document["location"] == "api/#docfixture.Execute"
+                   for document in search["docs"]), (
             'Each immutable locale search index must expose the documented fixture symbol'
         )
         assert (versionRoot / locale / "assets/images/1337-logo.png").is_file(), (
