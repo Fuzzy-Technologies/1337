@@ -18,16 +18,13 @@ import sys
 import tarfile
 import tempfile
 import tomllib
+from collections.abc import MutableMapping
 from dataclasses import dataclass
 from functools import cache
 from html.parser import HTMLParser
 from pathlib import Path, PureWindowsPath
-from typing import TYPE_CHECKING
+from typing import Any
 from urllib.parse import unquote, urlsplit
-
-if TYPE_CHECKING:
-    from griffe import Alias, DocstringSection, Object
-    from mkdocs.config.defaults import MkDocsConfig
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE_FALLBACK = '!!! note "English fallback"\n    {message}\n\n'
@@ -409,13 +406,13 @@ def ValidateWheelSources(root: Path, installed_packages: Path, packages: list[st
 
 
 def ConfigureDocstrings(
-    config: MkDocsConfig, units: dict[str, str], approved: dict[str, str], *,
+    plugins: MutableMapping[str, Any], units: dict[str, str], approved: dict[str, str], *,
     sourceLocale: bool, installedPackages: Path,
 ) -> tuple[set[str], set[str]]:
     """Select localized docstrings by rendered identity without changing Griffe objects.
 
     Args:
-        config: Loaded MkDocs configuration for the current locale.
+        plugins: Plugin collection for the current MkDocs build.
         units: Canonical source units with tracked descriptions.
         approved: Reviewed translations keyed by canonical unit ID.
         installedPackages: Root of the installed Python sources used for rendering.
@@ -425,8 +422,9 @@ def ConfigureDocstrings(
         Sets updated during the build with rendered translations and unmapped descriptions.
     """
 
-    from griffe import Docstring
+    from griffe import Alias, Docstring, DocstringSection, Object
     from jinja2 import ChoiceLoader, DictLoader
+    from mkdocs.config.defaults import MkDocsConfig
     from mkdocs.plugins import BasePlugin
 
     rendered: set[str] = set()
@@ -504,7 +502,7 @@ def ConfigureDocstrings(
 
         on_pre_build = InstallTemplate
 
-    config.plugins["reviewed-docstrings"] = DocstringRenderer()
+    plugins["reviewed-docstrings"] = DocstringRenderer()
 
     return rendered, unmapped
 
@@ -1081,7 +1079,7 @@ def Render(
                 if locale != "en" or releaseLocales:
                     renderedTranslations[locale], unmappedDescriptions[locale] = (
                         ConfigureDocstrings(
-                            mkdocsConfig, docstringUnits, approvedSymbols,
+                            mkdocsConfig.plugins, docstringUnits, approvedSymbols,
                             sourceLocale=locale == "en", installedPackages=installed_packages,
                         )
                     )
