@@ -27,6 +27,26 @@ theme:
         icon: material/weather-night
         name: Switch to dark mode
 extra:
+  reference_labels:
+    en:
+      overview: Overview
+      modules: Modules
+    ru:
+      overview: Обзор
+      modules: Модули
+      title: Справочник по API 1337 Security Workbench
+      description: Справочник по Python API редакции Community.
+      themes:
+        slate: Переключиться на светлую тему
+        default: Переключиться на тёмную тему
+    zh-cn:
+      overview: 概览
+      modules: 模块
+      title: 1337 Security Workbench API 参考
+      description: 社区版 Python API 参考文档。
+      themes:
+        slate: 切换到浅色主题
+        default: 切换到深色主题
   fallback_notice:
     ru: >-
       Проверенный перевод этой страницы пока недоступен.

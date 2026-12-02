@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tools.build_api_reference import ReadApprovedPages, ReadManifest
+from tools.build_api_reference import ReadApprovedTranslations, ReadManifest
 
 if TYPE_CHECKING:
     from playwright.sync_api import Browser, Locator, Page, Route
@@ -93,7 +93,7 @@ def ReportSources() -> tuple[str, dict[str, str]]:
 
     root = Path(__file__).resolve().parents[2]
     manifest = ReadManifest(root)
-    _, approved = ReadApprovedPages(root, manifest)
+    approved = ReadApprovedTranslations(root, manifest).pages
     canonical = (root / manifest["contentRoot"] / "en" / REPORTING_SOURCE).read_text(
         encoding="utf-8",
     )

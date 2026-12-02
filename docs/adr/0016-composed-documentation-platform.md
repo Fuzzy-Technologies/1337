@@ -46,6 +46,9 @@ The source and build requirements are normative in
   content cannot masquerade as an approved current translation.
 - Static API discovery uses an explicit inventory and Griffe source parsing;
   runtime inspection, imports, provider loading, and scanner startup are forbidden.
+- Generated prose is localized at the rendered symbol identity, with separate
+  reviewed module docstrings. This preserves static object metadata, including
+  aliases and their independently reviewed descriptions, and original source.
 - Strict documentation validation covers API inventory, local links/anchors,
   locale provenance, search, mathematical rendering, and generated-file cleanliness.
 - A clean installed wheel must produce the same documented API inventory away

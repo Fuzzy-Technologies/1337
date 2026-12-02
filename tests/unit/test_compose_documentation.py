@@ -594,7 +594,7 @@ def test_CompositionInventoriesArchiveGuideAndPreservesExistingRoutes(tmp_path: 
     product, api, output = Artifacts(tmp_path)
     staged = tmp_path / "product-source"
     PrepareProductSite(Path(__file__).resolve().parents[2], staged)
-    shutil.copytree(staged / "guide", product / "guide")
+    shutil.copytree(staged / "guide/0.4.0", product / "guide/0.4.0")
     currentGuide = product / "guide/en/index.html"
     currentGuide.parent.mkdir()
     currentGuide.write_text("<h1>Current guide</h1>", encoding="utf-8")

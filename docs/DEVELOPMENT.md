@@ -202,11 +202,12 @@ remain additional requirements under #522.
 
 The passive receipt records the actual disjoint partitions and all changed
 production module measurements; it does not claim all-module coverage. Collection
-and JUnit must agree exactly, without unexpected skips. Only 11 named docs-render
-fixtures may defer to the separate hash-locked documentation job. Normal full
-checkpoints and master keep the unchanged global >80% gate for every production
-module. Verify actual checks on the final revision and do not repeat full units
-in every local agent or after merging to `develop`.
+and JUnit must agree exactly, without unexpected skips. Only the exact module,
+case, and reason combinations in `tools/passive_test_gate.py` may defer to the
+separate hash-locked documentation job. Normal full checkpoints and master keep
+the unchanged global >80% gate for every production module. Verify actual checks
+on the final revision and do not repeat full units in every local agent or after
+merging to `develop`.
 
 Required development workflows run on pull requests to `develop` or
 `master` when ready, including the explicit `ready_for_review` event. Draft
