@@ -9,10 +9,14 @@ import hashlib
 import json
 import shutil
 import subprocess
+from dataclasses import replace
 
 import pytest
 
-from fuzzy1337.evidence import LocalEvidenceStore
+from fuzzy1337.cyclonedx_license_policy import EvaluateVerifiedCycloneDxLicenses
+from fuzzy1337.evidence import EvidenceError, LocalEvidenceStore
+from fuzzy1337.images import ImageIdentity
+from fuzzy1337.license_policy import LicensePolicy
 from fuzzy1337.model import (
     LocalModelStore,
     ModelProvenance,
@@ -23,8 +27,20 @@ from fuzzy1337.model import (
     SecurityObject,
 )
 from tests.docker_helpers import Payload
+from tests.e2e.test_intelligence_cli import Files
 from tests.runtime_helpers import Arguments as RuntimeArguments
-from tests.sbom_helpers import FIXTURES, IMAGE_DIGEST, Arguments, Context, OwnedSbom, ViewArguments
+from tests.sbom_helpers import (
+    FIXTURES,
+    IMAGE_DIGEST,
+    Arguments,
+    Context,
+    CycloneDxArguments,
+    CycloneDxContext,
+    OwnedSbom,
+    ViewArguments,
+)
+
+ROLE_POLICY_PROFILE = "cyclonedx-1.6-owned-license-policy-v2"
 
 
 def Console(parent, namespace, arguments, *, jsonOutput=True):
@@ -295,3 +311,96 @@ def test_InstalledImageLicensePolicyKeepsExactSourcesRolesAndDigestKindsAfterRel
     assert status == 4 and refused["status"] == "failed" and "license_policy" not in refused, (
         "Changed original bytes must withhold every policy decision and fail the whole view"
     )
+
+
+def test_InstalledCycloneDxRolePolicyUsesItsExactOriginalAcquisitionAfterRelocation(tmp_path):
+    """Reopen two explicit digest domains and bind source-role decisions to original bytes."""
+
+    owned = CycloneDxContext(tmp_path)
+    original = (FIXTURES / "cyclonedx.license-acknowledgements.v1.6.json").read_bytes()
+    owned.source.write_bytes(original)
+    status, config = Console(tmp_path, "sbom", CycloneDxArguments(owned, kind="config"))
+    assert status == 0, "Original role-bearing CycloneDX source did not reach saved custody"
+    otherOriginal = (FIXTURES / "cyclonedx.inventory.v1.6.json").read_bytes()
+    owned.source.write_bytes(otherOriginal)
+    status, manifest = Console(tmp_path, "sbom", CycloneDxArguments(owned, kind="manifest"))
+    assert status == 0 and manifest["evidence_id"] != config["evidence_id"], (
+        "The equal-hash manifest image must have its own original acquisition"
+    )
+    owned.source.unlink()
+    moved = tmp_path / "relocated role policy"
+    owned.root.rename(moved)
+    model = LocalModelStore(moved).Open()
+    store = LocalEvidenceStore(moved / "evidence")
+    saved = Files(moved)
+    records = {kind: store.Get(result["evidence_id"])
+               for kind, result in (("config", config), ("manifest", manifest))}
+    facts = {item.attributes["image_digest_kind"]: item for item in model.observations
+             if item.kind == "sbom-import-source"}
+    policy = LicensePolicy("owned-role-review", ("MIT",), ("Apache-2.0",))
+    configImage = ImageIdentity(IMAGE_DIGEST, "config")
+    manifestImage = ImageIdentity(IMAGE_DIGEST, "manifest")
+    configSource = facts["config"].provenance
+    result = EvaluateVerifiedCycloneDxLicenses(model, records["config"], configSource,
+        configImage, moved, policy, profile=ROLE_POLICY_PROFILE)
+    other = EvaluateVerifiedCycloneDxLicenses(model, records["manifest"],
+        facts["manifest"].provenance, manifestImage, moved, policy, profile=ROLE_POLICY_PROFILE)
+    old = EvaluateVerifiedCycloneDxLicenses(model, records["config"], configSource,
+                                           configImage, moved, policy)
+    assert result["profile"] == ROLE_POLICY_PROFILE and result["policy"] == policy.Description(), (
+        "The original-role projection must expose the exact selected profile and caller policy"
+    )
+
+    for kind, source, payload in (("config", result, original), ("manifest", other, otherOriginal)):
+        record = records[kind]
+        assert store.Read(record.reference) == payload and source["evidence_id"] == (
+            record.evidence_id
+        ) and source["source_sha256"] == hashlib.sha256(payload).hexdigest(), (
+            "Source policy changed exact acquisition, image domain or original content bytes"
+        )
+        assert source["image_digest_kind"] == kind and source["image_reference"] == (
+            facts[kind].subject_reference
+        ), "Equal root checksum bytes collapsed explicit digest domains"
+
+    components = result["components"]
+    expected = [
+        ("owned-declaration", [("declared", "allow", "explicit-policy")]),
+        ("owned-conclusion", [("concluded", "deny", "explicit-policy"),
+                              ("declared", "allow", "explicit-policy")]),
+        ("owned-unspecified", [("not-classified", "allow", "explicit-policy")]),
+        ("owned-omitted", [("not-classified", "unknown", "source-omitted")]),
+        ("owned-extra-field", [("not-classified", "unknown", "unsupported-license-choice")]),
+        ("owned-mixed-array", [("not-classified", "unknown", "unsupported-license-array")] * 2),
+    ]
+    assert [(row["source_bom_ref"], [
+        (item["source_role"], item["evaluation"]["status"], item["evaluation"]["reason"])
+        for item in row["assertions"]
+    ]) for row in components] == expected, "Source acknowledgements or policy decisions changed"
+    assert [row["component_index"] for row in components] == list(range(6)) and len({
+        row["package_reference"] for row in components
+    }) == 1, "Original aliases must stay distinct while sharing one canonical package"
+    assert [item["license_index"] for item in components[1]["assertions"]] == [0, 1], (
+        "Independent ID roles must preserve license occurrence indexes"
+    )
+    assert old["profile"] == "cyclonedx-1.6-original-license-policy-v1" and (
+        old["components"][0]["assertions"][0]["evaluation"]["reason"] == (
+            "unsupported-license-choice"
+        ) and old["components"][0]["assertions"][0]["source_role"] == "not-classified"
+    ), "V1 must retain its prior source-role and choice semantics"
+
+    for state, record, provenance, image in (
+        (model, records["config"], configSource, manifestImage),
+        (model, records["manifest"], configSource, configImage),
+        (replace(model, revision=model.revision + 1), records["config"], configSource, configImage),
+    ):
+        with pytest.raises(ValueError, match="cyclonedx-license-policy-source-context"):
+            EvaluateVerifiedCycloneDxLicenses(state, record, provenance, image,
+                                              moved, policy, profile=ROLE_POLICY_PROFILE)
+
+    assert Files(moved) == saved, "Read-only evaluation and refusal must preserve saved owner bytes"
+    record = records["config"]
+    (moved / "evidence" / record.reference.locator).write_bytes(b"x" * len(original))
+
+    with pytest.raises(EvidenceError):
+        EvaluateVerifiedCycloneDxLicenses(model, record, configSource, configImage,
+                                          moved, policy, profile=ROLE_POLICY_PROFILE)

@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 97 — v0.4.97 — 2026-12-02
+
+#### Digest
+
+- Inspect source-supplied CycloneDX license roles in an owned offline inventory.
+
+#### Added
+
+- An opt-in Internal CycloneDX 1.6 policy profile returns declared and concluded
+  acknowledgement roles and independent expression-policy decisions from exact
+  retained product acquisitions.
+
 ### Patch 96 — v0.4.96 — 2026-12-02
 
 #### Digest

@@ -58,6 +58,34 @@ def test_OriginalSourceKindAndEveryUnknownRemainSeparate(choice, status, reason)
     assert result["source_role"] == "not-classified", "Source statements gained an invented role."
 
 
+@pytest.mark.parametrize("choice,expectedReason", [
+    ({"expression": "MIT", "acknowledgement": "Declared"}, "unsupported-license-acknowledgement"),
+    ({"expression": "MIT", "acknowledgement": None}, "unsupported-license-acknowledgement"),
+    ({"license": {"id": "MIT", "acknowledgement": ["declared"]}},
+     "unsupported-license-acknowledgement"),
+    ({"license": {"id": "MIT"}, "acknowledgement": "declared"}, "unsupported-license-choice"),
+    ({"expression": "MIT", "acknowledgement": "concluded", "bom-ref": "elsewhere"},
+     "unsupported-license-choice"),
+])
+def test_RoleAwarePolicyRefusesInvalidOrUnsupportedAcknowledgementShape(choice, expectedReason):
+    """Malformed roles, wrong coordinates and extra fields cannot authorize an atom choice."""
+
+    result = LicenseChoice(choice, Policy(), classifyAcknowledgement=True)
+    assert result["source_role"] == "not-classified" and result["evaluation"] == {
+        "status": "unknown", "reason": expectedReason, "atoms": [],
+    }, "An out-of-profile acknowledgement classified an assertion or supplied a policy decision"
+
+
+def test_RoleAndExpressionDecisionRemainIndependent():
+    """A correct source acknowledgement supplies no confidence in unsupported expression text."""
+
+    result = LicenseChoice({"expression": "MIT OR (", "acknowledgement": "concluded"}, Policy(),
+                           classifyAcknowledgement=True)
+    assert result["source_role"] == "concluded" and result["evaluation"] == {
+        "status": "unknown", "reason": "unsupported-expression", "atoms": [],
+    }, "Source acknowledgement and expression-policy decisions must remain independent"
+
+
 def test_ExceptionAndVersionAtomsKeepTheExistingMatcherProfile():
     """A complete exception pair is distinct from its base atom, plus and later-version names."""
 

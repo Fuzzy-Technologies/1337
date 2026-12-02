@@ -1,0 +1,33 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "container",
+      "name": "owned acknowledgements",
+      "hashes": [{"alg": "SHA-256", "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]
+    }
+  },
+  "components": [
+    {"type": "library", "bom-ref": "owned-declaration", "name": "Owned_Lib", "version": "1.0",
+     "purl": "pkg:pypi/owned-lib@1.0",
+     "licenses": [{"expression": "MIT OR Apache-2.0", "acknowledgement": "declared"}]},
+    {"type": "application", "bom-ref": "owned-conclusion", "name": "owned-lib", "version": "1.0",
+     "purl": "pkg:pypi/owned-lib@1.0",
+     "licenses": [{"license": {"id": "Apache-2.0", "acknowledgement": "concluded"}},
+                  {"license": {"id": "MIT", "acknowledgement": "declared"}}]},
+    {"type": "framework", "bom-ref": "owned-unspecified", "name": "owned-lib", "version": "1.0",
+     "purl": "pkg:pypi/owned-lib@1.0", "licenses": [{"license": {"id": "MIT"}}]},
+    {"type": "library", "bom-ref": "owned-omitted", "name": "owned-lib", "version": "1.0",
+     "purl": "pkg:pypi/owned-lib@1.0"},
+    {"type": "library", "bom-ref": "owned-extra-field", "name": "owned-lib", "version": "1.0",
+     "purl": "pkg:pypi/owned-lib@1.0",
+     "licenses": [{"license": {"id": "MIT", "acknowledgement": "declared",
+                              "url": "https://example.invalid/mit"}}]},
+    {"type": "library", "bom-ref": "owned-mixed-array", "name": "owned-lib", "version": "1.0",
+     "purl": "pkg:pypi/owned-lib@1.0",
+     "licenses": [{"expression": "MIT", "acknowledgement": "declared"},
+                  {"license": {"id": "Apache-2.0", "acknowledgement": "concluded"}}]}
+  ]
+}
