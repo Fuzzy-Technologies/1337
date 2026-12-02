@@ -204,6 +204,54 @@ def test_DocumentationTestsUseParallelWorkersAndKeepBranchCoverage() -> None:
     )), "Every new routing, lifecycle and acceptance helper needs measured tool coverage."
 
 
+def test_InteractiveDocumentationEvidenceRequiresAnInternalDevelopRequest() -> None:
+    """Keep the opt-in browser check inside the ready documentation build and its artifact."""
+
+    steps = Workflow("documentation.yml")["jobs"]["deterministic-documentation"]["steps"]
+    byName = {step.get("name"): step for step in steps}
+    browser = byName["Capture interactive API reference evidence"]
+    assert " ".join(browser["if"].split()) == (
+        "github.event_name == 'pull_request' && github.base_ref == 'develop' "
+        "&& github.event.pull_request.head.repo.full_name == github.repository "
+        "&& contains(github.event.pull_request.body, '[api-reference-browser-checkpoint]')"
+    ), "Interactive documentation acquired an unsolicited or publication trigger."
+    assert browser["env"] == {
+        "FUZZY1337_RUN_API_REFERENCE_BROWSER": "1",
+        "UV_PROJECT_ENVIRONMENT": "${{ runner.temp }}/api-reference-browser-venv",
+    }, "The browser checkpoint must run outside the hash-locked documentation environment."
+    assert browser["timeout-minutes"] == 5 and not browser.get("continue-on-error"), (
+        "The browser checkpoint must remain bounded and report failures."
+    )
+    assert "uv sync --locked --extra dev --extra browser" in browser["run"], (
+        "The browser dependency must stay locked."
+    )
+    command = " ".join(browser["run"].replace("\\\n", " ").split())
+    assert '"$UV_PROJECT_ENVIRONMENT/bin/python" -m pytest' in command, (
+        "The browser test must use the isolated environment."
+    )
+    assert "--no-cov tests/integration/test_api_reference_browser.py" in command, (
+        "The checkpoint must execute only the scoped browser test."
+    )
+    assert "--junitxml=_build/docs/api-reference-browser/junit.xml" in browser["run"], (
+        "The browser checkpoint must retain its test results alongside its screenshots."
+    )
+    formula = byName["Prove real offline formula rendering"]
+    assert formula["if"] == "github.event_name == 'push' && github.ref == 'refs/heads/master'", (
+        "The MathJax proof must remain publication-only."
+    )
+    assert formula["run"] == ".venv/bin/python tools/verify_documentation_render.py", (
+        "The interactive browser check must preserve the existing MathJax proof."
+    )
+    artifact = byName["Preserve reproducible gate evidence"]
+    assert artifact["if"] == "always()" and "_build/docs/api-reference-browser/" in (
+        artifact["with"]["path"].splitlines()
+    ), "Browser evidence must use the existing documentation artifact even on test failure."
+    build = byName["Build a reproducible static reference from a clean installed wheel"]
+    assert steps.index(build) < steps.index(browser) < steps.index(artifact), (
+        "Browser evidence must exercise the actual clean-wheel output before artifact upload."
+    )
+
+
 def test_CheckoutPreservesFullMergeValidationAndDeepensOnlyTheAuthoritativePassiveCell():
     """Ordinary checks keep merge SHA and shallow history; passive diff discovery deepens once."""
 

@@ -112,9 +112,23 @@ jobs:
               --expected-version "$RELEASE_VERSION" --expected-epoch "$(git show -s --format=%ct HEAD)"
           fi
       - name: Prove real offline formula rendering
-        # Browser proof is publication-only; development gates are deterministic code/tests.
+        # The formula proof is publication-only.
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         run: .venv/bin/python tools/verify_documentation_render.py
+      - name: Capture interactive API reference evidence
+        if: >-
+          github.event_name == 'pull_request' && github.base_ref == 'develop'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && contains(github.event.pull_request.body, '[api-reference-browser-checkpoint]')
+        timeout-minutes: 5
+        env:
+          FUZZY1337_RUN_API_REFERENCE_BROWSER: "1"
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/api-reference-browser-venv
+        run: |
+          uv sync --locked --extra dev --extra browser
+          "$UV_PROJECT_ENVIRONMENT/bin/python" -m pytest -q -n 0 --no-cov \
+            tests/integration/test_api_reference_browser.py \
+            --junitxml=_build/docs/api-reference-browser/junit.xml
       - name: Stage only reviewed product site sources
         run: .venv/bin/python tools/prepare_product_site.py --output _build/product-source
       - name: Build the retained Jekyll product site
@@ -155,6 +169,7 @@ jobs:
           name: documentation-evidence-${{ github.sha }}
           path: |
             _build/docs/*.json
+            _build/docs/api-reference-browser/
             _build/pages/site/documentation-provenance.json
             .tmp/source-documentation-audit
           if-no-files-found: warn
