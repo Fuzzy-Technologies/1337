@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 94 — v0.4.94 — 2026-12-02
+
+#### Digest
+
+- Show evidence byte-verification totals in offline HTML reports.
+
+#### Added
+
+- The Evidence section counts unique, byte-verified and unchecked model
+  references. Each row states whether its bytes were checked. Verified status
+  describes the bytes read at verification time.
+
 ### Patch 93 — v0.4.93 — 2026-12-01
 
 #### Digest

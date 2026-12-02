@@ -738,8 +738,8 @@ def test_HtmlFiltersBySavedFindingSeverityIncludingUnknown():
 
 
 @pytest.mark.parametrize("verify,expectedIntegrity", [
-    (False, "not verified"), (True, "verified bytes"),
-], ids=["unverified", "verified"])
+    (False, "Bytes unchecked"), (True, "Bytes verified"),
+], ids=["unchecked", "verified"])
 def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify, expectedIntegrity):
     """Match a finding and its evidence row in both directions with byte-integrity context."""
 
@@ -768,8 +768,15 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
              if anchor.attrib["href"].startswith("#evidence-"))
     fragment = link.attrib["href"][1:]
     evidenceHtml = rendered.split('<section id="evidence">', 1)[1].split("</section>", 1)[0]
-    tableHtml = evidenceHtml.split('aria-labelledby="evidence-table-heading">', 1)[1]
-    table = ElementTree.fromstring(tableHtml.split("</table>", 1)[0] + "</table>")
+    evidence = ElementTree.fromstring(f"<section>{evidenceHtml}</section>")
+    verifiedCount = 2 if verify else 0
+    assert [(item.tag, item.text) for item in evidence.findall("dl/*")] == [
+        ("dt", "Unique references"), ("dd", "2"),
+        ("dt", "Byte-verified references"), ("dd", str(verifiedCount)),
+        ("dt", "Unchecked references"), ("dd", str(2 - verifiedCount)),
+    ], "Visible, named evidence totals must match the verified and unchecked rows"
+    table = evidence.find(".//table")
+    assert table is not None, "Saved evidence must remain in a native table"
     columns = ("Evidence", "Role", "Size", "Integrity", "Technical reference", "Linked findings")
     assert [(cell.tag, cell.get("scope"), cell.text) for cell in table.findall("thead/tr/*")] == [
         ("th", "col", label) for label in columns
@@ -818,6 +825,7 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
     ), "The evidence row must link back to the exact finding card"
     assert not list(backlink), "Saved finding labels must stay text inside evidence backlinks"
     other, = (item for item in table.findall("tbody/tr") if item != row)
+    assert other[3].text == expectedIntegrity, "An uncited reference has its own byte status"
     assert other[-1].text == "None" and not other[-1].findall(".//a"), (
         "An unrelated evidence row must not imply a linked finding"
     )
@@ -920,6 +928,9 @@ def test_HtmlReusesEvidenceFragmentsByCompleteReference(monkeypatch):
     findings = ElementTree.fromstring(f"<section>{findingsHtml}</section>")
     evidenceHtml = rendered.split('<section id="evidence">', 1)[1].split("</section>", 1)[0]
     evidence = ElementTree.fromstring(f"<section>{evidenceHtml}</section>")
+    assert [item.text for item in evidence.findall("dl/dd")] == ["2", "0", "2"], (
+        "Shared references count once and different roles for the same bytes count separately"
+    )
     assert len(set(fragments.values())) == 2, (
         'Evidence anchors must deduplicate complete references while preserving '
         'distinct roles and labels'
@@ -1166,6 +1177,12 @@ def test_EmptyHtmlExplainsUnknownCoverageAndDoesNotSuggestASecureTarget():
     assert "No objects of this kind were retained" in visible, "Missing inventory must be explicit"
     assert "No evidence references were retained in this snapshot" in visible, (
         "An empty evidence section must state that the snapshot contains no references"
+    )
+    assert "Unique references 0 Byte-verified references 0 Unchecked references 0" in visible, (
+        "An empty evidence section must show all zero totals"
+    )
+    assert "Bytes verified" not in visible and "Bytes unchecked" not in visible, (
+        "An empty evidence section must never claim a per-reference status"
     )
     assert [region["aria-labelledby"] for region in dom.tableRegions] == [
         "evidence-table-heading", "relationships-table-heading",

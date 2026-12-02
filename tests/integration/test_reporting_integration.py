@@ -102,8 +102,8 @@ def test_RealEvidenceVerificationFeedsAllFormatsWithoutWritingOrEmbeddingRawByte
         json.loads(SerializeJson(report))["evidence_integrity"]["linked_references"][0],
     ], "Verifier substituted another artifact identity"
     assert document["summary"]["failed_execution_records"] == 1, "Execution failure became success"
-    assert b"verified bytes" in RenderHtml(checked), "HTML lost checked byte integrity"
-    assert b"not verified" in RenderHtml(report), "Pure report inherited a byte check"
+    assert b"Bytes verified" in RenderHtml(checked), "HTML lost checked byte integrity"
+    assert b"Bytes unchecked" in RenderHtml(report), "Pure report inherited a byte check"
 
     for exporter in EXPORTERS:
         output = exporter(checked)
@@ -114,6 +114,30 @@ def test_RealEvidenceVerificationFeedsAllFormatsWithoutWritingOrEmbeddingRawByte
     assert LocalEvidenceStore(root / "evidence").Read(evidence.reference) == raw, (
         "Report verification changed immutable artifact bytes"
     )
+
+
+def test_CheckedHtmlDescribesBytesAtVerificationTime(tmp_path):
+    """Keep the saved verification result when current bytes fail explicit re-verification."""
+
+    root, report, evidence, _ = Context(tmp_path)
+    checked = VerifyReportEvidence(report, root)
+    checkedHtml = RenderHtml(checked)
+    pureHtml = RenderHtml(report)
+    artifact = root / "evidence" / evidence.reference.locator
+    artifact.write_bytes(b"x" * evidence.reference.size_bytes)
+
+    assert b"Verified status applies to the bytes read at verification time." in checkedHtml, (
+        "The report must identify the scope of its verification result"
+    )
+    assert b"Raw artifact bytes remain separate from the report." in checkedHtml, (
+        "The evidence section must clarify what was included in the exported HTML"
+    )
+    assert RenderHtml(checked) == checkedHtml and RenderHtml(report) == pureHtml, (
+        "Offline HTML projects historical integrity metadata independently of the current file"
+    )
+
+    with pytest.raises(EvidenceError):
+        VerifyReportEvidence(checked, root)
 
 
 def test_VerifiedReportsStayByteIdenticalAfterWorkspaceRelocation(tmp_path):

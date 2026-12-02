@@ -126,7 +126,15 @@ Follow the link to focus that row and read the retained reference and its
 byte-integrity status. Open **View findings** on the row to return to any
 finding that cites that exact evidence reference. Different roles for the
 same stored bytes keep their own links. Rows without linked findings show
-**None**. The report states when the snapshot has no retained evidence references.
+**None**.
+
+The Evidence section shows totals for unique, byte-verified and unchecked
+references in the saved model. Repeated citations of one reference count once.
+Different roles for the same stored bytes count separately. The section shows
+zeroes when the model has no retained references. A pure projection labels its
+rows **Bytes unchecked**. Explicit verification labels the rows **Bytes verified**
+for the bytes read at verification time. Verifying the workspace again checks
+the current files.
 
 Finding-intelligence cards keep source origin, publisher, version, date,
 freshness, explicit candidate association and unmatched identifiers visible.
