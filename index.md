@@ -92,8 +92,8 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <p>The 0.4.0 demo reads seven synthetic inputs covering redirects, sign-in forms, cookies, and caching. Open <code>reports/overview.html</code> to trace a finding to its input. One cookie result stays unknown because the saved data cannot establish whether the cookie applies. An AI assistant can cite the same input in the JSON report, and CI can check the counts in <code>scan-summary.json</code>.</p>
 <p>The comparison example shows a redirect that stays on HTTPS in the baseline and drops to HTTP in the candidate. Open <code>reports/comparison.html</code> to see the two redirects side by side. CI can read the same result and both input digests from JSON.</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">Run the saved-response demo (develop guide)</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Compare the two redirects (develop guide)</a>
+<a href="{{ '/guide/en/saved-web/' | relative_url }}">Run the saved-response demo</a>
+<a href="{{ '/guide/en/saved-web/' | relative_url }}#show-how-ci-can-compare-two-observations">Compare the two redirects</a>
 </div>
 </section>
 

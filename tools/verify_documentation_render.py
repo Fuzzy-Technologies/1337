@@ -141,13 +141,14 @@ def ReadProse(path: Path) -> tuple[str, set[str], bool]:
 
 
 def VerifyLocaleRoutes(
-    pagesRoot: Path, releaseVersion: str | None = None,
+    pagesRoot: Path, releaseVersion: str | None = None, *, productSource: Path | None = None,
 ) -> dict[str, dict[str, int]]:
     """Check current product, guide and API output and the new release API when selected.
 
     Args:
         pagesRoot: Successfully composed Jekyll and MkDocs publication artifact.
         releaseVersion: Exact new API edition rendered in the same build, if any.
+        productSource: Staged Jekyll sources that establish the complete guide route inventory.
 
     Returns:
         Checked page counts by route family and locale.
@@ -185,6 +186,19 @@ def VerifyLocaleRoutes(
                 localeRoot = pagesRoot / directory
                 pages.update(path.relative_to(localeRoot).as_posix()
                              for path in localeRoot.rglob("index.html"))
+
+                if family == "guide" and productSource is not None:
+                    guideSource = productSource / directory
+                    stagedPages = {
+                        path.relative_to(guideSource).with_suffix(".html").as_posix()
+                        for path in guideSource.rglob("index.md") if path.is_file()
+                    }
+
+                    for missing in sorted(required - stagedPages):
+                        source = (Path(directory) / missing).with_suffix(".md")
+                        diagnostics.append(f"{source}: missing staged guide source")
+
+                    pages.update(stagedPages)
 
         evidence[family] = dict.fromkeys(LOCALES, len(pages))
 
@@ -353,6 +367,7 @@ def Main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pages-root", type=Path)
     parser.add_argument("--release-version")
+    parser.add_argument("--product-source", type=Path)
     parser.add_argument("--api-root", type=Path, default=Path("_build/api-reference"))
     parser.add_argument(
         "--browser", default=shutil.which("google-chrome") or shutil.which("chromium"),
@@ -363,8 +378,13 @@ def Main() -> int:
     if arguments.release_version and arguments.pages_root is None:
         parser.error("--release-version requires --pages-root")
 
+    if arguments.product_source is not None and arguments.pages_root is None:
+        parser.error("--product-source requires --pages-root")
+
     if arguments.pages_root is not None:
-        evidence = VerifyLocaleRoutes(arguments.pages_root, arguments.release_version)
+        evidence = VerifyLocaleRoutes(
+            arguments.pages_root, arguments.release_version, productSource=arguments.product_source,
+        )
 
     else:
         if not arguments.browser:

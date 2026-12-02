@@ -1,0 +1,10 @@
+内部解析钩子拒绝任意嵌套层级上的重复 JSON 键。
+
+Args:
+    pairs: 标准 JSON 解析器按顺序解码的字段。
+
+Returns:
+    一个独立的映射，每个字段仅出现一次。
+
+Raises:
+    ValueError: 同一个 JSON 字段出现多次。

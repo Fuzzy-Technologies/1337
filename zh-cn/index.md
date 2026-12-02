@@ -92,8 +92,8 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <p>0.4.0 的演示读取七份模拟数据，涵盖重定向、登录表单、Cookie 和缓存设置。打开 <code>reports/overview.html</code> 即可从一项发现追溯到对应的输入记录。其中一项 Cookie 检查的结果为未知，因为现有记录不足以判断该 Cookie 是否适用。AI 助手可以在 JSON 报告中引用同一条记录，CI 则可以核对 <code>scan-summary.json</code> 中的统计数据。</p>
 <p>比较示例中的基准记录始终使用 HTTPS，待比较的记录则从 HTTPS 重定向到 HTTP。打开 <code>reports/comparison.html</code> 即可并排查看两条记录。CI 可以从 JSON 中读取相同的比较结果和两个输入文件的摘要。</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">运行已保存响应的演示（develop 分支，英文）</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">比较两条重定向记录（develop 分支，英文）</a>
+<a href="{{ '/guide/zh-cn/saved-web/' | relative_url }}">运行已保存响应的演示</a>
+<a href="{{ '/guide/zh-cn/saved-web/' | relative_url }}#show-how-ci-can-compare-two-observations">比较两条重定向记录</a>
 </div>
 </section>
 

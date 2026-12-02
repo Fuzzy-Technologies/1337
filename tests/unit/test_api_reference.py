@@ -200,6 +200,7 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
         "## Open your first offline report { #try-the-release }\n\n"
         "See the [operator quickstart]"
         "(https://fuzzy-technologies.com/1337/guide/en/quickstart/).\n\n"
+        "See the [saved web demo guide](/1337/guide/en/saved-web/).\n\n"
         f"```\n{navigation}```\n\n{navigation}",
         encoding="utf-8",
     )
@@ -780,6 +781,9 @@ def AssertOverviewLinks(rendered: str, locale: str) -> None:
     )
     assert f'<a href="{englishQuickstart}">Illustrative quickstart</a>' in rendered, (
         "The illustrative quickstart must preserve its original destination"
+    )
+    assert f'<a href="/1337/guide/{locale}/saved-web/">saved web demo guide</a>' in rendered, (
+        "The saved web demo must resolve to the expected guide locale"
     )
     productPath = "/1337/" if locale == "en" else f"/1337/{locale}/"
     assert re.findall(r'<a href="([^"]+)">Product overview</a>', rendered) == [productPath], (

@@ -82,6 +82,64 @@ def test_ReleaseCliVerifiesOnlyCurrentAndSelectedVersionedRoutes(
     assert old.read_bytes() == original, "Locale verification changed the inherited archive bytes"
 
 
+def test_ReleaseRequiresEveryStagedGuideTopic(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reject the loss of a staged chapter from every rendered locale."""
+
+    site = tmp_path / "site"
+    productSource = tmp_path / "product-source"
+    PublishedLocaleFixture(site)
+    output = tmp_path / "render.json"
+
+    for locale, prose in TRANSLATED_PROSE.items():
+        for topic in ("", "quickstart", "saved-web"):
+            source = productSource / "guide" / locale / topic / "index.md"
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_text(prose, encoding="utf-8")
+
+    monkeypatch.setattr(sys, "argv", [
+        "render", "--pages-root", str(site), "--product-source", str(productSource),
+        "--release-version", "0.5.0", "--output", str(output),
+    ])
+
+    with pytest.raises(ValueError) as error:
+        Main()
+
+    assert not output.exists(), "A missing guide topic produced release evidence"
+
+    for locale, prose in TRANSLATED_PROSE.items():
+        assert f"guide/{locale}/saved-web/index.html: missing {locale}" in str(error.value), (
+            f"The release report omitted the missing saved-web topic for {locale}"
+        )
+        page = site / "guide" / locale / "saved-web" / "index.html"
+        page.parent.mkdir()
+        page.write_text(f'<html lang="{locale}"><main><p>{prose}</p></main>', encoding="utf-8")
+
+    assert Main() == 0, "Restoring the complete staged topic did not restore release coverage"
+    assert json.loads(output.read_text(encoding="utf-8"))["guide"] == dict.fromkeys(LOCALES, 3), (
+        "Release evidence failed to count the restored guide topic"
+    )
+
+    (productSource / "guide/ru/quickstart/index.md").unlink()
+
+    with pytest.raises(
+        ValueError, match=r"guide/ru/quickstart/index\.md: missing staged guide source",
+    ):
+        Main()
+
+
+def test_ProductSourcesRequireRenderedPages(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reject staged sources without a Pages artifact to reconcile."""
+
+    monkeypatch.setattr(sys, "argv", ["render", "--product-source", "product-source"])
+
+    with pytest.raises(SystemExit) as error:
+        Main()
+
+    assert error.value.code == 2, "Unbound staged guide sources did not fail CLI parsing"
+
+
 @pytest.mark.parametrize("edition", ("latest", "0.5.0"))
 def test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput(tmp_path: Path, edition: str) -> None:
     """Reject the real MkDocs page even when its declared locale and URL both resolve."""

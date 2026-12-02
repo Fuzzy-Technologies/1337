@@ -134,9 +134,10 @@ The workflow checks the composed product, Versions, current operator guide and
 latest API pages together with the API edition matching the package version.
 It checks page language metadata and main-content prose, including explicit
 English fallback and unchanged English prose on a localized route. Source code
-and code examples are excluded from the prose check. The release renderer
-keeps each previously visible description, including those shown through re-exports,
-and preserves the canonical source panels. This gate complements
+and code examples are excluded from the prose check. It compares staged guide
+topics with rendered routes so a topic dropped in every locale fails the check.
+The release renderer keeps each previously visible description, including those
+shown through re-exports, and preserves the canonical source panels. This gate complements
 accountable language review under [Source Documentation](SOURCE_DOCUMENTATION.md).
 
 On a package-version change, CI renders the new edition from the same commit
@@ -147,7 +148,8 @@ the normal custody selection when adding a newly published version.
 ```bash
 uv run --locked --extra dev python tools/locale_documentation.py validate-release
 uv run --locked --extra dev python tools/verify_documentation_render.py \
-  --pages-root _build/pages/site --release-version 0.5.0 \
+  --pages-root _build/pages/site --product-source _build/product-source \
+  --release-version 0.5.0 \
   --output _build/docs/release-locale-render.json
 ```
 

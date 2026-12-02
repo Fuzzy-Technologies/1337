@@ -164,6 +164,13 @@ def test_CurrentGuideHasAllLocalizedRoutesBesideTheArchive(
 
     for locale, language in (("en", "en"), ("ru", "ru"), ("zh-cn", "zh-CN")):
         localeRoot = output / "guide" / locale
+        productRoot = output if locale == "en" else output / locale
+        productPage = (productRoot / "index.md").read_text(encoding="utf-8")
+        route = "{{ " + f"'/guide/{locale}/saved-web/'" + " | relative_url }}"
+        comparison = "show-how-ci-can-compare-two-observations"
+        assert f'href="{route}"' in productPage and f'href="{route}#{comparison}"' in productPage, (
+            f"The product demo and comparison must reach the current {locale} guide"
+        )
         assert not list(localeRoot.rglob("index.html")), "Current routes must come from Jekyll"
         assert {"/" + page.relative_to(localeRoot).as_posix().removesuffix("index.md")
                 for page in localeRoot.rglob("index.md")} == topics, (
