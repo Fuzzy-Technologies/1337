@@ -217,12 +217,14 @@ state = "missing"
 id = "page:api.fuzzy1337.model"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.model.md"
-sourceHash = "sha256:591d9ca61ce5c78136156e49c5f100c0349c2451f9057d4073de9045848b16cd"
+sourceHash = "sha256:01d57609a2233e66d78df01829e156ea5683b8d975b9a8646719e8c5b8c91ced"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.model.md"
 [units.translations.zh-cn]
-state = "missing"
+state = "review"
+path = "docs/site/content/zh-cn/api/fuzzy1337.model.md"
 
 [[units]]
 id = "page:api.fuzzy1337.policy"
@@ -6758,7 +6760,7 @@ path = "docs/site/content/zh-cn/api/fuzzy1337.report_formats.md"
 id = "page:api.fuzzy1337.reporting"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.reporting.md"
-sourceHash = "sha256:ec15f043ac2d239c008ec477ae23d4ae5a3caa93352a60496aa1968ce0f43e3d"
+sourceHash = "sha256:b92a644b4004ce8a6e484fe4481e46cc6de691bbe14188b21e819882ca9cba9b"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"

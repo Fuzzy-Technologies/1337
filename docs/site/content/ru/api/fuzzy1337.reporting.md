@@ -1,5 +1,40 @@
 # Отчёты со ссылками на доказательства
 
+## Просмотр сохранённой ревизии модели { #inspect-a-saved-model-revision }
+
+[`ReportSnapshot`](#fuzzy1337.reporting.ReportSnapshot) формирует в памяти
+представление одного неизменяемого `ModelState`. Если размер канонического JSON
+модели превышает 8 МиБ, при создании снимка возникает `ValueError`. Существующую модель
+можно прочитать через
+[`LocalModelStore.Open()`](fuzzy1337.model.md#fuzzy1337.model.LocalModelStore.Open).
+Выполните пример из каталога, где запускали
+[демонстрацию с сохранёнными веб-данными](../index.md#try-the-release), или
+укажите в `root` каталог своего рабочего пространства.
+
+```python
+from pathlib import Path
+
+from fuzzy1337.model import LocalModelStore
+from fuzzy1337.reporting import ReportSnapshot
+
+root = Path("portal-review/workspace")
+snapshot = ReportSnapshot(LocalModelStore(root).Open())
+document = snapshot.ToDict()
+
+print("Model revision:", document["model_revision"])
+print("Snapshot SHA-256:", document["snapshot_sha256"])
+print("Saved findings:", document["summary"]["findings"])
+print("Scan completeness:", document["scan_completeness"])
+```
+
+Хеш вычисляется по каноническому JSON модели, включая ревизию и сведения о
+происхождении данных. Для пустой модели число сохранённых находок равно нулю.
+В представлении `scan_completeness` всегда имеет значение `not-assessed`, а
+исходный список `evidence_integrity.checked_references` пуст даже при наличии ссылок на
+доказательства в модели.
+
+## Проверка связанных доказательств { #verify-linked-evidence }
+
 [`VerifyReportEvidence()`](#fuzzy1337.reporting.VerifyReportEvidence) принимает
 `ReportSnapshot` и каталог рабочего пространства, которому принадлежат
 доказательства, в виде `Path`. Функция сверяет идентификатор рабочего пространства
