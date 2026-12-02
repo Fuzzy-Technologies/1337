@@ -119,6 +119,33 @@ receipt. For rollback, select a retained artifact by tested revision and artifac
 identity, re-run local validation, and use the protected publication workflow.
 This tool never overwrites the previous artifact or changes repository state.
 
+## Release locale coverage
+
+Starting with 0.5.0, Documentation CI requires current locale approvals on PRs
+to `master` and on its publication runs. The source check fails for missing,
+unapproved, or stale page and public API units. Ordinary `develop` previews
+continue to show the marked fallback while translations are under review.
+
+The workflow checks the composed product, Versions, current operator guide and
+latest API pages together with the API edition matching the package version.
+It checks page language metadata and main-content prose, including explicit
+English fallback and unchanged English prose on a localized route. Source code
+and code examples are excluded from the prose check. The release renderer
+retains supplementary source details in the source panels. This gate complements
+accountable language review under [Source Documentation](SOURCE_DOCUMENTATION.md).
+
+On a package-version change, CI renders the new edition from the same commit
+as the latest API. Further publications for that version require the original
+archive at its versioned route. Preserve the verified release archive through
+the normal custody selection when adding a newly published version.
+
+```bash
+uv run --locked --extra dev python tools/locale_documentation.py validate-release
+uv run --locked --extra dev python tools/verify_documentation_render.py \
+  --pages-root _build/pages/site --release-version 0.5.0 \
+  --output _build/docs/release-locale-render.json
+```
+
 ## Verification
 
 `tests/unit/test_compose_documentation.py` exercises deterministic assembly,

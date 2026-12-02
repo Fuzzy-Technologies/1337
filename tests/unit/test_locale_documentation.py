@@ -40,6 +40,35 @@ def test_RepositoryLocaleInventoryIsValid() -> None:
     )
 
 
+@pytest.mark.parametrize("stale", (False, True))
+def test_ReleaseCliRequiresCurrentApprovalsForEveryLocaleUnit(tmp_path: Path, stale: bool) -> None:
+    """Keep normal fallback valid and require actionable missing or stale release evidence."""
+
+    root = FixtureProject(tmp_path)
+    ApprovePage(root)
+    output = root / "_build/locales.json"
+    arguments = ["--project-root", str(root), "--output", str(output)]
+    assert LOCALE.Main(["validate", *arguments]) == 0
+
+    if stale:
+        (root / "docs/content/en/index.md").write_text("# Changed canonical page\n")
+
+    assert LOCALE.Main(["validate-release", *arguments]) == 1
+    result = json.loads(output.read_text(encoding="utf-8"))
+    assert result["status"] == "fail"
+    assert any("unit=symbol:package.ConvertAlias locale=zh-cn state=missing" in diagnostic
+               for diagnostic in result["diagnostics"])
+
+    if stale:
+        assert any("unit=page:index locale=ru state=stale" in diagnostic
+                   for diagnostic in result["diagnostics"])
+
+    else:
+        assert result["states"]["page:index"]["ru"] == "approved"
+        assert not any("unit=page:index locale=ru" in diagnostic
+                       for diagnostic in result["diagnostics"])
+
+
 def test_SourceDriftFailsClosed(tmp_path: Path) -> None:
     """Reject an English edit until its recorded hash is reviewed and refreshed."""
 

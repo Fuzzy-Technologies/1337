@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Require real rendered mathematics rather than successful markup generation."""
+"""Require proof of rendered mathematics and approved release locale content."""
 
 import json
 import subprocess
@@ -11,12 +11,143 @@ from types import SimpleNamespace
 
 import pytest
 
+from tools.build_api_reference import PreparePublicOutput
+from tools.compose_documentation import ValidateLinks
 from tools.verify_documentation_render import (
     LOCALES,
     Main,
     ValidateRenderedMath,
     VerifyDocumentationRender,
+    VerifyLocaleRoutes,
 )
+
+TRANSLATED_PROSE = {
+    "en": "The reader can open a saved report.",
+    "ru": "Читатель может открыть сохранённый отчёт.",
+    "zh-cn": "读者可以打开保存的报告。",
+}
+
+
+def PublishedLocaleFixture(root: Path) -> None:
+    """Create the complete synthetic product and reference routes used by locale checks."""
+
+    for locale, prose in TRANSLATED_PROSE.items():
+        directories = (
+            "" if locale == "en" else locale, f"versions/{locale}", f"guide/{locale}",
+            f"guide/{locale}/quickstart", f"api/latest/{locale}", f"api/0.5.0/{locale}",
+        )
+
+        for directory in directories:
+            page = root / directory / "index.html"
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text(
+                f'<html lang="{locale}"><main><p>{prose}</p>'
+                '<pre><code>The reader can open a saved report.</code></pre>'
+                '<div data-api-docstring-status="untracked" hidden>'
+                '<p>The reader can open a saved report.</p></div>'
+                '<p hidden>English fallback hidden intentionally.</p></main></html>',
+                encoding="utf-8",
+            )
+
+
+def test_ReleaseCliVerifiesOnlyCurrentAndSelectedVersionedRoutes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify all current locale routes while inherited archive bytes remain untouched."""
+
+    site = tmp_path / "site"
+    PublishedLocaleFixture(site)
+    old = site / "api/0.4.0/ru/index.html"
+    old.parent.mkdir(parents=True)
+    old.write_bytes(b"<html lang=en><main><p>English fallback</p></main></html>")
+    original = old.read_bytes()
+    output = tmp_path / "render.json"
+    monkeypatch.setattr(sys, "argv", [
+        "render", "--pages-root", str(site), "--release-version", "0.5.0",
+        "--output", str(output),
+    ])
+    assert Main() == 0
+    result = json.loads(output.read_text(encoding="utf-8"))
+    assert set(result) == {"product", "versions", "guide", "api/latest", "api/0.5.0"}
+    assert result["guide"] == dict.fromkeys(LOCALES, 2)
+    assert old.read_bytes() == original
+
+
+@pytest.mark.parametrize("edition", ("latest", "0.5.0"))
+def test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput(tmp_path: Path, edition: str) -> None:
+    """Reject the real MkDocs page even when its declared locale and URL both resolve."""
+
+    pytest.importorskip("mkdocs", reason="Strict rendering requires the separate docs tooling lock")
+
+    from mkdocs.commands.build import build
+    from mkdocs.config import load_config
+
+    site = tmp_path / "site"
+    PublishedLocaleFixture(site)
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "index.md").write_text(
+        f'# Справочник\n\n{TRANSLATED_PROSE["en"]}\n', encoding="utf-8",
+    )
+    settings = tmp_path / "mkdocs.yml"
+    settings.write_text(
+        "site_name: Locale fixture\ntheme:\n  name: material\n  language: ru\n"
+        f"site_url: https://fuzzy-technologies.github.io/1337/api/{edition}/ru/\n",
+        encoding="utf-8",
+    )
+    destination = site / f"api/{edition}/ru"
+    build(load_config(config_file=str(settings), site_dir=str(destination)))
+    PreparePublicOutput(destination)
+    index = site / "index.html"
+    index.write_text(
+        index.read_text(encoding="utf-8")
+        + f'<a href="/1337/api/{edition}/ru/">Russian API</a>',
+        encoding="utf-8",
+    )
+    assert ValidateLinks(site)["internal_references"] > 0
+
+    with pytest.raises(ValueError, match=rf"api/{edition}/ru/index.html: main content repeats"):
+        VerifyLocaleRoutes(site, "0.5.0")
+
+
+def test_ReleaseRejectsMissingWrongLanguageAndExplicitFallback(tmp_path: Path) -> None:
+    """Emit the route and reason for missing, incorrectly labelled, and fallback content."""
+
+    PublishedLocaleFixture(tmp_path)
+    (tmp_path / "guide/zh-cn/quickstart/index.html").unlink()
+    (tmp_path / "ru/index.html").write_text(
+        '<html lang="en"><main><p>English without any translated text.</p></main></html>',
+        encoding="utf-8",
+    )
+    (tmp_path / "api/0.5.0/zh-cn/index.html").write_text(
+        '<html lang="zh-CN"><main><p>读者可以打开保存的报告。</p>'
+        '<div data-api-docstring-status="fallback"><p>Visible fallback.</p></div></main></html>',
+        encoding="utf-8",
+    )
+    (tmp_path / "api/latest/ru/index.html").write_text(
+        '<html lang="ru"><main><p>Читатель может открыть сохранённый отчёт.</p>'
+        '<p>English fallback for generated API descriptions</p></main></html>',
+        encoding="utf-8",
+    )
+    (tmp_path / "api/0.5.0/ru/index.html").write_text(
+        '<html lang="ru"><main><h1>Справочник</h1>'
+        '<div data-api-docstring-status="untracked"><p>Visible English prose.</p></div>'
+        '</main></html>', encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError) as error:
+        VerifyLocaleRoutes(tmp_path, "0.5.0")
+
+    diagnostics = str(error.value)
+    assert "guide/zh-cn/quickstart/index.html: missing zh-cn" in diagnostics
+    assert "ru/index.html: expected ru language metadata" in diagnostics
+    assert "ru/index.html: no ru script in main content" in diagnostics
+    assert "api/0.5.0/zh-cn/index.html: visible English fallback" in diagnostics
+    assert "api/0.5.0/ru/index.html: visible English fallback" in diagnostics
+    assert "api/latest/ru/index.html: visible English fallback" in diagnostics
+
+    with pytest.raises(ValueError, match="Invalid release locale edition"):
+        VerifyLocaleRoutes(tmp_path, "../0.5.0")
 
 
 def MathDom(text: str = "x") -> str:

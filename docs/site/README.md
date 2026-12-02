@@ -77,10 +77,12 @@ Review English changes before updating the matching unit's `sourceHash` in
 `docs/i18n/units.toml`. The inherited `fuzzy-doc-unit-v1` hash binds identity,
 kind, signature, and source body. Path changes preserve stable page IDs.
 
-The builder uses approved Russian and Simplified Chinese authored Markdown at
-the corresponding English page paths. Other pages show an English fallback.
-The renderer preserves canonical signatures and anchors and labels generated
-English descriptions on translated pages.
+The builder selects approved Russian and Simplified Chinese authored pages
+and generated descriptions independently. English fallback markers identify
+individual descriptions awaiting approval, including inside partially
+translated API pages. Canonical signatures, source panels, and anchors are
+preserved. The [source documentation contract](../SOURCE_DOCUMENTATION.md#localization-and-provenance)
+defines the per-symbol translation format and review metadata.
 
 Search accepts canonical Python module and fully qualified symbol names in
 every locale. Results link to the original module page or symbol section.
@@ -89,7 +91,7 @@ API overview for opening a workspace, verifying evidence, reviewing findings and
 exporting a report. Maintain these phrases in `latestApiSearchTerms` in
 `docs/i18n/project.toml` using the inventoried module or symbol as the key.
 
-Reviewed pages require the accountable editorial and technical or mathematical
+Reviewed translations require the accountable editorial and technical or mathematical
 roles, UTC review time, reviewer identity, reviewed English source hash, and
 the hash of the exact reviewed translation bytes. Changes to English or to the
 reviewed translated bytes invalidate the approval.

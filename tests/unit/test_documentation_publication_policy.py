@@ -305,6 +305,10 @@ if name == "python":
             print(json.dumps({"sha256":"d"*64}))
     elif args and args[0] == "-m":
         pass
+    elif args and args[0] == "tools/build_api_reference.py":
+        pass
+    elif args and args[0] == "tools/verify_documentation_render.py":
+        sys.exit(int(os.environ.get("API_TEST_LOCALE_EXIT", "0")))
     else:
         os.execv(sys.executable,[sys.executable,*args])
 elif name == "gh":
@@ -317,7 +321,8 @@ elif name == "git":
     if args[0] == "rev-parse":
         print(("b" if "tree" in args[-1] else "a")*40)
     elif args[0] == "show":
-        print("123")
+        previous=os.environ.get("API_TEST_PREVIOUS_VERSION")
+        print(f'[project]\\nversion = "{previous}"' if previous else "123")
 '''
     for path in (binary / "gh", binary / "git", python):
         path.write_text(source, encoding="utf-8")
@@ -329,6 +334,121 @@ elif name == "git":
     environment["GITHUB_OUTPUT"] = str(root / "outputs")
     (root / "_build/docs").mkdir(parents=True)
     return environment
+
+
+@pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
+                    reason="Documentation workflow executes on its declared Linux Bash runner")
+@pytest.mark.parametrize(("target", "branch", "prior", "current", "expected"), (
+    (False, "", "0.4.0", "0.5.0", ()),
+    (True, "historical-docs", "0.3.0", "0.3.0", ()),
+    (True, "release/0.5.0", "0.4.0", "0.5.0", ("0.5.0", "0.5.0", "")),
+    (True, "alternate-branch", "0.4.0", "0.5.0", ("0.5.0", "0.5.0", "")),
+    (True, "", "0.4.0", "0.5.0", ("0.5.0", "0.5.0", "")),
+    (True, "current-docs", "0.5.0", "0.5.0", ("0.5.0", "", "")),
+    (True, "", "0.5.0", "0.6.0", ("0.6.0", "0.6.0", "0.5.0")),
+    (True, "release/0.5.0", "0.4.0", "0.4.0", None),
+    (True, "old-metadata", "0.5.0", "0.4.0", None),
+))
+def test_ReleaseLocaleModeTracksMasterTargetAndExactVersionChanges(
+    tmp_path: Path, target: bool, branch: str, prior: str, current: str,
+    expected: tuple[str, ...] | None,
+) -> None:
+    """Run the actual workflow mode step for previews, releases, and same-version publications."""
+
+    step, = [item for item in WorkflowSteps() if item.get("id") == "locale-mode"]
+    environment = WorkflowRecorder(tmp_path) | {
+        "PUBLICATION_TARGET": str(target).lower(),
+        "RELEASE_HEAD": branch,
+        "PREVIOUS_REVISION": "a" * 40,
+        "API_TEST_PREVIOUS_VERSION": prior,
+    }
+    (tmp_path / "pyproject.toml").write_text(
+        f'[project]\nversion = "{current}"\n', encoding="utf-8",
+    )
+    process = subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=tmp_path, env=environment,
+        text=True, capture_output=True, timeout=10, check=False,
+    )
+    outputs = tmp_path / "outputs"
+
+    if expected is None:
+        assert process.returncode != 0
+        assert "requires matching canonical package metadata" in process.stderr
+        assert not outputs.exists()
+
+    else:
+        assert process.returncode == 0, process.stderr
+
+        if expected:
+            assert outputs.read_text(encoding="utf-8").splitlines() == [
+                f"edition={expected[0]}", f"snapshot={expected[1]}", f"retained={expected[2]}",
+            ]
+
+        else:
+            assert not outputs.exists()
+
+
+@pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
+                    reason="Documentation workflow executes on its declared Linux Bash runner")
+@pytest.mark.parametrize(("edition", "snapshot", "arguments"), (
+    ("", "", []),
+    ("", "0.3.0", ["--release-version", "0.3.0"]),
+    ("0.5.0", "", ["--release-locales"]),
+    ("0.5.0", "0.5.0", ["--release-locales", "--release-version", "0.5.0"]),
+))
+def test_ReleaseModeSelectsStrictRendererForLatestAndFreshSnapshot(
+    tmp_path: Path, edition: str, snapshot: str, arguments: list[str],
+) -> None:
+    """Pass release rendering mode even when the versioned artifact comes from custody."""
+
+    step, = [item for item in WorkflowSteps() if item.get("name", "").startswith(
+        "Build a reproducible static reference")]
+    environment = WorkflowRecorder(tmp_path) | {
+        "GITHUB_SHA": "a" * 40, "RELEASE_VERSION": snapshot, "RELEASE_LOCALE_EDITION": edition,
+    }
+    process = subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=tmp_path, env=environment,
+        text=True, capture_output=True, timeout=10, check=False,
+    )
+    assert process.returncode == 0, process.stderr
+    calls = (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()
+    assert json.loads(calls[0]) == ["python", "tools/build_api_reference.py", *arguments]
+
+
+@pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
+                    reason="Documentation workflow executes on its declared Linux Bash runner")
+@pytest.mark.parametrize(("edition", "previous", "locale_exit", "expected"), (
+    ("", "", "7", 0), ("0.5.0", "", "0", 0), ("0.5.0", "", "7", 7), ("0.6.0", "0.5.0", "0", 1),
+))
+def test_ReleaseLocaleCheckBlocksCompositionEvidenceBeforePublication(
+    tmp_path: Path, edition: str, previous: str, locale_exit: str, expected: int,
+) -> None:
+    """Run the composition shell and retain release locale rejects as workflow failures."""
+
+    step, = [item for item in WorkflowSteps()
+             if item.get("name") == "Compose and verify the single Pages artifact"]
+    environment = WorkflowRecorder(tmp_path) | {
+        "RELEASE_LOCALE_EDITION": edition,
+        "PREVIOUS_LOCALE_EDITION": previous,
+        "API_TEST_LOCALE_EXIT": locale_exit,
+        "RELEASE_VERSION": edition,
+    }
+    process = subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=tmp_path, env=environment,
+        text=True, capture_output=True, timeout=10, check=False,
+    )
+    assert process.returncode == expected, process.stderr
+    calls = (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()
+    assert "tools/compose_documentation.py" in calls[0]
+
+    if edition and not previous:
+        assert json.loads(calls[1]) == [
+            "python", "tools/verify_documentation_render.py", "--pages-root", "_build/pages/site",
+            "--release-version", edition, "--output", "_build/docs/release-locale-render.json",
+        ]
+
+    else:
+        assert len(calls) == 1
 
 
 @pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,

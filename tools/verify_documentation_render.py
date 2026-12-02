@@ -1,18 +1,211 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Prove representative documentation mathematics renders as local SVG glyphs."""
+"""Verify documentation renderer output for formulas and release locale coverage."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
 
 LOCALES = ("en", "ru", "zh-cn")
+HTML_LANGUAGES = {"en": {"en"}, "ru": {"ru"}, "zh-cn": {"zh", "zh-cn"}}
+TARGET_SCRIPT = {"ru": re.compile(r"[А-Яа-яЁё]"), "zh-cn": re.compile(r"[\u3400-\u9fff]")}
+VOID_TAGS = frozenset({
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param",
+    "source", "track", "wbr",
+})
+PROSE_TAGS = frozenset({
+    "p", "li", "dt", "dd", "h1", "h2", "h3", "h4", "h5", "h6",
+    "caption", "th", "td", "summary",
+})
+NON_PROSE_TAGS = frozenset({"code", "nav", "pre", "script", "style", "svg", "template"})
+
+
+class RenderedProse(HTMLParser):
+    """Collect reader-facing prose separately from navigation and code examples."""
+
+    def __init__(self) -> None:
+        """Initialize the document language, scope stack, and prose inventory."""
+
+        super().__init__()
+        self.language = ""
+        self.fallback = False
+        self.blocks: list[list[str]] = []
+        self.scopes: list[tuple[str, bool, bool, list[str] | None]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Track main-content prose blocks and explicit renderer fallback markers.
+
+        Args:
+            tag: Normalized HTML element name.
+            attrs: Parsed attribute names and decoded values.
+        """
+
+        attributes = dict(attrs)
+
+        if tag == "html":
+            self.language = (attributes.get("lang") or "").lower()
+
+        if tag in VOID_TAGS:
+            return
+
+        _, inMain, suppressed, block = self.scopes[-1] if self.scopes else ("", False, False, None)
+        inMain = inMain or tag == "main"
+        suppressed = suppressed or (
+            tag in NON_PROSE_TAGS or "hidden" in attributes
+            or "mkdocstrings-source" in (attributes.get("class") or "").split()
+        )
+
+        if inMain and not suppressed:
+            if attributes.get("data-api-docstring-status") in {"fallback", "untracked"}:
+                self.fallback = True
+
+            if tag in PROSE_TAGS:
+                block = []
+                self.blocks.append(block)
+
+        self.scopes.append((tag, inMain, suppressed, block))
+
+    def handle_endtag(self, tag: str) -> None:
+        """Close the current element and any implied nested end tags.
+
+        Args:
+            tag: Normalized closing element name.
+        """
+
+        for index in range(len(self.scopes) - 1, -1, -1):
+            if self.scopes[index][0] == tag:
+                del self.scopes[index:]
+                return
+
+    def handle_data(self, data: str) -> None:
+        """Capture text from the current visible content block only.
+
+        Args:
+            data: Text delivered for the active HTML element.
+        """
+
+        if self.scopes:
+            _, inMain, suppressed, block = self.scopes[-1]
+
+            if inMain and not suppressed and block is not None:
+                block.append(data)
+
+
+def ReadProse(path: Path) -> tuple[str, set[str], bool]:
+    """Inspect one route's rendered reader-facing content.
+
+    Args:
+        path: Rendered UTF-8 HTML file in the composed artifact.
+
+    Returns:
+        Declared document language, normalized prose blocks, and fallback presence.
+    """
+
+    rendered = RenderedProse()
+    rendered.feed(path.read_text(encoding="utf-8"))
+    rendered.close()
+    prose = {" ".join("".join(block).split()) for block in rendered.blocks if block}
+    fallback = rendered.fallback or any(block.startswith("English fallback") for block in prose)
+
+    return rendered.language, prose - {""}, fallback
+
+
+def VerifyLocaleRoutes(
+    pages_root: Path, release_version: str | None = None,
+) -> dict[str, dict[str, int]]:
+    """Check current product, guide and API output and the new release API when selected.
+
+    Args:
+        pages_root: Successfully composed Jekyll and MkDocs publication artifact.
+        release_version: Exact new API edition rendered in the same build, if any.
+
+    Returns:
+        Checked page counts by route family and locale.
+
+    Raises:
+        ValueError: A required route, document language, or rendered translation is invalid.
+        OSError: An existing artifact file cannot be read.
+    """
+
+    if release_version is not None and not re.fullmatch(
+        r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", release_version,
+    ):
+        raise ValueError(f"Invalid release locale edition: {release_version}")
+
+    families = {
+        "product": (("", "ru", "zh-cn"), {"index.html"}),
+        "versions": (tuple(f"versions/{locale}" for locale in LOCALES), {"index.html"}),
+        "guide": (tuple(f"guide/{locale}" for locale in LOCALES),
+                  {"index.html", "quickstart/index.html"}),
+        "api/latest": (tuple(f"api/latest/{locale}" for locale in LOCALES), {"index.html"}),
+    }
+
+    if release_version is not None:
+        edition = f"api/{release_version}"
+        families[edition] = (tuple(f"{edition}/{locale}" for locale in LOCALES), {"index.html"})
+
+    diagnostics = []
+    evidence = {}
+
+    for family, (directories, required) in families.items():
+        pages = set(required)
+
+        if family != "product":
+            for directory in directories:
+                localeRoot = pages_root / directory
+                pages.update(path.relative_to(localeRoot).as_posix()
+                             for path in localeRoot.rglob("index.html"))
+
+        evidence[family] = dict.fromkeys(LOCALES, len(pages))
+
+        for page in sorted(pages):
+            englishProse = set()
+
+            for locale, directory in zip(LOCALES, directories, strict=True):
+                relative = Path(directory) / page
+                path = pages_root / relative
+
+                if not path.is_file():
+                    diagnostics.append(f"{relative}: missing {locale} documentation route")
+                    continue
+
+                language, prose, fallback = ReadProse(path)
+
+                if language not in HTML_LANGUAGES[locale] or not prose:
+                    diagnostics.append(
+                        f"{relative}: expected {locale} language metadata and main content"
+                    )
+
+                if locale == "en":
+                    englishProse = prose
+                    continue
+
+                if fallback:
+                    diagnostics.append(f"{relative}: visible English fallback")
+
+                if not any(TARGET_SCRIPT[locale].search(block) for block in prose):
+                    diagnostics.append(f"{relative}: no {locale} script in main content")
+
+                shared = sorted(
+                    block for block in prose & englishProse
+                    if len(re.findall(r"[A-Za-z]{2,}", block)) >= 4
+                    and not TARGET_SCRIPT[locale].search(block)
+                )
+
+                if shared:
+                    diagnostics.append(f"{relative}: main content repeats English prose")
+
+    if diagnostics:
+        raise ValueError("Release documentation locale coverage failed:\n" + "\n".join(diagnostics))
+
+    return evidence
 
 
 class RenderedMath(HTMLParser):
@@ -128,13 +321,15 @@ def VerifyDocumentationRender(api_root: Path, browser: str) -> dict[str, dict[st
 
 
 def Main() -> int:
-    """Run the real browser proof; missing browser support is a failing gate.
+    """Run the locale artifact check or the existing browser formula proof.
 
     Returns:
-        Zero after all locales have actual rendered mathematical evidence.
+        Zero after all required locales have rendered evidence.
     """
 
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pages-root", type=Path)
+    parser.add_argument("--release-version")
     parser.add_argument("--api-root", type=Path, default=Path("_build/api-reference"))
     parser.add_argument(
         "--browser", default=shutil.which("google-chrome") or shutil.which("chromium"),
@@ -142,10 +337,18 @@ def Main() -> int:
     parser.add_argument("--output", type=Path, default=Path("_build/docs/render.json"))
     arguments = parser.parse_args()
 
-    if not arguments.browser:
-        raise RuntimeError("A real Chromium browser is required for documentation render proof")
+    if arguments.release_version and arguments.pages_root is None:
+        parser.error("--release-version requires --pages-root")
 
-    evidence = VerifyDocumentationRender(arguments.api_root, arguments.browser)
+    if arguments.pages_root is not None:
+        evidence = VerifyLocaleRoutes(arguments.pages_root, arguments.release_version)
+
+    else:
+        if not arguments.browser:
+            raise RuntimeError("A real Chromium browser is required for documentation render proof")
+
+        evidence = VerifyDocumentationRender(arguments.api_root, arguments.browser)
+
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
     arguments.output.write_text(
         json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8",

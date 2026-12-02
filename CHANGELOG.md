@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 99 — v0.4.99 — 2026-12-02
+
+#### Digest
+
+- Render reviewed API descriptions in Russian and Simplified Chinese and verify locale
+  coverage before publishing documentation for version 0.5.0 or later.
+
+#### Changed
+
+- Localize API navigation and theme controls. Keep source-bound authored and generated
+  translation candidates in review until their editorial and technical reviews are recorded.
+- Check current and versioned documentation for missing routes and visible English fallbacks.
+
 ### Patch 96 — v0.4.96 — 2026-12-02
 
 #### Digest

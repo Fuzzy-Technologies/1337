@@ -1,0 +1,15 @@
+保存一份有明确大小上限、可追溯来源的软件构建产物、固件和部署清单。
+
+Args:
+    workspaceRoot: 输入记录指定的现有本地工作区。
+    payload: 第 1 版元数据 JSON 的原始字节。调用方须确认数据已获授权且不包含秘密信息。
+
+Returns:
+    已保存的共享模型引用和经校验的原始 JSON 证据记录。
+
+Raises:
+    ValueError: 输入记录、工作区绑定、已保存的模型或某项事实无效。
+    EvidenceError: 原始 JSON 证据无法写入证据库或无法校验。
+    OSError: 所属工作区或模型无法读取或写入。
+    WorkspaceConflictError: 保存前模型修订号已改变。
+    WorkspaceBusyError: 另一个写入者正在占用模型命名空间。
