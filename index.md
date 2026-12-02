@@ -25,7 +25,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <h2 class="hero-hook" id="intro">Run security checks.<br><strong>Keep the evidence.</strong></h2>
 <p>1337 brings approved checks, findings, and original evidence into one local workspace. Reopen the results, see what supports each finding, and share a report even after the target goes offline.</p>
 <div class="links hero-actions">
-<a class="primary-action" href="#get-started">Try the local demo</a>
+<a class="primary-action" href="{{ '/guide/0.4.0/en/quickstart/' | relative_url }}">Try the offline demo</a>
 <a href="#roadmap">See the roadmap</a>
 </div>
 </div>
@@ -79,22 +79,21 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 </section>
 
 <section class="content-section">
-<h2 id="community">Available in Community v0.3.0</h2>
-<p>Start with a demo that runs entirely on your machine. The release includes an interactive shell, selected HTTP and native web checks, and optional workflows with Nmap, Nuclei, and Trivy. Save a workspace and export HTML, JSON, SARIF, or JUnit reports. CI can run approved checks and apply explicit rules to their results.</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">View the Community release →</a></p>
+<h2 id="community">Community v0.4.0</h2>
+<p>Review saved assessments in an offline HTML report. Follow a finding to its original evidence, check the source of a CVSS score, and share the saved workspace with another reviewer. Export the same results as HTML, JSON, SARIF, or JUnit.</p>
+<p><a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">Release notes and downloads →</a></p>
 </section>
 
 <section class="content-section">
-<h2 id="development">Already in development builds</h2>
-<p>The 0.4 development branch adds guided assessment and more readable offline HTML reports. Selected CVE, CWE, and EPSS records add context to a finding. FuzzyRoutines offers a five-level interpretation of the source CVSS score, which stays visible in the report.</p>
-<p>The branch expands native web checks and adds offline import of CycloneDX SBOMs, SARIF reports, and syslog records. Early graph tools can analyze selected paths and compare their state from saved workspace data.</p>
+<h2 id="development">Follow development</h2>
+<p>Development builds expand native web checks and add offline import of CycloneDX SBOMs, SARIF reports, and syslog records. Early graph tools can analyze selected paths and compare their state from saved workspace data.</p>
 <p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">Follow changes in develop →</a></p>
-<h3 id="saved-web-demo">Review saved portal responses in a development build</h3>
-<p>The demo reads seven synthetic inputs covering redirects, sign-in forms, cookies, and caching. Open <code>reports/overview.html</code> to trace a finding to its input. One cookie result stays unknown because the saved data cannot establish whether the cookie applies. An AI assistant can cite the same input in the JSON report, and CI can check the counts in <code>scan-summary.json</code>.</p>
+<h3 id="saved-web-demo">Review saved portal responses</h3>
+<p>The 0.4.0 demo reads seven synthetic inputs covering redirects, sign-in forms, cookies, and caching. Open <code>reports/overview.html</code> to trace a finding to its input. One cookie result stays unknown because the saved data cannot establish whether the cookie applies. An AI assistant can cite the same input in the JSON report, and CI can check the counts in <code>scan-summary.json</code>.</p>
 <p>The comparison example shows a redirect that stays on HTTPS in the baseline and drops to HTTP in the candidate. Open <code>reports/comparison.html</code> to see the two redirects side by side. CI can read the same result and both input digests from JSON.</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">Run the saved-response demo</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Compare the two redirects</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">Run the saved-response demo (develop guide)</a>
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Compare the two redirects (develop guide)</a>
 </div>
 </section>
 
@@ -141,12 +140,16 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 
 <section class="content-section">
 <h2 id="get-started">Try 1337 on your machine</h2>
-<p>The Community quickstart runs a self-contained demo, saves its evidence, and walks you through opening the resulting report offline.</p>
+<p>Use the 0.4.0 quickstart to run the offline demo, open your first report, and share the saved workspace with a colleague.</p>
 <div class="links">
-<a class="primary-action" href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/QUICKSTART.md">Quickstart</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/AGENT_QUICKSTART.md">AI agent guide</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.3.0/docs/CI_QUICKSTART.md">CI guide</a>
+<a class="primary-action" href="{{ '/guide/0.4.0/en/quickstart/' | relative_url }}">Quickstart</a>
+<a href="{{ '/guide/0.4.0/en/' | relative_url }}">Operator guide</a>
+<a href="{{ '/guide/0.4.0/en/agents/' | relative_url }}">AI agent guide</a>
+<a href="{{ '/guide/0.4.0/en/ci/' | relative_url }}">CI guide</a>
+<a href="{{ '/api/latest/en/' | relative_url }}">Latest Python API reference</a>
+<a href="{{ '/versions/en/' | relative_url }}">Documentation versions</a>
 </div>
+<p>For an existing 0.3.0 installation, use the <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/">0.3.0 operator handbook</a> or see the <a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">0.3.0 release notes</a>.</p>
 </section>
 
 <section class="content-section">
