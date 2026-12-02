@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta name="keywords" content="1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies" />
+
+    <meta property="og:title" content="Как проверить сохранённые результаты в CI" />
+    <meta property="og:description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fuzzy-technologies.com/1337/guide/ru/ci/" />
+    <meta property="og:site_name" content="1337 Security Workbench" />
+    
+    <meta property="og:locale" content="ru_RU" />
+    
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="canonical" href="https://fuzzy-technologies.com/1337/guide/ru/ci/" />
+    
+      
+    <link rel="alternate" hreflang="en" href="https://fuzzy-technologies.com/1337/guide/en/ci/" />
+    <link rel="alternate" hreflang="ru" href="https://fuzzy-technologies.com/1337/guide/ru/ci/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://fuzzy-technologies.com/1337/guide/zh-cn/ci/" />
+    <link rel="alternate" hreflang="x-default" href="https://fuzzy-technologies.com/1337/guide/en/ci/" />
+      
+    
+    <link rel="stylesheet" href="/1337/static/style.css" />
+    <link id="light-palette" rel="stylesheet" href="/1337/static/light.css" media="(prefers-color-scheme: light)" />
+    <script defer src="/1337/static/main.js"></script>
+    <title>Как проверить сохранённые результаты в CI</title>
+  </head>
+  <body>
+    <nav aria-label="Справочник API и оформление" class="documentation-links">
+      <a href="/1337/api/latest/en/">API EN</a>
+      <a href="/1337/api/latest/ru/">API RU</a>
+      <a href="/1337/api/latest/zh-cn/">API 简中</a>
+      <label class="theme-toggle" title="Светлая тема" hidden>
+        <input id="light-theme" type="checkbox" aria-label="Светлая тема" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
+    </nav>
+    <main>
+      
+
+<nav class="guide-nav" aria-label="Навигация по руководству">
+  <a href="/1337/ru/">1337 Security Workbench</a> ·
+  <a href="/1337/guide/ru/">Руководство по эксплуатации</a>
+  
+  <span class="guide-languages">
+    <a lang="en" hreflang="en" href="/1337/guide/en/ci/">EN</a> ·
+    <a lang="ru" hreflang="ru" href="/1337/guide/ru/ci/">Русский</a> ·
+    <a lang="zh-CN" hreflang="zh-CN" href="/1337/guide/zh-cn/ci/">简中</a>
+  </span>
+  
+</nav>
+<article class="guide-content">
+  <h1 id="ci">Как проверить сохранённые результаты в CI</h1>
+<p>Возьмите папку <code>portal-review/</code> целиком из <a href="../quickstart/">быстрого старта</a>. Вместе с артефактом сохраните код завершения команды, которая его создала. Это позволит отличить готовый результат от файлов, оставшихся после прерванного задания.</p>
+<p>В каталоге с восстановленной папкой проверьте рабочее пространство и выгрузите модель в JUnit. Выберите новое имя выходного файла.</p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python <span class="nt">-m</span> fuzzy1337 workspace open portal-review/workspace <span class="nt">--json</span>
+python <span class="nt">-m</span> fuzzy1337 report <span class="nb">export </span>portal-review/workspace <span class="nt">--format</span> junit <span class="nt">--output</span> review.junit.xml <span class="nt">--json</span>
+</code></pre></div></div>
+<p>Для примера из комплекта в <code>portal-review/scan-summary.json</code> ожидаются следующие значения.</p>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th align="right">Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>counts.assessed</code></td>
+<td align="right">6</td>
+</tr>
+<tr>
+<td><code>counts.unknown</code></td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td><code>counts.observations</code></td>
+<td align="right">7</td>
+</tr>
+</tbody>
+</table>
+<p>Правило CI может отдельно учитывать находки и записи, для которых данных недостаточно. В <a href="../../en/saved-web/#show-how-ci-can-compare-two-observations">примере сравнения (EN)</a> из двух сохранённых ответов строятся JSON и HTML с результатом и хешами обеих записей.</p>
+<p>Для готового задания CI можно взять <a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/examples/ci/github-retained-report/action.yml">составной GitHub Action (EN)</a> с параметрами <code>saved_workspace</code> и уникальным <code>report_key</code>. Для GitLab есть <a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/examples/ci/gitlab-retained-report.yml">шаблон задания (EN)</a>, которому передают <code>F1337_SAVED_WORKSPACE</code>. Оба примера используют установленный 1337 0.4.0 и сохраняют JSON, JUnit и исходные квитанции о выгрузке.</p>
+
+</article>
+
+    </main>
+  </body>
+</html>

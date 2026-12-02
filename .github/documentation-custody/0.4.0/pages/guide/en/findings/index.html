@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta name="keywords" content="1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies" />
+
+    <meta property="og:title" content="Canonical findings" />
+    <meta property="og:description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fuzzy-technologies.com/1337/guide/en/findings/" />
+    <meta property="og:site_name" content="1337 Security Workbench" />
+    
+    <meta property="og:locale" content="en_US" />
+    
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="canonical" href="https://fuzzy-technologies.com/1337/guide/en/findings/" />
+    
+      
+    
+    <link rel="stylesheet" href="/1337/static/style.css" />
+    <link id="light-palette" rel="stylesheet" href="/1337/static/light.css" media="(prefers-color-scheme: light)" />
+    <script defer src="/1337/static/main.js"></script>
+    <title>Canonical findings</title>
+  </head>
+  <body>
+    <nav aria-label="API reference and appearance" class="documentation-links">
+      <a href="/1337/api/latest/en/">API EN</a>
+      <a href="/1337/api/latest/ru/">API RU</a>
+      <a href="/1337/api/latest/zh-cn/">API 简中</a>
+      <label class="theme-toggle" title="Light theme" hidden>
+        <input id="light-theme" type="checkbox" aria-label="Light theme" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
+    </nav>
+    <main>
+      
+
+<nav class="guide-nav" aria-label="Guide navigation">
+  <a href="/1337/">1337 Security Workbench</a> ·
+  <a href="/1337/guide/en/">Operator guide</a>
+  
+</nav>
+<article class="guide-content">
+  <h1 id="canonical-findings">Canonical findings</h1>
+<p><code>fuzzy1337.findings</code> is an <strong>Experimental</strong> library contract implementing
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/034baaefddda77558e09beb320ad57c30db8d2ce/docs/adr/0027-canonical-evidence-linked-findings.md">ADR 0027</a>. Findings are typed
+objects in the existing <a href="https://github.com/Fuzzy-Technologies/1337/blob/034baaefddda77558e09beb320ad57c30db8d2ce/docs/SECURITY_MODEL.md">Security Object Model</a>, owned by the
+same workspace and saved by the same <code>LocalModelStore</code>. This foundation adds
+normalization, deduplication, evidence linkage, and disposition transitions.
+The <a href="https://fuzzy-technologies.com/1337/guide/en/saved-web/">offline walkthrough</a> shows these records in the saved model.</p>
+<h2 id="identity-and-normalized-fields">Identity and normalized fields</h2>
+<p><code>Finding(subject_reference, check_id, location_key, summary, provenance, ...)</code>
+describes one attributed interpretation. <code>subject_reference</code> must identify an
+existing non-finding object in the same workspace model. The first-party ingestion
+owner supplies the canonical <code>check_id</code> and <code>location_key</code>; provider IDs require
+an explicit mapping rather than an assumed equivalence.</p>
+<p><code>Fingerprint()</code> hashes canonical UTF-8 JSON containing <code>namespace: &quot;finding&quot;</code>,
+<code>subject_reference</code>, <code>check_id</code>, and <code>location_key</code>. It returns a lowercase SHA-256
+digest. <code>ToObject(workspace_id)</code> uses that fingerprint as an <code>ObjectKind.FINDING</code>
+natural key and obtains the existing SOM <code>object:&lt;sha256&gt;</code> reference. Distinct
+subjects, checks, locations, and workspaces remain distinct. Provider names,
+summaries, severity, confidence, disposition, acquisition time, and evidence
+bytes do not change identity.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Summary</td>
+<td>Nonempty single-line normalized interpretation</td>
+</tr>
+<tr>
+<td>Severity</td>
+<td><code>unknown</code>, <code>informational</code>, <code>low</code>, <code>medium</code>, <code>high</code>, or <code>critical</code></td>
+</tr>
+<tr>
+<td>Confidence</td>
+<td>Finite number in <code>[0, 1]</code>; booleans and numeric strings are rejected</td>
+</tr>
+<tr>
+<td>Status</td>
+<td><code>open</code>, <code>confirmed</code>, <code>dismissed</code>, or <code>resolved</code></td>
+</tr>
+<tr>
+<td>Status reason</td>
+<td>Explicit explanation for a triaged status or an attributed reopen decision</td>
+</tr>
+<tr>
+<td>Remediation</td>
+<td>Optional summary, ordered advisory steps, canonical reference text</td>
+</tr>
+<tr>
+<td>Provenance</td>
+<td>Existing <code>ModelProvenance</code> records and typed evidence references</td>
+</tr>
+</tbody>
+</table>
+<p>Confidence is an attributed estimate, not a probability computed by core. Core
+does not upgrade confidence or terminal execution state during normalization.
+Remediation is advisory data and is never executed. Fields are immutable and
+bounded by the existing 64-KiB attribute limit. Raw bytes remain in the evidence
+store. At least one evidence reference must remain linked to a stored finding.
+An operator update may reuse the evidence already retained by the object.</p>
+<p><code>ToAttributes()</code> renders the independent version-1 finding attribute schema at
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/contracts/finding.schema.json"><code>contracts/finding.schema.json</code></a>.
+<code>FromAttributes()</code> and generic SOM reads recompute its fingerprint and reject
+unknown/missing fields, unsupported versions, untyped values, and identity
+mismatches. The JSON Schema validates structural fields; runtime validation also
+checks fingerprints, total attribute size, same-workspace subjects, evidence
+linkage, and disposition transitions. The example attribute document at
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/contracts/examples/finding.json"><code>contracts/examples/finding.json</code></a> is a
+known-answer identity fixture, not a full evidence-backed workspace.</p>
+<p>The existing model envelope remains at version 1. Previous valid snapshots remain
+valid; snapshots without findings retain their existing serialization. Older
+implementations reject the new object kind rather than silently interpreting it.</p>
+<h2 id="detector-ingestion-and-deduplication">Detector ingestion and deduplication</h2>
+<p><code>ApplyFindings(state, findings)</code> consumes an ordered tuple of evidence-linked,
+untriaged <code>open</code> detections. It returns a new immutable <code>ModelState</code> and
+<code>ModelDelta</code>. Same-fingerprint detections update one canonical object. Different
+acquisitions retain their provenance and actual incoming attribute documents as
+<code>finding-detection</code> observations. Existing SOM patch observations are also
+preserved. Current metadata follows the order of novel incoming interpretations.
+Exact previously recorded detection replay does not overwrite newer metadata or
+triage and does not create another revision. Rediscovery preserves existing
+operator disposition; absent detections do not automatically resolve findings.</p>
+<p><code>ApplyVerifiedFindings(state, findings, workspace_root)</code> first validates workspace
+ownership and checks every incoming artifact through <code>LocalEvidenceStore.Read</code>.
+Missing, corrupt, incorrectly sized, or unsafe artifacts fail before any model
+update is produced. A shared artifact is read once per batch. The function writes
+nothing; save its returned transition using <code>LocalModelStore.Save</code> with the
+returned previous revision. Scope/policy and executor authority remain upstream.</p>
+<p>The pure <code>ApplyFindings</code> boundary validates evidence references without reading
+bytes. A reference is not integrity proof. Use the verified boundary when ingesting
+local acquisition evidence; reopening model state does not reverify every raw
+artifact. Missing evidence remains an explicit evidence-store failure.</p>
+<h2 id="explicit-disposition-transitions">Explicit disposition transitions</h2>
+<p><code>TransitionFinding(state, reference, status, provenance, reason)</code> applies one
+explicit attributed operator decision. It keeps previous acquisition/evidence
+history and records only the supplied decision attribution for its incoming
+patch. The explanation is required; provenance does not grant authority. A
+<code>finding-disposition</code> observation identifies the decision by subject, requested
+status, reason, and provenance, independently of mutable detector metadata. Exact
+decision replay preserves newer triage and metadata without another revision.
+A deliberate repeated decision requires fresh attribution, such as a new
+<code>run_reference</code> or observation time.</p>
+<ul>
+<li>New findings start <code>open</code>.</li>
+<li>Open and confirmed findings may become open/confirmed, dismissed, or resolved.</li>
+<li>Dismissed/resolved findings may retain their disposition or explicitly reopen.
+Reopen before changing them to another disposition.</li>
+<li>Detection ingestion cannot triage or automatically reopen a finding.</li>
+</ul>
+<p>Generic <code>ModelState.Apply</code> updates enforce the same lifecycle and finding schema.
+Persisted triaged findings remain readable. <code>Findings(state, status=None)</code> projects
+typed findings from the same snapshot, optionally filtering by status. It creates
+no secondary authoritative state, database, or provider cache.</p>
+<h2 id="focused-verification">Focused verification</h2>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>uv run <span class="nt">--locked</span> <span class="nt">--extra</span> dev pytest <span class="nt">-o</span> <span class="nv">addopts</span><span class="o">=</span><span class="s1">''</span> <span class="se">\</span>
+  tests/unit/test_findings.py <span class="se">\</span>
+  tests/contract/test_finding_contract.py <span class="se">\</span>
+  tests/integration/test_finding_persistence.py
+</code></pre></div></div>
+<p>The tests exercise pure contracts and real workspace/evidence/model persistence,
+provider deduplication, disposition preservation, moved workspaces, execution
+failure attribution, stale-writer rejection, and missing/corrupt evidence. They
+perform no browser checks, scanner execution, or external network testing.</p>
+
+</article>
+
+    </main>
+  </body>
+</html>

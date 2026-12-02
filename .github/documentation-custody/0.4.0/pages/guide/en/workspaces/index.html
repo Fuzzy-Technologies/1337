@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta name="keywords" content="1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies" />
+
+    <meta property="og:title" content="Move and reopen a workspace" />
+    <meta property="og:description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fuzzy-technologies.com/1337/guide/en/workspaces/" />
+    <meta property="og:site_name" content="1337 Security Workbench" />
+    
+    <meta property="og:locale" content="en_US" />
+    
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="canonical" href="https://fuzzy-technologies.com/1337/guide/en/workspaces/" />
+    
+      
+    
+    <link rel="stylesheet" href="/1337/static/style.css" />
+    <link id="light-palette" rel="stylesheet" href="/1337/static/light.css" media="(prefers-color-scheme: light)" />
+    <script defer src="/1337/static/main.js"></script>
+    <title>Move and reopen a workspace</title>
+  </head>
+  <body>
+    <nav aria-label="API reference and appearance" class="documentation-links">
+      <a href="/1337/api/latest/en/">API EN</a>
+      <a href="/1337/api/latest/ru/">API RU</a>
+      <a href="/1337/api/latest/zh-cn/">API 简中</a>
+      <label class="theme-toggle" title="Light theme" hidden>
+        <input id="light-theme" type="checkbox" aria-label="Light theme" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
+    </nav>
+    <main>
+      
+
+<nav class="guide-nav" aria-label="Guide navigation">
+  <a href="/1337/">1337 Security Workbench</a> ·
+  <a href="/1337/guide/en/">Operator guide</a>
+  
+</nav>
+<article class="guide-content">
+  <h1 id="move-and-reopen-a-workspace">Move and reopen a workspace</h1>
+<p>The workspace holds the saved model and evidence for a review. HTML and JSON exports are separate files. If you want a colleague to verify the inputs, send the workspace as well as the report.</p>
+<h2 id="move-a-complete-review">Move a complete review</h2>
+<ol>
+<li>Finish writing the review before copying its files.</li>
+<li>Copy the complete example directory, including <code>workspace/</code>, <code>reports/</code> and <code>inputs/</code>. Keep the internal filenames and directory structure.</li>
+<li>From the new parent directory, open the workspace with the installed Python interpreter.</li>
+</ol>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python <span class="nt">-m</span> fuzzy1337 workspace open portal-review/workspace <span class="nt">--json</span>
+</code></pre></div></div>
+<p>Check the returned model revision and the evidence verification result. If you have the original receipt, compare the revision and the recorded evidence identifiers. If opening fails, preserve the complete directory and diagnose the reported error before using an export.</p>
+<h2 id="export-again-after-a-move">Export again after a move</h2>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python <span class="nt">-m</span> fuzzy1337 report <span class="nb">export </span>portal-review/workspace <span class="nt">--format</span> json <span class="nt">--output</span> reopened-model.json <span class="nt">--json</span>
+</code></pre></div></div>
+<p>Choose a new output file. In the unchanged <a href="../saved-web/">saved demo</a>, the new export matches the original <code>portal-review/reports/model.json</code> byte for byte. See <a href="../reports/">report formats</a> to hand the result to an engineer or a CI system.</p>
+
+</article>
+
+    </main>
+  </body>
+</html>
