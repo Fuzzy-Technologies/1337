@@ -277,7 +277,7 @@ def test_ProductLandingLinksToCurrentDocumentation(page: Path, locale: str) -> N
 
     for topic in ("", "quickstart/", "agents/", "ci/"):
         source = f"guide/{locale}/{topic}index.md"
-        assert (ROOT / source).is_file(), f"The current {locale} guide must have a source at {source}"
+        assert (ROOT / source).is_file(), f"Missing source for the {locale} guide at {source}"
         destination = f"{{{{ '/guide/{locale}/{topic}' | relative_url }}}}"
         assert f'href="{destination}"' in gettingStarted, (
             f"The {locale} landing must link to the current guide page {source}"
