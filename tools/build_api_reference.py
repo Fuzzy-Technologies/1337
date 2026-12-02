@@ -298,6 +298,11 @@ def ReadApprovedTranslations(root: Path, manifest: dict) -> ApprovedReference:
     approvals = []
 
     for unit in units["units"]:
+        if unit.get("kind") == "page" and not Path(unit["sourcePath"]).is_relative_to(
+            Path(manifest["contentRoot"]) / "en"
+        ):
+            continue
+
         for locale in selectedPages:
             translation = unit.get("translations", {}).get(locale, {})
             state = translation.get("state")

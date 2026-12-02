@@ -162,5 +162,5 @@ description: Открытая рабочая среда для задач инф
 </section>
 
 <footer class="site-footer">
-<strong>1337 Security Workbench by <a href="https://fuzzy-technologies.com/">Fuzzy Technologies</a></strong>
+<strong>1337 Security Workbench от <a href="https://fuzzy-technologies.com/">Fuzzy Technologies</a></strong>
 </footer>

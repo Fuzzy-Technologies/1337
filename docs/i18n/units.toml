@@ -37189,3 +37189,211 @@ reviewClass = "technical"
 state = "missing"
 [units.translations.zh-cn]
 state = "missing"
+
+[[units]]
+id = "page:publication.guide.agents"
+kind = "page"
+sourcePath = "guide/en/agents/index.md"
+sourceHash = "sha256:6cf85e0a495025f00fa1172fad64d511ce1c4de977f7540fe7196d528a6e8360"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/agents/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/agents/index.md"
+
+[[units]]
+id = "page:publication.guide.ci"
+kind = "page"
+sourcePath = "guide/en/ci/index.md"
+sourceHash = "sha256:6eec9a860c5b13138eba12907da05408c86c8868a2a74abf90c02eff12f168c8"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/ci/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/ci/index.md"
+
+[[units]]
+id = "page:publication.guide.findings"
+kind = "page"
+sourcePath = "docs/FINDINGS.md"
+sourceHash = "sha256:ce5727c2c4ff6ccc6e3e3534ad2a59f4466e40e2c349a76bbacb1fdd2ef21892"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/findings/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/findings/index.md"
+
+[[units]]
+id = "page:publication.guide.guided-assessment"
+kind = "page"
+sourcePath = "guide/en/guided-assessment/index.md"
+sourceHash = "sha256:ece7256cdff875a948633a47f43d6ed293ebddc8c12a2cf07abdf287b55b2483"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/guided-assessment/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/guided-assessment/index.md"
+
+[[units]]
+id = "page:publication.guide.home"
+kind = "page"
+sourcePath = "guide/en/index.md"
+sourceHash = "sha256:333ce9a424c5bf3f1f956970fffdc2c507e0fc0a403ed9425c7daf1a13ddc274"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/index.md"
+
+[[units]]
+id = "page:publication.guide.intelligence"
+kind = "page"
+sourcePath = "docs/INTELLIGENCE_CLI.md"
+sourceHash = "sha256:80921632eb20c1ae39e19976f39449e340091d6649897c37431233883c9e02d1"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/intelligence/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/intelligence/index.md"
+
+[[units]]
+id = "page:publication.guide.quickstart"
+kind = "page"
+sourcePath = "guide/en/quickstart/index.md"
+sourceHash = "sha256:2fae706165e0fee5eae8226f47085343edd234d7a7743756f8ca08e2dc59385b"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/quickstart/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/quickstart/index.md"
+
+[[units]]
+id = "page:publication.guide.reports"
+kind = "page"
+sourcePath = "guide/en/reports/index.md"
+sourceHash = "sha256:bcb81de6d14d0bf4b4318fac19e3c57b46dbff4a7b52bc2e8b9554db1ed69f47"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/reports/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/reports/index.md"
+
+[[units]]
+id = "page:publication.guide.saved-responses"
+kind = "page"
+sourcePath = "docs/SAVED_RESPONSE_REVIEW.md"
+sourceHash = "sha256:123d1acae66062237d75e0928c4d01869a494ae1ca19bd3333fc5f68d9402a0e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/saved-responses/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/saved-responses/index.md"
+
+[[units]]
+id = "page:publication.guide.saved-web"
+kind = "page"
+sourcePath = "docs/SAVED_WEB_SCAN_DEMO.md"
+sourceHash = "sha256:b6cba9fdf6f6f950c1b025c8db8e5457609772ad4a7b2cc0cf8367cc26f7b23b"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/saved-web/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/saved-web/index.md"
+
+[[units]]
+id = "page:publication.guide.standards"
+kind = "page"
+sourcePath = "docs/STANDARDS_MAPPING.md"
+sourceHash = "sha256:e599167adedf08ede3c91e402af9f13bb80a7f06dfb8d261782c8d4940e91402"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/standards/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/standards/index.md"
+
+[[units]]
+id = "page:publication.guide.vision"
+kind = "page"
+sourcePath = "guide/en/vision/index.md"
+sourceHash = "sha256:ff6699b035368e7a7302d2d5b97335d0362f31d2cce946c334132c604459783c"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/vision/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/vision/index.md"
+
+[[units]]
+id = "page:publication.guide.workspaces"
+kind = "page"
+sourcePath = "guide/en/workspaces/index.md"
+sourceHash = "sha256:95d2482956bd403d2412aca72ea00ef5e1f372b766e8c890406480e917a7c637"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "guide/ru/workspaces/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "guide/zh-cn/workspaces/index.md"
+
+[[units]]
+id = "page:publication.landing"
+kind = "page"
+sourcePath = "index.md"
+sourceHash = "sha256:3ecb3a50039271fa3f9daa7d8c6fb7ccc0fac4a01484d29c49e6e3f81fcc8411"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "ru/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "zh-cn/index.md"
+
+[[units]]
+id = "page:publication.readme"
+kind = "page"
+sourcePath = "README.md"
+sourceHash = "sha256:ed1db93c952f8acc8a6b1329f32ae3a195729724d15a9452d17748fce15b3b06"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/README.ru.md"
+[units.translations.zh-cn]
+state = "review"
+path = "docs/README.zh-cn.md"
+
+[[units]]
+id = "page:publication.versions"
+kind = "page"
+sourcePath = "versions/en/index.md"
+sourceHash = "sha256:8a3a4b0f0e7f0de19d28d01c0bb34aad4ae18cda8eab0d523b7b91bb3f57f8a1"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "versions/ru/index.md"
+[units.translations.zh-cn]
+state = "review"
+path = "versions/zh-cn/index.md"

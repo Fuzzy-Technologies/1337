@@ -14,6 +14,7 @@ from unittest.mock import patch
 import pytest
 import tomlkit
 
+from tools import build_api_reference as API
 from tools import locale_documentation as LOCALE
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,6 +25,14 @@ def CopySources(destination: Path) -> Path:
 
     for directory in ("src", "docs/i18n", "docs/site"):
         shutil.copytree(ROOT / directory, destination / directory)
+
+    project = ReadToml(ROOT / "docs/i18n/project.toml")
+
+    for row in project["publicationPages"]:
+        for path in (row["sourcePath"], *row["translations"].values()):
+            target = destination / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / path, target)
 
     return destination
 
@@ -38,6 +47,40 @@ def test_RepositoryLocaleInventoryIsValid() -> None:
     assert all(set(states) == {"ru", "zh-cn"} for states in report.states.values()), (
         "Each canonical unit must report the Russian and Simplified Chinese states"
     )
+
+
+def test_RepositoryPublicationOwnershipMatchesStagedSources() -> None:
+    """Keep guide, landing, version and README review mappings complete and exact."""
+
+    from tools import prepare_product_site as SITE
+
+    project = ReadToml(ROOT / "docs/i18n/project.toml")
+    locales = project["locales"][1:]
+    routes = {
+        languageMap["sourcePath"]: languageMap["translations"]
+        for languageMap in project["publicationPages"]
+    }
+    authoredGuide = {
+        path: path.removeprefix("guide/en/")
+        for path in SITE.PRODUCT_SOURCES if path.startswith("guide/en/")
+    }
+    generatedGuide = {
+        f"docs/{filename}": f"{slug}/index.md"
+        for filename, slug in SITE.HANDBOOK_CHAPTERS.items()
+    }
+    expected = {
+        source: {locale: f"guide/{locale}/{suffix}" for locale in locales}
+        for source, suffix in (authoredGuide | generatedGuide).items()
+    }
+    expected["index.md"] = {locale: f"{locale}/index.md" for locale in locales}
+    expected["versions/en/index.md"] = {locale: f"versions/{locale}/index.md" for locale in locales}
+    expected["README.md"] = {locale: f"docs/README.{locale}.md" for locale in locales}
+
+    assert routes == expected
+
+    for source, translations in routes.items():
+        if source != "README.md":
+            assert set(translations.values()) <= set(SITE.PRODUCT_SOURCES)
 
 
 @pytest.mark.parametrize("stale", (False, True))
@@ -249,6 +292,143 @@ def ApprovePage(root: Path, *, review_class: str = "technical") -> dict[str, Any
     WriteToml(path, manifest)
 
     return manifest
+
+
+def AddPublicationPage(root: Path) -> dict[str, Any]:
+    """Add an explicitly owned guide route and alternate source Markdown."""
+
+    identifier = "page:publication.guide.fixture"
+    source = "guide/en/index.md"
+    targets = {"ru": "guide/ru/index.md", "zh-cn": "guide/zh-cn/index.md"}
+
+    for path, content in (
+        (source, "# Canonical guide\n"), (targets["ru"], "# Русское руководство\n"),
+        (targets["zh-cn"], "# 中文指南\n"),
+    ):
+        page = root / path
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(content, encoding="utf-8")
+
+    projectPath = root / "docs/i18n/project.toml"
+    project = ReadToml(projectPath)
+    project["publicationPages"] = [
+        {"id": identifier, "sourcePath": source, "translations": targets},
+    ]
+    WriteToml(projectPath, project)
+    canonical = next(
+        unit for unit in LOCALE.DiscoverCanonicalUnits(root, project)
+        if unit.identifier == identifier
+    )
+    ledgerPath = root / "docs/i18n/units.toml"
+    ledger = ReadToml(ledgerPath)
+    publication = {
+        "id": identifier, "kind": "page", "sourcePath": source, "reviewClass": "technical",
+        "sourceHash": LOCALE.CanonicalHash(canonical),
+        "translations": {
+            locale: {"state": "review", "path": file} for locale, file in targets.items()
+        },
+    }
+    ledger["units"].append(publication)
+    WriteToml(ledgerPath, ledger)
+
+    return ledger
+
+
+def ApprovePublicationPage(root: Path, ledger: dict[str, Any]) -> dict[str, Any]:
+    """Attach synthetic role-specific review records to the exact fixture files."""
+
+    publication = ledger["units"][-1]
+
+    for translation in publication["translations"].values():
+        targetHash = hashlib.sha256((root / translation["path"]).read_bytes()).hexdigest()
+        translation.update(state="approved", reviews=[
+            {
+                "role": role, "reviewer": f"fixture-{role}",
+                "reviewedAt": "2026-01-02T03:04:05Z",
+                "reviewedSourceHash": publication["sourceHash"],
+                "reviewedTranslationHash": f"sha256:{targetHash}",
+            }
+            for role in ("editorial", "technical")
+        ])
+
+    WriteToml(root / "docs/i18n/units.toml", ledger)
+
+    return publication
+
+
+def test_PublicationPagesRequireReviewEvenWhenTranslated(tmp_path: Path) -> None:
+    """Allow localized preview, require release approval, and keep MkDocs paths isolated."""
+
+    root = FixtureProject(tmp_path)
+    ledger = AddPublicationPage(root)
+    identifier = ledger["units"][-1]["id"]
+    arguments = ["--project-root", str(root), "--output", str(root / "_build/locales.json")]
+
+    assert LOCALE.Main(["validate", *arguments]) == 0
+    assert LOCALE.Main(["validate-release", *arguments]) == 1
+    receipt = json.loads((root / "_build/locales.json").read_bytes())
+
+    for locale in ("ru", "zh-cn"):
+        assert any(
+            f"unit={identifier} locale={locale} state=review" in item
+            for item in receipt["diagnostics"]
+        )
+
+    ApprovePublicationPage(root, ledger)
+    report = LOCALE.ValidateLocales(root)
+    assert not report.diagnostics
+    assert report.states[identifier] == {"ru": "approved", "zh-cn": "approved"}
+    assert not HasDiagnostic(LOCALE.RequireCompleteTranslations(report), identifier)
+    overlays = API.ReadApprovedTranslations(root, API.ReadManifest(root))
+    assert not overlays.canonicalSources and overlays.pages == {"ru": {}, "zh-cn": {}}
+
+
+@pytest.mark.parametrize(("mutation", "diagnostic"), (
+    ("source", "canonical source drift"),
+    ("target", "reviewed translation hash does not match"),
+    ("missing-target-digest", "reviewedTranslationHash is required"),
+    ("missing-role", "approved state lacks review roles technical"),
+    ("only-editorial", "publication pages require both review roles"),
+    ("wrong-path", "must use publication path guide/ru/index.md"),
+    ("english-copy", "must contain localized Markdown"),
+))
+def test_PublicationApprovalRequiresOwnedBytesAndBothRoles(
+    tmp_path: Path, mutation: str, diagnostic: str,
+) -> None:
+    """Reject claimed release approvals that detach from the staged page or its source."""
+
+    root = FixtureProject(tmp_path)
+    ledger = AddPublicationPage(root)
+    publication = ApprovePublicationPage(root, ledger)
+    translation = publication["translations"]["ru"]
+
+    if mutation == "source":
+        (root / publication["sourcePath"]).write_text("# Changed source\n")
+
+    elif mutation == "target":
+        with (root / translation["path"]).open("a", encoding="utf-8") as page:
+            page.write("\n")
+
+    elif mutation == "missing-target-digest":
+        del translation["reviews"][0]["reviewedTranslationHash"]
+
+    elif mutation == "missing-role":
+        translation["reviews"].pop()
+
+    elif mutation == "only-editorial":
+        publication["reviewClass"] = "editorial"
+        translation["reviews"].pop()
+
+    elif mutation == "wrong-path":
+        approved = root / translation["path"]
+        approved.with_name("other.md").write_bytes(approved.read_bytes())
+        translation["path"] = "guide/ru/other.md"
+
+    else:
+        (root / translation["path"]).write_bytes((root / publication["sourcePath"]).read_bytes())
+
+    WriteToml(root / "docs/i18n/units.toml", ledger)
+    assert HasDiagnostic(LOCALE.ValidateLocales(root), diagnostic)
 
 
 def HasDiagnostic(report: Any, text: str) -> bool:

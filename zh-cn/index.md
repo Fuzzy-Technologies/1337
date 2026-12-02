@@ -162,5 +162,5 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 </section>
 
 <footer class="site-footer">
-<strong>1337 Security Workbench by <a href="https://fuzzy-technologies.com/">Fuzzy Technologies</a></strong>
+<strong>1337 Security Workbench 由 <a href="https://fuzzy-technologies.com/">Fuzzy Technologies</a> 开发</strong>
 </footer>
