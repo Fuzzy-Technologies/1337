@@ -99,7 +99,7 @@ def test_ReservedPathsRejectCollisionsWithoutPartialOutput(tmp_path: Path, colli
 
     with pytest.raises(module.DocumentationError, match="collid|API mount"):
         module.ComposeDocumentation(product, api, output, "a" * 40,
-                                    require_published=collision == "api/latest/index.html")
+                                    requirePublished=collision == "api/latest/index.html")
 
     assert not output.exists(), "Collision failure must leave the destination absent"
     assert target.read_text() == "Preserve me", "Collision validation must preserve source bytes"
@@ -280,10 +280,10 @@ def test_ConcurrentDestinationCreationIsPreserved(tmp_path: Path, monkeypatch: p
     originalValidate = module.ValidateLinks
 
     def CreateOtherOutput(site_root: Path, base_path: str, *,
-                          check_product_api: bool = False) -> dict[str, int]:
+                          checkProductApi: bool = False) -> dict[str, int]:
         """Create a competing artifact after validation but before output reservation."""
 
-        counts = originalValidate(site_root, base_path, check_product_api=check_product_api)
+        counts = originalValidate(site_root, base_path, checkProductApi=checkProductApi)
         output.mkdir()
         (output / "other-producer.txt").write_text("Keep this", encoding="utf-8")
 
@@ -495,7 +495,7 @@ def test_ProductArchiveLinkMustResolveInPreview(tmp_path: Path, preview: bool) -
     if preview:
         with pytest.raises(module.DocumentationError, match="Missing link target.*0.4.0/en/"):
             module.ComposeDocumentation(product, api, output, "a" * 40, retained_archive=archive,
-                                        retained_sha256=digest, require_published=True)
+                                        retained_sha256=digest, requirePublished=True)
 
         assert not output.exists(), "An incomplete preview must leave its output absent"
 

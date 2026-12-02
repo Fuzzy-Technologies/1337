@@ -348,12 +348,12 @@ def ReleaseJson(url: str, deadline: float, token: str | None) -> dict:
     return value
 
 
-def SelectVersionSource(root: Path, *, require_published: bool = False) -> dict[str, str]:
+def SelectVersionSource(root: Path, *, requirePublished: bool = False) -> dict[str, str]:
     """Select registered released archives or the original 0.3.0 publication source.
 
     Args:
         root: Explicit reviewed checkout containing package metadata.
-        require_published: Require both registered releases without generating a versioned API.
+        requirePublished: Require both registered releases without generating a versioned API.
 
     Returns:
         Closed workflow outputs after acquisition/source verification and exclusive publication.
@@ -364,7 +364,7 @@ def SelectVersionSource(root: Path, *, require_published: bool = False) -> dict[
     current = package["project"]["version"]
     result = {"release_version": "", "retained_archive": "", "retained_sha256": ""}
 
-    if require_published:
+    if requirePublished:
         versions = tuple(API_RELEASES)
 
     elif current == "0.3.0":
@@ -399,7 +399,7 @@ def SelectVersionSource(root: Path, *, require_published: bool = False) -> dict[
             transfer = RetainRelease(staging, version, token)
 
             if transfer is None:
-                if require_published or version != "0.3.0" or version != current:
+                if requirePublished or version != "0.3.0" or version != current:
                     raise DocumentationError(f"Required retained API tag v{version} is missing")
 
                 result["release_version"] = version
@@ -720,7 +720,7 @@ def BasePath(base_path: str) -> str:
 
 
 def LinkTarget(root: Path, page: Path, reference: str, base_path: str, *,
-               check_product_api: bool = False) -> tuple[Path, str] | None:
+               checkProductApi: bool = False) -> tuple[Path, str] | None:
     """Resolve an internal URL without allowing it to escape the Pages mount.
 
     Args:
@@ -728,7 +728,7 @@ def LinkTarget(root: Path, page: Path, reference: str, base_path: str, *,
         page: Current HTML path beneath root, for relative links and same-page fragments.
         reference: href/src value whose scheme, target, and escapes must be validated.
         base_path: Normalized project mount without a trailing slash.
-        check_product_api: Include the product site's API mount in the local link check.
+        checkProductApi: Include the product site's API mount in the local link check.
 
     Returns:
         Internal destination and decoded fragment, or None for an excluded external URL.
@@ -751,7 +751,7 @@ def LinkTarget(root: Path, page: Path, reference: str, base_path: str, *,
         host = parsed.netloc.lower()
         apiPath = f"{base_path}/api"
         isProjectHost = host == SITE_HOST or (
-            check_product_api and host == PRODUCT_SITE_HOST and (
+            checkProductApi and host == PRODUCT_SITE_HOST and (
                 parsed.path == apiPath or parsed.path.startswith(apiPath + "/")
             )
         )
@@ -809,13 +809,13 @@ def LinkTarget(root: Path, page: Path, reference: str, base_path: str, *,
 
 
 def ValidateLinks(site_root: Path, base_path: str = "/1337", *,
-                  check_product_api: bool = False) -> dict[str, int]:
+                  checkProductApi: bool = False) -> dict[str, int]:
     """Check local href/src destinations and HTML anchors without network access.
 
     Args:
         site_root: Composed directory to validate.
         base_path: Absolute GitHub Pages project mount.
-        check_product_api: Include the product site's API mount in the local link check.
+        checkProductApi: Include the product site's API mount in the local link check.
 
     Returns:
         Counts of HTML pages, internal references, and excluded external references.
@@ -847,7 +847,7 @@ def ValidateLinks(site_root: Path, base_path: str = "/1337", *,
     for page, parsed in pages.items():
         for reference in parsed.references:
             target = LinkTarget(root, page, reference, base_path,
-                                check_product_api=check_product_api)
+                                checkProductApi=checkProductApi)
 
             if target is None:
                 counts["external_references"] += 1
@@ -1160,7 +1160,7 @@ def ComposeDocumentation(
     retained_archive: Path | Sequence[Path] | None = None,
     retained_sha256: str | Sequence[str] | None = None,
     *,
-    require_published: bool = False,
+    requirePublished: bool = False,
 ) -> dict[str, object]:
     """Build and validate a complete artifact without replacing existing output.
 
@@ -1173,7 +1173,7 @@ def ComposeDocumentation(
         version_root: Current independently rendered immutable API version, if selected.
         retained_archive: One or two closed archives for previously published versions.
         retained_sha256: Corresponding independently selected digests in the same order.
-        require_published: Require both original releases and validate product-host API links.
+        requirePublished: Require both original releases and validate product-host API links.
 
     Returns:
         Deterministic provenance including source inventories and artifact identity.
@@ -1195,7 +1195,7 @@ def ComposeDocumentation(
     if len(archives) > len(API_RELEASES):
         raise DocumentationError("Too many retained API archives for the registered releases")
 
-    if require_published and version_root is not None:
+    if requirePublished and version_root is not None:
         raise DocumentationError("Published archive previews cannot include a fresh version render")
 
     if version_root is not None:
@@ -1277,7 +1277,7 @@ def ComposeDocumentation(
             version, previous = ExtractVersionArchive(archive, digest, retained)
             target = staging / "api" / version
 
-            if require_published and digest != PUBLISHED_DIGESTS.get(version, {}).get("archive"):
+            if requirePublished and digest != PUBLISHED_DIGESTS.get(version, {}).get("archive"):
                 raise DocumentationError(
                     f"Preview archive v{version} differs from its published bytes"
                 )
@@ -1307,9 +1307,9 @@ def ComposeDocumentation(
 
             (staging / "api/latest/index.html").write_bytes(content)
 
-        linkCounts = ValidateLinks(staging, base_path or "/", check_product_api=require_published)
+        linkCounts = ValidateLinks(staging, base_path or "/", checkProductApi=requirePublished)
 
-        if require_published and set(versions) != set(API_RELEASES):
+        if requirePublished and set(versions) != set(API_RELEASES):
             raise DocumentationError("Preview requires both published API archives")
 
         files = Inventory(staging)
@@ -1426,7 +1426,7 @@ def Main(argv: Sequence[str] | None = None) -> int:
         if arguments.select_version_source:
             result = dict(SelectVersionSource(
                 arguments.select_version_source,
-                require_published=arguments.require_published_archives,
+                requirePublished=arguments.require_published_archives,
             ))
 
         elif arguments.verify_version_archive:
@@ -1444,7 +1444,7 @@ def Main(argv: Sequence[str] | None = None) -> int:
                 arguments.product_site, arguments.api_root, arguments.output,
                 arguments.revision, arguments.base_path, arguments.version_root,
                 arguments.retained_api_archive, arguments.retained_api_sha256,
-                require_published=arguments.require_published_archives,
+                requirePublished=arguments.require_published_archives,
             )
 
     except (DocumentationError, OSError, UnicodeError, tarfile.TarError, EOFError) as error:

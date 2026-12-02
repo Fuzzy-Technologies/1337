@@ -100,7 +100,7 @@ def test_PreviewFillsReleasedGuideLinksWithoutReplacingReviewedPages(
 
     monkeypatch.setattr(prepare_product_site, "PRODUCT_SOURCES", (*PRODUCT_SOURCES, *current))
     output = tmp_path / "product"
-    PrepareProductSite(root, output, guide_compatibility=True)
+    PrepareProductSite(root, output, guideCompatibility=True)
     receipt = json.loads((root / GUIDE_CUSTODY / "receipt.json").read_bytes())
     publishedPages = {name for name in receipt["files"] if name.endswith("/index.html")}
     assert len(publishedPages) == 21, "Compatibility must cover all 21 published guide pages"
