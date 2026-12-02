@@ -29,6 +29,42 @@ API = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(API)
 
 
+def test_SavedModelReferenceExampleReadsExistingModel(tmp_path: Path) -> None:
+    """Run the authored Python example against an empty saved model without writes."""
+
+    from fuzzy1337.model import LocalModelStore
+    from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
+
+    page = ROOT / "docs/site/content/en/api/fuzzy1337.reporting.md"
+    example = re.search(r"^```python\n(.*?)^```$", page.read_text(encoding="utf-8"), re.M | re.S)
+    assert example is not None, "The reporting API reference must include its Python example"
+    root = tmp_path.resolve() / "portal-review" / "workspace"
+    root.parent.mkdir()
+    LocalWorkspaceStore(root).Create(WorkspaceConfiguration("Synthetic report"), "report-demo")
+    LocalModelStore(root).Create()
+    savedModel = (root / "state/model/model.json").read_bytes()
+    digest = hashlib.sha256(savedModel.removesuffix(b"\n")).hexdigest()
+    originalPaths = sorted(root.rglob("*"))
+    originalFiles = {
+        path: (path.read_bytes(), path.stat().st_mtime_ns)
+        for path in originalPaths if path.is_file()
+    }
+
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", example.group(1)], cwd=tmp_path.resolve(),
+        capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [
+        "Model revision: 0", f"Snapshot SHA-256: {digest}", "Saved findings: 0",
+        "Scan completeness: not-assessed",
+    ], "The example must identify the saved revision without claiming coverage"
+    assert sorted(root.rglob("*")) == originalPaths, "The example must not create workspace paths"
+    assert {
+        path: (path.read_bytes(), path.stat().st_mtime_ns) for path in originalFiles
+    } == originalFiles, "The example must not write workspace files"
+
+
 @pytest.mark.parametrize("requirement", [
     line.strip()
     for line in (ROOT / "docs/requirements-api.txt").read_text(encoding="utf-8").splitlines()
