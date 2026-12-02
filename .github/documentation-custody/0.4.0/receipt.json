@@ -1,0 +1,170 @@
+{
+  "base_path": "/1337",
+  "documentation_evidence_artifact": {
+    "bytes": 569324,
+    "id": 15511394784,
+    "sha256": "ce1a3e5ca8eb9c97c6766d668c0dfeaed32456b97054487467809542e2e50e2c",
+    "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/46696128500/artifacts/15511394784"
+  },
+  "documentation_provenance": {
+    "artifact_sha256": "9cf48cdbd62d5da5a60a8c8050bfe3cdcf0c75a88701f4f9ff73b8a6c2b521ec",
+    "file_count": 1298,
+    "sha256": "879e29143028a85eeaaf69974993c484b733969f051d8e26920810641defd590"
+  },
+  "files": {
+    "guide/en/agents/index.html": {
+      "bytes": 4388,
+      "published_path": "/1337/guide/en/agents/",
+      "sha256": "00ae905492318ca42a8c206701e37b5ee67286d67e197b203c204a3751aaf779"
+    },
+    "guide/en/ci/index.html": {
+      "bytes": 5373,
+      "published_path": "/1337/guide/en/ci/",
+      "sha256": "2bde943cfb20cc1aaccfad48847af645340b4a0f8eec79d53c31f88669592362"
+    },
+    "guide/en/findings/index.html": {
+      "bytes": 11038,
+      "published_path": "/1337/guide/en/findings/",
+      "sha256": "54aaca88ea068b179d53245acaca918c7fe7e0dc1c6c7fa70ac534331470b512"
+    },
+    "guide/en/guided-assessment/index.html": {
+      "bytes": 11322,
+      "published_path": "/1337/guide/en/guided-assessment/",
+      "sha256": "c2491a0cc3227a641a2b5e5484e9ff1998dd0dedfd184e3c201464411783c6ed"
+    },
+    "guide/en/guided-assessment/training-cve.json": {
+      "bytes": 956,
+      "published_path": "/1337/guide/en/guided-assessment/training-cve.json",
+      "sha256": "d90d13e40dc2b6984d7f695182a982ebfed08e632053c42e22c5fdab8b21ead9"
+    },
+    "guide/en/index.html": {
+      "bytes": 4658,
+      "published_path": "/1337/guide/en/",
+      "sha256": "74b7e953392a1f444fec63dddef67915669f7f385a3eea0536ef3eab15561b66"
+    },
+    "guide/en/intelligence/index.html": {
+      "bytes": 16923,
+      "published_path": "/1337/guide/en/intelligence/",
+      "sha256": "1a864f6a2f9004d0ee8270228e90f64c18113c27b96ee76423187d8846a00220"
+    },
+    "guide/en/quickstart/index.html": {
+      "bytes": 9021,
+      "published_path": "/1337/guide/en/quickstart/",
+      "sha256": "2406c1fcc9d7767defdd4325f78ed3adab869416592f40324b928189e7ae7893"
+    },
+    "guide/en/reports/index.html": {
+      "bytes": 4414,
+      "published_path": "/1337/guide/en/reports/",
+      "sha256": "b7724bc0f7cd86fd40249bd7393490f4a459472cd7b6167b7aad71fb3be1e729"
+    },
+    "guide/en/saved-responses/index.html": {
+      "bytes": 6479,
+      "published_path": "/1337/guide/en/saved-responses/",
+      "sha256": "93f0b6b068246fb529c2ded049f627f769f9ea1a8b06103437d0dd7e8b4e7315"
+    },
+    "guide/en/saved-web/index.html": {
+      "bytes": 9788,
+      "published_path": "/1337/guide/en/saved-web/",
+      "sha256": "ca7e11b69c5efcf330d740c014be9b19caddcd91be0bc2b32b3ae7560009507c"
+    },
+    "guide/en/standards/index.html": {
+      "bytes": 12821,
+      "published_path": "/1337/guide/en/standards/",
+      "sha256": "ef3ad3ce52337ae1b79c7bf830a939e44e1dec3c572a19f04bfc528a0b7b9bd5"
+    },
+    "guide/en/vision/index.html": {
+      "bytes": 3545,
+      "published_path": "/1337/guide/en/vision/",
+      "sha256": "b57f9c6804c94393e7cb1aba8ef4e8ed4f8ecb66b76499ca498fa344392f380c"
+    },
+    "guide/en/workspaces/index.html": {
+      "bytes": 4411,
+      "published_path": "/1337/guide/en/workspaces/",
+      "sha256": "92f777b1beb9f9e231377ced189dda9005b7dff82763cf524825f718770e088d"
+    },
+    "guide/ru/agents/index.html": {
+      "bytes": 5037,
+      "published_path": "/1337/guide/ru/agents/",
+      "sha256": "574a8b2c25115030efb46d57ac6d3eb9f54a5ba2fc0bce265688df029b5cfbf8"
+    },
+    "guide/ru/ci/index.html": {
+      "bytes": 6325,
+      "published_path": "/1337/guide/ru/ci/",
+      "sha256": "4ce42215d785862feda3eb6492d26c2547b44e2ad77112173b8b62129d2717b5"
+    },
+    "guide/ru/index.html": {
+      "bytes": 5748,
+      "published_path": "/1337/guide/ru/",
+      "sha256": "b979471fec847165304818cae85c5d992eb8297e374bd0546476368a5db8e9d3"
+    },
+    "guide/ru/quickstart/index.html": {
+      "bytes": 10050,
+      "published_path": "/1337/guide/ru/quickstart/",
+      "sha256": "c456d707fc4238c00006650792033f4c8d5465c9adc6d9d12be6524a9abe64f9"
+    },
+    "guide/zh-cn/agents/index.html": {
+      "bytes": 4286,
+      "published_path": "/1337/guide/zh-cn/agents/",
+      "sha256": "f1331e317e6fdd5d8ec5cd6980e50a810e8c479bc11de09963d04d3563bedddd"
+    },
+    "guide/zh-cn/ci/index.html": {
+      "bytes": 5370,
+      "published_path": "/1337/guide/zh-cn/ci/",
+      "sha256": "6bea5a4d116c31b231b13db47ed337269fdab85cdf9603e7d85128f2a652fbf5"
+    },
+    "guide/zh-cn/index.html": {
+      "bytes": 4672,
+      "published_path": "/1337/guide/zh-cn/",
+      "sha256": "1ccf5d57e65107126e0e35e49c64c5780c20d3d640bc2cb3b2ba42b02b5cbe42"
+    },
+    "guide/zh-cn/quickstart/index.html": {
+      "bytes": 9009,
+      "published_path": "/1337/guide/zh-cn/quickstart/",
+      "sha256": "66d2853cac6ae7c3f065e35aacf71c8cd8f484a15530080c609a0de8e0ed8659"
+    },
+    "static/light.css": {
+      "bytes": 549,
+      "published_path": "/1337/static/light.css",
+      "sha256": "253e75a5a3870c2afd8ad1fe11119176a7ad33017c4295023c2100002d27ac6c"
+    },
+    "static/main.js": {
+      "bytes": 13029,
+      "published_path": "/1337/static/main.js",
+      "sha256": "05c85a61afda530e98ef81797c40bfb36072ef18bc346964f2a136a59645a9d6"
+    },
+    "static/style.css": {
+      "bytes": 16667,
+      "published_path": "/1337/static/style.css",
+      "sha256": "cf43ec7e84c7867cda0fbde9e54a2bb670d74eff6b8f8d51ed7626ce8fcca430"
+    }
+  },
+  "pages_archive": {
+    "bytes": 265461760,
+    "name": "artifact.tar",
+    "sha256": "3695da639090f6959d046208a98f53f4b2b68b4c2101dc27066b438a3d5175d9"
+  },
+  "pages_artifact": {
+    "bytes": 61993090,
+    "id": 15511329873,
+    "sha256": "b0b346c0a901dfba0acf3993c32903fff6e6264f62ddfbe4b601f2dad7f7318e",
+    "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/46696128500/artifacts/15511329873"
+  },
+  "pages_deployment": {
+    "id": 8202418779,
+    "job_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/46696128500/job/142819326481",
+    "succeeded_at": "2026-12-01T16:55:18Z"
+  },
+  "schema_version": 1,
+  "source": {
+    "commit": "034baaefddda77558e09beb320ad57c30db8d2ce",
+    "tag": "v0.4.0",
+    "tag_object": "dc329ae28aeac244587201cd67f4e276315f451a",
+    "tree": "45ebdbb987c8843850d23c4615f692a9a3662f70"
+  },
+  "workflow_run": {
+    "branch": "master",
+    "event": "push",
+    "id": 46696128500,
+    "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/46696128500"
+  }
+}

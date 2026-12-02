@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta name="keywords" content="1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies" />
+
+    <meta property="og:title" content="Offline standards mappings" />
+    <meta property="og:description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fuzzy-technologies.com/1337/guide/en/standards/" />
+    <meta property="og:site_name" content="1337 Security Workbench" />
+    
+    <meta property="og:locale" content="en_US" />
+    
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="canonical" href="https://fuzzy-technologies.com/1337/guide/en/standards/" />
+    
+      
+    
+    <link rel="stylesheet" href="/1337/static/style.css" />
+    <link id="light-palette" rel="stylesheet" href="/1337/static/light.css" media="(prefers-color-scheme: light)" />
+    <script defer src="/1337/static/main.js"></script>
+    <title>Offline standards mappings</title>
+  </head>
+  <body>
+    <nav aria-label="API reference and appearance" class="documentation-links">
+      <a href="/1337/api/latest/en/">API EN</a>
+      <a href="/1337/api/latest/ru/">API RU</a>
+      <a href="/1337/api/latest/zh-cn/">API 简中</a>
+      <label class="theme-toggle" title="Light theme" hidden>
+        <input id="light-theme" type="checkbox" aria-label="Light theme" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
+    </nav>
+    <main>
+      
+
+<nav class="guide-nav" aria-label="Guide navigation">
+  <a href="/1337/">1337 Security Workbench</a> ·
+  <a href="/1337/guide/en/">Operator guide</a>
+  
+</nav>
+<article class="guide-content">
+  <h1 id="offline-standards-mappings">Offline standards mappings</h1>
+<p><code>fuzzy1337.standards_mapping</code> is an Experimental schema-v1 library for descriptive
+framework relations. It keeps upstream classifiers, controls, rationale, source
+versions, and review provenance separate from Security Object identity and raw
+Evidence. A mapping never establishes certification or a passed control.</p>
+<h2 id="portable-contract">Portable contract</h2>
+<p><code>StandardIdentity(family, catalog_version, external_id)</code> preserves exact upstream
+content versions and item IDs. Built-in candidate families are <code>cwe</code>, <code>capec</code>,
+<code>attack</code>, <code>owasp-top10</code>, <code>owasp-asvs</code>, and <code>nist-csf</code>. <code>atlas</code> and future national,
+regulatory, or vendor families use the same contract without changes to Core IDs.
+Names are descriptive; the library does not validate external catalog existence.</p>
+<p><code>MappingSource</code> requires publisher, source version, HTTPS URL, source locator, and
+offset-aware acquisition time. The optional <code>artifact_sha256</code> hashes actual source
+bytes when the producer has pinned them; <code>None</code> means source bytes are unpinned.
+URLs cannot contain userinfo, a query, whitespace, backslashes, or invalid ports.
+Fragments may identify source sections. URLs are metadata and are never fetched.
+Callers remain responsible for secret-free, truthful provenance fields.</p>
+<p><code>StandardsMapping</code> declares distinct endpoints and one typed relation:
+<code>classified-by</code>, <code>related-attack-pattern</code>, <code>related-technique</code>, or <code>relevant-control</code>.
+Every relation retains its rationale and 1..16 unique citations. Its <code>mapping:</code>
+SHA-256 content reference covers all these fields. Neither relation direction nor
+relation kind grants authority, control fulfillment, or observed exploitation.</p>
+<p>Unreviewed relations have state <code>candidate</code>. <code>MappingReview</code> records a supplied
+<code>approved</code> or <code>rejected</code> decision with reviewer, time, external decision reference,
+and exact content reference. Review cannot precede acquisition of any cited source.
+Changed content invalidates that review. Invalid UTC range conversions are rejected
+as validation errors. Validation
+proves structural freshness, not authenticated reviewer identity; the caller owns
+review authorization and decision verification. Automation must not synthesize
+human approval.</p>
+<p><code>MappingPack</code> declares a pack ID, pack version, and at most 1024 mappings. Pack
+references cover exact content and review decisions; producers increment their
+pack version when publishing changed content or decisions. <code>ToBytes</code> and
+<code>FromBytes</code> use deterministic UTF-8 JSON bounded to 1 MiB. Imports reject unknown
+schemas/fields, duplicate keys, nonfinite values, invalid types, duplicate IDs,
+and tampered references. Equivalent mapping/citation order yields identical bytes.
+<code>FromDict</code> applies the same typed schema and record limits; the byte limit belongs
+to the bytes interchange boundary. The module performs no file writes or live sync.</p>
+<h2 id="finding-associations">Finding associations</h2>
+<p>The owning finding subsystem passes its canonical object reference and an explicit
+classifier with an exact catalog version. <code>BindFindingMappings</code> returns immutable
+bindings to exact matching sources and the selected pack digest. It selects only
+approved mappings by default. <code>include_candidates=True</code> exposes honest candidate
+states for review or exploratory reports; rejected relations remain excluded.
+Selection never follows another mapping transitively or implies reverse relations.
+The caller must verify that the referenced object exists and is a finding.</p>
+<p><code>BindFindingObjectMappings</code> accepts the canonical <code>SecurityObject</code> instead of an
+opaque reference. It validates finding shape and fingerprint through the owning
+<code>Finding.FromObject</code> contract, then uses the same approved-only exact selection.
+It does not prove model membership, classifier correctness, or raw evidence
+integrity. The caller supplies those checks and the explicit versioned classifier.
+Neither binding helper changes finding status or publishes a model observation.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="nn">fuzzy1337.standards_mapping</span> <span class="kn">import</span> <span class="p">(</span>
+    <span class="n">BindFindingMappings</span><span class="p">,</span> <span class="n">CandidateBaseline</span><span class="p">,</span> <span class="n">MappingPack</span><span class="p">,</span> <span class="n">StandardIdentity</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">pack</span> <span class="o">=</span> <span class="n">MappingPack</span><span class="p">.</span><span class="n">FromBytes</span><span class="p">(</span><span class="n">CandidateBaseline</span><span class="p">().</span><span class="n">ToBytes</span><span class="p">())</span>
+<span class="n">classifier</span> <span class="o">=</span> <span class="n">StandardIdentity</span><span class="p">(</span><span class="s">"cwe"</span><span class="p">,</span> <span class="s">"4.20"</span><span class="p">,</span> <span class="s">"CWE-89"</span><span class="p">)</span>
+<span class="n">synthetic_finding</span> <span class="o">=</span> <span class="s">"object:"</span> <span class="o">+</span> <span class="s">"a"</span> <span class="o">*</span> <span class="mi">64</span>
+<span class="k">assert</span> <span class="n">BindFindingMappings</span><span class="p">(</span><span class="n">pack</span><span class="p">,</span> <span class="n">synthetic_finding</span><span class="p">,</span> <span class="n">classifier</span><span class="p">)</span> <span class="o">==</span> <span class="p">()</span>
+<span class="n">candidates</span> <span class="o">=</span> <span class="n">BindFindingMappings</span><span class="p">(</span>
+    <span class="n">pack</span><span class="p">,</span> <span class="n">synthetic_finding</span><span class="p">,</span> <span class="n">classifier</span><span class="p">,</span> <span class="n">include_candidates</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">)</span> <span class="o">==</span> <span class="mi">4</span>
+</code></pre></div></div>
+<p>The example uses an opaque synthetic reference and does not establish a real
+finding or evidence-backed compliance outcome.</p>
+<h2 id="baseline-provenance-and-review-scope">Baseline provenance and review scope</h2>
+<p><code>CandidateBaseline()</code> constructs five review-needed relations. It is deliberately
+narrow, historical, and versioned. Source citation bytes are unpinned and no review
+approval is recorded. These relations are not a complete framework crosswalk:</p>
+<table>
+<thead>
+<tr>
+<th>Source identity</th>
+<th>Target identity</th>
+<th>Relation</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CWE 4.20 / CWE-89</td>
+<td>OWASP Top 10 2021 / A03:2021</td>
+<td>classified-by</td>
+<td>Official CWE list in the category</td>
+</tr>
+<tr>
+<td>CWE 4.20 / CWE-89</td>
+<td>OWASP ASVS 4.0.3 / V5.3.4</td>
+<td>relevant-control</td>
+<td>Official requirement CWE column</td>
+</tr>
+<tr>
+<td>CWE 4.20 / CWE-89</td>
+<td>CAPEC 3.9 / CAPEC-66</td>
+<td>related-attack-pattern</td>
+<td>Official Related Weaknesses entry</td>
+</tr>
+<tr>
+<td>CWE 4.20 / CWE-89</td>
+<td>NIST CSF 2.0 / ID.RA-01</td>
+<td>relevant-control</td>
+<td>1337 contextual interpretation; an individual finding does not fulfill the outcome</td>
+</tr>
+<tr>
+<td>CAPEC 3.9 / CAPEC-66</td>
+<td>ATT&amp;CK 19 / T1190</td>
+<td>related-technique</td>
+<td>1337 contextual interpretation; public exposure and exploitation require separate evidence</td>
+</tr>
+</tbody>
+</table>
+<p>Primary sources:</p>
+<ul>
+<li><a href="https://cwe.mitre.org/data/definitions/89.html">MITRE CWE-89, catalog 4.20</a>.</li>
+<li><a href="https://top10.owasp.org/2021/A03_2021-Injection/">OWASP Top 10 2021 A03</a>.</li>
+<li><a href="https://github.com/OWASP/ASVS/blob/v4.0.3/4.0/en/0x13-V5-Validation-Sanitization-Encoding.md">OWASP ASVS 4.0.3 V5.3</a>.</li>
+<li><a href="https://capec.mitre.org/data/definitions/66.html">MITRE CAPEC-66, catalog 3.9</a>.</li>
+<li><a href="https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf">NIST CSF 2.0, Appendix A, printed page 18</a>.</li>
+<li><a href="https://attack.mitre.org/versions/v19/techniques/T1190/">MITRE ATT&amp;CK 19 T1190, technique version 2.8</a>.</li>
+</ul>
+<p>The candidate revision retains its original missing ATLAS association and absent
+review decisions. <code>ReviewedBaseline()</code> provides the additive version <code>0.2.0</code>,
+with six selected relations, all seven raw-source pins, an ATLAS contextual
+association, and the externally recorded content decision. It reads one bounded
+installed package resource, verifies the exact pack content reference and approved
+states, and fails visibly if the resource is absent or changed. No candidate
+fallback or source fetching occurs.</p>
+<p>The <a href="https://github.com/Fuzzy-Technologies/1337/blob/034baaefddda77558e09beb320ad57c30db8d2ce/docs/STANDARDS_MAPPING_BASELINE.md">reviewed source record</a> distinguishes explicit
+publisher crosswalks from 1337 contextual interpretations and preserves exact
+source locators, content references, acquisition digests, and review provenance.
+See <a href="https://github.com/Fuzzy-Technologies/1337/blob/034baaefddda77558e09beb320ad57c30db8d2ce/docs/adr/0063-reviewed-standards-baseline.md">ADR 0063</a>. This is a finite historical
+baseline, not complete or automatically current framework coverage. A source
+digest does not authenticate its publisher or verify security Evidence.</p>
+<p>See the <a href="https://fuzzy-technologies.com/1337/api/0.4.0/en/">Python API for 0.4.0</a> for the SDK and the <a href="../findings/">finding model</a> for the observation on the other end of a finding association.</p>
+
+</article>
+
+    </main>
+  </body>
+</html>

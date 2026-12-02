@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta name="keywords" content="1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies" />
+
+    <meta property="og:title" content="Export and share a report" />
+    <meta property="og:description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fuzzy-technologies.com/1337/guide/en/reports/" />
+    <meta property="og:site_name" content="1337 Security Workbench" />
+    
+    <meta property="og:locale" content="en_US" />
+    
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="canonical" href="https://fuzzy-technologies.com/1337/guide/en/reports/" />
+    
+      
+    
+    <link rel="stylesheet" href="/1337/static/style.css" />
+    <link id="light-palette" rel="stylesheet" href="/1337/static/light.css" media="(prefers-color-scheme: light)" />
+    <script defer src="/1337/static/main.js"></script>
+    <title>Export and share a report</title>
+  </head>
+  <body>
+    <nav aria-label="API reference and appearance" class="documentation-links">
+      <a href="/1337/api/latest/en/">API EN</a>
+      <a href="/1337/api/latest/ru/">API RU</a>
+      <a href="/1337/api/latest/zh-cn/">API 简中</a>
+      <label class="theme-toggle" title="Light theme" hidden>
+        <input id="light-theme" type="checkbox" aria-label="Light theme" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
+    </nav>
+    <main>
+      
+
+<nav class="guide-nav" aria-label="Guide navigation">
+  <a href="/1337/">1337 Security Workbench</a> ·
+  <a href="/1337/guide/en/">Operator guide</a>
+  
+</nav>
+<article class="guide-content">
+  <h1 id="export-and-share-a-report">Export and share a report</h1>
+<p>For a first read, open <code>portal-review/reports/overview.html</code> from the <a href="../saved-web/">saved demo</a>. Select a finding and follow its input number and digest. Use the model report for the related subject and evidence references.</p>
+<h2 id="export-from-a-saved-workspace">Export from a saved workspace</h2>
+<p>Once the <a href="../workspaces/">workspace</a> has been copied to another machine, you can still generate new reports. The destination directory must exist and the filename must be new.</p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python <span class="nt">-m</span> fuzzy1337 report <span class="nb">export </span>portal-review/workspace <span class="nt">--format</span> html <span class="nt">--output</span> review.html <span class="nt">--json</span>
+</code></pre></div></div>
+<p>Open <code>review.html</code> in a browser. Keep the command’s JSON result alongside it to record the export outcome and file digest. The HTML report lets the reader follow evidence references. Retain the workspace as well when the recipient needs to verify the original evidence independently.</p>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>html</code></td>
+<td>Read a report in a browser without connecting to the target.</td>
+</tr>
+<tr>
+<td><code>json</code></td>
+<td>Inspect the stored model or compare two exports programmatically.</td>
+</tr>
+<tr>
+<td><code>sarif</code></td>
+<td>Pass supported finding data to a SARIF consumer.</td>
+</tr>
+<tr>
+<td><code>junit</code></td>
+<td>Give a <a href="../ci/">CI job</a> a test-report artifact.</td>
+</tr>
+</tbody>
+</table>
+<p>For another format, change both the value of <code>--format</code> and the output filename. Check the exit status before publishing a report.</p>
+
+</article>
+
+    </main>
+  </body>
+</html>
