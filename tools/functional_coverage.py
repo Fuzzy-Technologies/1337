@@ -221,11 +221,11 @@ def CoverageCase(
     for check in sorted(catalog.checks, key=lambda item: item.identifier):
         observed = None
 
-        if oracleState == "compatible" and detections is not None:
+        if check.applicable and oracleState == "compatible" and detections is not None:
             if check.identifier in detections:
                 observed = True
 
-            elif counts is not None and check.applicable:
+            elif counts is not None:
                 observed = False
 
         checks.append(asdict(check) | {"detected": observed})
