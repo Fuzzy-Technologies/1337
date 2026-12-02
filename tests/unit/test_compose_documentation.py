@@ -513,6 +513,77 @@ def test_ProductArchiveLinkMustResolveInPreview(tmp_path: Path, preview: bool) -
         )
 
 
+@pytest.mark.parametrize(("selected", "missing"), (
+    ((), None),
+    (("0.3.0",), None),
+    (("0.4.0",), None),
+    (("0.3.0", "0.4.0"), None),
+    (("0.3.0", "0.4.0"), "0.4.0"),
+))
+def test_CompositionValidatesVersionsLinksAcrossLocales(
+    tmp_path: Path, selected: tuple[str, ...], missing: str | None,
+) -> None:
+    """Compose the localized Versions journey with local editions and upstream fallback links."""
+
+    module = Composer()
+    product, api, output = Artifacts(tmp_path)
+
+    for locale in module.LOCALES:
+        hub = product / "versions" / locale / "index.html"
+        hub.parent.mkdir(parents=True)
+        guide = product / "guide/0.4.0" / locale / "index.html"
+        guide.parent.mkdir(parents=True)
+        guide.write_text("<h1>Operator guide</h1>", encoding="utf-8")
+        latest = api / locale / "index.html"
+        latest.write_text(latest.read_text(encoding="utf-8") +
+                          f'<a href="/1337/versions/{locale}/">Versions</a>', encoding="utf-8")
+        links = [f'<a href="/1337/api/latest/{locale}/">Latest</a>',
+                 f'<a href="/1337/guide/0.4.0/{locale}/">Operator guide</a>',
+                 f'<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/{locale}/">Handbook</a>']
+
+        for version in module.API_RELEASES:
+            origin = "" if version in selected else "https://fuzzy-technologies.com"
+            links.append(f'<a href="{origin}/1337/api/{version}/{locale}/">{version}</a>')
+
+        hub.write_text("".join(links), encoding="utf-8")
+
+    originals = {}
+    archives = []
+    digests = []
+
+    for version in selected:
+        if version == missing:
+            continue
+
+        original = VersionArtifact(tmp_path / "original", version)
+        archive = tmp_path / f"{version}.tar.gz"
+        originals[version] = module.Inventory(original)
+        archives.append(archive)
+        digests.append(VersionArchive(original, archive))
+
+    if missing:
+        with pytest.raises(module.DocumentationError, match="Missing link target.*api/0.4.0/en/"):
+            module.ComposeDocumentation(product, api, output, "a" * 40,
+                                        retained_archive=archives, retained_sha256=digests)
+
+        assert not output.exists(), "An incorrectly staged local edition must withhold output"
+
+        return
+
+    manifest = module.ComposeDocumentation(
+        product, api, output, "a" * 40, retained_archive=archives, retained_sha256=digests,
+    )
+    expectedExternal = 1 + len(module.LOCALES) * (1 + len(module.API_RELEASES) - len(selected))
+    assert manifest["validation"]["external_references"] == expectedExternal, (
+        "Only upstream editions, external handbooks and the baseline external URL remain external"
+    )
+
+    for version, original in originals.items():
+        assert module.Inventory(output / "api" / version) == original, (
+            f"Versions navigation must preserve the original bytes of API {version}"
+        )
+
+
 def test_CompositionInventoriesArchiveGuideAndPreservesExistingRoutes(tmp_path: Path) -> None:
     """Validate generated guide links and record their hashes beside unchanged API assets.
 

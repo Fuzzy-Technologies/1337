@@ -1,0 +1,7 @@
+{%- assign locale = page.lang | downcase -%}
+{%- assign path = '/api/' | append: include.version | append: '/' | append: locale | append: '/' -%}
+{%- if site.data.local_api_versions contains include.version -%}
+  {{- path | relative_url -}}
+{%- else -%}
+  {{- 'https://fuzzy-technologies.com/1337' | append: path -}}
+{%- endif -%}

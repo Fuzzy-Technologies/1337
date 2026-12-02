@@ -44,6 +44,13 @@ Pages awaiting a reviewed translation show an English fallback notice in their
 locale. On the latest overview, the product and documentation versions links
 lead to the corresponding locale even when the overview text is English.
 
+The Versions page opens each archived API edition on the current site when the
+edition is included in the Pages artifact. The staging step passes the selected
+editions to Jekyll with `--local-api-version`. Editions outside the artifact
+link to the published reference. From an archived page, use the browser's Back
+button to return to Versions, then follow the link to the latest API in the same
+language.
+
 The header logo and PNG favicon reuse the exact approved
 `static/images/1337-logo.png` artwork, copied under the locale's own
 `assets/images/` path. Material bounds the header image height and retains its

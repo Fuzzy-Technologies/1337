@@ -379,16 +379,43 @@ def test_AllowlistMatchesReviewedSiteBoundary() -> None:
     assert set(PRODUCT_SOURCES) == expected, "Public source allowlists diverged"
 
 
+@pytest.mark.parametrize("versions", ((), ("0.3.0",), ("0.4.0",), ("0.4.0", "0.3.0")))
 def test_StagingCliProducesOnlyFreshReviewedOutput(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, versions: tuple[str, ...],
 ) -> None:
-    """Exercise the real CLI against a complete controlled repository fixture."""
+    """Stage selected API editions as private Jekyll data through the real CLI."""
 
     root = ProductSource(tmp_path / "root")
     output = tmp_path / "output"
-    monkeypatch.setattr(sys, "argv", ["stage", "--root", str(root), "--output", str(output)])
+    arguments = ["stage", "--root", str(root), "--output", str(output)]
+
+    for version in versions:
+        arguments.extend(("--local-api-version", version))
+
+    monkeypatch.setattr(sys, "argv", arguments)
     assert Main() == 0, "A valid product staging invocation failed"
     assert (output / "index.md").read_text() == "index.md", "CLI failed to stage reviewed source"
+    localData = output / "_data/local_api_versions.json"
+
+    if versions:
+        assert json.loads(localData.read_text(encoding="utf-8")) == sorted(versions), (
+            "The archive-link template must receive precisely the selected editions"
+        )
+
+    else:
+        assert not localData.exists(), "A standalone build must use the published API URLs"
+
+
+def test_StagingRejectsUnknownLocalApiVersion(tmp_path: Path) -> None:
+    """Reject unknown API editions before creating a product staging directory."""
+
+    root = ProductSource(tmp_path / "root")
+    output = tmp_path / "product"
+
+    with pytest.raises(ValueError, match="Unsupported local API version"):
+        PrepareProductSite(root, output, localApiVersions=("0.5.0",))
+
+    assert not output.exists(), "An invalid edition must not leave partial product sources"
 
 
 def test_CopyFailureRollsBackFreshOutput(
