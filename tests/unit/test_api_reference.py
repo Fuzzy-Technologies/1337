@@ -194,7 +194,11 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
     (content / "index.md").write_text(
         "# Static fixture\n\n$value$\n\n"
         "[Illustrative product route](/1337/) and "
-        "[Illustrative versions route](/1337/versions/en/).\n\n"
+        "[Illustrative versions route](/1337/versions/en/) and "
+        "[Illustrative quickstart](https://fuzzy-technologies.com/1337/guide/en/quickstart/).\n\n"
+        "## Open your first offline report { #try-the-release }\n\n"
+        "See the [operator quickstart]"
+        "(https://fuzzy-technologies.com/1337/guide/en/quickstart/).\n\n"
         f"```\n{navigation}```\n\n{navigation}",
         encoding="utf-8",
     )
@@ -675,7 +679,7 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
     for locale in ("en", "ru", "zh-cn"):
         output = root / f"_build/api-reference/{locale}"
         rendered = (output / "index.html").read_text(encoding="utf-8")
-        AssertOverviewProductLinks(rendered, locale)
+        AssertOverviewLinks(rendered, locale)
         assert '<a href="/1337/">Illustrative product route</a>' in rendered, (
             "The example product link must preserve its authored destination"
         )
@@ -728,14 +732,22 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
     AssertRenderedSearch(root / "_build/api-reference", fallbackMessages)
 
 
-def AssertOverviewProductLinks(rendered: str, locale: str) -> None:
+def AssertOverviewLinks(rendered: str, locale: str) -> None:
     """Check each rendered overview link against the expected destination locale.
 
     Args:
         rendered: Generated overview HTML containing the fallback fixture's links.
-        locale: Expected destination locale for both product navigation links.
+        locale: Expected destination locale for the product and guide links.
     """
 
+    englishQuickstart = "https://fuzzy-technologies.com/1337/guide/en/quickstart/"
+    quickstart = englishQuickstart if locale == "en" else f"/1337/guide/{locale}/quickstart/"
+    assert f'<a href="{quickstart}">operator quickstart</a>' in rendered, (
+        "The first report example must open the expected quickstart"
+    )
+    assert f'<a href="{englishQuickstart}">Illustrative quickstart</a>' in rendered, (
+        "The illustrative quickstart must preserve its original destination"
+    )
     productPath = "/1337/" if locale == "en" else f"/1337/{locale}/"
     assert re.findall(r'<a href="([^"]+)">Product overview</a>', rendered) == [productPath], (
         "The overview product link must resolve to the expected locale"
@@ -1003,8 +1015,8 @@ def AssertIsolatedReviewedTranslationRender(parent: Path) -> None:
     assert not review.diagnostics and review.states["page:index"] == {
         "ru": "approved", "zh-cn": "review",
     }, "Rendering must leave the canonically hashed source and locale review states valid"
-    AssertOverviewProductLinks(russianOverview, "en")
-    AssertOverviewProductLinks(chineseOverview, "zh-cn")
+    AssertOverviewLinks(russianOverview, "en")
+    AssertOverviewLinks(chineseOverview, "zh-cn")
     assert title in russianOverview and "English fallback" not in russianOverview, (
         "Reviewed authored-only prose must render without a page-wide fallback"
     )
@@ -1594,8 +1606,8 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
         immutable = (versionRoot / locale / "index.html").read_text(encoding="utf-8")
         AssertTopicLanguageLinks(latestRoot, "latest")
         AssertTopicLanguageLinks(versionRoot / locale, "0.3.0")
-        AssertOverviewProductLinks(latest, locale)
-        AssertOverviewProductLinks(immutable, "en")
+        AssertOverviewLinks(latest, locale)
+        AssertOverviewLinks(immutable, "en")
         assert f"/1337/api/latest/{locale}/" in latest, (
             'The latest API rendering must retain its own locale-specific latest base route'
         )

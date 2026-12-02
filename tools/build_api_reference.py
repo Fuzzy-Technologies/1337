@@ -571,11 +571,11 @@ def LocalizeOverviewProductLinks(page: Path, publicationPath: str, locale: str) 
     Args:
         page: Fresh latest overview HTML owned by the renderer.
         publicationPath: Absolute path prefix for composed Pages routes.
-        locale: Reader locale used for product and documentation versions destinations.
+        locale: Reader locale used for product, quickstart and Versions destinations.
 
     Raises:
         OSError: The overview could not be read or written.
-        ValueError: The navigation heading is present without both expected link entries.
+        ValueError: A rendered navigation section is missing its expected links.
     """
 
     html = page.read_bytes().decode("utf-8")
@@ -615,7 +615,24 @@ def LocalizeOverviewProductLinks(page: Path, publicationPath: str, locale: str) 
         links = links.replace(entry, f'<li><a href="{target}">', 1)
 
     start, end = navigation.span(1)
-    page.write_bytes((html[:start] + links + html[end:]).encode("utf-8"))
+    html = html[:start] + links + html[end:]
+    quickstart = re.search(
+        r'<h2\b[^>]*\sid="try-the-release"(?=[\s>])[^>]*>.*?</h2>\s*<p>(.*?)</p>',
+        html, re.DOTALL,
+    )
+
+    if quickstart is not None:
+        paragraph = quickstart[1]
+        source = f'<a href="https://fuzzy-technologies.com{publicationPath}/guide/en/quickstart/">'
+        target = f'<a href="{publicationPath}/guide/{locale}/quickstart/">'
+
+        if paragraph.count(source) != 1:
+            raise ValueError(f"Latest API overview must link once to the quickstart: {page}")
+
+        start, end = quickstart.span(1)
+        html = html[:start] + paragraph.replace(source, target, 1) + html[end:]
+
+    page.write_bytes(html.encode("utf-8"))
 
 
 def PreparePublicOutput(site: Path) -> None:
