@@ -4725,9 +4725,11 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.robotics_inventory.md"
 sourceHash = "sha256:002744eac4685a71c6bd95518fd70d7db9588252366869cf6b1605d41c32d58a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.robotics_inventory.md"
 [units.translations.zh-cn]
-state = "missing"
+state = "review"
+path = "docs/site/content/zh-cn/api/fuzzy1337.robotics_inventory.md"
 
 [[units]]
 id = "symbol:fuzzy1337.robotics_inventory.BuildRoboticsInventoryObject"
