@@ -22,11 +22,12 @@ _REDIRECT_COUNT_BOUNDS = {
     "malformed_or_unsupported": (1, 1),
 }
 _ROW_STATUSES = ("assessed", "expired", "unknown")
-_COOKIE_OBSERVATIONS = (
+MAX_POSTURE_COOKIE_ROWS = 128
+COOKIE_OBSERVATION_CODES = (
     "missing-secure", "missing-http-only", "missing-explicit-same-site", "invalid-same-site",
     "same-site-none-without-secure",
 )
-_FORM_OBSERVATIONS = ("http-document", "http-submit", "password-in-get", "cross-origin-submit")
+FORM_OBSERVATION_CODES = ("http-document", "http-submit", "password-in-get", "cross-origin-submit")
 
 type PostureOutcome = Literal["changed", "unchanged", "unassessed"]
 
@@ -156,7 +157,9 @@ def SummarizeCookiePosture(value: object) -> tuple[dict[str, object], bool]:
     """
 
     result = RequirePostureFields(value, {"cookies"})
-    statuses, observations = CountPostureRows(result["cookies"], _COOKIE_OBSERVATIONS, 128, True)
+    statuses, observations = CountPostureRows(
+        result["cookies"], COOKIE_OBSERVATION_CODES, MAX_POSTURE_COOKIE_ROWS, True,
+    )
 
     return {"status_counts": statuses, "observation_counts": observations}, statuses["unknown"] == 0
 
@@ -184,7 +187,7 @@ def SummarizeFormPosture(value: object) -> tuple[dict[str, object] | None, bool]
         raise ValueError(_INVALID_FACTS)
 
     statuses, observations = CountPostureRows(
-        result["forms"], _FORM_OBSERVATIONS, MAX_MARKUP_TOKENS, False,
+        result["forms"], FORM_OBSERVATION_CODES, MAX_MARKUP_TOKENS, False,
     )
 
     return {"status": status, "status_counts": statuses, "observation_counts": observations}, (

@@ -8,7 +8,11 @@ from __future__ import annotations
 import re
 from typing import cast
 
+from fuzzy1337.captured_web import MAX_MARKUP_TOKENS
 from fuzzy1337.web_posture_comparison import (
+    COOKIE_OBSERVATION_CODES,
+    FORM_OBSERVATION_CODES,
+    MAX_POSTURE_COOKIE_ROWS,
     RequirePostureFields,
     SummarizeCookiePosture,
     SummarizeFormPosture,
@@ -19,8 +23,13 @@ __all__ = ["BuildSavedWebScan"]
 
 MAX_SAVED_WEB_SCAN_INPUTS = 16
 _INVALID_REVIEWS = "saved web scan requires valid reviews with distinct input digests"
+_INVALID_SCAN = "saved web scan requires a complete redacted result"
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 _REVIEW_FIELDS = {"schema_version", "state", "review", "source_kind", "input_sha256", "result"}
+_SCAN_FIELDS = {"schema_version", "profile", "source_kind", "inputs", "counts"}
+_INPUT_FIELDS = {"position", "profile", "input_sha256", "status", "observations"}
+_SCAN_PROFILE = "saved-http-posture.v1"
+_SOURCE_KIND = "operator-supplied"
 _PROFILES = ("redirect", "session", "cache")
 _REDIRECT_OBSERVATIONS = {
     "https_downgrade": "https-downgrade",
@@ -28,6 +37,105 @@ _REDIRECT_OBSERVATIONS = {
     "absent": "missing-redirect-location",
 }
 _CACHE_OBSERVATIONS = ("sensitive-cache-missing-no-store", "sensitive-cache-explicit-shared")
+_OCCURRENCE_LIMITS = {
+    "redirect": dict.fromkeys(_REDIRECT_OBSERVATIONS.values(), 1),
+    "session": {
+        **dict.fromkeys(COOKIE_OBSERVATION_CODES, MAX_POSTURE_COOKIE_ROWS),
+        **dict.fromkeys(FORM_OBSERVATION_CODES, MAX_MARKUP_TOKENS),
+    },
+    "cache": dict.fromkeys(_CACHE_OBSERVATIONS, 1),
+}
+
+
+def ValidateSavedWebScan(scan: object) -> dict[str, object]:
+    """Copy the exact redacted batch schema and recheck all source and count invariants.
+
+    Args:
+        scan: Current or historical schema-one result from the saved-posture reducer.
+
+    Returns:
+        A detached snapshot with bounded input rows, supported codes and derived counts.
+        An unknown row can retain independently observed posture facts.
+
+    Raises:
+        ValueError: The supplied result contains unsupported or inconsistent data.
+    """
+
+    def Fields(value: object, fields: set[str]) -> dict[str, object]:
+        """Copy an exact bounded record before validating its field values."""
+
+        if type(value) is not dict or len(value) != len(fields):
+            raise ValueError(_INVALID_SCAN)
+
+        snapshot = value.copy()
+
+        if len(snapshot) != len(fields) or any(
+            type(key) is not str or key not in fields for key in snapshot
+        ):
+            raise ValueError(_INVALID_SCAN)
+
+        return snapshot
+
+    document = Fields(scan, _SCAN_FIELDS)
+    version = document["schema_version"]
+    profile = document["profile"]
+    source = document["source_kind"]
+    sourceRows = document["inputs"]
+
+    if type(version) is not int or version != 1 or (
+        type(profile) is not str or profile != _SCAN_PROFILE
+    ) or (type(source) is not str or source != _SOURCE_KIND) or type(sourceRows) is not list:
+        raise ValueError(_INVALID_SCAN)
+
+    inputs = sourceRows[:MAX_SAVED_WEB_SCAN_INPUTS + 1]
+
+    if not 1 <= len(inputs) <= MAX_SAVED_WEB_SCAN_INPUTS:
+        raise ValueError(_INVALID_SCAN)
+
+    rows = []
+    digests: set[str] = set()
+    counts = {"assessed": 0, "unknown": 0, "observations": 0}
+    claimedCounts = Fields(document["counts"], set(counts))
+
+    for position, item in enumerate(inputs, start=1):
+        row = Fields(item, _INPUT_FIELDS)
+        inputPosition, inputProfile, status = row["position"], row["profile"], row["status"]
+        digest, observations = row["input_sha256"], row["observations"]
+
+        if type(inputPosition) is not int or position != inputPosition or (
+            type(inputProfile) is not str or inputProfile not in _OCCURRENCE_LIMITS
+        ) or (type(status) is not str or status not in ("assessed", "unknown")) or (
+            type(digest) is not str or _DIGEST.fullmatch(digest) is None or digest in digests
+        ) or type(observations) is not dict:
+            raise ValueError(_INVALID_SCAN)
+
+        limits = _OCCURRENCE_LIMITS[inputProfile]
+        maximumCodes = 1 if inputProfile == "redirect" else len(limits)
+        validated: dict[str, int] = {}
+
+        if len(observations) > maximumCodes:
+            raise ValueError(_INVALID_SCAN)
+
+        for code, count in observations.copy().items():
+            if len(validated) >= maximumCodes or type(code) is not str or code not in limits or (
+                type(count) is not int or not 1 <= count <= limits[code]
+            ):
+                raise ValueError(_INVALID_SCAN)
+
+            validated[code] = count
+
+        rows.append({"position": position, "profile": inputProfile, "input_sha256": digest,
+                     "status": status, "observations": validated})
+        digests.add(digest)
+        counts[status] += 1
+        counts["observations"] += sum(validated.values())
+
+    if any(type(claimedCounts[key]) is not int or claimedCounts[key] != count
+           for key, count in counts.items()):
+        raise ValueError(_INVALID_SCAN)
+
+    return {"schema_version": version, "profile": profile, "source_kind": source,
+            "inputs": rows, "counts": counts}
 
 
 def SummarizeCacheReview(value: object) -> tuple[bool, dict[str, int]]:
@@ -131,7 +239,7 @@ def BuildSavedWebScan(reviews: tuple[dict[str, object], ...]) -> dict[str, objec
 
             if (type(version) is not int or version != 1) or (
                 type(state) is not str or state != "completed"
-            ) or (type(source) is not str or source != "operator-supplied") or (
+            ) or (type(source) is not str or source != _SOURCE_KIND) or (
                 type(profile) is not str or profile not in _PROFILES
             ) or (
                 type(digest) is not str or _DIGEST.fullmatch(digest) is None or digest in digests
@@ -153,6 +261,6 @@ def BuildSavedWebScan(reviews: tuple[dict[str, object], ...]) -> dict[str, objec
         })
 
     return {
-        "schema_version": 1, "profile": "saved-http-posture.v1", "source_kind": "operator-supplied",
+        "schema_version": 1, "profile": _SCAN_PROFILE, "source_kind": _SOURCE_KIND,
         "inputs": inputs, "counts": counts,
     }

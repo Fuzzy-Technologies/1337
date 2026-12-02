@@ -24,6 +24,7 @@ from fuzzy1337.model import (
     SecurityObject,
 )
 from fuzzy1337.scope import LocalScopeStore, ScopeSnapshot
+from fuzzy1337.web_saved_scan import ValidateSavedWebScan
 from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration, WorkspaceLens
 
 __all__ = ["PersistSavedWebScan"]
@@ -57,7 +58,8 @@ def SavedWebScanEvidence(scan: dict[str, object]) -> bytes:
     """
 
     return json.dumps(
-        scan, sort_keys=True, ensure_ascii=True, allow_nan=False, separators=(",", ":"),
+        ValidateSavedWebScan(scan), sort_keys=True, ensure_ascii=True, allow_nan=False,
+        separators=(",", ":"),
     ).encode("ascii")
 
 
@@ -74,11 +76,12 @@ def ProjectSavedWebScan(
         The proposed model and its single in-memory transition from an empty model.
     """
 
+    snapshot = ValidateSavedWebScan(scan)
     original = record.provenance
     objects: list[SecurityObject] = []
     observations: list[Observation] = []
 
-    for row in cast(list[SavedWebInput], scan["inputs"]):
+    for row in cast(list[SavedWebInput], snapshot["inputs"]):
         profile = row["profile"]
         identity = ObjectIdentity(original.workspace_id, ObjectKind.ASSET,
             f"saved-web-input:{row['position']}:{profile}:{row['input_sha256']}")
@@ -117,7 +120,7 @@ def PersistSavedWebScan(workspaceRoot: Path, scan: dict[str, object]) -> dict[st
         Verified revisions, evidence manifest ID, and explicit finding and source counts.
 
     Raises:
-        ValueError: The supplied path or persisted state fails validation.
+        ValueError: The redacted scan schema, supplied path or saved state fails validation.
         OSError: An owning store cannot create, save, or reopen its local state.
         EvidenceError: The immutable result evidence cannot be published or verified.
     """
@@ -137,7 +140,7 @@ def PersistSavedWebScan(workspaceRoot: Path, scan: dict[str, object]) -> dict[st
         EvidenceProvenance(workspace.workspace_id, scope.Reference(), SAVED_WEB_SOURCE_ID,
                            SAVED_WEB_SOURCE_VERSION, None, retainedAt, retainedAt))
     modelStore = LocalModelStore(workspaceStore.root)
-    model, delta = ProjectSavedWebScan(scan, record)
+    model, delta = ProjectSavedWebScan(json.loads(payload), record)
     modelStore.Create()
     modelStore.Save(model, expected_revision=delta.previous_revision)
     workspace = workspaceStore.Save(replace(workspace,

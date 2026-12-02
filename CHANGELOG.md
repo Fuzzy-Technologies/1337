@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 100 — v0.4.100 — 2026-12-02
+
+#### Digest
+
+- Verify reduced saved-response records before retaining or rendering them.
+
+#### Security
+
+- Reject undeclared fields and inconsistent saved-posture results at the SDK
+  boundary. Model and retained evidence use the same validated snapshot.
+
 ### Patch 99 — v0.4.99 — 2026-12-02
 
 #### Digest
