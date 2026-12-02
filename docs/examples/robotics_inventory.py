@@ -6,9 +6,11 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
+from fuzzy1337.adapters import EvidenceReference
 from fuzzy1337.evidence import EvidenceProvenance, EvidenceRecord, LocalEvidenceStore
 from fuzzy1337.model import (
     CanonicalModelJson,
@@ -34,24 +36,46 @@ SOFTWARE_KEY = "example-inventory-agent"
 ROBOT_KEY = "example-robot"
 COMPUTE_KEY = "example-compute-unit"
 FIRMWARE_KEY = "example-firmware"
+EVIDENCE_ROLE = "inventory"
+EVIDENCE_MEDIA_TYPE = "application/json"
 
 
-def SaveFixtureEvidence(
-    store: LocalEvidenceStore, workspaceId: str, sourceId: str,
-    targetReference: str, payload: dict[str, object],
-) -> tuple[EvidenceRecord, ModelProvenance]:
-    """Store the fixed source document and attribute its model interpretation to those bytes."""
+class FixtureIdentityConflict(ValueError):
+    """A fixture object or edge reference is already occupied by different facts."""
+
+
+def PlanFixtureEvidence(
+    workspaceId: str, sourceId: str, targetReference: str, payload: bytes,
+) -> tuple[EvidenceProvenance, ModelProvenance]:
+    """Prepare expected attribution for collision checks without publishing evidence."""
 
     source = EvidenceProvenance(
         workspaceId, SCOPE_REFERENCE, sourceId, "1", None, OBSERVED_AT, OBSERVED_AT,
     )
-    record = store.Put(CanonicalModelJson(payload), "inventory", "application/json", source)
+    digest = hashlib.sha256(payload).hexdigest()
+    reference = EvidenceReference(
+        EVIDENCE_ROLE, f"blobs/sha256/{digest}", digest, EVIDENCE_MEDIA_TYPE, len(payload),
+    )
     provenance = ModelProvenance(
         sourceId, f"run:{sourceId}", OBSERVED_AT, SCOPE_REFERENCE, targetReference,
-        source.source_version, (record.reference,),
+        source.source_version, (reference,),
     )
 
-    return record, provenance
+    return source, provenance
+
+
+def SaveFixtureEvidence(
+    store: LocalEvidenceStore, payload: bytes, source: EvidenceProvenance,
+    planned: ModelProvenance,
+) -> EvidenceRecord:
+    """Publish fixture bytes through the owner and verify the planned reference before model use."""
+
+    record = store.Put(payload, EVIDENCE_ROLE, EVIDENCE_MEDIA_TYPE, source)
+
+    if (record.reference,) != planned.evidence_references:
+        raise RuntimeError("Stored evidence does not match the fixture attribution")
+
+    return record
 
 
 def Populate(workspaceRoot: Path) -> dict[str, object]:
@@ -75,9 +99,9 @@ def Populate(workspaceRoot: Path) -> dict[str, object]:
         current = model.Create()
 
     hostIdentity = ObjectIdentity(workspaceId, ObjectKind.HOST, HOST_KEY)
-    itRecord, itSource = SaveFixtureEvidence(
-        evidence, workspaceId, "synthetic.it-inventory", hostIdentity.Reference(),
-        {"host": HOST_KEY, "uses_technology": SOFTWARE_KEY},
+    itPayload = CanonicalModelJson({"host": HOST_KEY, "uses_technology": SOFTWARE_KEY})
+    itCollection, itSource = PlanFixtureEvidence(
+        workspaceId, "synthetic.it-inventory", hostIdentity.Reference(), itPayload,
     )
     host = SecurityObject(hostIdentity, {"label": "Synthetic inventory host"}, (itSource,))
     software = SecurityObject(
@@ -88,12 +112,11 @@ def Populate(workspaceRoot: Path) -> dict[str, object]:
         RelationKind.USES_TECHNOLOGY, host.Reference(), software.Reference(),
         provenance=(itSource,),
     )
-    ordinary, _ = current.Apply(objects=(host, software), relations=(usesTechnology,))
-    ordinary = model.Save(ordinary, expected_revision=current.revision)
-
-    roboticsRecord, roboticsSource = SaveFixtureEvidence(
-        evidence, workspaceId, "synthetic.robotics-inventory", "fixture:robotics-cell",
+    roboticsPayload = CanonicalModelJson(
         {"contains": [ROBOT_KEY, COMPUTE_KEY], "deployed_on": [FIRMWARE_KEY, COMPUTE_KEY]},
+    )
+    roboticsCollection, roboticsSource = PlanFixtureEvidence(
+        workspaceId, "synthetic.robotics-inventory", "fixture:robotics-cell", roboticsPayload,
     )
     robot = BuildRoboticsInventoryObject(
         workspaceId, RoboticsInventoryKind.ROBOT, ROBOT_KEY, provenance=roboticsSource,
@@ -109,6 +132,25 @@ def Populate(workspaceRoot: Path) -> dict[str, object]:
     )
     deployedOn = BuildRoboticsInventoryRelation(
         RelationKind.DEPLOYED_ON, firmware, compute, provenance=roboticsSource,
+    )
+    planned = {item.Reference(): item for item in (
+        host, software, robot, compute, firmware, usesTechnology, contains, deployedOn,
+    )}
+
+    for existing in (*current.objects, *current.relations):
+        reference = existing.Reference()
+        expected = planned.get(reference)
+
+        if expected is not None and expected != existing:
+            raise FixtureIdentityConflict(
+                f"Workspace already has a different record at fixture reference {reference}",
+            )
+
+    itRecord = SaveFixtureEvidence(evidence, itPayload, itCollection, itSource)
+    ordinary, _ = current.Apply(objects=(host, software), relations=(usesTechnology,))
+    ordinary = model.Save(ordinary, expected_revision=current.revision)
+    roboticsRecord = SaveFixtureEvidence(
+        evidence, roboticsPayload, roboticsCollection, roboticsSource,
     )
     coexistence, _ = ordinary.Apply(
         objects=(robot, compute, firmware), relations=(contains, deployedOn),
@@ -136,7 +178,14 @@ def Main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workspace", type=Path, help="existing synthetic workspace directory")
     options = parser.parse_args()
-    print(json.dumps(Populate(options.workspace), indent=2, sort_keys=True))
+
+    try:
+        receipt = Populate(options.workspace)
+
+    except FixtureIdentityConflict as error:
+        parser.error(str(error))
+
+    print(json.dumps(receipt, indent=2, sort_keys=True))
 
     return 0
 

@@ -34,7 +34,7 @@ from fuzzy1337.adapters import (
     RelationEnrichment,
 )
 from fuzzy1337.evidence import EvidenceProvenance, LocalEvidenceStore
-from fuzzy1337.lenses import LensQuery, ResolveLens
+from fuzzy1337.lenses import LENS_CATALOG, LensQuery
 from fuzzy1337.model import (
     LocalModelStore,
     ModelProvenance,
@@ -404,7 +404,9 @@ def test_ProviderReferenceChangesNeverCreateAnotherAuthoritativeObjectModel(tmp_
     } for item in enriched.objects), "Second provider enrichment lost one provider's attribution"
 
 
-def RunRoboticsExample(workspace: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def RunRoboticsExample(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, *, expectedExit: int = 0,
+) -> None:
     """Use the documented script entry point with live transport and process tripwires."""
 
     def Refuse(*args: object, **kwargs: object) -> NoReturn:
@@ -423,7 +425,7 @@ def RunRoboticsExample(workspace: Path, monkeypatch: pytest.MonkeyPatch) -> None
         with pytest.raises(SystemExit) as result:
             runpy.run_path(str(ROBOTICS_EXAMPLE), run_name="__main__")
 
-    assert result.value.code == 0, "The documented example entry point did not succeed"
+    assert result.value.code == expectedExit, "The example entry point returned the wrong status"
 
 
 def test_RoboticsExamplePreservesOrdinaryInventoryAndEvidenceAcrossRelocation(
@@ -499,14 +501,22 @@ def test_RoboticsExamplePreservesOrdinaryInventoryAndEvidenceAcrossRelocation(
         relation_kinds=(RelationKind.CONTAINS, RelationKind.DEPLOYED_ON),
         attributes_match={"domain_profile": "robotics"},
     )
-    roboticsView = ResolveLens("devsecops").Project(saved, query)
-    assert set(roboticsView["object_references"]) == {
+    expectedRoboticsObjects = {
         ref for key, ref in references.items() if key.startswith("robotics/")
-    }, "Shared lens did not select the typed robotics assets"
-    assert set(roboticsView["relation_references"]) == {
+    }
+    expectedRoboticsRelations = {
         relations[RelationKind.CONTAINS].Reference(),
         relations[RelationKind.DEPLOYED_ON].Reference(),
-    }, "Shared lens did not expose both passive inventory relations"
+    }
+
+    for lens in LENS_CATALOG:
+        roboticsView = lens.Project(saved, query)
+        assert set(roboticsView["object_references"]) == expectedRoboticsObjects, (
+            f"{lens.identifier} did not select the typed robotics assets"
+        )
+        assert set(roboticsView["relation_references"]) == expectedRoboticsRelations, (
+            f"{lens.identifier} did not expose both passive inventory relations"
+        )
 
     relocated = tmp_path / "relocated"
     workspace.rename(relocated)
@@ -552,4 +562,42 @@ def test_RoboticsExamplePreservesOrdinaryInventoryAndEvidenceAcrossRelocation(
     assert {path.relative_to(relocated): path.read_bytes()
             for path in relocated.rglob("*") if path.is_file()} == before, (
         "Exact replay changed authoritative workspace, model or evidence bytes"
+    )
+
+
+@pytest.mark.parametrize(("kind", "key"), [
+    (ObjectKind.HOST, "192.0.2.10"),
+    (ObjectKind.ASSET, "robotics/robot/example-robot"),
+])
+def test_RoboticsExampleRefusesOccupiedFixtureIdentityBeforeWriting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+    kind: ObjectKind, key: str,
+) -> None:
+    """Ordinary or robotics key conflicts preserve all model and evidence bytes."""
+
+    workspace = tmp_path / "occupied"
+    workspaceId = "occupied-fixture-key"
+    LocalWorkspaceStore(workspace).Create(WorkspaceConfiguration("Synthetic conflict"), workspaceId)
+    model = LocalModelStore(workspace)
+    empty = model.Create()
+    identity = ObjectIdentity(workspaceId, kind, key)
+    origin = ModelProvenance(
+        "synthetic.previous-inventory", "run:previous-source", "2026-01-01T00:00:00Z",
+        "scope:synthetic-inventory", identity.Reference(),
+    )
+    existing = SecurityObject(identity, {"label": "Prior record using the fixture key"}, (origin,))
+    seeded, _ = empty.Apply(objects=(existing,))
+    saved = model.Save(seeded, expected_revision=empty.revision)
+    before = {path.relative_to(workspace): path.read_bytes()
+              for path in workspace.rglob("*") if path.is_file()}
+    RunRoboticsExample(workspace, monkeypatch, expectedExit=2)
+    captured = capsys.readouterr()
+
+    assert identity.Reference() in captured.err and not captured.out, (
+        "A collision must report its reference without a success receipt"
+    )
+    assert model.Open() == saved, "Refused example changed the authoritative model"
+    assert {path.relative_to(workspace): path.read_bytes()
+            for path in workspace.rglob("*") if path.is_file()} == before, (
+        "Refused example published evidence or changed workspace files"
     )
