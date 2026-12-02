@@ -763,6 +763,14 @@ source = "src/fuzzy1337/robotics_inventory.py"
 mode = "authored"
 page = "api/fuzzy1337.robotics_inventory.md"
 
+[[exclusions]]
+symbol = "fuzzy1337.robotics_inventory.MatchesRole"
+reason = "Internal endpoint validation excluded from module __all__."
+
+[[exclusions]]
+symbol = "fuzzy1337.robotics_inventory.RequireInventoryEvidence"
+reason = "Internal evidence validation excluded from module __all__."
+
 [[surfaces]]
 module = "fuzzy1337.journeys"
 source = "src/fuzzy1337/journeys.py"

@@ -17,6 +17,12 @@ from fuzzy1337.model import (
 )
 from fuzzy1337.workspace import RequireWorkspaceText
 
+__all__ = (
+    "BuildRoboticsInventoryObject",
+    "BuildRoboticsInventoryRelation",
+    "RoboticsInventoryKind",
+)
+
 
 class RoboticsInventoryKind(StrEnum):
     """Classify a canonical Asset within the experimental robotics inventory profile."""
@@ -26,8 +32,15 @@ class RoboticsInventoryKind(StrEnum):
     FIRMWARE = "firmware"
 
 
-def _RequireInventoryEvidence(provenance: ModelProvenance) -> None:
-    """Require typed attribution with at least one evidence reference."""
+def RequireInventoryEvidence(provenance: ModelProvenance) -> None:
+    """Require typed attribution with at least one evidence reference.
+
+    Args:
+        provenance: Attribution supplied for an inventory fact.
+
+    Raises:
+        ValueError: The attribution is untyped or lacks evidence references.
+    """
 
     if not isinstance(provenance, ModelProvenance) or not provenance.evidence_references:
         raise ValueError("robotics inventory requires ModelProvenance with evidence references")
@@ -55,7 +68,7 @@ def BuildRoboticsInventoryObject(
         raise ValueError("kind must be a RoboticsInventoryKind")
 
     RequireWorkspaceText(key, "robotics inventory key")
-    _RequireInventoryEvidence(provenance)
+    RequireInventoryEvidence(provenance)
 
     return SecurityObject(
         ObjectIdentity(workspaceId, ObjectKind.ASSET, f"robotics/{kind.value}/{key}"),
@@ -63,8 +76,16 @@ def BuildRoboticsInventoryObject(
     )
 
 
-def _MatchesRole(item: SecurityObject, role: RoboticsInventoryKind) -> bool:
-    """Check the profile marker, role, and canonical identity of an endpoint."""
+def MatchesRole(item: SecurityObject, role: RoboticsInventoryKind) -> bool:
+    """Check the profile marker, role, and canonical identity of an endpoint.
+
+    Args:
+        item: Candidate endpoint supplied to the relation builder.
+        role: Expected role for that end of the declared relation.
+
+    Returns:
+        Whether the candidate is an Asset with the expected profile identity and markers.
+    """
 
     if not isinstance(item, SecurityObject) or item.identity.kind is not ObjectKind.ASSET:
         return False
@@ -106,7 +127,7 @@ def BuildRoboticsInventoryRelation(
     else:
         raise ValueError("robotics inventory requires CONTAINS or DEPLOYED_ON")
 
-    if not _MatchesRole(source, sourceRole) or not _MatchesRole(
+    if not MatchesRole(source, sourceRole) or not MatchesRole(
         target, RoboticsInventoryKind.COMPUTE_UNIT,
     ):
         raise ValueError("robotics inventory endpoints must match the declared roles and direction")
@@ -114,6 +135,6 @@ def BuildRoboticsInventoryRelation(
     if source.identity.workspace_id != target.identity.workspace_id:
         raise ValueError("robotics inventory endpoints must belong to the same workspace")
 
-    _RequireInventoryEvidence(provenance)
+    RequireInventoryEvidence(provenance)
 
     return Relation(kind, source.Reference(), target.Reference(), provenance=(provenance,))
