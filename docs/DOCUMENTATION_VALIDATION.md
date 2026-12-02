@@ -40,6 +40,19 @@ and fails when no browser is available. The fixed first-party renderer uses
 documentation output, has no deployment authority, and denies remote DNS.
 Markup or JavaScript-resource presence alone does not prove formula rendering.
 
+For a material API reference interface change, include
+`[api-reference-browser-checkpoint]` in the same-repository pull request to
+`develop`. Its ready Documentation run installs the locked browser extra in a
+separate environment and uses the runner's Chrome installation. It serves the
+generated API files through a loopback server and blocks requests outside that
+origin. The check covers the landing page and the `LocalWorkspaceStore.Open`
+deep link in every locale, both themes, and desktop
+and mobile viewports. It also checks keyboard controls and real search results.
+The checkpoint installs Ubuntu's CJK system fonts and verifies the platform font
+Chrome uses for the visible Chinese notice. The existing documentation evidence
+artifact includes the 24 screenshots, Chrome version, JUnit results, font proof,
+and bounded browser diagnostics for any failing cases.
+
 Build staged product sources with the official pinned `actions/jekyll-build-pages`
 action as the workflow does, or an equivalent installed GitHub Pages Jekyll stack:
 

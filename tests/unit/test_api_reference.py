@@ -20,6 +20,7 @@ import tomlkit
 from tools import locale_documentation as LOCALE
 
 ROOT = Path(__file__).resolve().parents[2]
+REFERENCE_STYLESHEET = "assets/stylesheets/1337.css"
 SPEC = importlib.util.spec_from_file_location(
     "api_reference", ROOT / "tools/build_api_reference.py"
 )
@@ -80,6 +81,50 @@ def test_ReferenceBrandingRetainsApprovedArtworkAndThemeControls() -> None:
     )
 
 
+def RelativeLuminance(rgb: str) -> float:
+    """Return the WCAG relative luminance of a six-digit sRGB color."""
+
+    channels = [int(rgb[index:index + 2], 16) / 255 for index in (0, 2, 4)]
+    linear = [
+        value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+        for value in channels
+    ]
+
+    return sum(value * weight for value, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
+
+
+@pytest.mark.parametrize("scheme", ("slate", "default"))
+def test_ReferenceControlsKeepReadableText(scheme: str) -> None:
+    """Require normal-text contrast on the search status and navigation controls."""
+
+    css = (ROOT / "docs/site/content/en" / REFERENCE_STYLESHEET).read_text(encoding="utf-8")
+    schemeRules = css.split(f'[data-md-color-scheme="{scheme}"] {{', 1)[1].split("}", 1)[0]
+    colors = dict(re.findall(r"(--reference-[\w-]+):\s*#([\da-f]{6});", schemeRules))
+    inherited = dict(re.findall(r"(--md-[\w-]+):\s*var\((--reference-[\w-]+)\);", css))
+    backgrounds = {
+        selector.strip(): color
+        for selectors, color in re.findall(
+            r"^(\.[^{}]+)\{\s*background-color:\s*var\((--reference-[\w-]+)\);\s*\}",
+            css, flags=re.MULTILINE,
+        )
+        for selector in selectors.split(",")
+    }
+    controls = {
+        ".md-search-result__meta": "--md-default-fg-color--light",
+        ".md-nav--primary .md-nav[data-md-level] > .md-nav__title": "--md-default-fg-color--light",
+        ".md-select__link:focus": "--md-accent-fg-color",
+    }
+
+    for selector, foreground in controls.items():
+        background = backgrounds.get(selector, inherited["--md-default-fg-color--lightest"])
+        darker, lighter = sorted((
+            RelativeLuminance(colors[inherited[foreground]]),
+            RelativeLuminance(colors[background]),
+        ))
+        ratio = (lighter + 0.05) / (darker + 0.05)
+        assert ratio >= 4.5, f"{selector} text contrast in {scheme} is {ratio:.2f}:1"
+
+
 def SmallProject(parent: Path) -> tuple[Path, Path]:
     """Create a minimal static source and matching installed-wheel layout fixture."""
 
@@ -104,6 +149,9 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
     (content / "assets/images").mkdir()
     shutil.copyfile(ROOT / "static/images/1337-logo.png",
                     content / "assets/images/1337-logo.png")
+    stylesheet = content / REFERENCE_STYLESHEET
+    stylesheet.parent.mkdir()
+    shutil.copyfile(ROOT / "docs/site/content/en" / REFERENCE_STYLESHEET, stylesheet)
     (content / "index.md").write_text("# Static fixture\n\n$value$\n")
     (content / "api.md").write_text("# Fixture contract\n\n::: docfixture\n")
     (content / "assets/mathjax/tex-mml-svg.js").write_text("/* Formula renderer fixture. */\n")
@@ -317,6 +365,21 @@ def test_OutputRequiresSearchAndModuleAnchors(tmp_path: Path) -> None:
         API.CheckOutput(tmp_path, [module], "/1337/api/latest/en/")
 
 
+def test_MissingCanonicalSearchEntryFailsBeforeRewritingIndex(tmp_path: Path) -> None:
+    """Reject an index that omits an inventoried public section."""
+
+    index = tmp_path / "search/search_index.json"
+    index.parent.mkdir()
+    original = b'{"docs":[{"location":"api/#docfixture"}]}'
+    index.write_bytes(original)
+    module = {"module": "docfixture", "page": "api.md", "symbols": ["docfixture.Execute"]}
+
+    with pytest.raises(ValueError, match=r"search is missing.*docfixture\.Execute"):
+        API.AddCanonicalSearchIdentifiers(tmp_path, [module])
+
+    assert index.read_bytes() == original, "A failed update must retain the original index bytes"
+
+
 def test_OutputRequiresSourceAndFormulaResources(tmp_path: Path) -> None:
     """Reject rendering configurations that suppress source contracts or formula resources."""
 
@@ -417,6 +480,10 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
     pytest.importorskip("mkdocs", reason="Strict rendering requires the separate docs tooling lock")
     pytest.importorskip("mkdocstrings_handlers.python")
     root, installed = SmallProject(tmp_path)
+    modulePage = root / "docs/site/content/en/api.md"
+    with modulePage.open("a", encoding="utf-8") as page:
+        page.write("\n## Other information { #docfixture.Hidden }\n\nAuthored fixture section.\n")
+
     monkeypatch.setattr(sys, "meta_path", list(sys.meta_path))
     API.Render(root, installed)
     evidence = json.loads((root / "_build/docs/api-build.json").read_text())
@@ -436,6 +503,29 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
         assert (output / "assets/images/1337-logo.png").read_bytes() == (
             ROOT / "static/images/1337-logo.png"
         ).read_bytes(), "Every locale must contain the unchanged approved artwork"
+        assert f'href="{REFERENCE_STYLESHEET}"' in rendered, (
+            "The API landing must load its own reference stylesheet"
+        )
+        assert 'class="md-search-result__meta"' in rendered, (
+            "The rendered search status must match the stylesheet's contrast rule"
+        )
+        assert re.search(r'<nav class="md-nav" data-md-level="1"[^>]*>\s*'
+                         r'<label class="md-nav__title"', rendered), (
+            "The nested mobile navigation title must match the stylesheet's contrast rule"
+        )
+        assert 'class="md-select__link"' in rendered, (
+            "The rendered language menu links must match the stylesheet's focus rule"
+        )
+        assert 'href="https://fuzzy-technologies.com/">Fuzzy Technologies</a>' in rendered, (
+            "The API footer must link the Fuzzy Technologies brand to the company site"
+        )
+        module = (output / "api/index.html").read_text(encoding="utf-8")
+        assert f'href="../{REFERENCE_STYLESHEET}"' in module, (
+            "Nested API pages must load the same locale-relative stylesheet"
+        )
+        assert (output / REFERENCE_STYLESHEET).read_bytes() == (
+            ROOT / "docs/site/content/en" / REFERENCE_STYLESHEET
+        ).read_bytes(), "Each rendered locale must contain the approved stylesheet"
 
     for locale in ("ru", "zh-cn"):
         rendered = (root / f"_build/api-reference/{locale}/api/index.html").read_text(
@@ -443,6 +533,64 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
         assert "English fallback" in rendered, "Missing translations must expose fallback visibly"
         assert fallbackMessages[locale] in rendered, "Readers must receive a localized explanation"
         assert "docfixture.Execute" in rendered, "Static renderer must expose public symbol anchors"
+
+    AssertRenderedSearch(root / "_build/api-reference", fallbackMessages)
+
+
+def AssertRenderedSearch(output: Path, fallbackMessages: dict[str, str]) -> None:
+    """Query the exact generated Material worker and index in each fixture locale.
+
+    Args:
+        output: Rendered locale roots from the strict installed-source fixture.
+        fallbackMessages: Visible text in the Russian and Chinese fixture pages.
+    """
+
+    node = shutil.which("node")
+    assert node is not None, "Node.js is required to exercise the generated Material search worker"
+    nativeQueries = {
+        "en": "Static fixture",
+        "ru": fallbackMessages["ru"].split()[0],
+        "zh-cn": fallbackMessages["zh-cn"].partition("\u3002")[0],
+    }
+    canonical = "docfixture.Execute"
+    symbolLocation = f"api/#{canonical}"
+    internal = "docfixture.Hidden"
+    absent = "absentsearchfixture"
+
+    for locale, nativeQuery in nativeQueries.items():
+        site = output / locale
+        results = json.loads(subprocess.check_output([
+            node, str(ROOT / "tests/unit/api_reference_search.mjs"), str(site),
+            "docfixture", canonical, "Execute", nativeQuery, internal, absent,
+        ], cwd=ROOT, timeout=30))
+        assert results[canonical] == [[symbolLocation, "api/"]], (
+            f"{locale} full symbol query must link to its section"
+        )
+        assert any("api/#docfixture" in group and "api/" in group
+                   for group in results["docfixture"]), (
+            f"{locale} module query must link to the module"
+        )
+        assert symbolLocation in results["Execute"][0], f"{locale} short name must find its symbol"
+        assert any("" in group for group in results[nativeQuery]), (
+            f"{locale} localized prose must remain searchable"
+        )
+        assert results[internal] == results[absent] == [], (
+            f"{locale} unrelated queries must stay unmatched"
+        )
+
+        index = json.loads((site / "search/search_index.json").read_bytes())
+        entries = {entry["location"]: entry for entry in index["docs"]}
+        identifiers = {
+            location: entry["identifier"] for location, entry in entries.items()
+            if "identifier" in entry
+        }
+        assert identifiers == {"api/#docfixture": "docfixture", symbolLocation: canonical}, (
+            f"{locale} search aliases must bind only the checked module and symbol sections"
+        )
+        assert f"api/#{internal}" in entries, (
+            "Exercise an existing authored anchor outside the inventory"
+        )
+        assert canonical not in entries[symbolLocation]["title"], "Keep the original visible title"
 
 
 @pytest.mark.parametrize("condition", ("inside", "missing", "uninstalled"))
@@ -1223,7 +1371,9 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
             'Each immutable locale sitemap must contain its release-specific route'
         )
         search = json.loads((versionRoot / locale / "search/search_index.json").read_bytes())
-        assert any("docfixture.Execute" in str(document) for document in search["docs"]), (
+        assert any(document.get("identifier") == "docfixture.Execute"
+                   and document["location"] == "api/#docfixture.Execute"
+                   for document in search["docs"]), (
             'Each immutable locale search index must expose the documented fixture symbol'
         )
         assert (versionRoot / locale / "assets/images/1337-logo.png").is_file(), (

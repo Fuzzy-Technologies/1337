@@ -484,6 +484,43 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
     }
 
 
+def AddCanonicalSearchIdentifiers(site: Path, modules: list[dict]) -> None:
+    """Index canonical Python names on their existing generated search entries.
+
+    Args:
+        site: Fresh locale output owned by the documentation renderer.
+        modules: Surface records declaring module pages and public symbol anchors.
+
+    Raises:
+        ValueError: A declared module page or public symbol is missing from the search index.
+        OSError: The generated search index cannot be read or written.
+    """
+
+    indexPath = site / "search/search_index.json"
+    index = json.loads(indexPath.read_bytes())
+    identifiers = {}
+
+    for module in modules:
+        route = f"{module['page'].removesuffix('.md')}/"
+
+        for identifier in (module["module"], *module["symbols"]):
+            identifiers[f"{route}#{identifier}"] = identifier
+
+    for document in index["docs"]:
+        identifier = identifiers.pop(unquote(document["location"]), None)
+
+        if identifier is not None:
+            document["identifier"] = identifier
+
+    if identifiers:
+        missing = ", ".join(sorted(identifiers.values()))
+        raise ValueError(f"Generated API search is missing canonical identifiers: {missing}")
+
+    indexPath.write_text(
+        json.dumps(index, separators=(",", ":"), allow_nan=False), encoding="utf-8"
+    )
+
+
 def PreparePublicOutput(site: Path) -> None:
     """Remove generated renderer auxiliaries outside the reviewed public artifact contract.
 
@@ -718,6 +755,12 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
                 config["site_dir"] = str(rendered)
                 config["site_url"] = "https://fuzzy-technologies.github.io" + baseUrl
                 config["theme"]["language"] = "zh" if locale == "zh-cn" else locale
+
+                if locale == "zh-cn":
+                    # Wildcard queries bypass stemming, so index identifiers as written.
+                    # Keep Material's Chinese punctuation and segmentation behavior.
+                    config["plugins"][0]["search"]["pipeline"] = []
+
                 config["extra"]["alternate"] = [
                     {**entry, "link": "https://fuzzy-technologies.github.io"
                      + f"{manifest['publicationPath']}/api/{channel}/{target}/"}
@@ -743,6 +786,7 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
                 configPath.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
                 build(load_config(config_file=str(configPath)), dirty=False)
                 PreparePublicOutput(rendered)
+                AddCanonicalSearchIdentifiers(rendered, surfaces)
                 checked = CheckOutput(rendered, surfaces, baseUrl)
                 destination = output / locale
 
