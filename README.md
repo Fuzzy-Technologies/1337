@@ -6,13 +6,13 @@
 
 > Models reason. 1337 keeps state, governs execution, and preserves evidence.
 
-[Product site](https://fuzzy-technologies.com/1337/) · [Operator guide](https://fuzzy-technologies.com/1337/guide/en/) · [Python API 0.4.0](https://fuzzy-technologies.com/1337/api/0.4.0/en/) · [Release notes and downloads](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)
+[Product site](https://fuzzy-technologies.com/1337/) · [0.4.0 quickstart](https://fuzzy-technologies.com/1337/guide/en/quickstart/) · [0.4.0 operator guide](https://fuzzy-technologies.com/1337/guide/en/) · [Latest Python API reference](https://fuzzy-technologies.com/1337/api/latest/en/) · [Documentation versions](#documentation-versions) · [Release notes and downloads](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)
 
 1337 gives security engineers, AI agents and CI/CD pipelines a local workbench for assessment and investigation. Start from saved findings and trace them back to the original evidence. Share the complete review folder so a colleague can verify the records and reproduce the report offline.
 
 ## Open your first report
 
-Use a fresh virtual environment with **CPython 3.13 or newer** and choose a directory where `portal-review` does not yet exist. The version command should print `1337 0.4.0`. [Windows, PyCharm and Linux/macOS setup](https://fuzzy-technologies.com/1337/guide/en/quickstart/) · [PyPI](https://pypi.org/project/1337/0.4.0/)
+Use a fresh virtual environment with **CPython 3.13 or newer** and choose a directory where `portal-review` does not yet exist. The version command should print `1337 0.4.0`. After installation, the demo runs offline using bundled records. [Windows, PyCharm and Linux/macOS setup](https://fuzzy-technologies.com/1337/guide/en/quickstart/) · [PyPI](https://pypi.org/project/1337/0.4.0/)
 
 ```sh
 python -m pip install 1337==0.4.0
@@ -139,13 +139,12 @@ manifests yourself before selection. 1337 supplies no configuration renderer.
 The image inventory view does not decide license compliance or runtime reachability;
 broader SBOM semantics and live runtime correlation continue in M4.
 
-The [v0.3.0 release card](docs/releases/v0.3.0.md) records that release's
-workflows, examples and validation.
+## Documentation versions
 
-[Published documentation](https://fuzzy-technologies.github.io/1337/) follows
-`master` and covers the 0.4.0 quickstart above. For an existing 0.3.0 installation,
-use the [0.3.0 operator handbook](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/)
-or the [tag-pinned v0.3.0 documentation](https://github.com/Fuzzy-Technologies/1337/tree/v0.3.0/docs).
+- **0.4.0** · [Operator guide](https://fuzzy-technologies.com/1337/guide/en/) · [Python API reference](https://fuzzy-technologies.com/1337/api/0.4.0/en/) · [Tag-pinned documentation](https://github.com/Fuzzy-Technologies/1337/tree/v0.4.0/docs)
+- **0.3.0** · [Operator handbook](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/) · [Python API reference](https://fuzzy-technologies.com/1337/api/0.3.0/en/) · [Tag-pinned documentation](https://github.com/Fuzzy-Technologies/1337/tree/v0.3.0/docs) · [Release card](docs/releases/v0.3.0.md)
+
+[Published documentation](https://fuzzy-technologies.github.io/1337/) follows `master`.
 For development builds, use the `docs/` directory from the same source revision.
 The [v0.2.1 documentation](https://github.com/Fuzzy-Technologies/1337/tree/v0.2.1/docs)
 remains available for [the v0.2.1 release](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.2.1).
