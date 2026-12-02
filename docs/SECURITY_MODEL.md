@@ -85,52 +85,24 @@ retain section completeness and verified redacted source context.
 
 ## Passive robotics inventory
 
-Under [ADR 0011](adr/0011-domain-profiles-for-robotics-and-cyber-physical-systems.md),
-`fuzzy1337.robotics_inventory` provides Experimental constructors for three
-inventory roles. Each is an `ObjectKind.ASSET` with `domain_profile="robotics"`,
-its `robotics_kind` value, and an identity key `robotics/<role>/<key>`. The
-caller supplies a stable workspace-local key within the role. Use these key
-prefixes for robotics records in the workspace. An existing Asset with an exact
-matching key has the same identity and receives the usual attribute and
-provenance update. Identity excludes mutable metadata and provenance.
+The [Robotics/CPS inventory profile v1](ROBOTICS_INVENTORY.md) defines the
+Experimental `fuzzy1337.robotics_inventory` Asset roles, directed relation
+kinds and evidence attribution. It retains the same canonical Assets,
+Relations and observations used by IT inventory. Use the existing snapshot
+or an explicit `LensQuery` to read records based on their supplied evidence.
 
-| Role           | Inventory record   |
-| -------------- | ------------------ |
-| `robot`        | Robot asset        |
-| `compute-unit` | Compute unit asset |
-| `firmware`     | Firmware artifact  |
-
-Constructors accept two directed relationships with distinct relation IDs.
-
-| Relation      | Source     | Destination    |
-| ------------- | ---------- | -------------- |
-| `contains`    | `robot`    | `compute-unit` |
-| `deployed-on` | `firmware` | `compute-unit` |
-
-Both constructors require supplied provenance with an evidence reference. A
-relation also requires matching endpoint roles and the same workspace. Deployment
-records a supplied inventory fact. The constructor performs no evidence reads
-or hardware operations. The evidence store handles byte verification and
-`ModelState.Apply` checks that relation endpoints exist in the resulting model.
-The shared model requires distinct endpoints and evidence references on every
-`deployed-on` relation, including when a model is reopened. The robotics builder
-enforces the profile-specific endpoint roles.
-The constructors return the same `SecurityObject` and `Relation` used by IT
-inventory. Read them through `ModelState.Objects(ObjectKind.ASSET)`, the snapshot's
-relations, or an explicit typed `LensQuery` in an existing workflow lens.
-
-`deployed-on` is an additive Experimental relation kind. Existing model and lens
-documents retain their semantics at schema version 1. Readers predating this
-addition reject documents containing the new value. The offline reachability
-projection requires explicit `related-to` transitions, so neither inventory edge
-qualifies. The [synthetic example](examples/robotics_inventory.py) records and
-reopens the inventory alongside ordinary IT objects. Set `$workspace` to a new
-directory dedicated to this example.
+The [synthetic example](examples/robotics_inventory.py) records a robot,
+compute unit and firmware alongside ordinary IT objects. Set `$workspace`
+to a new directory dedicated to the example.
 
 ```bash
 1337 workspace create "$workspace" --id robotics-example --name "Synthetic robotics inventory"
 python docs/examples/robotics_inventory.py "$workspace"
 ```
+
+The [offline firmware import](FIRMWARE_INVENTORY.md) joins supplied software
+build and firmware declarations to compute units and verifies the retained
+original JSON evidence.
 
 ## Portable persistence
 

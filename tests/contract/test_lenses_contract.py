@@ -87,6 +87,9 @@ def test_ModelRelationKindsRoundTripThroughLensSchema():
     """Keep the shared relation vocabulary selectable in serialized lens metadata and views."""
 
     kinds = tuple(RelationKind)
+    assert SCHEMA["$defs"]["relationKind"]["enum"] == [kind.value for kind in kinds], (
+        "The published lens relation vocabulary differs from the canonical enum"
+    )
     descriptor = replace(
         ResolveLens("purple"), preferred_relation_kinds=kinds,
         default_query=LensQuery(relation_kinds=kinds),

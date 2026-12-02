@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 96 — v0.4.96 — 2026-12-02
+
+#### Digest
+
+- Extend offline Robotics/CPS inventory and connect firmware deployments to software builds.
+
+#### Added
+
+- Define additional robotics roles and directed, evidence-attributed inventory relationships
+  in the shared model and all four workflow lenses.
+- Import a bounded software build, firmware and compute-unit deployment record through the
+  Experimental Python SDK and verify the retained original JSON on replay.
+
 ### Patch 95 — v0.4.95 — 2026-12-02
 
 #### Digest

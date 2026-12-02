@@ -25,11 +25,83 @@ __all__ = (
 
 
 class RoboticsInventoryKind(StrEnum):
-    """Classify a canonical Asset within the experimental robotics inventory profile."""
+    """Classify canonical Assets in the Experimental Robotics/CPS inventory profile v1."""
 
     ROBOT = "robot"
     COMPUTE_UNIT = "compute-unit"
     FIRMWARE = "firmware"
+    UPDATE_ARTIFACT = "update-artifact"
+    MIDDLEWARE_DOMAIN = "middleware-domain"
+    MIDDLEWARE_NODE = "middleware-node"
+    MIDDLEWARE_PARTICIPANT = "middleware-participant"
+    TOPIC = "topic"
+    SERVICE = "service"
+    ACTION = "action"
+    SENSOR = "sensor"
+    ACTUATOR = "actuator"
+    CONTROLLER = "controller"
+    SAFETY_CONTROL = "safety-control"
+    CONTROL_CHANNEL = "control-channel"
+    TRUST_IDENTITY = "trust-identity"
+    PHYSICAL_COMPONENT = "physical-component"
+
+
+_PUBLICATION_ROLES = (
+    (RoboticsInventoryKind.MIDDLEWARE_NODE, (RoboticsInventoryKind.TOPIC,)),
+    (RoboticsInventoryKind.MIDDLEWARE_PARTICIPANT, (RoboticsInventoryKind.TOPIC,)),
+)
+_TRUST_TARGETS = (RoboticsInventoryKind.TRUST_IDENTITY,)
+_RELATION_ROLES = {
+    RelationKind.CONTAINS: (
+        (RoboticsInventoryKind.ROBOT, (
+            RoboticsInventoryKind.COMPUTE_UNIT, RoboticsInventoryKind.SENSOR,
+            RoboticsInventoryKind.ACTUATOR, RoboticsInventoryKind.CONTROLLER,
+            RoboticsInventoryKind.SAFETY_CONTROL, RoboticsInventoryKind.CONTROL_CHANNEL,
+            RoboticsInventoryKind.PHYSICAL_COMPONENT,
+        )),
+        (RoboticsInventoryKind.MIDDLEWARE_DOMAIN, (
+            RoboticsInventoryKind.MIDDLEWARE_NODE, RoboticsInventoryKind.MIDDLEWARE_PARTICIPANT,
+            RoboticsInventoryKind.TOPIC, RoboticsInventoryKind.SERVICE,
+            RoboticsInventoryKind.ACTION,
+        )),
+    ),
+    RelationKind.DEPLOYED_ON: (
+        (RoboticsInventoryKind.FIRMWARE, (RoboticsInventoryKind.COMPUTE_UNIT,)),
+        (RoboticsInventoryKind.MIDDLEWARE_NODE, (RoboticsInventoryKind.COMPUTE_UNIT,)),
+    ),
+    RelationKind.PUBLISHES_TO: _PUBLICATION_ROLES,
+    RelationKind.SUBSCRIBES_TO: _PUBLICATION_ROLES,
+    RelationKind.DECLARED_TRUST: (
+        (RoboticsInventoryKind.COMPUTE_UNIT, _TRUST_TARGETS),
+        (RoboticsInventoryKind.MIDDLEWARE_NODE, _TRUST_TARGETS),
+        (RoboticsInventoryKind.MIDDLEWARE_PARTICIPANT, _TRUST_TARGETS),
+        (RoboticsInventoryKind.UPDATE_ARTIFACT, _TRUST_TARGETS),
+    ),
+    RelationKind.DECLARED_UPDATE: (
+        (RoboticsInventoryKind.UPDATE_ARTIFACT, (
+            RoboticsInventoryKind.FIRMWARE, RoboticsInventoryKind.COMPUTE_UNIT,
+        )),
+    ),
+    RelationKind.DECLARED_COMMUNICATION: (
+        (RoboticsInventoryKind.COMPUTE_UNIT, (RoboticsInventoryKind.COMPUTE_UNIT,)),
+        (RoboticsInventoryKind.MIDDLEWARE_NODE, (
+            RoboticsInventoryKind.MIDDLEWARE_NODE, RoboticsInventoryKind.SERVICE,
+            RoboticsInventoryKind.ACTION, RoboticsInventoryKind.CONTROL_CHANNEL,
+        )),
+    ),
+    RelationKind.DECLARED_REACHABILITY: (
+        (RoboticsInventoryKind.COMPUTE_UNIT, (RoboticsInventoryKind.COMPUTE_UNIT,)),
+        (RoboticsInventoryKind.MIDDLEWARE_NODE, (RoboticsInventoryKind.MIDDLEWARE_NODE,)),
+    ),
+    RelationKind.DECLARED_CONTROL: (
+        (RoboticsInventoryKind.CONTROLLER, (RoboticsInventoryKind.ACTUATOR,)),
+        (RoboticsInventoryKind.SAFETY_CONTROL, (RoboticsInventoryKind.CONTROLLER,)),
+        (RoboticsInventoryKind.CONTROL_CHANNEL, (RoboticsInventoryKind.CONTROLLER,)),
+    ),
+    RelationKind.DECLARED_PHYSICAL_INFLUENCE: (
+        (RoboticsInventoryKind.ACTUATOR, (RoboticsInventoryKind.PHYSICAL_COMPONENT,)),
+    ),
+}
 
 
 def RequireInventoryEvidence(provenance: ModelProvenance) -> None:
@@ -103,32 +175,27 @@ def BuildRoboticsInventoryRelation(
     kind: RelationKind, source: SecurityObject, target: SecurityObject, *,
     provenance: ModelProvenance,
 ) -> Relation:
-    """Create one explicit, directed robotics inventory relationship.
+    """Create one directed v1 inventory declaration from supplied evidence attribution.
 
     Args:
-        kind: CONTAINS for robot to compute unit, or DEPLOYED_ON for firmware to compute unit.
-        source: Source Asset in the declared role for this relation.
-        target: Compute-unit Asset in the same workspace as the source.
+        kind: RelationKind defined by the Robotics/CPS inventory profile.
+        source: Profile Asset in an allowed source role for this kind.
+        target: Distinct profile Asset in an allowed role and the same workspace.
         provenance: Attribution with at least one reference supporting the relationship.
 
     Returns:
-        Shared Relation using the object references and supplied provenance.
+        Shared Relation using the references and provenance, with no inferred facts.
 
     Raises:
         ValueError: The edge kind, endpoint roles, workspace, or provenance is invalid.
     """
 
-    if kind is RelationKind.CONTAINS:
-        sourceRole = RoboticsInventoryKind.ROBOT
+    if not isinstance(kind, RelationKind) or kind not in _RELATION_ROLES:
+        raise ValueError("robotics inventory requires a profile v1 RelationKind")
 
-    elif kind is RelationKind.DEPLOYED_ON:
-        sourceRole = RoboticsInventoryKind.FIRMWARE
-
-    else:
-        raise ValueError("robotics inventory requires CONTAINS or DEPLOYED_ON")
-
-    if not MatchesRole(source, sourceRole) or not MatchesRole(
-        target, RoboticsInventoryKind.COMPUTE_UNIT,
+    if not any(
+        MatchesRole(source, sourceRole) and any(MatchesRole(target, role) for role in targetRoles)
+        for sourceRole, targetRoles in _RELATION_ROLES[kind]
     ):
         raise ValueError("robotics inventory endpoints must match the declared roles and direction")
 
