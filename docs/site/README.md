@@ -73,6 +73,10 @@ English descriptions on translated pages.
 
 Search accepts canonical Python module and fully qualified symbol names in
 every locale. Results link to the original module page or symbol section.
+The latest Russian and Simplified Chinese indexes also recognize terms from the
+API overview for opening a workspace, verifying evidence, reviewing findings and
+exporting a report. Maintain these phrases in `latestApiSearchTerms` in
+`docs/i18n/project.toml` using the inventoried module or symbol as the key.
 
 Reviewed pages require the accountable editorial and technical or mathematical
 roles, UTC review time, reviewer identity, reviewed English source hash, and

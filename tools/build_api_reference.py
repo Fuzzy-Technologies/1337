@@ -92,6 +92,15 @@ def ReadManifest(root: Path) -> dict:
     for glossary in manifest.get("glossaries", {}).values():
         LocalInput(root, glossary)
 
+    searchTerms = manifest.get("latestApiSearchTerms", {})
+    targetLocales = set(manifest["locales"]) - {"en"}
+
+    if not isinstance(searchTerms, dict) or any(
+        locale not in targetLocales or not isinstance(terms, dict)
+        for locale, terms in searchTerms.items()
+    ):
+        raise ValueError("Latest API search terms must use declared target locales")
+
     return manifest
 
 
@@ -484,21 +493,25 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
     }
 
 
-def AddCanonicalSearchIdentifiers(site: Path, modules: list[dict]) -> None:
-    """Index canonical Python names on their existing generated search entries.
+def AddSearchMetadata(
+    site: Path, modules: list[dict], operatorTerms: dict[str, list[str]] | None = None,
+) -> None:
+    """Index canonical Python names and operator phrases on checked search entries.
 
     Args:
         site: Fresh locale output owned by the documentation renderer.
         modules: Surface records declaring module pages and public symbol anchors.
+        operatorTerms: Native phrases indexed on their inventoried Python destination.
 
     Raises:
-        ValueError: A declared module page or public symbol is missing from the search index.
+        ValueError: An inventoried destination is absent or operator terms are invalid.
         OSError: The generated search index cannot be read or written.
     """
 
     indexPath = site / "search/search_index.json"
     index = json.loads(indexPath.read_bytes())
     identifiers = {}
+    unassignedTerms = dict(operatorTerms or {})
 
     for module in modules:
         route = f"{module['page'].removesuffix('.md')}/"
@@ -512,9 +525,26 @@ def AddCanonicalSearchIdentifiers(site: Path, modules: list[dict]) -> None:
         if identifier is not None:
             document["identifier"] = identifier
 
+            if identifier in unassignedTerms:
+                phrases = unassignedTerms.pop(identifier)
+
+                if not isinstance(phrases, list) or not phrases or not all(
+                    isinstance(phrase, str) and phrase.strip() for phrase in phrases
+                ):
+                    raise ValueError(f"Latest API search requires phrases for {identifier}")
+
+                document["operatorTerms"] = " ".join(phrases)
+
     if identifiers:
         missing = ", ".join(sorted(identifiers.values()))
         raise ValueError(f"Generated API search is missing canonical identifiers: {missing}")
+
+    if unassignedTerms:
+        unknown = ", ".join(sorted(unassignedTerms))
+        raise ValueError(f"Latest API search terms target unknown identifiers: {unknown}")
+
+    if operatorTerms:
+        index["config"]["fields"]["operatorTerms"] = {"boost": 1}
 
     indexPath.write_text(
         json.dumps(index, separators=(",", ":"), allow_nan=False), encoding="utf-8"
@@ -732,6 +762,7 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
     manifest = ReadManifest(root)
     surfaces = ValidateInventory(root, manifest)
     canonicalPages, approvedPages = ReadApprovedPages(root, manifest)
+    latestSearchTerms = manifest.get("latestApiSearchTerms", {})
 
     if (
         not installed_packages.is_dir()
@@ -848,7 +879,8 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
                     )
 
                 PreparePublicOutput(rendered)
-                AddCanonicalSearchIdentifiers(rendered, surfaces)
+                operatorTerms = latestSearchTerms.get(locale) if channel == "latest" else None
+                AddSearchMetadata(rendered, surfaces, operatorTerms)
                 checked = CheckOutput(rendered, surfaces, baseUrl)
                 destination = output / locale
 

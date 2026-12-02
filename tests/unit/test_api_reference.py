@@ -312,6 +312,21 @@ def test_ManifestRejectsUnsafeFieldsAndGlossaryPaths(tmp_path: Path) -> None:
         API.ReadManifest(root)
 
 
+@pytest.mark.parametrize("declaration", (
+    'latestApiSearchTerms = []', '[latestApiSearchTerms.en]', '[latestApiSearchTerms.uk]',
+    '[latestApiSearchTerms]\nru = []',
+))
+def test_OperatorSearchRequiresDeclaredTargetLocaleTables(tmp_path: Path, declaration: str) -> None:
+    """Reject nonlocalized, undeclared and malformed operator term tables."""
+
+    root, _ = SmallProject(tmp_path)
+    with (root / "docs/i18n/project.toml").open("a", encoding="utf-8") as manifest:
+        manifest.write(f"\n{declaration}\n")
+
+    with pytest.raises(ValueError, match="must use declared target locales"):
+        API.ReadManifest(root)
+
+
 def test_InventoryRejectsUnsafeAuthoredPagePath(tmp_path: Path) -> None:
     """Do not follow page paths that escape the canonical content root."""
 
@@ -384,9 +399,35 @@ def test_MissingCanonicalSearchEntryFailsBeforeRewritingIndex(tmp_path: Path) ->
     module = {"module": "docfixture", "page": "api.md", "symbols": ["docfixture.Execute"]}
 
     with pytest.raises(ValueError, match=r"search is missing.*docfixture\.Execute"):
-        API.AddCanonicalSearchIdentifiers(tmp_path, [module])
+        API.AddSearchMetadata(tmp_path, [module])
 
     assert index.read_bytes() == original, "A failed update must retain the original index bytes"
+
+
+@pytest.mark.parametrize(("target", "phrases", "diagnostic"), (
+    ("docfixture.Hidden", ["fixture evidence"], "unknown identifiers"),
+    ("docfixture.Execute", [], "requires phrases"),
+    ("docfixture.Execute", [" "], "requires phrases"),
+    ("docfixture.Execute", "fixture evidence", "requires phrases"),
+))
+def test_OperatorSearchRejectsInvalidMetadata(
+    tmp_path: Path, target: str, phrases: Any, diagnostic: str,
+) -> None:
+    """Reject nonpublic destinations and malformed phrases before writing the index."""
+
+    index = tmp_path / "search/search_index.json"
+    index.parent.mkdir()
+    original = json.dumps({"docs": [
+        {"location": f"api/#{anchor}"}
+        for anchor in ("docfixture", "docfixture.Execute", "docfixture.Hidden")
+    ]}).encode()
+    index.write_bytes(original)
+    module = {"module": "docfixture", "page": "api.md", "symbols": ["docfixture.Execute"]}
+
+    with pytest.raises(ValueError, match=diagnostic):
+        API.AddSearchMetadata(tmp_path, [module], {target: phrases})
+
+    assert index.read_bytes() == original, "Rejecting operator terms must preserve the index bytes"
 
 
 def test_OutputRequiresSourceAndFormulaResources(tmp_path: Path) -> None:
@@ -1418,6 +1459,16 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
     pytest.importorskip("mkdocs", reason="Strict rendering requires the separate docs tooling lock")
     root, installed = SmallProject(tmp_path)
     (root / "pyproject.toml").write_text('[project]\nversion = "0.3.0"\n', encoding="utf-8")
+    operatorQueries = {
+        "ru": ("\u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 "
+               "\u0434\u043e\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432"),
+        "zh-cn": "\u9a8c\u8bc1\u5de5\u4f5c\u533a",
+    }
+    with (root / "docs/i18n/project.toml").open("a", encoding="utf-8") as manifest:
+        manifest.write("\n" + tomlkit.dumps({"latestApiSearchTerms": {
+            locale: {"docfixture.Execute": [query]} for locale, query in operatorQueries.items()
+        }}))
+
     overview = root / "docs/site/content/en/index.md"
     overview.write_text(overview.read_text(encoding="utf-8") + (
         '\n[Source](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_IMPORT.md)\n'
@@ -1479,6 +1530,7 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
                    for document in search["docs"]), (
             'Each immutable locale search index must expose the documented fixture symbol'
         )
+        AssertOperatorSearchScope(latestRoot, versionRoot / locale, operatorQueries)
         assert (versionRoot / locale / "assets/images/1337-logo.png").is_file(), (
             'Each immutable locale must include the approved project logo asset'
         )
@@ -1501,3 +1553,40 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
 
     with pytest.raises(ValueError, match="committed reviewed"):
         API.VersionProvenance(root, "0.3.0", {})
+
+
+def AssertOperatorSearchScope(
+    latest: Path, archive: Path, queries: dict[str, str],
+) -> None:
+    """Exercise native phrases and canonical results in the exact generated workers."""
+
+    node = shutil.which("node")
+    assert node is not None, "Node.js is required to exercise the generated Material search worker"
+    canonical = "docfixture.Execute"
+    destination = f"api/#{canonical}"
+    absent = "absentsearchfixture"
+
+    for site in (latest, archive):
+        native = queries.get(site.name) if site == latest else None
+        index = json.loads((site / "search/search_index.json").read_bytes())
+        metadata = {entry["location"]: entry["operatorTerms"] for entry in index["docs"]
+                    if "operatorTerms" in entry}
+        assert metadata == ({destination: native} if native else {}), (
+            f"{site} must index the operator phrase only at the checked symbol"
+        )
+        assert ("operatorTerms" in index["config"]["fields"]) == bool(native), (
+            f"{site} must enable operator terms only for the latest target locales"
+        )
+        results = json.loads(subprocess.check_output([
+            node, str(ROOT / "tests/unit/api_reference_search.mjs"), str(site),
+            canonical, absent, *queries.values(),
+        ], cwd=ROOT, timeout=30))
+
+        assert results[canonical] == [[destination, "api/"]], (
+            f"{site} must keep the canonical symbol result"
+        )
+        assert results[absent] == [], f"{site} must leave unrelated queries unmatched"
+
+        for query in queries.values():
+            expected = [[destination, "api/"]] if query == native else []
+            assert results[query] == expected, f"{site} returned the wrong match for {query}"
