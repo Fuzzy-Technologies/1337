@@ -30474,6 +30474,19 @@ state = "missing"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.web_saved_scan.ValidateSavedWebScan"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_saved_scan.py"
+sourceHash = "sha256:1cfb016d5c1dd9178c019b905e8da59dabbcd5b135b6d849a8bce789706dfc3a"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.web_saved_scan_model.PersistSavedWebScan"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_saved_scan_model.py"
