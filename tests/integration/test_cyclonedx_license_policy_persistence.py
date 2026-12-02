@@ -261,6 +261,24 @@ def test_ConfigManifestDomainsStayExplicitAndDoNotBorrowSavedAliases(owned_conte
     )
 
 
+def test_RoleAwarePolicyRefusesRawOnlyEvidenceWithoutOriginalProductCustody(owned_context):
+    """Keep raw-only SDK evidence usable in v1 without promoting it to v2 product custody."""
+
+    root, state, record, provenance, _ = owned_context
+    before = Files(root)
+    assert Evaluate(owned_context)["profile"] == "cyclonedx-1.6-original-license-policy-v1", (
+        "The existing raw-only original SDK projection must still succeed"
+    )
+
+    with pytest.raises(ValueError, match="cyclonedx-license-policy-source-context"):
+        EvaluateVerifiedCycloneDxLicenses(
+            state, record, provenance, ImageIdentity(IMAGE), root, Policy(),
+            profile="cyclonedx-1.6-owned-license-policy-v2",
+        )
+
+    assert Files(root) == before, "Refusal must not create missing product custody"
+
+
 def test_CorruptionAndForeignAcquisitionManifestCannotSupplyPolicyTruth(owned_context):
     """A normalized/cached license cannot replace exact original-byte and acquisition integrity."""
 

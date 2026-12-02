@@ -75,16 +75,28 @@ inventory and correlation meanings.
 
 ## Original SBOM profiles
 
-| Original document                    | Verified inventory profile                                  | Opt-in license policy                                                                             |
-| ------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [SPDX 2.3 JSON](SBOM_SPDX.md)        | Flat package inventory                                      | Image view reports `unknown` for this source profile.                                             |
-| [SPDX 2.3 JSON graph](SBOM_GRAPH.md) | Local graph with accepted nested containment                | `1337 sbom image` evaluates original declared and concluded assertions separately.                |
-| CycloneDX 1.6 JSON                   | Bounded component inventory with explicit root-hash binding | The [Internal SDK](CYCLONEDX_LICENSE_POLICY.md) evaluates original component license occurrences. |
+| Original profile                                                                       | Image and package binding                                                                                | Selected source fields                                                                             | Opt-in license policy                                                                                                                        |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [SPDX 2.3 JSON flat SDK](SBOM_SPDX.md)                                                 | Caller-selected CONTAINER SHA256 and digest kind, one versioned PURL per package                         | Local SPDXRef aliases, direct root containment, separate declared/concluded fields                 | Image view returns `unknown` for this source profile                                                                                         |
+| [SPDX 2.3 JSON local graph](SBOM_GRAPH.md)                                             | Same identity checks with original manifest-bound aliases                                                | Rooted nested containment, source-indexed dependency claims and separate declared/concluded fields | Image view matches both roles through retained [owned import](SBOM_IMPORT.md) custody                                                        |
+| [CycloneDX 1.6 JSON](SBOM_CYCLONEDX_IMPORT.md)                                         | Single matching container SHA-256, explicit kind, unique component `bom-ref` and matching versioned PURL | Top-level library, application and framework components and original license choices               | [Internal SDK](CYCLONEDX_LICENSE_POLICY.md) v1 evaluates exact unclassified choices. Owned v2 also preserves valid original acknowledgements |
+| [Native Trivy 0.75.x container JSON schema 2](IMAGES.md#verified-native-trivy-reports) | `Metadata.ImageID` identifies the config. `RepoDigests` are separately attributed aliases                | Installed package identity, independent license occurrences and ordered config DiffIDs             | [Internal SDK](TRIVY_LICENSE_POLICY.md) matches original package license strings in retained three-role reports                              |
 
-The import owners refuse other document versions. Policy projections verify retained
-original bytes and acquisition provenance against the selected image digest and kind,
-workspace, scope and source. Missing or unsupported license assertions in an admitted
-document remain `unknown` when the selected projection can represent them.
+SPDX and CycloneDX imports retain their exact JSON bytes and original acquisition
+manifest. For owned product replay, choose the original manifest ID and its saved
+profile, workspace, image kind/digest, scope and run. The CycloneDX file mode
+additionally requires the expected source SHA-256 before evidence publication.
+The SHA-256 of the content and the ID of its acquisition manifest are distinct.
+Native Trivy policy requires matching stdout, stderr and provider-version
+manifests plus exact execution provenance. Native scan-completion replay has
+its own [six-role custody contract](NATIVE_IMAGE_WORKFLOW.md).
+
+Other document versions and serializations are outside these profiles. SPDX
+file/snippet/annotation graphs and external or extracted license definitions
+are refused. CycloneDX nested components are refused; dependency, vulnerability,
+publisher signature and evidence-license fields are outside the selected
+inventory projection. Missing or unsupported license assertions in admitted
+documents stay explicitly unknown in their selected policy projection.
 
 ## Explicit license-expression policy
 
@@ -139,8 +151,9 @@ verified view completed, regardless of an assertion's allow/deny/unknown result.
 
 The separate [Internal CycloneDX 1.6 SDK projection](CYCLONEDX_LICENSE_POLICY.md)
 revalidates original inventory custody and evaluates each original component
-license occurrence independently. It retains distinct aliases and unknowns,
-without changing this command's selected SPDX projection or default output.
+license occurrence independently. Its explicit owned v2 profile also preserves
+eligible source-supplied declared/concluded acknowledgements. This command
+continues to expose its original SPDX projection.
 
 At most 64 original source contexts and 4096 package/assertion rows may be
 projected, inside the unchanged one-MiB output bound. Exceeded quotas, original
@@ -159,5 +172,7 @@ native scanner acceptance. The explicit policy consumer additionally preserves
 conflicting declared/concluded results, exact source aliases and unknown
 information states after relocation and deletion of the original selected file.
 
-Broader image/SBOM formats, layer/file attribution, license obligations and live
-Docker/Kubernetes correlation continue in [M4 task #377](https://github.com/Fuzzy-Technologies/1337/issues/377).
+The [retained native image workflow](NATIVE_IMAGE_WORKFLOW.md) also supports
+separate original-backed layer and file attribution. Broader SBOM formats,
+license obligations and live Docker/Kubernetes correlation continue in
+[M4 task #377](https://github.com/Fuzzy-Technologies/1337/issues/377).
