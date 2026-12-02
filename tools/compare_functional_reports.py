@@ -183,18 +183,16 @@ def Array(value: Any, limit: int) -> list[Any]:
     return value
 
 
-def DecodeReport(
-    raw: bytes, scanner_id: str, selection: Selection,
-) -> tuple[dict[str, ScenarioOracle], dict[str, FunctionalRun]]:
-    """Validate producer records and index the explicitly selected runs.
+def DecodeInventory(raw: bytes) -> tuple[
+    dict[str, ScenarioOracle], dict[tuple[str, str, str], FunctionalRun],
+]:
+    """Validate producer records and index the declared oracles and runs.
 
     Args:
         raw: Exact original functional report bytes.
-        scanner_id: Selected scanner identity.
-        selection: Selected release and declared profile.
 
     Returns:
-        Scenario oracles and selected runs, both indexed by scenario identifier.
+        Scenario oracles by identifier and runs by scenario, scanner and release.
     """
 
     if len(raw) > MAX_REPORT_BYTES:
@@ -216,8 +214,7 @@ def DecodeReport(
         raise ValueError("expected report matrix columns and rows arrays")
 
     oracles: dict[str, ScenarioOracle] = {}
-    runs: dict[str, FunctionalRun] = {}
-    identities: set[tuple[str, str, str]] = set()
+    runs: dict[tuple[str, str, str], FunctionalRun] = {}
     totalChecks = 0
     checkFields = {field.name for field in fields(OracleCheck)}
     evidenceFields = {field.name for field in fields(RawEvidence)}
@@ -258,15 +255,34 @@ def DecodeReport(
         }))
         identity = (run.scenario_id, run.scanner_id, run.release_id)
 
-        if run.scenario_id not in oracles or identity in identities:
+        if run.scenario_id not in oracles or identity in runs:
             raise ValueError("undeclared scenario or duplicate run identity")
 
-        identities.add(identity)
-
-        if (run.scanner_id, run.release_id) == (scanner_id, selection.release_id):
-            runs[run.scenario_id] = run
+        runs[identity] = run
 
     return oracles, runs
+
+
+def DecodeReport(
+    raw: bytes, scanner_id: str, selection: Selection,
+) -> tuple[dict[str, ScenarioOracle], dict[str, FunctionalRun]]:
+    """Select one scanner and release from validated producer records.
+
+    Args:
+        raw: Exact original functional report bytes.
+        scanner_id: Selected scanner identity.
+        selection: Selected release and declared profile.
+
+    Returns:
+        Scenario oracles and selected runs, both indexed by scenario identifier.
+    """
+
+    oracles, runs = DecodeInventory(raw)
+    return oracles, {
+        scenarioId: run
+        for (scenarioId, scannerId, releaseId), run in runs.items()
+        if (scannerId, releaseId) == (scanner_id, selection.release_id)
+    }
 
 
 def OracleIdentity(oracle: ScenarioOracle) -> str:

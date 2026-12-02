@@ -104,6 +104,66 @@ uv run --locked --extra dev pytest tests/contract/test_functional_metrics.py \
   tests/contract/test_web_micro_metrics.py
 ```
 
+## Summarizing selected saved functional coverage
+
+The checkout [profile catalog](../labs/scope-coverage.v1.json) tracks the
+bounded native web check profiles and the separate reviewed provider tracks.
+It selects case identifiers and expectations from versioned oracle files.
+Historical reviews, the applicable profile limits, deferred packs and gaps
+remain visible alongside those declarations.
+
+```bash
+uv run --locked --extra dev python -m tools.functional_coverage --inventory
+```
+
+An inventory evidence link records historical acceptance or review at the
+linked scope. It carries no current byte verification. The pinned Juice Shop
+cohort records exact CI run, job, head, tree and archive digest. To verify a
+retained copy of that original archive, follow the
+[offline original-evidence procedure](../labs/external/benchmark/README.md#reproduce-the-shared-ci-comparison).
+If the original archive is unavailable, the inventory preserves the historical
+reference and the evidence result stays unverified. The benchmark envelope uses
+its own schema and verifier.
+
+Run the checkout tool with a saved `functional_metrics` v1 catalog and one to
+eight saved v1 report selections. Pick a catalog produced from the independent
+target and oracle declarations for the scope being reviewed. The tool uses
+only its scenario declarations. A catalog can contain planned scenarios with
+no run records. Each selection includes the original report, declared track
+(`native`, `provider`, or `contract`), scanner ID, release ID and declared profile.
+
+```bash
+uv run --locked --extra dev python -m tools.functional_coverage catalog.json \
+  --selection native/report.json native native.web-check release-1 owned.synthetic.v1 \
+  --selection provider/report.json provider provider.example release-2 owned.synthetic.v1
+```
+
+The JSON binds the exact SHA-256 of the catalog, each selected report and both
+oracle identities for every matched scenario. The comparison uses the full
+oracle, including target version, provenance, check definitions and evidence
+roles. Scenario IDs keep positive, fixed, decoy and broken cases separate when
+declared separately in the oracle. Extra source declarations are listed outside
+the selected catalog. Each input uses the same bounded file and record limits
+as the two-report comparison below.
+
+Each case retains oracle compatibility, execution state and evidence role
+presence independently. A compatible declaration without a selected run
+remains `not-run`. A missing declaration leaves execution and detection
+unknown. Crashed and timed-out runs preserve recorded observations. An absent
+observation from a partial run or incomplete oracle remains unknown. Only a
+completed run on a compatible, complete and nonempty applicable oracle yields
+finite scores. Evidence role presence describes retained report fields. Track
+and profile are caller declarations, and the original v1 records do not
+authenticate them. The output always sets `acceptance_verified` to `false`.
+Provider and contract selections carry their own observations and receive no
+native acceptance credit.
+
+Use the [two-report comparison](#comparing-two-saved-1337scope-functional-reports)
+to score paired changes across releases of a selected scanner. Use the original
+CI evidence and its acceptance gates for execution, identity and custody
+verification. WebGoat and crAPI remain deferred. Benchmark is a separate
+evaluation. See [ADR 0021](adr/0021-pinned-optional-external-target-pack.md).
+
 ## Comparing two saved 1337Scope functional reports
 
 The repository tool compares two explicit local `functional_metrics` version 1
