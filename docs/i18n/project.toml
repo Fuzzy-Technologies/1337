@@ -9,6 +9,7 @@ unitManifest = "docs/i18n/units.toml"
 buildRoot = "_build/docs"
 apiCoverageManifest = "docs/site/api-coverage.toml"
 publicationPath = "/1337"
+requireReviewedPageTranslationHashes = true
 
 [branding]
 organization = "Fuzzy Technologies"
