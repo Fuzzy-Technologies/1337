@@ -76,11 +76,15 @@ def test_RepositoryPublicationOwnershipMatchesStagedSources() -> None:
     expected["versions/en/index.md"] = {locale: f"versions/{locale}/index.md" for locale in locales}
     expected["README.md"] = {locale: f"docs/README.{locale}.md" for locale in locales}
 
-    assert routes == expected
+    assert routes == expected, (
+        "The locale ledger must bind the exact current guide, landing, version and README routes"
+    )
 
     for source, translations in routes.items():
         if source != "README.md":
-            assert set(translations.values()) <= set(SITE.PRODUCT_SOURCES)
+            assert set(translations.values()) <= set(SITE.PRODUCT_SOURCES), (
+                f"Translations for {source} must match source paths used in product staging"
+            )
 
 
 @pytest.mark.parametrize("stale", (False, True))
@@ -91,25 +95,45 @@ def test_ReleaseCliRequiresCurrentApprovalsForEveryLocaleUnit(tmp_path: Path, st
     ApprovePage(root)
     output = root / "_build/locales.json"
     arguments = ["--project-root", str(root), "--output", str(output)]
-    assert LOCALE.Main(["validate", *arguments]) == 0
+    assert LOCALE.Main(["validate", *arguments]) == 0, (
+        "Preview validation must accept a valid fixture with unpublished translation coverage"
+    )
 
     if stale:
         (root / "docs/content/en/index.md").write_text("# Changed canonical page\n")
 
-    assert LOCALE.Main(["validate-release", *arguments]) == 1
+    assert LOCALE.Main(["validate-release", *arguments]) == 1, (
+        "Release validation must reject locales without complete current approvals"
+    )
     result = json.loads(output.read_text(encoding="utf-8"))
-    assert result["status"] == "fail"
-    assert any("unit=symbol:package.ConvertAlias locale=zh-cn state=missing" in diagnostic
-               for diagnostic in result["diagnostics"])
+    assert result["status"] == "fail", (
+        "The release report must record failure when approvals are incomplete"
+    )
+    assert any(
+        "unit=symbol:package.ConvertAlias locale=zh-cn state=missing" in diagnostic
+        for diagnostic in result["diagnostics"]
+    ), (
+        "Release evidence must identify the missing Chinese translation of the exported symbol"
+    )
 
     if stale:
-        assert any("unit=page:index locale=ru state=stale" in diagnostic
-                   for diagnostic in result["diagnostics"])
+        assert any(
+            "unit=page:index locale=ru state=stale" in diagnostic
+            for diagnostic in result["diagnostics"]
+        ), (
+            "Release evidence must identify the stale Russian page after its source changes"
+        )
 
     else:
-        assert result["states"]["page:index"]["ru"] == "approved"
-        assert not any("unit=page:index locale=ru" in diagnostic
-                       for diagnostic in result["diagnostics"])
+        assert result["states"]["page:index"]["ru"] == "approved", (
+            "The report must preserve the existing valid Russian approval"
+        )
+        assert not any(
+            "unit=page:index locale=ru" in diagnostic
+            for diagnostic in result["diagnostics"]
+        ), (
+            "A valid Russian approval must stay out of the release diagnostics"
+        )
 
 
 def test_SourceDriftFailsClosed(tmp_path: Path) -> None:
@@ -302,7 +326,11 @@ def AddPublicationPage(root: Path) -> dict[str, Any]:
     targets = {"ru": "guide/ru/index.md", "zh-cn": "guide/zh-cn/index.md"}
 
     for path, content in (
-        (source, "# Canonical guide\n"), (targets["ru"], "# Русское руководство\n"),
+        (source, "# Canonical guide\n"),
+        (targets["ru"], (
+            "# \u0420\u0443\u0441\u0441\u043a\u043e\u0435 "
+            "\u0440\u0443\u043a\u043e\u0432\u043e\u0434\u0441\u0442\u0432\u043e\n"
+        )),
         (targets["zh-cn"], "# 中文指南\n"),
     ):
         page = root / path
@@ -364,23 +392,37 @@ def test_PublicationPagesRequireReviewEvenWhenTranslated(tmp_path: Path) -> None
     identifier = ledger["units"][-1]["id"]
     arguments = ["--project-root", str(root), "--output", str(root / "_build/locales.json")]
 
-    assert LOCALE.Main(["validate", *arguments]) == 0
-    assert LOCALE.Main(["validate-release", *arguments]) == 1
+    assert LOCALE.Main(["validate", *arguments]) == 0, (
+        "Preview validation must accept the translated publication while it awaits review"
+    )
+    assert LOCALE.Main(["validate-release", *arguments]) == 1, (
+        "Translated publication files still require accountable approvals for release"
+    )
     receipt = json.loads((root / "_build/locales.json").read_bytes())
 
     for locale in ("ru", "zh-cn"):
         assert any(
             f"unit={identifier} locale={locale} state=review" in item
             for item in receipt["diagnostics"]
+        ), (
+            f"Release evidence must identify the publication candidate in {locale} awaiting review"
         )
 
     ApprovePublicationPage(root, ledger)
     report = LOCALE.ValidateLocales(root)
-    assert not report.diagnostics
-    assert report.states[identifier] == {"ru": "approved", "zh-cn": "approved"}
-    assert not HasDiagnostic(LOCALE.RequireCompleteTranslations(report), identifier)
+    assert not report.diagnostics, (
+        f"Valid publication reviews produced unexpected diagnostics: {report.diagnostics}"
+    )
+    assert report.states[identifier] == {"ru": "approved", "zh-cn": "approved"}, (
+        "Both publications must become eligible once their exact bytes have been reviewed"
+    )
+    assert not HasDiagnostic(LOCALE.RequireCompleteTranslations(report), identifier), (
+        "A fully approved publication must satisfy the strict release requirement"
+    )
     overlays = API.ReadApprovedTranslations(root, API.ReadManifest(root))
-    assert not overlays.canonicalSources and overlays.pages == {"ru": {}, "zh-cn": {}}
+    assert not overlays.canonicalSources and overlays.pages == {"ru": {}, "zh-cn": {}}, (
+        "Approved publication pages must remain outside the MkDocs overlay"
+    )
 
 
 @pytest.mark.parametrize(("mutation", "diagnostic"), (
@@ -428,7 +470,9 @@ def test_PublicationApprovalRequiresOwnedBytesAndBothRoles(
         (root / translation["path"]).write_bytes((root / publication["sourcePath"]).read_bytes())
 
     WriteToml(root / "docs/i18n/units.toml", ledger)
-    assert HasDiagnostic(LOCALE.ValidateLocales(root), diagnostic)
+    assert HasDiagnostic(LOCALE.ValidateLocales(root), diagnostic), (
+        f"Expected publication rejection for {mutation}: {diagnostic}"
+    )
 
 
 def HasDiagnostic(report: Any, text: str) -> bool:

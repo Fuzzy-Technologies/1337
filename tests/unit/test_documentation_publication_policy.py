@@ -310,7 +310,7 @@ if name == "python":
     elif args and args[0] == "tools/verify_documentation_render.py":
         sys.exit(int(os.environ.get("API_TEST_LOCALE_EXIT", "0")))
     else:
-        os.execv(sys.executable,[sys.executable,*args])
+        os.execv(sys.executable,[sys.executable,"-I","-S",*args])
 elif name == "gh":
     if args[0] == "api":
         status={"absent":"404", "broken":"503"}.get(mode,"200")
@@ -340,14 +340,19 @@ elif name == "git":
                     reason="Documentation workflow executes on its declared Linux Bash runner")
 @pytest.mark.parametrize(("target", "branch", "prior", "current", "expected"), (
     (False, "", "0.4.0", "0.5.0", ()),
+    (False, "", "0.4.0", "0.5.0rc1", ()),
     (True, "historical-docs", "0.3.0", "0.3.0", ()),
     (True, "release/0.5.0", "0.4.0", "0.5.0", ("0.5.0", "0.5.0", "")),
     (True, "alternate-branch", "0.4.0", "0.5.0", ("0.5.0", "0.5.0", "")),
     (True, "", "0.4.0", "0.5.0", ("0.5.0", "0.5.0", "")),
     (True, "current-docs", "0.5.0", "0.5.0", ("0.5.0", "", "")),
     (True, "", "0.5.0", "0.6.0", ("0.6.0", "0.6.0", "0.5.0")),
+    (True, "", "0.9.9", "0.10.0", ("0.10.0", "0.10.0", "0.9.9")),
     (True, "release/0.5.0", "0.4.0", "0.4.0", None),
     (True, "old-metadata", "0.5.0", "0.4.0", None),
+    (True, "release/0.5.0", "0.4.0", "0.5.0rc1", None),
+    (True, "", "0.4.0", "0.05.0", None),
+    (True, "", "0.5.0.post1", "0.6.0", None),
 ))
 def test_ReleaseLocaleModeTracksMasterTargetAndExactVersionChanges(
     tmp_path: Path, target: bool, branch: str, prior: str, current: str,
@@ -377,9 +382,11 @@ def test_ReleaseLocaleModeTracksMasterTargetAndExactVersionChanges(
     outputs = tmp_path / "outputs"
 
     if expected is None:
-        assert process.returncode != 0
-        assert "requires matching canonical package metadata" in process.stderr
-        assert not outputs.exists()
+        assert process.returncode != 0, "Inconsistent release metadata passed the publication gate"
+        assert "requires matching canonical package metadata" in process.stderr, (
+            f"Publication did not explain its metadata rejection. Stderr was {process.stderr!r}"
+        )
+        assert not outputs.exists(), "Rejected metadata wrote release locale outputs"
 
     else:
         assert process.returncode == 0, process.stderr
@@ -387,10 +394,10 @@ def test_ReleaseLocaleModeTracksMasterTargetAndExactVersionChanges(
         if expected:
             assert outputs.read_text(encoding="utf-8").splitlines() == [
                 f"edition={expected[0]}", f"snapshot={expected[1]}", f"retained={expected[2]}",
-            ]
+            ], "The publication gate chose the wrong locale edition, snapshot or retained archive"
 
         else:
-            assert not outputs.exists()
+            assert not outputs.exists(), "Preview or legacy publication wrote strict locale outputs"
 
 
 @pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
@@ -417,7 +424,9 @@ def test_ReleaseModeSelectsStrictRendererForLatestAndFreshSnapshot(
     )
     assert process.returncode == 0, process.stderr
     calls = (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()
-    assert json.loads(calls[0]) == ["python", "tools/build_api_reference.py", *arguments]
+    assert json.loads(calls[0]) == ["python", "tools/build_api_reference.py", *arguments], (
+        "The API renderer received incorrect release-locale or snapshot flags"
+    )
 
 
 @pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
@@ -442,18 +451,24 @@ def test_ReleaseLocaleCheckBlocksCompositionEvidenceBeforePublication(
         ["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=tmp_path, env=environment,
         text=True, capture_output=True, timeout=10, check=False,
     )
-    assert process.returncode == expected, process.stderr
+    assert process.returncode == expected, (
+        f"Expected composition exit {expected}, got {process.returncode}. {process.stderr}"
+    )
     calls = (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()
-    assert "tools/compose_documentation.py" in calls[0]
+    assert "tools/compose_documentation.py" in calls[0], (
+        "The workflow must compose the Pages artifact before validating its locales"
+    )
 
     if edition and not previous:
         assert json.loads(calls[1]) == [
             "python", "tools/verify_documentation_render.py", "--pages-root", "_build/pages/site",
             "--release-version", edition, "--output", "_build/docs/release-locale-render.json",
-        ]
+        ], "The release verifier must receive the composed artifact and exact edition"
 
     else:
-        assert len(calls) == 1
+        assert len(calls) == 1, (
+            "Locale verification ran outside release mode or without the required retained edition"
+        )
 
 
 @pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,

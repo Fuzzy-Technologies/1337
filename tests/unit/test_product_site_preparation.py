@@ -166,7 +166,9 @@ def test_CurrentGuideHasAllLocalizedRoutesBesideTheArchive(
         localeRoot = output / "guide" / locale
         assert not list(localeRoot.rglob("index.html")), "Current routes must come from Jekyll"
         assert {"/" + page.relative_to(localeRoot).as_posix().removesuffix("index.md")
-                for page in localeRoot.rglob("index.md")} == topics
+                for page in localeRoot.rglob("index.md")} == topics, (
+            f"The current guide must stage exactly the declared topics for {locale}"
+        )
 
         for topic in topics:
             page = localeRoot / topic.strip("/") / "index.md"
@@ -174,9 +176,15 @@ def test_CurrentGuideHasAllLocalizedRoutesBesideTheArchive(
             assert f"lang: {language}\n" in source, page
             assert f'translations: "{topic}"\n' in source, page
 
-    assert (output / TRAINING_DESTINATION).read_bytes() == (ROOT / TRAINING_FIXTURE).read_bytes()
-    assert (output / ARCHIVE / "ru/quickstart/index.html").is_file()
-    assert (output / ARCHIVE / "zh-cn/quickstart/index.html").is_file()
+    assert (output / TRAINING_DESTINATION).read_bytes() == (ROOT / TRAINING_FIXTURE).read_bytes(), (
+        "The training download must match the canonical fixture bytes"
+    )
+    assert (output / ARCHIVE / "ru/quickstart/index.html").is_file(), (
+        "The archived Russian quickstart disappeared during staging"
+    )
+    assert (output / ARCHIVE / "zh-cn/quickstart/index.html").is_file(), (
+        "The archived Chinese quickstart disappeared during staging"
+    )
 
 
 def test_HandbookGenerationResolvesReviewableSourcesAndPreservesExamples(tmp_path: Path) -> None:
@@ -196,13 +204,25 @@ def test_HandbookGenerationResolvesReviewableSourcesAndPreservesExamples(tmp_pat
     output = tmp_path / "product"
     PrepareProductSite(root, output)
     chapter = (output / "guide/en/findings/index.md").read_text(encoding="utf-8")
-    assert '[Handbook](../intelligence/#receipts)' in chapter
+    assert '[Handbook](../intelligence/#receipts)' in chapter, (
+        "The chapter link must retain the target handbook fragment"
+    )
     revision = "https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0"
-    assert f"[Design]({revision}/docs/adr/0016.md)" in chapter
-    assert f"[Schema]({revision}/contracts/finding.schema.json)" in chapter
-    assert f"[Finding]({revision}/contracts/examples/finding.json)" in chapter
-    assert "[Local data](training-cve.json)" in chapter
-    assert sample in chapter
+    assert f"[Design]({revision}/docs/adr/0016.md)" in chapter, (
+        "Design references must point to the selected source revision"
+    )
+    assert f"[Schema]({revision}/contracts/finding.schema.json)" in chapter, (
+        "The finding schema must resolve to its repository path"
+    )
+    assert f"[Finding]({revision}/contracts/examples/finding.json)" in chapter, (
+        "The finding example must resolve to the selected JSON contract"
+    )
+    assert "[Local data](training-cve.json)" in chapter, (
+        "The local sample must remain relative to its guide page"
+    )
+    assert sample in chapter, (
+        "The example inside the code fence must remain literal"
+    )
 
 
 def test_ArchivedGuidePreservesReviewedContentAndResolvesHistoricalLinks(tmp_path: Path) -> None:

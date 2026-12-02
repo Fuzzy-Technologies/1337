@@ -23,9 +23,14 @@ from tools.verify_documentation_render import (
 
 TRANSLATED_PROSE = {
     "en": "The reader can open a saved report.",
-    "ru": "Читатель может открыть сохранённый отчёт.",
+    "ru": (
+        "\u0427\u0438\u0442\u0430\u0442\u0435\u043b\u044c \u043c\u043e\u0436\u0435\u0442 "
+        "\u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0441\u043e\u0445\u0440\u0430\u043d"
+        "\u0451\u043d\u043d\u044b\u0439 \u043e\u0442\u0447\u0451\u0442."
+    ),
     "zh-cn": "读者可以打开保存的报告。",
 }
+RUSSIAN_REFERENCE = "\u0421\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a"
 
 
 def PublishedLocaleFixture(root: Path) -> None:
@@ -66,11 +71,15 @@ def test_ReleaseCliVerifiesOnlyCurrentAndSelectedVersionedRoutes(
         "render", "--pages-root", str(site), "--release-version", "0.5.0",
         "--output", str(output),
     ])
-    assert Main() == 0
+    assert Main() == 0, "The release renderer rejected a complete localized Pages artifact"
     result = json.loads(output.read_text(encoding="utf-8"))
-    assert set(result) == {"product", "versions", "guide", "api/latest", "api/0.5.0"}
-    assert result["guide"] == dict.fromkeys(LOCALES, 2)
-    assert old.read_bytes() == original
+    assert set(result) == {"product", "versions", "guide", "api/latest", "api/0.5.0"}, (
+        "Locale evidence must cover the current sites and only the selected versioned API"
+    )
+    assert result["guide"] == dict.fromkeys(LOCALES, 2), (
+        "Locale evidence must count both the guide landing and quickstart in every language"
+    )
+    assert old.read_bytes() == original, "Locale verification changed the inherited archive bytes"
 
 
 @pytest.mark.parametrize("edition", ("latest", "0.5.0"))
@@ -87,7 +96,7 @@ def test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput(tmp_path: Path, edition
     docs = tmp_path / "docs"
     docs.mkdir()
     (docs / "index.md").write_text(
-        f'# Справочник\n\n{TRANSLATED_PROSE["en"]}\n', encoding="utf-8",
+        f'# {RUSSIAN_REFERENCE}\n\n{TRANSLATED_PROSE["en"]}\n', encoding="utf-8",
     )
     settings = tmp_path / "mkdocs.yml"
     settings.write_text(
@@ -104,7 +113,9 @@ def test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput(tmp_path: Path, edition
         + f'<a href="/1337/api/{edition}/ru/">Russian API</a>',
         encoding="utf-8",
     )
-    assert ValidateLinks(site)["internal_references"] > 0
+    assert ValidateLinks(site)["internal_references"] > 0, (
+        "The real English-body regression must have a working localized route"
+    )
 
     with pytest.raises(ValueError, match=rf"api/{edition}/ru/index.html: main content repeats"):
         VerifyLocaleRoutes(site, "0.5.0")
@@ -116,7 +127,8 @@ def test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput(tmp_path: Path, edition
     "{localized}<section><span>{english}</span></section>",
     "<article>{english}{localized}</article>",
     "<div>{localized}{english}</div>",
-    "{localized}<div>Первая строка.<br>{english}</div>",
+    ("{localized}<div>\u041f\u0435\u0440\u0432\u0430\u044f "
+     "\u0441\u0442\u0440\u043e\u043a\u0430.<br>{english}</div>"),
 ))
 def test_ReleaseRejectsRepeatedEnglishOutsideParagraphs(tmp_path: Path, layout: str) -> None:
     """Compare direct and inline prose blocks even when adjacent paragraphs are translated."""
@@ -155,7 +167,9 @@ def test_ReleaseAcceptsLocalizedInlineProseAndPreservedIdentifiers(tmp_path: Pat
         f'<section hidden>{english}</section><pre><code>{english}</code></pre>'
         '</main></html>', encoding="utf-8",
     )
-    assert VerifyLocaleRoutes(tmp_path, "0.5.0")["guide"]["ru"] == 2
+    assert VerifyLocaleRoutes(tmp_path, "0.5.0")["guide"]["ru"] == 2, (
+        "Localized inline content and canonical API identifiers must pass on both guide routes"
+    )
 
 
 def test_ReleaseRejectsMissingWrongLanguageAndExplicitFallback(tmp_path: Path) -> None:
@@ -173,12 +187,12 @@ def test_ReleaseRejectsMissingWrongLanguageAndExplicitFallback(tmp_path: Path) -
         encoding="utf-8",
     )
     (tmp_path / "api/latest/ru/index.html").write_text(
-        '<html lang="ru"><main><p>Читатель может открыть сохранённый отчёт.</p>'
+        f'<html lang="ru"><main><p>{TRANSLATED_PROSE["ru"]}</p>'
         '<p>English fallback for generated API descriptions</p></main></html>',
         encoding="utf-8",
     )
     (tmp_path / "api/0.5.0/ru/index.html").write_text(
-        '<html lang="ru"><main><h1>Справочник</h1>'
+        f'<html lang="ru"><main><h1>{RUSSIAN_REFERENCE}</h1>'
         '<div data-api-docstring-status="untracked"><p>Visible English prose.</p></div>'
         '</main></html>', encoding="utf-8",
     )
@@ -187,12 +201,17 @@ def test_ReleaseRejectsMissingWrongLanguageAndExplicitFallback(tmp_path: Path) -
         VerifyLocaleRoutes(tmp_path, "0.5.0")
 
     diagnostics = str(error.value)
-    assert "guide/zh-cn/quickstart/index.html: missing zh-cn" in diagnostics
-    assert "ru/index.html: expected ru language metadata" in diagnostics
-    assert "ru/index.html: no ru script in main content" in diagnostics
-    assert "api/0.5.0/zh-cn/index.html: visible English fallback" in diagnostics
-    assert "api/0.5.0/ru/index.html: visible English fallback" in diagnostics
-    assert "api/latest/ru/index.html: visible English fallback" in diagnostics
+    expected = (
+        "guide/zh-cn/quickstart/index.html: missing zh-cn",
+        "ru/index.html: expected ru language metadata",
+        "ru/index.html: no ru script in main content",
+        "api/0.5.0/zh-cn/index.html: visible English fallback",
+        "api/0.5.0/ru/index.html: visible English fallback",
+        "api/latest/ru/index.html: visible English fallback",
+    )
+
+    for diagnostic in expected:
+        assert diagnostic in diagnostics, f"Missing locale diagnostic {diagnostic!r}"
 
     with pytest.raises(ValueError, match="Invalid release locale edition"):
         VerifyLocaleRoutes(tmp_path, "../0.5.0")

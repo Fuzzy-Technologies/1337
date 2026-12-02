@@ -384,11 +384,21 @@ def test_SitemapContainsOnlyPublicLocalizedRoutes() -> None:
 
     guideTemplate = "{% assign published_pages = site.pages | sort: 'url' %}"
     landing, guides = sitemap.split(guideTemplate, 1)
-    assert landing.count("<url>") == len(routes)
-    assert all(f"<loc>{route}</loc>" in landing for route in routes)
-    assert "{% for chapter in published_pages %}" in guides
-    assert "{% if chapter.layout == 'guide' %}" in guides
-    assert "<loc>{{ chapter.url | absolute_url }}</loc>" in guides
+    assert landing.count("<url>") == len(routes), (
+        "The sitemap must have one landing entry per locale"
+    )
+    assert all(f"<loc>{route}</loc>" in landing for route in routes), (
+        "A localized product landing is missing from the sitemap"
+    )
+    assert "{% for chapter in published_pages %}" in guides, (
+        "Guide sitemap entries must enumerate the published pages"
+    )
+    assert "{% if chapter.layout == 'guide' %}" in guides, (
+        "Only published guide pages belong in the chapter loop"
+    )
+    assert "<loc>{{ chapter.url | absolute_url }}</loc>" in guides, (
+        "Guide sitemap entries must expose the absolute chapter URL"
+    )
 
     for language in ("en", "ru", "zh-CN", "x-default"):
         assert f'hreflang="{language}"' in sitemap, (

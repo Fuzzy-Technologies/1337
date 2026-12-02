@@ -1394,13 +1394,36 @@ def test_ReviewedGeneratedDescriptionsRenderByLocaleAndCanonicalIdentity(tmp_pat
             '\n[descriptionCoverage]\nsymbols = ["docfixture.Entry.__init__"]\n'
         )
 
-    russianModule = "Проверенная справка модуля."
-    russianFunction = "Вернуть проверенное значение."
-    russianArgument = "Значение для возврата."
-    russianAlias = "Проверенное описание определения."
-    russianConstructor = "Создать объект примера."
+    russianModule = (
+        "\u041f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u0430\u044f "
+        "\u0441\u043f\u0440\u0430\u0432\u043a\u0430 "
+        "\u043c\u043e\u0434\u0443\u043b\u044f."
+    )
+    russianFunction = (
+        "\u0412\u0435\u0440\u043d\u0443\u0442\u044c "
+        "\u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u043e\u0435 "
+        "\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435."
+    )
+    russianArgument = (
+        "\u0417\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u0434\u043b\u044f "
+        "\u0432\u043e\u0437\u0432\u0440\u0430\u0442\u0430."
+    )
+    russianAlias = (
+        "\u041f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u043e\u0435 "
+        "\u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 "
+        "\u043e\u043f\u0440\u0435\u0434\u0435\u043b\u0435\u043d\u0438\u044f."
+    )
+    russianConstructor = (
+        "\u0421\u043e\u0437\u0434\u0430\u0442\u044c "
+        "\u043e\u0431\u044a\u0435\u043a\u0442 "
+        "\u043f\u0440\u0438\u043c\u0435\u0440\u0430."
+    )
     chineseMethod = "返回已审核的标题。"
-    staleMethod = "Устаревшее описание метода."
+    staleMethod = (
+        "\u0423\u0441\u0442\u0430\u0440\u0435\u0432\u0448\u0435\u0435 "
+        "\u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 "
+        "\u043c\u0435\u0442\u043e\u0434\u0430."
+    )
     functionDoc = f"{russianFunction}\r\n\r\nArgs:\r\n    value: {russianArgument}\r\n"
     ReviewFixturePages(root, {}, symbols={
         ("ru", "symbol:docfixture.__doc__"): russianModule.encode(),
@@ -1438,30 +1461,60 @@ def test_ReviewedGeneratedDescriptionsRenderByLocaleAndCanonicalIdentity(tmp_pat
         re.DOTALL,
     )
 
-    assert russianModule in russian and russianFunction in russian and russianArgument in russian
-    assert russianAlias in russian and russianConstructor in russian
+    assert russianModule in russian and russianFunction in russian and russianArgument in russian, (
+        "The Russian page must display the reviewed module, function and argument descriptions"
+    )
+    assert russianAlias in russian and russianConstructor in russian, (
+        "Reviewed descriptions must render for re-exports and constructors"
+    )
     assert re.search(
         r'data-api-docstring-symbol="docfixture\.DescribeAlias" '
         r'data-api-docstring-unit="symbol:docfixture\.details\.Describe"\s+'
         r'data-api-docstring-status="approved"',
         russian,
+    ), (
+        "The re-export must render the approved description of its canonical definition"
     )
-    assert "Provide an English description." in chinese and russianAlias not in chinese
-    assert chineseMethod in chinese and chineseMethod not in russian
-    assert staleMethod not in russian and "Return the English fixture title." in russian
-    assert "Fixture entry with an English description." in russian
-    assert russianModule not in chinese and russianFunction not in english
-    assert signature.findall(russian) == signature.findall(chinese) == signature.findall(english)
+    assert "Provide an English description." in chinese and russianAlias not in chinese, (
+        "The Chinese alias must retain its English fallback independently of the Russian review"
+    )
+    assert chineseMethod in chinese and chineseMethod not in russian, (
+        "A Chinese method approval must render exclusively in the Chinese locale"
+    )
+    assert staleMethod not in russian and "Return the English fixture title." in russian, (
+        "The stale Russian method must display its canonical English description"
+    )
+    assert "Fixture entry with an English description." in russian, (
+        "The unapproved class description must remain visible in English"
+    )
+    assert russianModule not in chinese and russianFunction not in english, (
+        "Reviews must stay within the locale and unit they cover"
+    )
+    assert signature.findall(russian) == signature.findall(chinese) == signature.findall(english), (
+        "Localizing descriptions must preserve the rendered Python signatures"
+    )
     assert len(signature.findall(english)) == 2, "Both canonical signatures must remain visible"
-    assert 'data-api-docstring-unit="symbol:docfixture.__doc__"' in russian
-    assert 'data-api-docstring-status="approved"' in russian
-    assert 'data-api-docstring-status="fallback" lang="en"' in russian
+    assert 'data-api-docstring-unit="symbol:docfixture.__doc__"' in russian, (
+        "Module prose must retain its own review unit in the generated HTML"
+    )
+    assert 'data-api-docstring-status="approved"' in russian, (
+        "Reviewed descriptions must carry approved status in the generated HTML"
+    )
+    assert 'data-api-docstring-status="fallback" lang="en"' in russian, (
+        "Unapproved descriptions must expose their English fallback status and language"
+    )
     assert evidence["locales"]["ru"]["translatedSymbols"] == [
         "symbol:docfixture.Entry.__init__", "symbol:docfixture.Execute",
         "symbol:docfixture.__doc__", "symbol:docfixture.details.Describe",
-    ]
-    assert evidence["locales"]["zh-cn"]["translatedSymbols"] == ["symbol:docfixture.Entry.Title"]
-    assert 'data-api-docstring-status="untracked" lang="en"' in russian
+    ], (
+        "Russian build evidence must list each approved canonical description once"
+    )
+    assert evidence["locales"]["zh-cn"]["translatedSymbols"] == ["symbol:docfixture.Entry.Title"], (
+        "Chinese build evidence must list only the approved method description"
+    )
+    assert 'data-api-docstring-status="untracked" lang="en"' in russian, (
+        "Supplementary prose must expose its unmapped status and English language"
+    )
     supplemental = re.compile(r'<p>Supplementary fixture prose outside the public ledger\.</p>')
     assert supplemental.search(russian), "Development must expose supplementary English prose"
 
@@ -1474,18 +1527,32 @@ def test_ReviewedGeneratedDescriptionsRenderByLocaleAndCanonicalIdentity(tmp_pat
     for locale in ("en", "ru", "zh-cn"):
         rendered = (output / locale / "api/index.html").read_text(encoding="utf-8")
         assert supplemental.search(rendered), "Unmapped descriptions must remain visible for review"
-        assert 'id="docfixture.CATEGORY"' in rendered
-        assert 'class="mkdocstrings-source"' in rendered
-        assert signature.findall(rendered) == signature.findall(english)
+        assert 'id="docfixture.CATEGORY"' in rendered, (
+            "The release renderer must preserve the documented attribute anchor"
+        )
+        assert 'class="mkdocstrings-source"' in rendered, (
+            "The release renderer must preserve the canonical source panel"
+        )
+        assert signature.findall(rendered) == signature.findall(english), (
+            "The release renderer must preserve canonical Python signatures in every locale"
+        )
 
     releaseEvidence = json.loads((root / "_build/docs/api-build.json").read_bytes())
-    assert releaseEvidence["releaseLocales"] is True
+    assert releaseEvidence["releaseLocales"] is True, (
+        "Build evidence must confirm that release locale rendering ran"
+    )
     assert releaseEvidence["locales"]["ru"]["unmappedDescriptions"] == [
         "docfixture.CATEGORY",
-    ]
+    ], (
+        "Release evidence must identify the unmapped attribute for review"
+    )
 
-    assert source.read_bytes() == original and ledger.read_bytes() == originalLedger
-    assert (installed / "docfixture/__init__.py").read_bytes() == original
+    assert source.read_bytes() == original and ledger.read_bytes() == originalLedger, (
+        "Rendering must preserve the canonical checkout source and exact review ledger bytes"
+    )
+    assert (installed / "docfixture/__init__.py").read_bytes() == original, (
+        "Rendering must preserve the installed wheel source bytes"
+    )
 
 
 @pytest.mark.parametrize(("mutation", "diagnostic"), (
@@ -1518,7 +1585,11 @@ def test_SymbolReviewRejectsStaleAndUnsafeInput(
         "english": b"Return the documented input value.\n",
     }
     ReviewFixturePages(root, {}, symbols={
-        ("ru", identifier): contents.get(mutation, "Проверенное описание.".encode()),
+        ("ru", identifier): contents.get(
+            mutation,
+            "\u041f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u043e\u0435 "
+            "\u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0435.".encode(),
+        ),
     })
     ledger = root / "docs/i18n/units.toml"
     records = tomlkit.parse(ledger.read_text(encoding="utf-8"))
