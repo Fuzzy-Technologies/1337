@@ -14,6 +14,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import pytest
 
+from tools import prepare_product_site
 from tools.compose_documentation import HtmlReferences, LinkTarget
 from tools.prepare_product_site import (
     GUIDE_CUSTODY,
@@ -81,6 +82,54 @@ def test_OnlyReviewedSourcesAreCopied(tmp_path: Path) -> None:
     for name in PRODUCT_SOURCES:
         assert (output / name).read_bytes() == (root / name).read_bytes(), (
             f"Product source bytes changed while staging {name}"
+        )
+
+
+def test_PreviewFillsReleasedGuideLinksWithoutReplacingReviewedPages(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep old fragment targets and current guide files available in preview."""
+
+    root = ProductSource(tmp_path / "root")
+    current = ("guide/en/index.html", "guide/ru/index.md")
+
+    for name in current:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"Current {name}", encoding="utf-8")
+
+    monkeypatch.setattr(prepare_product_site, "PRODUCT_SOURCES", (*PRODUCT_SOURCES, *current))
+    output = tmp_path / "product"
+    PrepareProductSite(root, output, guide_compatibility=True)
+    receipt = json.loads((root / GUIDE_CUSTODY / "receipt.json").read_bytes())
+    publishedPages = {name for name in receipt["files"] if name.endswith("/index.html")}
+    assert len(publishedPages) == 21, "Compatibility must cover all 21 published guide pages"
+    stagedPages = {path.relative_to(output).as_posix()
+                   for path in (output / "guide").rglob("index.html")
+                   if not path.is_relative_to(output / ARCHIVE)}
+    currentMarkdown = Path(current[1]).with_suffix(".html").as_posix()
+    assert (output / current[0]).read_bytes() == (root / current[0]).read_bytes(), (
+        "A reviewed current HTML page must keep its original bytes"
+    )
+    assert (output / current[1]).read_bytes() == (root / current[1]).read_bytes(), (
+        "A reviewed current Markdown page must keep its original bytes"
+    )
+    assert not (output / "guide/ru/index.html").exists(), (
+        "A compatibility page must leave the current Markdown route for Jekyll"
+    )
+    assert stagedPages == publishedPages - {currentMarkdown}, (
+        "Compatibility must fill all missing released guide pages from the receipt"
+    )
+
+    for name in publishedPages - {current[0], currentMarkdown}:
+        original = (root / GUIDE_CUSTODY / "pages" / name).read_bytes()
+        alias = (output / name).read_bytes()
+        assert URL_ATTRIBUTES.sub(rb'\1""', alias) == URL_ATTRIBUTES.sub(rb'\1""', original), (
+            f"The compatibility page must preserve headings, fragments and content in {name}"
+        )
+        frozen = PUBLIC_ARCHIVE + name.removeprefix("guide/").removesuffix("index.html")
+        assert f'<link rel="canonical" href="{ORIGIN}{frozen}"'.encode() in alias, (
+            f"The compatibility page must identify the frozen guide for {name}"
         )
 
 
