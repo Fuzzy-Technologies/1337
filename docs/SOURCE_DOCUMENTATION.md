@@ -114,6 +114,10 @@ directives and their options verbatim in translated module pages. The renderer
 marks the generated English descriptions there as fallback while preserving the
 canonical signatures and anchors.
 
+Standalone validation checks any recorded translation digest against the current
+file. The project setting `requireReviewedPageTranslationHashes` requires a
+target digest from every reviewer of an approved authored page.
+
 ## Deterministic documentation gates
 
 Pin documentation dependencies and update the lock with configuration changes.

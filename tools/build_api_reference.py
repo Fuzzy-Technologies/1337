@@ -24,10 +24,7 @@ from pathlib import Path, PureWindowsPath
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGE_FALLBACK = (
-    '!!! note "English fallback"\n'
-    "    This translation is missing; the canonical English reference follows.\n\n"
-)
+PAGE_FALLBACK = '!!! note "English fallback"\n    {message}\n\n'
 GENERATED_FALLBACK = (
     '!!! note "English fallback for generated API descriptions"\n'
     "    The generated descriptions below use the canonical English Python source.\n\n"
@@ -230,7 +227,9 @@ def ValidateSymbolAnchors(anchors: set[str], symbols: list[str]) -> None:
         raise ValueError(f"Generated public API symbol anchors are missing: {', '.join(missing)}")
 
 
-def ReadApprovedPages(root: Path, manifest: dict) -> dict[str, dict[Path, str]]:
+def ReadApprovedPages(
+    root: Path, manifest: dict
+) -> tuple[dict[Path, bytes], dict[str, dict[Path, str]]]:
     """Select authenticated authored Markdown for canonical paths in target locales.
 
     Args:
@@ -238,7 +237,7 @@ def ReadApprovedPages(root: Path, manifest: dict) -> dict[str, dict[Path, str]]:
         manifest: Unit-manifest path and ordered publication locales.
 
     Returns:
-        Markdown indexed by locale and file path relative to the English content root.
+        Canonical input bytes and translated Markdown keyed by relative content paths.
 
     Raises:
         ValueError: A state, review, translated file or generated API block is invalid.
@@ -268,7 +267,12 @@ def ReadApprovedPages(root: Path, manifest: dict) -> dict[str, dict[Path, str]]:
             approvals.append((locale, unit, translation))
 
     if not approvals:
-        return selection
+        return {}, selection
+
+    sourcePaths = sorted({unit["sourcePath"] for _, unit, _ in approvals})
+    canonicalSources = {
+        source: LocalInput(root, source).read_bytes() for source in sourcePaths
+    }
 
     # Render runs in isolated mode outside the checkout. Use the same standalone
     # validation command as Build for canonical source identity and required review roles.
@@ -284,6 +288,10 @@ def ReadApprovedPages(root: Path, manifest: dict) -> dict[str, dict[Path, str]]:
     if unitManifest.read_bytes() != unitBytes:
         raise ValueError("API translation manifest changed during validation")
 
+    for source, canonical in canonicalSources.items():
+        if LocalInput(root, source).read_bytes() != canonical:
+            raise ValueError(f"Canonical API source changed during validation: {source}")
+
     sourceRoot = LocalInput(root, f"{manifest['contentRoot']}/en")
 
     for locale, unit, translation in approvals:
@@ -297,9 +305,10 @@ def ReadApprovedPages(root: Path, manifest: dict) -> dict[str, dict[Path, str]]:
             raise ValueError(f"Reviewed API translation hash does not match the Markdown: {label}")
 
         localized = localizedBytes.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
-        canonical = sourcePath.read_text(encoding="utf-8")
+        canonical = canonicalSources[unit["sourcePath"]].decode("utf-8")
+        canonical = canonical.replace("\r\n", "\n").replace("\r", "\n")
 
-        if not localized.strip() or localized == canonical:
+        if not localized.strip() or localized.split() == canonical.split():
             raise ValueError(f"Approved API translation must contain localized Markdown: {label}")
 
         canonicalBlocks = REFERENCE_BLOCK.findall(canonical)
@@ -314,7 +323,12 @@ def ReadApprovedPages(root: Path, manifest: dict) -> dict[str, dict[Path, str]]:
 
         selection[locale][sourcePath.relative_to(sourceRoot)] = localized
 
-    return selection
+    canonicalPages = {
+        LocalInput(root, source).relative_to(sourceRoot): contents
+        for source, contents in canonicalSources.items()
+    }
+
+    return canonicalPages, selection
 
 
 def ValidateWheelSources(root: Path, installed_packages: Path, packages: list[str]) -> None:
@@ -627,7 +641,7 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     manifest = ReadManifest(root)
     surfaces = ValidateInventory(root, manifest)
-    approvedPages = ReadApprovedPages(root, manifest)
+    canonicalPages, approvedPages = ReadApprovedPages(root, manifest)
 
     if (
         not installed_packages.is_dir()
@@ -655,18 +669,28 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
     with tempfile.TemporaryDirectory(prefix="1337-reference-") as temporaryRoot:
         for channel in channels:
             for locale in manifest["locales"]:
+                config = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(encoding="utf-8"))
                 content = buildRoot / "content" / channel / locale
                 shutil.rmtree(content, ignore_errors=True)
                 shutil.copytree(root / manifest["contentRoot"] / "en", content)
 
+                for page, canonical in canonicalPages.items():
+                    copiedPage = content / page
+
+                    if not copiedPage.is_file() or copiedPage.read_bytes() != canonical:
+                        raise ValueError(f"Canonical API source changed during rendering: {page}")
+
                 if locale != "en":
                     translations = approvedPages[locale]
+                    fallback = PAGE_FALLBACK.format(
+                        message=config["extra"]["fallback_notice"][locale]
+                    )
 
                     for page in content.rglob("*.md"):
                         translated = translations.get(page.relative_to(content))
 
                         if translated is None:
-                            translated = PAGE_FALLBACK + page.read_text(encoding="utf-8")
+                            translated = fallback + page.read_text(encoding="utf-8")
 
                         page.write_text(translated, encoding="utf-8")
 
@@ -684,7 +708,6 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
                         ), encoding="utf-8")
 
                 baseUrl = f"{manifest['publicationPath']}/api/{channel}/{locale}/"
-                config = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(encoding="utf-8"))
 
                 if "custom_dir" in config["theme"]:
                     override = config["theme"]["custom_dir"]
