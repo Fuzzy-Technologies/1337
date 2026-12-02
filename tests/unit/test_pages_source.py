@@ -347,8 +347,10 @@ def test_VersionsArchivePreservesLocaleAndVersion(language: str) -> None:
 
     current, previous = content.split("\n## 0.3.0\n")
     assert "\n## 0.4.0\n" in current, f"The archive at {route} must list 0.4.0 before 0.3.0"
-    assert f"{repository}/blob/v0.4.0/guide/{locale}/index.md" in current, (
-        f"The 0.4.0 entry at {route} must link to the tagged {language} guide source"
+    guideLabel = {"en": "Operator guide", "ru": "Руководство по эксплуатации", "zh-cn": "使用指南"}
+    guideDestination = f"{{{{ '/guide/0.4.0/{locale}/' | relative_url }}}}"
+    assert f"[{guideLabel[locale]}]({guideDestination})" in current, (
+        f"The 0.4.0 entry at {route} must link to the rendered {language} operator guide"
     )
     assert f"{site}/manuals/1337/0.3.0/{locale}/" in previous, (
         f"The 0.3.0 entry at {route} must link to the published {language} handbook"

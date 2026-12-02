@@ -13,7 +13,7 @@ light_label: Light theme
 
 ## 0.4.0
 
-- [Operator guide source at tag v0.4.0](https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/guide/en/index.md)
+- [Operator guide]({{ '/guide/0.4.0/en/' | relative_url }})
 - [Python API reference](https://fuzzy-technologies.com/1337/api/0.4.0/en/)
 - [Download API reference archive](https://github.com/Fuzzy-Technologies/1337/releases/download/v0.4.0/1337-0.4.0-api-docs.tar.gz)
 - [SHA-256 manifest](https://github.com/Fuzzy-Technologies/1337/releases/download/v0.4.0/1337-0.4.0-api-docs.manifest.json)

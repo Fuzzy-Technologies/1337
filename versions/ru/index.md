@@ -13,7 +13,7 @@ light_label: Светлая тема
 
 ## 0.4.0
 
-- [Исходный текст руководства по эксплуатации (тег v0.4.0)](https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/guide/ru/index.md)
+- [Руководство по эксплуатации]({{ '/guide/0.4.0/ru/' | relative_url }})
 - [Справочник по Python API (содержимое на английском)](https://fuzzy-technologies.com/1337/api/0.4.0/ru/)
 - [Скачать архив справочника API](https://github.com/Fuzzy-Technologies/1337/releases/download/v0.4.0/1337-0.4.0-api-docs.tar.gz)
 - [Манифест с контрольной суммой SHA-256](https://github.com/Fuzzy-Technologies/1337/releases/download/v0.4.0/1337-0.4.0-api-docs.manifest.json)
