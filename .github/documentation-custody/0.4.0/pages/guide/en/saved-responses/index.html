@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta name="keywords" content="1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies" />
+
+    <meta property="og:title" content="Compare two saved observations" />
+    <meta property="og:description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fuzzy-technologies.com/1337/guide/en/saved-responses/" />
+    <meta property="og:site_name" content="1337 Security Workbench" />
+    
+    <meta property="og:locale" content="en_US" />
+    
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="canonical" href="https://fuzzy-technologies.com/1337/guide/en/saved-responses/" />
+    
+      
+    
+    <link rel="stylesheet" href="/1337/static/style.css" />
+    <link id="light-palette" rel="stylesheet" href="/1337/static/light.css" media="(prefers-color-scheme: light)" />
+    <script defer src="/1337/static/main.js"></script>
+    <title>Compare two saved observations</title>
+  </head>
+  <body>
+    <nav aria-label="API reference and appearance" class="documentation-links">
+      <a href="/1337/api/latest/en/">API EN</a>
+      <a href="/1337/api/latest/ru/">API RU</a>
+      <a href="/1337/api/latest/zh-cn/">API 简中</a>
+      <label class="theme-toggle" title="Light theme" hidden>
+        <input id="light-theme" type="checkbox" aria-label="Light theme" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
+    </nav>
+    <main>
+      
+
+<nav class="guide-nav" aria-label="Guide navigation">
+  <a href="/1337/">1337 Security Workbench</a> ·
+  <a href="/1337/guide/en/">Operator guide</a>
+  
+</nav>
+<article class="guide-content">
+  <h1 id="compare-two-saved-observations">Compare two saved observations</h1>
+<p>The <a href="../saved-web/">seven-record demo</a> includes two redirects captured under different conditions. Compare the second record with the first to see the change from an HTTPS redirect on the same origin to an HTTPS-to-HTTP downgrade.</p>
+<p>Run this example in the directory containing the <code>portal-review/</code> created by the quickstart. Open <code>portal-review/reports/comparison.html</code> in a browser, or read the comparison as JSON from standard output.</p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python <span class="nt">-m</span> fuzzy1337 response compare-posture portal-review/inputs/02.json portal-review/inputs/01.json <span class="nt">--output-html</span> portal-review/reports/comparison.html <span class="nt">--json</span>
+</code></pre></div></div>
+<p>Choose a new report filename on each run. Its parent directory must already exist. Check the SHA-256 identifier for each side against the inputs in the demo’s <strong>Evidence</strong> section. For a cache-policy comparison, use inputs <code>06.json</code> and <code>07.json</code> in that order. Both designate sensitive content.</p>
+<h2 id="interpret-the-result">Interpret the result</h2>
+<p>The command reassesses both original observation files and returns their
+separate SHA-256 digests. It compares redirect class and count, aggregate
+cookie and form observations, or supported sensitive-response cache observations. Cookie and form summaries count statuses and
+observations. Reordering rows leaves the summaries equal. The comparison
+describes the selected sets as a whole, with locations and identities omitted
+from the result.</p>
+<p>For cache observations, both sides must designate sensitive content and have an
+assessed policy to establish a change. Each side reports the original
+<code>sensitive</code> designation and its policy assessment status. An applicable side
+lists its observed codes with counts of one, or an empty object when none apply.
+An unknown policy or a non-sensitive selection returns <code>observations: null</code>.
+The HTML shows the two observation codes separately. Reordering directives or
+changing only a max-age value can leave the supported observations unchanged.
+The comparison describes the supplied policy and does not test cache behavior.</p>
+<p>Each requested comparison reports its own outcome.</p>
+<table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>changed</code></td>
+<td>Both sides are comparable and their observed summaries differ.</td>
+</tr>
+<tr>
+<td><code>unchanged</code></td>
+<td>Both sides are comparable and their observed summaries agree.</td>
+</tr>
+<tr>
+<td><code>unassessed</code></td>
+<td>One or both sides lack enough supported information to compare.</td>
+</tr>
+</tbody>
+</table>
+<p>Ambiguous or malformed redirects and unknown cookie or form observations
+make their respective comparisons unassessed. Two cookie-only inputs omit
+the form comparison. A missing form input on only one side is reported with
+a null summary for that side. The aggregate outcome is <code>changed</code> when any
+comparable section changed, <code>unassessed</code> when remaining unknowns prevent an
+unchanged conclusion, and <code>unchanged</code> when all requested comparisons agree.
+CI can inspect the individual results when its policy requires complete coverage.</p>
+<p>Exit 0 means that the selected operation completed. Exit 2 identifies invalid
+arguments or observation data, including a missing observation file or mixed
+profiles. A selected HTML destination that already exists also returns exit 2.
+Exit 4 indicates a storage failure. An
+interruption during HTML publication returns exit 130. A publication failure
+reports <code>output_published</code>, which can be true if the complete report was
+linked before the failure.</p>
+
+</article>
+
+    </main>
+  </body>
+</html>

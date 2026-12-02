@@ -26,3 +26,8 @@ tests/contract/owned_response_product_runner.py text eol=lf
 docs/i18n/agent-onboarding/en.md text eol=lf
 docs/i18n/agent-onboarding/ru.md text eol=lf
 docs/i18n/agent-onboarding/zh-cn.md text eol=lf
+
+# Keep the original Pages snapshot bytes across checkout settings.
+/.github/documentation-custody/0.4.0/pages/** -text
+/.github/documentation-custody/0.4.0/pages/**/*.html whitespace=-blank-at-eol,-blank-at-eof
+/.github/documentation-custody/0.4.0/receipt.json text eol=lf
