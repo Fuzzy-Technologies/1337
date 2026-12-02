@@ -30,6 +30,7 @@ from urllib.parse import unquote, urlsplit
 LOCALES = ("en", "ru", "zh-cn")
 MANIFEST_NAME = "documentation-provenance.json"
 VERSION_PROVENANCE = "api-version-provenance.json"
+LATEST_INDEX_SHA256 = "1e837a867181553a6ee8741901e9fd84a400dfdfd28fcead3030db53c46cc853"
 MAX_API_ARCHIVE_BYTES = 128 * 1024 * 1024
 MAX_API_EXPANDED_BYTES = 512 * 1024 * 1024
 MAX_API_ARCHIVE_FILES = 20000
@@ -1256,6 +1257,15 @@ def ComposeDocumentation(
         for locale in LOCALES:
             shutil.copytree(api_root / locale, staging / "api/latest" / locale, symlinks=True)
 
+        if require_published:
+            picker = Path(__file__).resolve().parents[1] / "docs/site/api-latest-index.html"
+            content = SafePath(picker).read_bytes()
+
+            if hashlib.sha256(content).hexdigest() != LATEST_INDEX_SHA256:
+                raise DocumentationError("The latest API language picker differs from its release")
+
+            (staging / "api/latest/index.html").write_bytes(content)
+
         versions = {}
         versionFiles = {}
 
@@ -1304,6 +1314,9 @@ def ComposeDocumentation(
         expectedFiles = {**productInventory, **{
             f"api/latest/{path}": digest for path, digest in apiInventory.items()
         }, **versionFiles}
+
+        if require_published:
+            expectedFiles["api/latest/index.html"] = LATEST_INDEX_SHA256
 
         if files != dict(sorted(expectedFiles.items())):
             raise DocumentationError("Source artifacts changed while being copied")

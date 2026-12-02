@@ -47,6 +47,8 @@ archive and SHA-256 as a paired `--retained-api-archive` and
 The artifact includes the original versioned locale trees and their provenance
 beside the latest build. The product staging step also fills the historic guide
 destinations used by the 0.4.0 API from the verified guide receipt.
+The preview preserves the released `/api/latest/` language picker and its three
+relative locale destinations.
 
 ## Safety and failure contract
 

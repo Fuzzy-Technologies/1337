@@ -86,7 +86,8 @@ def test_DeterministicCompositionPreservesProductAndRecordsIdentity(tmp_path: Pa
     )
 
 
-@pytest.mark.parametrize("collision", ["api/latest", "api", "documentation-provenance.json"])
+@pytest.mark.parametrize("collision", ["api/latest", "api", "documentation-provenance.json",
+                                     "api/latest/index.html"])
 def test_ReservedPathsRejectCollisionsWithoutPartialOutput(tmp_path: Path, collision: str):
     """Product pages must never be overwritten by API mounts or provenance."""
 
@@ -97,7 +98,8 @@ def test_ReservedPathsRejectCollisionsWithoutPartialOutput(tmp_path: Path, colli
     target.write_text("Preserve me", encoding="utf-8")
 
     with pytest.raises(module.DocumentationError, match="collid|API mount"):
-        module.ComposeDocumentation(product, api, output, "a" * 40)
+        module.ComposeDocumentation(product, api, output, "a" * 40,
+                                    require_published=collision == "api/latest/index.html")
 
     assert not output.exists(), "Collision failure must leave the destination absent"
     assert target.read_text() == "Preserve me", "Collision validation must preserve source bytes"
@@ -1154,7 +1156,25 @@ def test_OriginalPublishedVersionsRetainedBesideLatest(
         assert module.Inventory(output / "api" / version) == module.Inventory(
             tmp_path / "original" / version), "Every published locale must retain its exact bytes"
 
-    assert module.Inventory(output / "api/latest") == module.Inventory(latest), (
+    expectedLatest = module.Inventory(latest)
+
+    if mode == "preview":
+        picker = (output / "api/latest/index.html").read_bytes()
+        expectedDigest = "1e837a867181553a6ee8741901e9fd84a400dfdfd28fcead3030db53c46cc853"
+        assert len(picker) == 360 and hashlib.sha256(picker).hexdigest() == expectedDigest, (
+            "The preview language picker must preserve its exact released bytes"
+        )
+        assert manifest["files"]["api/latest/index.html"] == expectedDigest, (
+            "The released picker must be included in the composed artifact inventory"
+        )
+        references = module.HtmlReferences()
+        references.feed(picker.decode("utf-8"))
+        assert references.references == [f"{locale}/" for locale in module.LOCALES], (
+            "The picker must use all three relative locale routes"
+        )
+        expectedLatest["index.html"] = expectedDigest
+
+    assert module.Inventory(output / "api/latest") == expectedLatest, (
         "The latest reference must retain the current checkout's render"
     )
 

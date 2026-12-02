@@ -31,6 +31,7 @@ docs/i18n/agent-onboarding/zh-cn.md text eol=lf
 /.github/documentation-custody/0.4.0/pages/** -text
 /.github/documentation-custody/0.4.0/pages/**/*.html whitespace=-blank-at-eol,-blank-at-eof
 /.github/documentation-custody/0.4.0/receipt.json text eol=lf
+docs/site/api-latest-index.html text eol=lf
 
 # Authored API translation reviews authenticate the exact UTF-8 bytes.
 docs/site/content/ru/index.md text eol=lf
