@@ -508,6 +508,9 @@ def test_ProductArchiveLinkMustResolveInPreview(tmp_path: Path, preview: bool) -
         assert manifest["validation"]["external_references"] == 1, (
             "Ordinary composition treats the public 0.4.0 API URL as an upstream link"
         )
+        assert not (output / "api/latest/index.html").exists(), (
+            "The single 0.3.0 archive must retain its original latest entry points"
+        )
 
 
 def test_CompositionInventoriesArchiveGuideAndPreservesExistingRoutes(tmp_path: Path) -> None:
@@ -559,8 +562,10 @@ def test_CompositionInventoriesArchiveGuideAndPreservesExistingRoutes(tmp_path: 
     assert module.Inventory(output / "api/0.4.0") == module.Inventory(retained), (
         "The guide must not change any original API archive byte"
     )
-    assert module.Inventory(output / "api/latest") == module.Inventory(api), (
-        "The archive must not replace the current API routes"
+    assert module.Inventory(output / "api/latest") == {
+        **module.Inventory(api), "index.html": module.LATEST_INDEX_SHA256,
+    }, (
+        "The archive must preserve current API locales alongside the released picker"
     )
 
 
@@ -1158,21 +1163,20 @@ def test_OriginalPublishedVersionsRetainedBesideLatest(
 
     expectedLatest = module.Inventory(latest)
 
-    if mode == "preview":
-        picker = (output / "api/latest/index.html").read_bytes()
-        expectedDigest = "1e837a867181553a6ee8741901e9fd84a400dfdfd28fcead3030db53c46cc853"
-        assert len(picker) == 360 and hashlib.sha256(picker).hexdigest() == expectedDigest, (
-            "The preview language picker must preserve its exact released bytes"
-        )
-        assert manifest["files"]["api/latest/index.html"] == expectedDigest, (
-            "The released picker must be included in the composed artifact inventory"
-        )
-        references = module.HtmlReferences()
-        references.feed(picker.decode("utf-8"))
-        assert references.references == [f"{locale}/" for locale in module.LOCALES], (
-            "The picker must use all three relative locale routes"
-        )
-        expectedLatest["index.html"] = expectedDigest
+    picker = (output / "api/latest/index.html").read_bytes()
+    expectedDigest = "1e837a867181553a6ee8741901e9fd84a400dfdfd28fcead3030db53c46cc853"
+    assert len(picker) == 360 and hashlib.sha256(picker).hexdigest() == expectedDigest, (
+        "The language picker must preserve its exact released bytes in every composed mode"
+    )
+    assert manifest["files"]["api/latest/index.html"] == expectedDigest, (
+        "The released picker must be included in the composed artifact inventory"
+    )
+    references = module.HtmlReferences()
+    references.feed(picker.decode("utf-8"))
+    assert references.references == [f"{locale}/" for locale in module.LOCALES], (
+        "The picker must use all three relative locale routes"
+    )
+    expectedLatest["index.html"] = expectedDigest
 
     assert module.Inventory(output / "api/latest") == expectedLatest, (
         "The latest reference must retain the current checkout's render"

@@ -1257,15 +1257,6 @@ def ComposeDocumentation(
         for locale in LOCALES:
             shutil.copytree(api_root / locale, staging / "api/latest" / locale, symlinks=True)
 
-        if require_published:
-            picker = Path(__file__).resolve().parents[1] / "docs/site/api-latest-index.html"
-            content = SafePath(picker).read_bytes()
-
-            if hashlib.sha256(content).hexdigest() != LATEST_INDEX_SHA256:
-                raise DocumentationError("The latest API language picker differs from its release")
-
-            (staging / "api/latest/index.html").write_bytes(content)
-
         versions = {}
         versionFiles = {}
 
@@ -1305,6 +1296,17 @@ def ComposeDocumentation(
                     **previous["files"], VERSION_PROVENANCE: previous["provenance_sha256"],
                 }.items()})
 
+        hasPicker = "0.4.0" in versions
+
+        if hasPicker:
+            picker = Path(__file__).resolve().parents[1] / "docs/site/api-latest-index.html"
+            content = SafePath(picker).read_bytes()
+
+            if hashlib.sha256(content).hexdigest() != LATEST_INDEX_SHA256:
+                raise DocumentationError("The latest API language picker differs from its release")
+
+            (staging / "api/latest/index.html").write_bytes(content)
+
         linkCounts = ValidateLinks(staging, base_path or "/", check_product_api=require_published)
 
         if require_published and set(versions) != set(API_RELEASES):
@@ -1315,7 +1317,7 @@ def ComposeDocumentation(
             f"api/latest/{path}": digest for path, digest in apiInventory.items()
         }, **versionFiles}
 
-        if require_published:
+        if hasPicker:
             expectedFiles["api/latest/index.html"] = LATEST_INDEX_SHA256
 
         if files != dict(sorted(expectedFiles.items())):
