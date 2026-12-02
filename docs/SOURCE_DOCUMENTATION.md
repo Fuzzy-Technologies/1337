@@ -106,6 +106,18 @@ fallback or fail the declared locale gate. A deliberate fallback may build
 successfully, but its manifest/report must expose that state. Never count it as
 approved translated coverage. Keep canonical symbol names and identifiers intact.
 
+The API renderer selects approved authored Markdown by the canonical page path.
+Each review for a published authored translation records `reviewedTranslationHash`
+as `sha256:` followed by the lowercase SHA-256 digest of the original UTF-8
+translation bytes, alongside `reviewedSourceHash`. Keep the generated API
+directives and their options verbatim in translated module pages. The renderer
+marks the generated English descriptions there as fallback while preserving the
+canonical signatures and anchors.
+
+Standalone validation checks any recorded translation digest against the current
+file. The project setting `requireReviewedPageTranslationHashes` requires a
+target digest from every reviewer of an approved authored page.
+
 ## Deterministic documentation gates
 
 Pin documentation dependencies and update the lock with configuration changes.

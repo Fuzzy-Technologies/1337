@@ -27,6 +27,11 @@ theme:
         icon: material/weather-night
         name: Switch to dark mode
 extra:
+  fallback_notice:
+    ru: >-
+      Проверенный перевод этой страницы пока недоступен.
+      Ниже приведена исходная версия справки на английском.
+    zh-cn: 此页面目前没有经审核的译文。以下为英文参考文档原文。
   alternate:
     - name: English
       link: https://fuzzy-technologies.github.io/1337/api/latest/en/

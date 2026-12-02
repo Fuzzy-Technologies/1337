@@ -3,6 +3,7 @@
 
 """Verify static API inventory and generated-output fail-closed boundaries."""
 
+import hashlib
 import importlib.util
 import json
 import re
@@ -11,8 +12,12 @@ import struct
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
+import tomlkit
+
+from tools import locale_documentation as LOCALE
 
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE_STYLESHEET = "assets/stylesheets/1337.css"
@@ -172,6 +177,55 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
     shutil.copyfile(ROOT / "docs/site/mkdocs.yml", docs / "site/mkdocs.yml")
 
     return root, installed
+
+
+def ReviewFixturePages(root: Path, pages: dict[str, bytes]) -> None:
+    """Record synthetic authored-page reviews using the canonical fixture inventory."""
+
+    project = root / "docs/i18n/project.toml"
+    project.write_text(project.read_text(encoding="utf-8") + (
+        'schemaVersion = 1\nprojectId = "fixture"\nprojectName = "Fixture"\nsourceLocale = "en"\n'
+        'requireReviewedPageTranslationHashes = true\n'
+        '[branding]\norganization = "Fixture"\nassetRoot = "docs/site/content/en/assets"\n'
+        '[glossaries]\nru = "docs/i18n/ru.toml"\nzh-cn = "docs/i18n/zh-cn.toml"\n'
+    ), encoding="utf-8")
+    targetLocales = ("ru", "zh-cn")
+
+    for locale in targetLocales:
+        (root / f"docs/i18n/{locale}.toml").write_text(
+            f'schemaVersion = 1\nlocale = "{locale}"\nterms = []\n', encoding="utf-8",
+        )
+
+    pageRoot = root / "docs/site/content/ru"
+    pageRoot.mkdir()
+    records = []
+
+    for unit in LOCALE.DiscoverCanonicalUnits(root, API.ReadManifest(root)):
+        sourceHash = LOCALE.CanonicalHash(unit)
+        translations = {locale: {"state": "missing"} for locale in targetLocales}
+        page = Path(unit.source_path).name
+
+        if unit.kind == "page" and page in pages:
+            translated = pageRoot / page
+            content = pages[page]
+            translated.write_bytes(content)
+            translations["ru"] = {
+                "state": "approved", "path": translated.relative_to(root).as_posix(),
+                "reviews": [{
+                    "role": role, "reviewer": "fixture-reviewer",
+                    "reviewedAt": "2026-01-02T03:04:05Z", "reviewedSourceHash": sourceHash,
+                    "reviewedTranslationHash": f"sha256:{hashlib.sha256(content).hexdigest()}",
+                } for role in ("editorial", "technical")],
+            }
+
+        records.append({
+            "id": unit.identifier, "kind": unit.kind, "sourcePath": unit.source_path,
+            "sourceHash": sourceHash, "reviewClass": "technical", "translations": translations,
+        })
+
+    (root / "docs/i18n/units.toml").write_text(
+        tomlkit.dumps({"schemaVersion": 1, "units": records}), encoding="utf-8",
+    )
 
 
 @pytest.mark.parametrize("mutation,diagnostic", (
@@ -406,6 +460,8 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
 ) -> None:
     """Render actual Griffe reference pages from a small matching wheel-layout fixture."""
 
+    import yaml
+
     pytest.importorskip("mkdocs", reason="Strict rendering requires the separate docs tooling lock")
     pytest.importorskip("mkdocstrings_handlers.python")
     root, installed = SmallProject(tmp_path)
@@ -415,6 +471,9 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
 
     assert evidence["runtimeImported"] is False, "Import-raising fixture must remain unexecuted"
     assert set(evidence["locales"]) == {"en", "ru", "zh-cn"}, "All locale routes must be generated"
+    fallbackMessages = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(
+        encoding="utf-8"
+    ))["extra"]["fallback_notice"]
 
     for locale in ("en", "ru", "zh-cn"):
         output = root / f"_build/api-reference/{locale}"
@@ -453,6 +512,7 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
         rendered = (root / f"_build/api-reference/{locale}/api/index.html").read_text(
             encoding="utf-8")
         assert "English fallback" in rendered, "Missing translations must expose fallback visibly"
+        assert fallbackMessages[locale] in rendered, "Readers must receive a localized explanation"
         assert "docfixture.Execute" in rendered, "Static renderer must expose public symbol anchors"
 
 
@@ -585,6 +645,7 @@ def test_RenderCommandLineUsesInstalledFixture(
     ])
 
     assert API.Main() == 0, "The strict installed-source renderer CLI must succeed"
+    AssertIsolatedReviewedTranslationRender(tmp_path / "reviewed")
 
 
 def test_RenderRejectsAlreadyImportedRuntime(
@@ -601,6 +662,97 @@ def test_RenderRejectsAlreadyImportedRuntime(
 
     with pytest.raises(RuntimeError, match="was imported during documentation rendering"):
         API.Render(root, installed)
+
+
+def AssertIsolatedReviewedTranslationRender(parent: Path) -> None:
+    """Exercise reviewed authored prose, visible fallback, and unchanged compiled signatures.
+
+    Args:
+        parent: Separate directory for the reviewed fixtures and isolated subprocess.
+    """
+
+    root, installed = SmallProject(parent)
+    title = "\u0421\u043f\u0440\u0430\u0432\u043a\u0430 API"
+    description = "\u041e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 API"
+    ReviewFixturePages(root, {
+        "index.md": f"# {title}\r\n\r\n$value$\r\n".encode(),
+        "api.md": f"# {description}\n\n::: docfixture\n".encode(),
+    })
+    candidateTitle = "\u5019\u9009\u53c2\u8003\u6587\u6863"
+    candidate = root / "docs/site/content/zh-cn/index.md"
+    candidate.parent.mkdir()
+    candidate.write_text(f"# {candidateTitle}\n", encoding="utf-8")
+    ledger = root / "docs/i18n/units.toml"
+    records = tomlkit.parse(ledger.read_text(encoding="utf-8"))
+    overview = next(unit for unit in records["units"] if unit["id"] == "page:index")
+    overview["translations"]["zh-cn"] = {
+        "state": "review", "path": candidate.relative_to(root).as_posix(),
+    }
+    ledger.write_text(tomlkit.dumps(records), encoding="utf-8")
+    execution = subprocess.run([
+        sys.executable, "-I", str(ROOT / "tools/build_api_reference.py"), "render",
+        "--root", str(root), "--installed-packages", str(installed),
+    ], cwd=parent, capture_output=True, encoding="utf-8", check=False, timeout=60)
+    assert execution.returncode == 0, (
+        f"The isolated wheel-layout renderer failed: {execution.stderr}"
+    )
+    output = root / "_build/api-reference"
+    russianOverview = (output / "ru/index.html").read_text(encoding="utf-8")
+    chineseOverview = (output / "zh-cn/index.html").read_text(encoding="utf-8")
+    russianApi = (output / "ru/api/index.html").read_text(encoding="utf-8")
+    englishApi = (output / "en/api/index.html").read_text(encoding="utf-8")
+    search = json.loads((output / "ru/search/search_index.json").read_bytes())
+    signatures = re.compile(
+        r'id="docfixture\.Execute" class="doc doc-heading">\s*(<code \S+.*?</code>)', re.DOTALL,
+    )
+    canonicalSignatures = signatures.findall(englishApi)
+
+    assert title in russianOverview and "English fallback" not in russianOverview, (
+        "Reviewed authored-only prose must render without a page-wide fallback"
+    )
+    assert "Static fixture" in chineseOverview and "English fallback" in chineseOverview, (
+        "An authored candidate in review must retain the canonical English fallback"
+    )
+    assert candidateTitle not in chineseOverview, "The renderer must keep candidate prose in review"
+    assert "This translation is missing" not in chineseOverview, (
+        "The fallback must describe review availability when a candidate exists"
+    )
+    assert description in russianApi, "The module page must render its reviewed authored prose"
+    assert "English fallback for generated API descriptions" in russianApi, (
+        "Reviewed module prose must keep the English generated section visibly labeled"
+    )
+    assert 'id="docfixture.Execute"' in russianApi, (
+        "The localized module page must preserve the canonical symbol anchor"
+    )
+    assert "Return the documented input value." in russianApi, (
+        "The localized module page must preserve the canonical generated English prose"
+    )
+    assert canonicalSignatures and signatures.findall(russianApi) == canonicalSignatures, (
+        "Localized authored pages must render the same canonical Python signatures"
+    )
+    assert any(document["title"] == description for document in search["docs"]), (
+        "The generated locale search index must contain the reviewed module heading"
+    )
+
+    selectPages = API.ReadApprovedPages
+
+    def SelectThenEditSource(
+        checkout: Path, manifest: dict,
+    ) -> tuple[dict[Path, bytes], dict[str, dict[Path, str]]]:
+        """Change the English page after the real renderer selects reviewed overlays."""
+
+        pages = selectPages(checkout, manifest)
+        (checkout / "docs/site/content/en/index.md").write_bytes(
+            b"# English changed after selection\n\n$value$\n"
+        )
+
+        return pages
+
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setattr(API, "ReadApprovedPages", SelectThenEditSource)
+
+        with pytest.raises(ValueError, match="Canonical API source changed during rendering"):
+            API.Render(root, installed)
 
 
 def test_BuildFailsWithoutLockedEnvironmentTool(
@@ -844,15 +996,137 @@ def test_StaleWheelFailsSourceParity(tmp_path: Path) -> None:
         API.ValidateWheelSources(tmp_path, tmp_path / "installed", ["fuzzy1337"])
 
 
-def test_UnhandledTranslationStateFailsClosed(tmp_path: Path) -> None:
-    """Refuse to silently replace an approved translation with English fallback."""
+@pytest.mark.parametrize("state", ("approved", "retired", "unknown"))
+def test_UnhandledSymbolTranslationStateFailsClosed(tmp_path: Path, state: str) -> None:
+    """Refuse to publish unsupported generated or invalid translation states as approved."""
 
     (tmp_path / "units.toml").write_text(
-        '[[units]]\nid = "page:index"\n[units.translations.ru]\nstate = "approved"\n'
+        '[[units]]\nid = "symbol:fixture.Execute"\nkind = "symbol"\n'
+        f'[units.translations.ru]\nstate = "{state}"\n'
     )
 
-    with pytest.raises(ValueError, match="supports only missing translations"):
-        API.ValidateFallbackState(tmp_path, {"unitManifest": "units.toml", "locales": ["en", "ru"]})
+    with pytest.raises(ValueError, match="Unsupported API translation state"):
+        API.ReadApprovedPages(tmp_path, {"unitManifest": "units.toml", "locales": ["en", "ru"]})
+
+
+@pytest.mark.parametrize("state", ("missing", "draft", "review", "stale"))
+def test_UnapprovedPagesKeepEnglishFallback(tmp_path: Path, state: str) -> None:
+    """Keep every unapproved translation state out of the selected authored page overlays."""
+
+    root, _ = SmallProject(tmp_path)
+    ReviewFixturePages(root, {"index.md": b"# Candidate page\n"})
+    ledger = root / "docs/i18n/units.toml"
+    records = tomlkit.parse(ledger.read_text(encoding="utf-8"))
+    page = next(unit for unit in records["units"] if unit["id"] == "page:index")
+    translation = page["translations"]["ru"]
+    translation["state"] = state
+
+    if state == "missing":
+        del translation["path"]
+        del translation["reviews"]
+
+    ledger.write_text(tomlkit.dumps(records), encoding="utf-8")
+    assert API.ReadApprovedPages(root, API.ReadManifest(root)) == ({}, {"ru": {}, "zh-cn": {}}), (
+        "Unapproved locales must use the marked canonical fallback"
+    )
+
+
+@pytest.mark.parametrize(("mutation", "diagnostic"), (
+    ("source", "canonical source drift"),
+    ("reviewed-source", "obtain new accountable human reviews"),
+    ("translation", "translation hash does not match"),
+    ("line-endings", "translation hash does not match"),
+    ("missing-content-hash", "reviewedTranslationHash is required"),
+))
+def test_ApprovedPagesRequireExactReviewedSourceAndTranslation(
+    tmp_path: Path, mutation: str, diagnostic: str,
+) -> None:
+    """Reject stale English reviews and edits to the exact approved translation bytes."""
+
+    root, _ = SmallProject(tmp_path)
+    page = b"# Reviewed test prose\r\n\r\n$value$\r\n"
+    ReviewFixturePages(root, {"index.md": page})
+
+    if mutation == "source":
+        (root / "docs/site/content/en/index.md").write_bytes(b"# Revised source\n")
+
+    elif mutation == "translation":
+        (root / "docs/site/content/ru/index.md").write_bytes(b"# Modified translation\n")
+
+    elif mutation == "line-endings":
+        (root / "docs/site/content/ru/index.md").write_bytes(page.replace(b"\r\n", b"\n"))
+
+    else:
+        ledger = root / "docs/i18n/units.toml"
+        records = tomlkit.parse(ledger.read_text(encoding="utf-8"))
+        unit = next(unit for unit in records["units"] if unit["id"] == "page:index")
+        approval = unit["translations"]["ru"]["reviews"][0]
+
+        if mutation == "reviewed-source":
+            approval["reviewedSourceHash"] = "sha256:" + "0" * 64
+
+        else:
+            del approval["reviewedTranslationHash"]
+
+        ledger.write_text(tomlkit.dumps(records), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=diagnostic):
+        API.ReadApprovedPages(root, API.ReadManifest(root))
+
+
+@pytest.mark.parametrize(("content", "diagnostic"), (
+    (b"# Fixture contract\n\n::: docfixture\n", "must contain localized Markdown"),
+    (b"\n# Fixture contract\n\n\n::: docfixture\n\n", "must contain localized Markdown"),
+    (b"# Unchanged directive missing\n", "must preserve generated API blocks"),
+    (b"# Different directive\n\n::: docfixture.Execute\n", "must preserve generated API blocks"),
+    (b"# Added options\n\n::: docfixture\n\n    options:\n      show_signature: false\n",
+     "must preserve generated API blocks"),
+    (b"# Added options\n\n::: docfixture\n \n \toptions:\n      show_signature: false\n",
+     "must preserve generated API blocks"),
+    (b"# Added quoted directive\n\n> ::: docfixture.Execute\n\n::: docfixture\n",
+     "must preserve generated API blocks"),
+))
+def test_ApprovalCannotDisguiseEnglishFallbackOrModifyGeneratedBlocks(
+    tmp_path: Path, content: bytes, diagnostic: str,
+) -> None:
+    """Reject falsely localized pages and approvals that could alter the static API surface."""
+
+    root, _ = SmallProject(tmp_path)
+    ReviewFixturePages(root, {"api.md": content})
+
+    with pytest.raises(ValueError, match=diagnostic):
+        API.ReadApprovedPages(root, API.ReadManifest(root))
+
+
+@pytest.mark.parametrize(("locale", "diagnostic"), (
+    ("en", "Canonical API source changed during validation"),
+    ("ru", "Reviewed API translation hash does not match"),
+))
+def test_EditDuringValidationInvalidatesTheSelectedReview(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, locale: str, diagnostic: str,
+) -> None:
+    """Refuse a review when its canonical or translated bytes change mid-selection."""
+
+    root, _ = SmallProject(tmp_path)
+    ReviewFixturePages(root, {"index.md": b"# Previously reviewed synthetic text\n"})
+    edited = root / f"docs/site/content/{locale}/index.md"
+    originalRun = API.subprocess.run
+
+    def ValidateThenEditSource(
+        command: list[str], **settings: Any
+    ) -> subprocess.CompletedProcess[str]:
+        """Complete the real standalone validation before changing a reviewed page."""
+
+        validation = originalRun(command, **settings)
+        assert validation.returncode == 0, "The fixture review must pass before the source edit"
+        edited.write_text("# Revised page source\n", encoding="utf-8")
+
+        return validation
+
+    monkeypatch.setattr(API.subprocess, "run", ValidateThenEditSource)
+
+    with pytest.raises(ValueError, match=diagnostic):
+        API.ReadApprovedPages(root, API.ReadManifest(root))
 
 
 def test_OutputRejectsBrokenAnchorsAndEscapes(tmp_path: Path) -> None:
