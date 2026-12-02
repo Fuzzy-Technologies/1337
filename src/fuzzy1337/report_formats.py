@@ -1259,10 +1259,18 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
                          "and observation history</summary>" + JsonBlock(JsonValue(row.entity))
                          + JsonBlock(observations) + "</details></article>")
 
+    evidenceNavigation = ""
+
+    if not evidenceNumbers:
+        evidenceNavigation = "No evidence references were retained in this snapshot. "
+
+    elif findingsByEvidence:
+        evidenceNavigation = "Follow a finding's evidence link to its retained reference. "
+
     lines.extend([
         '</section><section id="evidence"><h2 id="evidence-table-heading">'
         'Evidence and byte integrity</h2>',
-        "<p>Follow a finding's evidence link to its retained reference. Byte verification "
+        f"<p>{evidenceNavigation}Byte verification "
         "checks content integrity; it does not authenticate the publisher, establish "
         "provenance, scan success, or completeness. Raw artifact bytes are not embedded.</p>",
         TableStart("evidence-table-heading")

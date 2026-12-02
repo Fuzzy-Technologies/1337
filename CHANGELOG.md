@@ -17,7 +17,8 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 #### Added
 
 - The offline Evidence table links to every finding that cites an exact saved
-  reference. Finding links focus the corresponding evidence row.
+  reference. Finding links focus the corresponding evidence row. The section
+  states when the snapshot has no retained evidence references.
 
 ### Patch 92 — v0.4.92 — 2026-11-29
 

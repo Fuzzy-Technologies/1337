@@ -750,8 +750,8 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
     reference = records[1].reference
     provenance = replace(host.provenance[0], run_reference=records[1].evidence_id,
                          evidence_references=(reference,))
-    finding = Finding(host.Reference(), "synthetic.evidence-row", "stored",
-                      "Retained interpretation", (provenance,))
+    finding = Finding(host.Reference(), "synthetic.evidence-row", 'stored/<port> & "details"',
+                      "Retained <strong>interpretation & notes</strong>", (provenance,))
     state, delta = ApplyFindings(state, (finding,))
     store.Save(state, expected_revision=delta.previous_revision)
     report = ReportSnapshot(store.Open())
@@ -763,6 +763,7 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
     findingsHtml = rendered.split('<section id="findings">', 1)[1].split("</section>", 1)[0]
     findings = ElementTree.fromstring(f"<section>{findingsHtml}</section>")
     article, = findings.findall("article")
+    assert article.get("tabindex") == "-1", "Returning to the finding must focus its card"
     link, = (anchor for anchor in article.findall(".//a")
              if anchor.attrib["href"].startswith("#evidence-"))
     fragment = link.attrib["href"][1:]
@@ -813,8 +814,9 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
     )
     backlink, = linked.findall("details/ul/li/a")
     assert (backlink.get("href"), backlink.text) == (
-        f"#{article.get('id')}", "Retained interpretation · open · stored",
+        f"#{article.get('id')}", f"{finding.summary} · open · {finding.location_key}",
     ), "The evidence row must link back to the exact finding card"
+    assert not list(backlink), "Saved finding labels must stay text inside evidence backlinks"
     other, = (item for item in table.findall("tbody/tr") if item != row)
     assert other[-1].text == "None" and not other[-1].findall(".//a"), (
         "An unrelated evidence row must not imply a linked finding"
@@ -826,6 +828,24 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
         and '#evidence tbody tr:target > th[scope="row"]' in stylesheet
         and 'outline:2px solid var(--report-cyan)' in stylesheet
     ), "The linked evidence row needs a visible screen-only marker"
+
+
+def test_HtmlEvidenceWithoutFindingsOmitsTheNavigationHint(tmp_path):
+    """Keep record metadata available when no finding names the evidence."""
+
+    workspaceRoot, _ = ReportExportContext(tmp_path, findings=False)
+    state = LocalModelStore(workspaceRoot).Open()
+    rendered = RenderHtml(ReportSnapshot(state)).decode("utf-8")
+    evidenceHtml = rendered.split('<section id="evidence">', 1)[1].split("</section>", 1)[0]
+    evidence = ElementTree.fromstring(f"<section>{evidenceHtml}</section>")
+    row, = evidence.findall(".//tbody/tr")
+    assert row.findtext("th") == "Evidence 1", "Keep evidence acquired without findings visible"
+    assert row[-1].text == "None" and row[-1].find("details") is None, (
+        "Uncited evidence must show its empty finding association"
+    )
+    assert "Follow a finding's evidence link" not in evidence.findtext("p", ""), (
+        "Evidence without findings must omit the navigation hint"
+    )
 
 
 def test_HtmlCalculatesCanonicalSnapshotDigestOnce(monkeypatch):
@@ -1144,6 +1164,9 @@ def test_EmptyHtmlExplainsUnknownCoverageAndDoesNotSuggestASecureTarget():
     assert "No execution outcomes were retained" in visible, "Missing execution must remain unknown"
     assert "opening this report does not perform one" in visible, "Export cannot imply execution"
     assert "No objects of this kind were retained" in visible, "Missing inventory must be explicit"
+    assert "No evidence references were retained in this snapshot" in visible, (
+        "An empty evidence section must state that the snapshot contains no references"
+    )
     assert [region["aria-labelledby"] for region in dom.tableRegions] == [
         "evidence-table-heading", "relationships-table-heading",
     ], (
