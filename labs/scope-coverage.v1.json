@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "scope_id": "scope.native-web-functional.v1",
+  "profiles": [
+    {
+      "profile_id": "native.git-head-exposure.v1",
+      "track": "native",
+      "scanner_id": "native.web-check",
+      "check_id": "native.git-head-exposure",
+      "oracle_source": "labs/targets/web-vulnerable/oracle.v1.json",
+      "cases": [{"group": "cases", "family": "git", "id_fields": ["id"], "expectation": "expected_match"}],
+      "historical_evidence": ["https://github.com/Fuzzy-Technologies/1337/pull/352", "https://github.com/Fuzzy-Technologies/1337/pull/441"],
+      "limits_source": "docs/adr/0086-first-party-native-git-head-check.md",
+      "gap": "The broken acquisition in #441 shares the exposed catalog case ID. The saved pair keeps the failure separate from the baseline but does not declare a separate broken-target case."
+    },
+    {
+      "profile_id": "native.file-canary-disclosure.v1",
+      "track": "native",
+      "scanner_id": "native.web-check",
+      "check_id": "native.file-canary-disclosure",
+      "oracle_source": "labs/targets/web-file-access/oracle.v1.json",
+      "cases": [{"group": "cases", "id_fields": ["id"], "expectation": "expected_private_file_disclosure"}],
+      "historical_evidence": ["https://github.com/Fuzzy-Technologies/1337/pull/355"],
+      "limits_source": "docs/adr/0088-owned-loopback-file-canary-check.md",
+      "gap": "The accepted closed fixture covers its declared canary only. The saved predicate record does not retain the body."
+    },
+    {
+      "profile_id": "native.directory-index.v1",
+      "track": "native",
+      "scanner_id": "native.web-check",
+      "check_id": "native.directory-index",
+      "oracle_source": "labs/targets/directory-index/oracle.v1.json",
+      "cases": [{"group": "cases", "id_fields": ["id"], "expectation": "expected_match"}],
+      "historical_evidence": ["https://github.com/Fuzzy-Technologies/1337/pull/419", "https://github.com/Fuzzy-Technologies/1337/pull/469"],
+      "limits_source": "docs/adr/0136-bounded-native-directory-index-observation.md",
+      "gap": "The owned pack includes explicitly failed transport cases. General server formats and real-application findings remain unassessed."
+    },
+    {
+      "profile_id": "native.html-reflection.v1",
+      "track": "native",
+      "scanner_id": "native.web-check",
+      "check_id": "native.html-reflection",
+      "oracle_source": "labs/targets/web-vulnerable/oracle.v1.json",
+      "cases": [
+        {"group": "cases", "family": "reflection", "id_fields": ["id"], "expectation": "expected_match"},
+        {"group": "failure_cases"}
+      ],
+      "historical_evidence": ["https://github.com/Fuzzy-Technologies/1337/pull/431"],
+      "limits_source": "docs/adr/0143-owned-html-reflection-observation.md",
+      "gap": "Native lexical observation only. Browser execution and confirmed vulnerability coverage remain unassessed."
+    },
+    {
+      "profile_id": "native.sql-boolean-sample.v1",
+      "track": "native",
+      "scanner_id": "native.web-check",
+      "check_id": "native.sql-boolean-sample",
+      "oracle_source": "labs/targets/web-vulnerable/oracle.v1.json",
+      "cases": [
+        {"group": "sql_boolean_cases", "id_fields": ["mode", "sample"]},
+        {"group": "failure_cases"}
+      ],
+      "historical_evidence": ["https://github.com/Fuzzy-Technologies/1337/pull/431", "https://github.com/Fuzzy-Technologies/1337/pull/440"],
+      "limits_source": "docs/adr/0144-owned-sql-boolean-response-sampling.md",
+      "gap": "Single samples have no verdict. The separate digest assessment is candidate-only and has no durable parent journal."
+    },
+    {
+      "profile_id": "native.prometheus-juice-shop.v1",
+      "track": "native",
+      "scanner_id": "native.web-check",
+      "check_id": "native.prometheus-exposition",
+      "oracle_source": "labs/external/benchmark/juice-shop-cases.v1.json",
+      "cases": [{"group": "cases", "id_fields": ["id"], "expectation": "expected"}],
+      "historical_evidence": ["https://github.com/Fuzzy-Technologies/1337/pull/371", "https://github.com/Fuzzy-Technologies/1337/pull/446"],
+      "cohort": "juice-shop-prometheus.v1",
+      "cohort_track": "native-engine",
+      "limits_source": "docs/adr/0103-native-prometheus-exposition-check.md",
+      "gap": "Acceptance covers three pinned response cases. Other Juice Shop properties and versions remain unassessed."
+    },
+    {
+      "profile_id": "provider.reviewed-owned-web.v1",
+      "track": "provider",
+      "scanner_id": "fuzzy1337.nuclei.web-checks",
+      "provider_version": "3.4.10",
+      "oracle_source": "labs/targets/web-vulnerable/oracle.v1.json",
+      "cases": [{"group": "cases", "id_fields": ["id"], "expectation": "expected_match"}],
+      "historical_evidence": ["https://github.com/Fuzzy-Technologies/1337/pull/346"],
+      "limits_source": "docs/NUCLEI_WEB_CHECKS.md",
+      "gap": "Historical provider evidence covers its reviewed rule pack and never supplies native acceptance."
+    },
+    {
+      "profile_id": "provider.nuclei-governed-juice-shop.v1",
+      "track": "provider",
+      "scanner_id": "native.nuclei",
+      "provider_version": "3.4.10",
+      "oracle_source": "labs/external/benchmark/juice-shop-cases.v1.json",
+      "cases": [{"group": "cases", "id_fields": ["id"], "expectation": "expected"}],
+      "historical_evidence": ["https://github.com/Fuzzy-Technologies/1337/pull/446"],
+      "cohort": "juice-shop-prometheus.v1",
+      "cohort_track": "whole1337",
+      "limits_source": "labs/external/benchmark/nuclei-provider.v1.json",
+      "gap": "The two empty-output controls remained unproven in the recorded comparison."
+    },
+    {
+      "profile_id": "provider.nuclei-standalone-juice-shop.v1",
+      "track": "provider",
+      "scanner_id": "nuclei",
+      "provider_version": "3.4.10",
+      "oracle_source": "labs/external/benchmark/juice-shop-cases.v1.json",
+      "cases": [{"group": "cases", "id_fields": ["id"], "expectation": "expected"}],
+      "historical_evidence": ["https://github.com/Fuzzy-Technologies/1337/pull/446"],
+      "cohort": "juice-shop-prometheus.v1",
+      "cohort_track": "external-nuclei",
+      "limits_source": "labs/external/benchmark/nuclei-provider.v1.json",
+      "gap": "The two empty-output controls remained unproven in the recorded comparison."
+    }
+  ],
+  "historical_cohorts": {
+    "juice-shop-prometheus.v1": {
+      "workflow_run_id": 41839682394,
+      "workflow_job_id": 126616575525,
+      "artifact_id": 13328626463,
+      "artifact_sha256": "6d78e55915c85c3123238b7a66f2401d55d341be4d13add6cf285d5ef9ff80a6",
+      "head": "0f1699430db29a53bf6113e59969f91d3fd7bfbe",
+      "tree": "87ca8752f47456707ff6dc5767ed72237fb32473",
+      "replay_guide": "labs/external/benchmark/README.md#reproduce-the-shared-ci-comparison"
+    }
+  },
+  "planned_packs": [
+    {"target_pack": "external.webgoat", "state": "planned", "native_run_state": "not-run"},
+    {"target_pack": "external.crapi", "state": "planned", "native_run_state": "not-run"},
+    {"target_pack": "external.owasp-benchmark", "state": "separate-evaluation", "native_run_state": "unknown"}
+  ],
+  "pack_plan_source": "docs/adr/0021-pinned-optional-external-target-pack.md"
+}
