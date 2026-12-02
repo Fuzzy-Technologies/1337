@@ -4700,7 +4700,7 @@ state = "missing"
 id = "symbol:fuzzy1337.model.RelationKind"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/model.py"
-sourceHash = "sha256:6c30a556d1e54f2956b03942654a1041c4d2be2623831a062d7feff0635e633d"
+sourceHash = "sha256:ea1038e72baa8fcd998724dde11d68b85e4eaf829c95606f2840731bcd6457f2"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -4719,10 +4719,45 @@ state = "missing"
 state = "missing"
 
 [[units]]
+id = "page:api.fuzzy1337.firmware-inventory"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.firmware_inventory.md"
+sourceHash = "sha256:81504b6bfc8440143cfe3fd761fa25a8ce0a269f91bfe09280f4663417c5d7f0"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.firmware_inventory.md"
+[units.translations.zh-cn]
+state = "review"
+path = "docs/site/content/zh-cn/api/fuzzy1337.firmware_inventory.md"
+
+[[units]]
+id = "symbol:fuzzy1337.firmware_inventory.FirmwareInventoryImport"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/firmware_inventory.py"
+sourceHash = "sha256:1c24d5eb68c472ba6cfe0142be4de9f67e7b568df78d1bf23837c0e413342b50"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.firmware_inventory.ImportFirmwareInventory"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/firmware_inventory.py"
+sourceHash = "sha256:86fe66e0ae25a3dafdebb0f7410371531e9754d0ee552b34c8d3dc885bcd4604"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
 id = "page:api.fuzzy1337.robotics-inventory"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.robotics_inventory.md"
-sourceHash = "sha256:04228ee020b8b379b28e4f6e72f2d4d8558c2a0c09953bd449418b61d6254753"
+sourceHash = "sha256:af0965819231686ec0b91f5cb8920f0307ad33ce77f3302ded4d134ae899a0ea"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"
@@ -4746,7 +4781,7 @@ state = "missing"
 id = "symbol:fuzzy1337.robotics_inventory.BuildRoboticsInventoryRelation"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/robotics_inventory.py"
-sourceHash = "sha256:044297fa554daa6ea5bd6feb9a2d8f1e31aaf81e4838b15da6e3d0133cdafb12"
+sourceHash = "sha256:67aefa598f7d4be5c27bd62bc44343c310933d1776067155f144a4c4b55bc73f"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -4757,7 +4792,7 @@ state = "missing"
 id = "symbol:fuzzy1337.robotics_inventory.RoboticsInventoryKind"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/robotics_inventory.py"
-sourceHash = "sha256:b4034d965ae7e48acc019d66d9ee3c2c28e522eebd1e397903d4700e48107463"
+sourceHash = "sha256:e26ffc47c26deac330616d61cb6a96c117a7ff2b3cf4faa85e9e8df21ee76f4b"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"

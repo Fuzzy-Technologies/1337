@@ -103,7 +103,7 @@ def test_RelationRejectsUnsupportedKindsAndInvalidEndpoints():
                                                        compute.identity.key))
 
     for kind in (RelationKind.RELATED_TO, "contains"):
-        with pytest.raises(ValueError, match="requires CONTAINS or DEPLOYED_ON"):
+        with pytest.raises(ValueError, match="requires a profile v1 RelationKind"):
             BuildRoboticsInventoryRelation(kind, robot, compute, provenance=PROVENANCE)
 
     for source, target in (
@@ -129,6 +129,19 @@ def test_RelationRejectsUnsupportedKindsAndInvalidEndpoints():
     with pytest.raises(ValueError, match="evidence references"):
         BuildRoboticsInventoryRelation(RelationKind.CONTAINS, robot, compute,
                                        provenance=replace(PROVENANCE, evidence_references=()))
+
+
+def test_RelationRejectsSelfLoopInSameRole():
+    """A same-role association still needs two different inventory identities."""
+
+    compute = BuildRoboticsInventoryObject(
+        "synthetic", RoboticsInventoryKind.COMPUTE_UNIT, "a", provenance=PROVENANCE,
+    )
+
+    with pytest.raises(ValueError, match="requires distinct endpoints"):
+        BuildRoboticsInventoryRelation(
+            RelationKind.DECLARED_COMMUNICATION, compute, compute, provenance=PROVENANCE,
+        )
 
 
 def test_ModelValidatesDeploymentEvidenceAndDistinctEndpoints():
