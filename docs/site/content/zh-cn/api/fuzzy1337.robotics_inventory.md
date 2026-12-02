@@ -11,3 +11,8 @@
 也不与硬件交互。
 
 ::: fuzzy1337.robotics_inventory
+    options:
+      members:
+        - BuildRoboticsInventoryObject
+        - BuildRoboticsInventoryRelation
+        - RoboticsInventoryKind

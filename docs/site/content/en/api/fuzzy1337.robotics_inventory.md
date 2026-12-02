@@ -12,3 +12,8 @@ Both constructors require `ModelProvenance` with an evidence reference.
 supplied inventory facts without reading evidence or interacting with hardware.
 
 ::: fuzzy1337.robotics_inventory
+    options:
+      members:
+        - BuildRoboticsInventoryObject
+        - BuildRoboticsInventoryRelation
+        - RoboticsInventoryKind

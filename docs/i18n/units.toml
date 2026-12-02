@@ -4722,7 +4722,7 @@ state = "missing"
 id = "page:api.fuzzy1337.robotics-inventory"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.robotics_inventory.md"
-sourceHash = "sha256:002744eac4685a71c6bd95518fd70d7db9588252366869cf6b1605d41c32d58a"
+sourceHash = "sha256:04228ee020b8b379b28e4f6e72f2d4d8558c2a0c09953bd449418b61d6254753"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"

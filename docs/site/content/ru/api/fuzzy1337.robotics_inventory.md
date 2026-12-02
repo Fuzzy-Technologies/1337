@@ -14,3 +14,8 @@
 активах и их связях без чтения доказательств и взаимодействия с оборудованием.
 
 ::: fuzzy1337.robotics_inventory
+    options:
+      members:
+        - BuildRoboticsInventoryObject
+        - BuildRoboticsInventoryRelation
+        - RoboticsInventoryKind
