@@ -6794,7 +6794,7 @@ state = "missing"
 id = "symbol:fuzzy1337.report_formats.FindingLinks"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/report_formats.py"
-sourceHash = "sha256:a6f2c00ffeb8b5d46df4790a8551b171fe155d128de3fb29bce6ae3d04beec9a"
+sourceHash = "sha256:fd1f114fce184bacb72ba23e17b0d8c32de690932e95022ad178ee630e432182"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"

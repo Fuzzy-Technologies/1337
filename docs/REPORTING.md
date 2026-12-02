@@ -122,7 +122,11 @@ present. All restores the full view, as does a link to another report section or
 record. Disposition counts describe the full snapshot.
 
 A finding's evidence link uses the number on its row in the Evidence table.
-Follow the link to read the retained reference and its byte-integrity status.
+Follow the link to focus that row and read the retained reference and its
+byte-integrity status. Open **View findings** on the row to return to any
+finding that cites that exact evidence reference. Different roles for the
+same stored bytes keep their own links. Rows without linked findings show
+**None**. The report states when the snapshot has no retained evidence references.
 
 Finding-intelligence cards keep source origin, publisher, version, date,
 freshness, explicit candidate association and unmatched identifiers visible.
