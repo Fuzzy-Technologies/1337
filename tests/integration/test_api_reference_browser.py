@@ -5,14 +5,15 @@
 
 from __future__ import annotations
 
+import json
 import os
+import re
 from collections.abc import Iterator
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from typing import TYPE_CHECKING
-from urllib.parse import urljoin
 
 import pytest
 
@@ -26,6 +27,7 @@ pytestmark = pytest.mark.skipif(
 OUTPUT = Path("_build/docs/api-reference-browser")
 WORKSPACE_ROUTE = "api/fuzzy1337.workspace/"
 SYMBOL = "fuzzy1337.workspace.LocalWorkspaceStore.Open"
+CHINESE_FONT = "Noto Sans CJK SC"
 PALETTES = {
     "slate": {"page": "rgb(7, 9, 13)", "highlight": "rgb(32, 51, 63)"},
     "default": {"page": "rgb(244, 248, 250)", "highlight": "rgb(211, 234, 241)"},
@@ -104,27 +106,37 @@ def CheckViewport(page: Page, width: int) -> None:
     }""", width), f"The API page overflowed or did not load its stylesheet at width {width}"
 
 
-def CheckKeyboardSearch(page: Page, highlight: str, origin: str) -> None:
+def CheckKeyboardSearch(page: Page, highlight: str, destination: str) -> None:
     """Open search by keyboard and activate a real result against the local search index."""
 
     from playwright.sync_api import expect
 
+    assert "#" not in page.url, "Open search before invoking any anchor navigation"
     page.keyboard.press("s")
     query = page.locator('[data-md-component="search-query"]')
     expect(query).to_be_focused()
+    expect(page.locator('[data-md-toggle="search"]')).to_be_checked()
     page.keyboard.type("workspace")
-    workspace = page.locator(f'.md-search-result__link[href*="{WORKSPACE_ROUTE}"]').first
-    expect(workspace).to_be_visible()
+    expect(query).to_have_value("workspace")
+    match = f'.md-search-result__link[href^="{destination}"]:visible'
+    expect(page.locator(match).first).to_be_visible()
     expect(page.locator(".md-search-result__meta")).to_have_css("background-color", highlight)
-    page.keyboard.press("ArrowDown")
-    result = page.locator(".md-search-result__link:focus")
-    expect(result).to_have_count(1)
-    destination = urljoin(page.url, result.get_attribute("href") or "")
-    assert destination.startswith(f"{origin}/") and destination != page.url, (
-        "Search keyboard navigation must select a different page or anchor within the local site"
+    focused = page.locator(f"{match}:focus")
+
+    for _ in range(10):
+        page.keyboard.press("ArrowDown")
+
+        if focused.count():
+            break
+
+    expect(focused).to_be_focused()
+    expect(focused).to_be_in_viewport()
+    selected = focused.get_attribute("href")
+    assert selected and (selected == destination or selected.startswith(f"{destination}#")), (
+        "The focused search result must point to the workspace module or one of its anchors"
     )
     page.keyboard.press("Enter")
-    expect(page).to_have_url(destination)
+    expect(page).to_have_url(selected)
 
 
 def CheckMobileDrawer(page: Page, highlight: str) -> None:
@@ -140,6 +152,73 @@ def CheckMobileDrawer(page: Page, highlight: str) -> None:
     expect(title).to_have_css("background-color", highlight)
 
 
+def CheckChineseGlyphs(page: Page, prefix: str) -> None:
+    """Prove that the visible Chinese notice uses a real system font for its Han glyphs."""
+
+    from playwright.sync_api import expect
+
+    selector = ".md-content .admonition.note > p:not(.admonition-title)"
+    notice = page.locator(selector).first
+    expect(notice).to_be_in_viewport()
+    characters = len(re.findall(r"[\u4e00-\u9fff]", notice.inner_text()))
+    assert characters, "The visible fallback notice must contain Chinese text"
+    client = page.context.new_cdp_session(page)
+
+    try:
+        client.send("DOM.enable")
+        client.send("CSS.enable")
+        document = client.send("DOM.getDocument")["root"]["nodeId"]
+        match = client.send("DOM.querySelector", {"nodeId": document, "selector": selector})
+        node = match["nodeId"]
+        fonts = client.send("CSS.getPlatformFontsForNode", {"nodeId": node})["fonts"]
+
+    finally:
+        client.detach()
+
+    (OUTPUT / f"{prefix}-fonts.json").write_text(json.dumps({
+        "chineseCharacters": characters, "platformFonts": fonts,
+    }, indent=2) + "\n", encoding="utf-8")
+    glyphs = sum(font["glyphCount"] for font in fonts if (
+        font["familyName"] == CHINESE_FONT and not font["isCustomFont"]
+    ))
+    assert glyphs >= characters, f"The visible notice's Han glyphs must use {CHINESE_FONT}"
+
+
+def WriteBrowserDiagnostics(page: Page, prefix: str, phase: str) -> None:
+    """Retain bounded UI state and same-origin search requests when an interaction fails."""
+
+    state = page.evaluate(r"""() => {
+        const query = document.querySelector('[data-md-component="search-query"]');
+        const list = document.querySelector('.md-search-result__list');
+        const resources = performance.getEntriesByType('resource').flatMap(entry => {
+            const url = new URL(entry.name);
+            return url.origin === location.origin &&
+                /\/workers\/search\.|\/search\/search_index\.json$|\/lunr\/min\//.test(url.pathname)
+                ? [{path: url.pathname.slice(0, 256), status: entry.responseStatus}] : [];
+        });
+        const active = document.activeElement;
+        return {
+            path: (location.pathname + location.hash).slice(0, 256),
+            searchOpen: document.querySelector('[data-md-toggle="search"]')?.checked,
+            drawerOpen: document.querySelector('[data-md-toggle="drawer"]')?.checked,
+            query: query?.value.slice(0, 96), queryFocused: active === query,
+            resultListHidden: list?.hidden,
+            resultStatus: document.querySelector('.md-search-result__meta')
+                ?.textContent.trim().slice(0, 256),
+            results: [...(list?.querySelectorAll('a[href]') ?? [])].slice(0, 8).map(link => ({
+                path: new URL(link.href).pathname.slice(0, 256),
+                visible: link.getClientRects().length > 0, focused: link === active,
+            })),
+            resources: resources.slice(-8),
+            activeElement: active?.outerHTML.slice(0, 256),
+            viewport: [innerWidth, innerHeight, document.documentElement.scrollWidth],
+        };
+    }""")
+    (OUTPUT / f"{prefix}-failure.json").write_text(json.dumps({
+        "phase": phase, "browserState": state,
+    }, indent=2) + "\n", encoding="utf-8")
+
+
 @pytest.mark.timeout(50)
 @pytest.mark.parametrize("locale", ("en", "ru", "zh-cn"))
 @pytest.mark.parametrize("scheme", ("slate", "default"), ids=("dark", "light"))
@@ -150,6 +229,7 @@ def test_ApiReferenceBrowserEvidence(
 ) -> None:
     """Verify keyboard controls, responsive layout, search and symbol links in both themes."""
 
+    from playwright.sync_api import Error as BrowserError
     from playwright.sync_api import expect
 
     def RouteLocal(route: Route) -> None:
@@ -172,39 +252,68 @@ def test_ApiReferenceBrowserEvidence(
         context.set_default_navigation_timeout(10000)
         context.route("**/*", RouteLocal)
         page = context.new_page()
-        page.goto(home)
-        SelectPalette(page, scheme)
-        CheckViewport(page, width)
-        page.screenshot(path=OUTPUT / f"{prefix}-landing.png", animations="disabled")
+        phase = "landing page"
 
-        page.reload()
-        expect(page.locator("body")).to_have_attribute("data-md-color-scheme", scheme)
-        page.keyboard.press("Tab")
-        skipLink = page.locator(".md-skip")
-        expect(skipLink).to_be_focused()
-        expect(skipLink).to_have_css("outline-width", "2px")
-        fragment = skipLink.get_attribute("href")
-        assert fragment and fragment.startswith("#"), "Skip link must reference a local anchor"
-        page.keyboard.press("Enter")
-        expect(page).to_have_url(home + fragment)
-        CheckKeyboardSearch(page, highlight, referenceOrigin)
-
-        if width == 360:
+        try:
             page.goto(home)
-            CheckMobileDrawer(page, highlight)
+            SelectPalette(page, scheme)
+            page.screenshot(path=OUTPUT / f"{prefix}-landing.png", animations="disabled")
+            CheckViewport(page, width)
 
-        deepLink = f"{home}{WORKSPACE_ROUTE}#{SYMBOL}"
-        page.goto(deepLink)
-        SelectPalette(page, scheme)
-        CheckViewport(page, width)
-        expect(page).to_have_url(deepLink)
-        expect(page.locator(f'[id="{SYMBOL}"]')).to_be_in_viewport()
-        page.screenshot(path=OUTPUT / f"{prefix}-workspace-open.png", animations="disabled")
+            phase = "symbol page"
+            destination = f"{home}{WORKSPACE_ROUTE}"
+            deepLink = f"{destination}#{SYMBOL}"
+            page.goto(deepLink)
+            SelectPalette(page, scheme)
+            page.screenshot(path=OUTPUT / f"{prefix}-workspace-open.png", animations="disabled")
+            CheckViewport(page, width)
+            expect(page).to_have_url(deepLink)
+            expect(page.locator(f'[id="{SYMBOL}"]')).to_be_in_viewport()
 
-        page.locator(".md-select button").press("Tab")
-        language = page.locator('.md-select__link[hreflang="en"]')
-        expect(language).to_be_focused()
-        expect(language).to_have_css("background-color", highlight)
-        expect(language).to_have_attribute(
-            "href", f"https://fuzzy-technologies.github.io/1337/api/latest/en/{WORKSPACE_ROUTE}#{SYMBOL}",
-        )
+            phase = "language menu keyboard focus"
+            page.locator(".md-select button").press("Tab")
+            language = page.locator('.md-select__link[hreflang="en"]')
+            expect(language).to_be_focused()
+            expect(language).to_have_css("background-color", highlight)
+            expect(language).to_have_attribute("href", (
+                f"https://fuzzy-technologies.github.io/1337/api/latest/en/{WORKSPACE_ROUTE}#{SYMBOL}"
+            ))
+
+            phase = "skip link keyboard navigation"
+            page.goto(home)
+            expect(page.locator("body")).to_have_attribute("data-md-color-scheme", scheme)
+
+            if locale == "zh-cn":
+                phase = "Chinese system font coverage"
+                CheckChineseGlyphs(page, prefix)
+                phase = "skip link keyboard navigation"
+
+            page.keyboard.press("Tab")
+            skipLink = page.locator(".md-skip")
+            expect(skipLink).to_be_focused()
+            expect(skipLink).to_have_css("outline-width", "2px")
+            fragment = skipLink.get_attribute("href")
+            assert fragment and fragment.startswith("#"), "Skip link must reference a local anchor"
+            page.keyboard.press("Enter")
+            expect(page).to_have_url(home + fragment)
+
+            phase = "keyboard search and result navigation"
+            # Material closes search after hash navigation. Start on a fresh document.
+            page.goto(home)
+            page.reload()
+            CheckKeyboardSearch(page, highlight, destination)
+
+            if width == 360:
+                phase = "mobile drawer"
+                page.goto(home)
+                CheckMobileDrawer(page, highlight)
+
+        except (AssertionError, BrowserError) as error:
+            try:
+                WriteBrowserDiagnostics(page, prefix, phase)
+
+            except (OSError, BrowserError) as diagnosticError:
+                message = str(diagnosticError)[:240]
+                error.add_note(f"Could not retain browser diagnostics: {message}")
+
+            raise
