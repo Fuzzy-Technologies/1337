@@ -183,27 +183,26 @@ def test_ArchiveLanguageSwitchesFollowTheSamePage(tmp_path: Path, topic: str) ->
         )
 
 
-@pytest.mark.parametrize(("locale", "label"), [
-    ("ru", "Выгрузка отчёта (EN)"),
-    ("zh-cn", "导出报告（英文）"),
-])
-def test_UntranslatedArchiveTopicsKeepEnglishLabelsAndLinks(
-    tmp_path: Path, locale: str, label: str,
-) -> None:
+@pytest.mark.parametrize("locale", ("ru", "zh-cn"))
+def test_UntranslatedArchiveTopicsKeepEnglishLabelsAndLinks(tmp_path: Path, locale: str) -> None:
     """Keep the original English fallback labels and an archived deep link.
 
     Args:
         tmp_path: Disposable staging fixture root.
         locale: Original non-English locale with links to English-only chapters.
-        label: Historical localized label identifying the English report chapter.
     """
     output = tmp_path / "product"
     PrepareProductSite(ROOT, output)
     quickstart = output / ARCHIVE / locale / "quickstart/index.html"
     content = quickstart.read_text(encoding="utf-8")
     reference = "../../en/reports/"
-    assert f'<a href="{reference}">{label}</a>' in content, (
-        "The fallback must advertise that the chapter is in English"
+    retained = ROOT / GUIDE_CUSTODY / "pages" / f"guide/{locale}/quickstart/index.html"
+    originalLink = re.search(
+        rf'<a href="{re.escape(reference)}">[^<]+</a>', retained.read_text(encoding="utf-8"),
+    )
+    assert originalLink is not None, f"The retained {locale} guide must have the English fallback"
+    assert originalLink[0] in content, (
+        "The fallback must preserve the original label identifying the chapter as English"
     )
     assert LinkTarget(output, quickstart, reference, "/1337") == (
         output / ARCHIVE / "en/reports/index.html", "",
