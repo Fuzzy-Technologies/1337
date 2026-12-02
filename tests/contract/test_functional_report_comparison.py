@@ -243,7 +243,9 @@ def test_CoverageInventoryUsesVersionedSourceAndOriginalHistoricalSelection(caps
     )
     assert native["cohort_track"] == "native-engine", "Preserve the accepted original native track."
     assert provider["cohort_track"] == "whole1337", "Keep original provider mode separate."
-    assert native["oracle_sha256"] == hashlib.sha256(caseSource.read_bytes()).hexdigest()
+    assert native["oracle_sha256"] == hashlib.sha256(caseSource.read_bytes()).hexdigest(), (
+        "Bind the inventory to the original bytes of the versioned benchmark oracle."
+    )
     assert native["cases"] == provider["cases"], "Use one known oracle for both benchmark tracks."
     assert all(str(cohort[field]) in guide for field in (
         "workflow_run_id", "workflow_job_id", "artifact_id", "artifact_sha256", "head", "tree",
