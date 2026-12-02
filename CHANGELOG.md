@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 95 — v0.4.95 — 2026-12-02
+
+#### Digest
+
+- Record passive robotics inventory in the shared workspace model.
+
+#### Added
+
+- Experimental constructors record evidence-backed robot, compute unit and
+  firmware assets and their declared containment and deployment relationships.
+
 ### Patch 94 — v0.4.94 — 2026-12-02
 
 #### Digest

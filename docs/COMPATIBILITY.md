@@ -212,6 +212,13 @@ and returns their decoded snapshot. Compatible inherited Python representations
 remain usable; unsupported wire shapes fail before writer locking. Python
 subclass fields do not establish new persisted domain semantics.
 
+`fuzzy1337.robotics_inventory` provides Experimental constructors over existing
+Asset, Relation, and ModelProvenance records. The version-one shared model and
+lens schemas add the `deployed-on` relation kind. Existing stored values retain
+their semantics. Earlier readers reject this new enum value. The shared model
+requires distinct endpoints and evidence references. The robotics constructors
+add the domain-specific roles and directions documented in `docs/SECURITY_MODEL.md`.
+
 `fuzzy1337.reachability` is an Experimental offline Python library at profile `1`.
 ADR 0047 and `docs/REACHABILITY.md` define exact current-basis source-attestation
 verification, explicit existing transition projection and bounded deterministic

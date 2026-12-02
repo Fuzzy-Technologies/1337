@@ -37,7 +37,8 @@
         "hosts-service",
         "exposes",
         "uses-technology",
-        "related-to"
+        "related-to",
+        "deployed-on"
       ]
     },
     "query": {

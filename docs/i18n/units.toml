@@ -4700,7 +4700,7 @@ state = "missing"
 id = "symbol:fuzzy1337.model.RelationKind"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/model.py"
-sourceHash = "sha256:7ce09cf4fc0e40dd137f0ae95868411ce76a25e489534d78e04f4d4d6c7c6772"
+sourceHash = "sha256:6c30a556d1e54f2956b03942654a1041c4d2be2623831a062d7feff0635e633d"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -4712,6 +4712,52 @@ id = "symbol:fuzzy1337.model.RequireModelReference"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/model.py"
 sourceHash = "sha256:8db7e64f276c4e9135c75b46c20dbf0eacd4b2891d47fbe0d749197778c90006"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.robotics-inventory"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.robotics_inventory.md"
+sourceHash = "sha256:04228ee020b8b379b28e4f6e72f2d4d8558c2a0c09953bd449418b61d6254753"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.robotics_inventory.md"
+[units.translations.zh-cn]
+state = "review"
+path = "docs/site/content/zh-cn/api/fuzzy1337.robotics_inventory.md"
+
+[[units]]
+id = "symbol:fuzzy1337.robotics_inventory.BuildRoboticsInventoryObject"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/robotics_inventory.py"
+sourceHash = "sha256:0e45943f8ea63932f1dd93633785f0d8a7c8bcef099a374dc8a1b0791414888b"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.robotics_inventory.BuildRoboticsInventoryRelation"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/robotics_inventory.py"
+sourceHash = "sha256:044297fa554daa6ea5bd6feb9a2d8f1e31aaf81e4838b15da6e3d0133cdafb12"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.robotics_inventory.RoboticsInventoryKind"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/robotics_inventory.py"
+sourceHash = "sha256:b4034d965ae7e48acc019d66d9ee3c2c28e522eebd1e397903d4700e48107463"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
