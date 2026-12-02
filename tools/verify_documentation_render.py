@@ -141,13 +141,13 @@ def ReadProse(path: Path) -> tuple[str, set[str], bool]:
 
 
 def VerifyLocaleRoutes(
-    pages_root: Path, release_version: str | None = None,
+    pagesRoot: Path, releaseVersion: str | None = None,
 ) -> dict[str, dict[str, int]]:
     """Check current product, guide and API output and the new release API when selected.
 
     Args:
-        pages_root: Successfully composed Jekyll and MkDocs publication artifact.
-        release_version: Exact new API edition rendered in the same build, if any.
+        pagesRoot: Successfully composed Jekyll and MkDocs publication artifact.
+        releaseVersion: Exact new API edition rendered in the same build, if any.
 
     Returns:
         Checked page counts by route family and locale.
@@ -157,10 +157,10 @@ def VerifyLocaleRoutes(
         OSError: An existing artifact file cannot be read.
     """
 
-    if release_version is not None and not re.fullmatch(
-        r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", release_version,
+    if releaseVersion is not None and not re.fullmatch(
+        r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", releaseVersion,
     ):
-        raise ValueError(f"Invalid release locale edition: {release_version}")
+        raise ValueError(f"Invalid release locale edition: {releaseVersion}")
 
     families = {
         "product": (("", "ru", "zh-cn"), {"index.html"}),
@@ -170,8 +170,8 @@ def VerifyLocaleRoutes(
         "api/latest": (tuple(f"api/latest/{locale}" for locale in LOCALES), {"index.html"}),
     }
 
-    if release_version is not None:
-        edition = f"api/{release_version}"
+    if releaseVersion is not None:
+        edition = f"api/{releaseVersion}"
         families[edition] = (tuple(f"{edition}/{locale}" for locale in LOCALES), {"index.html"})
 
     diagnostics = []
@@ -182,7 +182,7 @@ def VerifyLocaleRoutes(
 
         if family != "product":
             for directory in directories:
-                localeRoot = pages_root / directory
+                localeRoot = pagesRoot / directory
                 pages.update(path.relative_to(localeRoot).as_posix()
                              for path in localeRoot.rglob("index.html"))
 
@@ -193,7 +193,7 @@ def VerifyLocaleRoutes(
 
             for locale, directory in zip(LOCALES, directories, strict=True):
                 relative = Path(directory) / page
-                path = pages_root / relative
+                path = pagesRoot / relative
 
                 if not path.is_file():
                     diagnostics.append(f"{relative}: missing {locale} documentation route")

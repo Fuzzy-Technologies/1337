@@ -21,7 +21,14 @@
     <meta name="twitter:card" content="summary" />
 
     <link rel="canonical" href="{{ page.url | absolute_url }}" />
-    {% if page.layout == 'versions' %}
+    {% if page.layout == 'guide' %}
+      {% if page.translations %}
+    <link rel="alternate" hreflang="en" href="{{ '/guide/en' | append: page.translations | absolute_url }}" />
+    <link rel="alternate" hreflang="ru" href="{{ '/guide/ru' | append: page.translations | absolute_url }}" />
+    <link rel="alternate" hreflang="zh-CN" href="{{ '/guide/zh-cn' | append: page.translations | absolute_url }}" />
+    <link rel="alternate" hreflang="x-default" href="{{ '/guide/en' | append: page.translations | absolute_url }}" />
+      {% endif %}
+    {% elsif page.layout == 'versions' %}
     <link rel="alternate" hreflang="en" href="{{ '/versions/en/' | absolute_url }}" />
     <link rel="alternate" hreflang="ru" href="{{ '/versions/ru/' | absolute_url }}" />
     <link rel="alternate" hreflang="zh-CN" href="{{ '/versions/zh-cn/' | absolute_url }}" />

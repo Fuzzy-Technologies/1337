@@ -18,7 +18,10 @@ from tools import prepare_product_site
 from tools.compose_documentation import HtmlReferences, LinkTarget
 from tools.prepare_product_site import (
     GUIDE_CUSTODY,
+    HANDBOOK_CHAPTERS,
     PRODUCT_SOURCES,
+    TRAINING_DESTINATION,
+    TRAINING_FIXTURE,
     ArchivedGuideLinks,
     Main,
     PrepareProductSite,
@@ -47,6 +50,14 @@ def ProductSource(root: Path) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(name, encoding="utf-8")
 
+    training = root / TRAINING_FIXTURE
+    training.parent.mkdir(parents=True)
+    training.write_text('{"training":"fixture"}\n', encoding="utf-8")
+    (root / "pyproject.toml").write_text('[project]\nversion = "0.4.0"\n', encoding="utf-8")
+
+    for name in HANDBOOK_CHAPTERS:
+        (root / "docs" / name).write_text(f"# Chapter {name}\n", encoding="utf-8")
+
     shutil.copytree(ROOT / GUIDE_CUSTODY, root / GUIDE_CUSTODY)
     return root
 
@@ -62,6 +73,7 @@ def test_OnlyReviewedSourcesAreCopied(tmp_path: Path) -> None:
 
     unreviewed = (
         "dist/package.whl", "src/private.py", "coverage/report.json", "new-page.md",
+        "guide/en/unreviewed/index.md",
         f"{GUIDE_CUSTODY}/pages/guide/en/unreviewed.html",
     )
 
@@ -75,7 +87,8 @@ def test_OnlyReviewedSourcesAreCopied(tmp_path: Path) -> None:
     actual = {path.relative_to(output).as_posix() for path in output.rglob("*") if path.is_file()}
     receipt = json.loads((root / GUIDE_CUSTODY / "receipt.json").read_bytes())
     reviewedArchive = {f"{ARCHIVE}/{name.removeprefix('guide/')}" for name in receipt["files"]}
-    assert actual == set(PRODUCT_SOURCES) | reviewedArchive, (
+    handbook = {f"guide/en/{slug}/index.md" for slug in HANDBOOK_CHAPTERS.values()}
+    assert actual == set(PRODUCT_SOURCES) | reviewedArchive | handbook | {TRAINING_DESTINATION}, (
         "Unreviewed source escaped the product allowlist and media receipt"
     )
 
@@ -98,7 +111,9 @@ def test_PreviewFillsReleasedGuideLinksWithoutReplacingReviewedPages(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"Current {name}", encoding="utf-8")
 
-    monkeypatch.setattr(prepare_product_site, "PRODUCT_SOURCES", (*PRODUCT_SOURCES, *current))
+    product = tuple(name for name in PRODUCT_SOURCES if not name.startswith("guide/"))
+    monkeypatch.setattr(prepare_product_site, "PRODUCT_SOURCES", (*product, *current))
+    monkeypatch.setattr(prepare_product_site, "HANDBOOK_CHAPTERS", {})
     output = tmp_path / "product"
     PrepareProductSite(root, output, guideCompatibility=True)
     receipt = json.loads((root / GUIDE_CUSTODY / "receipt.json").read_bytes())
@@ -131,6 +146,63 @@ def test_PreviewFillsReleasedGuideLinksWithoutReplacingReviewedPages(
         assert f'<link rel="canonical" href="{ORIGIN}{frozen}"'.encode() in alias, (
             f"The compatibility page must identify the frozen guide for {name}"
         )
+
+
+@pytest.mark.parametrize("compatibility", (False, True))
+def test_CurrentGuideHasAllLocalizedRoutesBesideTheArchive(
+    tmp_path: Path, compatibility: bool,
+) -> None:
+    """Stage reviewed current guide sources and the archive without route collisions."""
+
+    output = tmp_path / "product"
+    PrepareProductSite(ROOT, output, guideCompatibility=compatibility)
+    topics = {
+        "/", "/agents/", "/ci/", "/findings/", "/guided-assessment/", "/intelligence/",
+        "/quickstart/", "/reports/", "/saved-responses/", "/saved-web/", "/standards/",
+        "/vision/", "/workspaces/",
+    }
+
+    for locale, language in (("en", "en"), ("ru", "ru"), ("zh-cn", "zh-CN")):
+        localeRoot = output / "guide" / locale
+        assert not list(localeRoot.rglob("index.html")), "Current routes must come from Jekyll"
+        assert {"/" + page.relative_to(localeRoot).as_posix().removesuffix("index.md")
+                for page in localeRoot.rglob("index.md")} == topics
+
+        for topic in topics:
+            page = localeRoot / topic.strip("/") / "index.md"
+            source = page.read_text(encoding="utf-8").split("---", 2)[1]
+            assert f"lang: {language}\n" in source, page
+            assert f'translations: "{topic}"\n' in source, page
+
+    assert (output / TRAINING_DESTINATION).read_bytes() == (ROOT / TRAINING_FIXTURE).read_bytes()
+    assert (output / ARCHIVE / "ru/quickstart/index.html").is_file()
+    assert (output / ARCHIVE / "zh-cn/quickstart/index.html").is_file()
+
+
+def test_HandbookGenerationResolvesReviewableSourcesAndPreservesExamples(tmp_path: Path) -> None:
+    """Check links in generated English chapters through the real staging entry point."""
+
+    root = ProductSource(tmp_path / "root")
+    sample = "[Example](../contracts/examples/finding.json)"
+    (root / "docs/FINDINGS.md").write_text(
+        "# Published topic\n\n"
+        "[Handbook](INTELLIGENCE_CLI.md#receipts) [Design](adr/0016.md)\n\n"
+        "[Schema](../contracts/finding.schema.json) "
+        "[Finding](../contracts/examples/finding.json) "
+        "[Local data](training-cve.json)\n\n"
+        f"```markdown\n{sample}\n```\n",
+        encoding="utf-8",
+    )
+    output = tmp_path / "product"
+    PrepareProductSite(root, output)
+    chapter = (output / "guide/en/findings/index.md").read_text(encoding="utf-8")
+    assert '[Handbook](../intelligence/#receipts)' in chapter
+    revision = "https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0"
+    assert f"[Design]({revision}/docs/adr/0016.md)" in chapter
+    assert f"[Schema]({revision}/contracts/finding.schema.json)" in chapter
+    assert f"[Finding]({revision}/contracts/examples/finding.json)" in chapter
+    assert "[Local data](training-cve.json)" in chapter
+    assert sample in chapter
 
 
 def test_ArchivedGuidePreservesReviewedContentAndResolvesHistoricalLinks(tmp_path: Path) -> None:

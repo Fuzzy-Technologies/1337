@@ -25,7 +25,7 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <h2 class="hero-hook" id="intro">执行安全检查。<br><strong>保留原始证据。</strong></h2>
 <p>1337 将经过授权的检查、发现项和原始证据保存在同一个本地工作空间。即使目标系统已离线，你也可以重新打开结果、核对每项发现的依据，并与同事分享报告。</p>
 <div class="links hero-actions">
-<a class="primary-action" href="{{ '/guide/0.4.0/zh-cn/quickstart/' | relative_url }}">试用离线演示</a>
+<a class="primary-action" href="{{ '/guide/zh-cn/quickstart/' | relative_url }}">试用离线演示</a>
 <a href="#roadmap">查看路线图</a>
 </div>
 </div>
@@ -142,10 +142,10 @@ description: Fuzzy Technologies 打造的开源、本地优先安全工作台。
 <h2 id="get-started">在本机试用 1337</h2>
 <p>按 0.4.0 快速入门指南运行离线演示，打开第一份报告，并将保存好的工作空间交给同事。</p>
 <div class="links">
-<a class="primary-action" href="{{ '/guide/0.4.0/zh-cn/quickstart/' | relative_url }}">快速入门</a>
-<a href="{{ '/guide/0.4.0/zh-cn/' | relative_url }}">使用指南</a>
-<a href="{{ '/guide/0.4.0/zh-cn/agents/' | relative_url }}">AI 智能体指南</a>
-<a href="{{ '/guide/0.4.0/zh-cn/ci/' | relative_url }}">CI 指南</a>
+<a class="primary-action" href="{{ '/guide/zh-cn/quickstart/' | relative_url }}">快速入门</a>
+<a href="{{ '/guide/zh-cn/' | relative_url }}">使用指南</a>
+<a href="{{ '/guide/zh-cn/agents/' | relative_url }}">AI 智能体指南</a>
+<a href="{{ '/guide/zh-cn/ci/' | relative_url }}">CI 指南</a>
 <a href="{{ '/api/latest/zh-cn/' | relative_url }}">最新 Python API 参考（英文内容）</a>
 <a href="{{ '/versions/zh-cn/' | relative_url }}">文档版本</a>
 </div>

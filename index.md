@@ -25,7 +25,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <h2 class="hero-hook" id="intro">Run security checks.<br><strong>Keep the evidence.</strong></h2>
 <p>1337 brings approved checks, findings, and original evidence into one local workspace. Reopen the results, see what supports each finding, and share a report even after the target goes offline.</p>
 <div class="links hero-actions">
-<a class="primary-action" href="{{ '/guide/0.4.0/en/quickstart/' | relative_url }}">Try the offline demo</a>
+<a class="primary-action" href="{{ '/guide/en/quickstart/' | relative_url }}">Try the offline demo</a>
 <a href="#roadmap">See the roadmap</a>
 </div>
 </div>
@@ -142,10 +142,10 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <h2 id="get-started">Try 1337 on your machine</h2>
 <p>Use the 0.4.0 quickstart to run the offline demo, open your first report, and share the saved workspace with a colleague.</p>
 <div class="links">
-<a class="primary-action" href="{{ '/guide/0.4.0/en/quickstart/' | relative_url }}">Quickstart</a>
-<a href="{{ '/guide/0.4.0/en/' | relative_url }}">Operator guide</a>
-<a href="{{ '/guide/0.4.0/en/agents/' | relative_url }}">AI agent guide</a>
-<a href="{{ '/guide/0.4.0/en/ci/' | relative_url }}">CI guide</a>
+<a class="primary-action" href="{{ '/guide/en/quickstart/' | relative_url }}">Quickstart</a>
+<a href="{{ '/guide/en/' | relative_url }}">Operator guide</a>
+<a href="{{ '/guide/en/agents/' | relative_url }}">AI agent guide</a>
+<a href="{{ '/guide/en/ci/' | relative_url }}">CI guide</a>
 <a href="{{ '/api/latest/en/' | relative_url }}">Latest Python API reference</a>
 <a href="{{ '/versions/en/' | relative_url }}">Documentation versions</a>
 </div>

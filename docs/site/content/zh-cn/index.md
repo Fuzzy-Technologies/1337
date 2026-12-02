@@ -41,7 +41,7 @@ with TemporaryDirectory(prefix="1337-demo-") as directory:
 
 ## 打开第一份离线报告 { #try-the-release }
 
-请按照[快速入门](/1337/guide/0.4.0/zh-cn/quickstart/)中的安装步骤，
+请按照[快速入门](/1337/guide/zh-cn/quickstart/)中的安装步骤，
 在 CPython 3.13 或更高版本的新虚拟环境中安装经过审查的社区版 wheel 软件包。
 激活该环境后，即可按原样运行以下命令。若直接使用快速入门中的解释器，请将各命令中的
 `python` 替换为 Linux 或 macOS 上的 `.venv-demo/bin/python`，
@@ -58,7 +58,7 @@ python -m fuzzy1337 demo saved-web portal-review --json
 提示级发现项（Findings）。在 **Findings** 中任选一项，记下对应的输入编号。
 在 **Evidence** 中展开 **Technical evidence**，然后在 **Saved input SHA-256**
 列表中找到该输入。将输入编号和摘要与 `portal-review/scan-summary.json` 中的记录核对。
-[留存网页响应演示指南（英文）](/1337/guide/0.4.0/en/saved-web/)
+[留存网页响应演示指南](/1337/guide/zh-cn/saved-web/)
 逐一说明这些输入记录。
 
 交接结果时，请提供完整的 `portal-review/` 目录。在该目录的上一级重新打开
@@ -74,7 +74,7 @@ python -m fuzzy1337 report export portal-review/workspace --format json --output
 ## 对照原始评分与观测结果 { #next-development-assessment }
 
 [五级严重性 API](api/fuzzy1337.assessments.md) 将原始 CVSS 评分与各严重性等级的隶属度、
-目标风险分别记录。[评估操作指南（英文）](/1337/guide/0.4.0/en/guided-assessment/)
+目标风险分别记录。[评估操作指南](/1337/guide/zh-cn/guided-assessment/)
 介绍如何查看发现项、候选情报关联和离线 HTML 报告。
 
 使用开发版 wheel 时，请保留经过审查的确切 Git 提交和 wheel 文件。
@@ -98,7 +98,7 @@ $$
 ## 产品、文档版本与语言 { #product-site-and-language-routes }
 
 - [产品概览](/1337/zh-cn/)
-- [使用指南](/1337/guide/0.4.0/zh-cn/)
+- [使用指南](/1337/guide/zh-cn/)
 - [文档版本](/1337/versions/zh-cn/)
 - [English](/1337/api/latest/en/)
 - [Русский](/1337/api/latest/ru/)

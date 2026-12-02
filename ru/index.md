@@ -25,7 +25,7 @@ description: Открытая рабочая среда для задач инф
 <h2 class="hero-hook" id="intro">Проверяйте системы.<br><strong>Сохраняйте доказательства.</strong></h2>
 <p>1337 собирает согласованные проверки, их результаты и исходные доказательства в одном локальном рабочем пространстве. К результатам можно вернуться, проверить, на чём основан каждый вывод, и передать отчёт коллегам, даже если проверенная система уже недоступна.</p>
 <div class="links hero-actions">
-<a class="primary-action" href="{{ '/guide/0.4.0/ru/quickstart/' | relative_url }}">Попробовать офлайн-демо</a>
+<a class="primary-action" href="{{ '/guide/ru/quickstart/' | relative_url }}">Попробовать офлайн-демо</a>
 <a href="#roadmap">Планы развития</a>
 </div>
 </div>
@@ -142,10 +142,10 @@ description: Открытая рабочая среда для задач инф
 <h2 id="get-started">Попробуйте 1337 на своём компьютере</h2>
 <p>Быстрый старт для 0.4.0 поможет запустить офлайн-демо, открыть первый отчёт и передать коллеге сохранённое рабочее пространство.</p>
 <div class="links">
-<a class="primary-action" href="{{ '/guide/0.4.0/ru/quickstart/' | relative_url }}">Быстрый старт</a>
-<a href="{{ '/guide/0.4.0/ru/' | relative_url }}">Руководство по эксплуатации</a>
-<a href="{{ '/guide/0.4.0/ru/agents/' | relative_url }}">Для ИИ-агентов</a>
-<a href="{{ '/guide/0.4.0/ru/ci/' | relative_url }}">Для CI</a>
+<a class="primary-action" href="{{ '/guide/ru/quickstart/' | relative_url }}">Быстрый старт</a>
+<a href="{{ '/guide/ru/' | relative_url }}">Руководство по эксплуатации</a>
+<a href="{{ '/guide/ru/agents/' | relative_url }}">Для ИИ-агентов</a>
+<a href="{{ '/guide/ru/ci/' | relative_url }}">Для CI</a>
 <a href="{{ '/api/latest/ru/' | relative_url }}">Актуальный справочник по Python API (содержимое на английском)</a>
 <a href="{{ '/versions/ru/' | relative_url }}">Версии документации</a>
 </div>

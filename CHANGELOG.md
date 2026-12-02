@@ -20,6 +20,8 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 - Localize API navigation and theme controls. Keep source-bound authored and generated
   translation candidates in review until their editorial and technical reviews are recorded.
 - Check current and versioned documentation for missing routes and visible English fallbacks.
+- Build the current operator guide from reviewed source paths in all three languages.
+  Keep each chapter’s language switch on the same topic and retain the original 0.4.0 guide bytes.
 
 ### Patch 96 — v0.4.96 — 2026-12-02
 

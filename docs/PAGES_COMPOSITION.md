@@ -45,8 +45,12 @@ A `develop` preview selects both released API archives using
 archive and SHA-256 as a paired `--retained-api-archive` and
 `--retained-api-sha256` argument to composition with `--require-published-archives`.
 The artifact includes the original versioned locale trees and their provenance
-beside the latest build. The product staging step also fills the historic guide
-destinations used by the 0.4.0 API from the verified guide receipt.
+beside the latest build. Product staging builds the current operator guide from
+the allowlisted authored sources, including English handbook chapters drawn
+from the repository documentation. Its three locale routes share topic
+destinations. It stages the 0.4.0 guide separately from the verified guide
+receipt. Preview compatibility aliases fill historical guide paths that have
+no current page.
 Composition with the 0.4.0 API preserves the released `/api/latest/` language
 picker and its three relative locale destinations.
 
