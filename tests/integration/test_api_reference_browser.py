@@ -8,14 +8,18 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 from collections.abc import Iterator
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 from typing import TYPE_CHECKING
 
 import pytest
+
+from tools.build_api_reference import ReadApprovedPages, ReadManifest
 
 if TYPE_CHECKING:
     from playwright.sync_api import Browser, Locator, Page, Route
@@ -25,7 +29,10 @@ pytestmark = pytest.mark.skipif(
     reason="Interactive API reference evidence requires the explicit checkpoint",
 )
 OUTPUT = Path("_build/docs/api-reference-browser")
+PREVIEW_MOUNT = "preview/1337/api/latest"
 WORKSPACE_ROUTE = "api/fuzzy1337.workspace/"
+REPORTING_ROUTE = "api/fuzzy1337.reporting/"
+REPORTING_SOURCE = Path("api/fuzzy1337.reporting.md")
 SYMBOL = "fuzzy1337.workspace.LocalWorkspaceStore.Open"
 CHINESE_FONT = "Noto Sans CJK SC"
 PALETTES = {
@@ -57,24 +64,45 @@ def ReferenceChrome() -> Iterator[Browser]:
 
 @pytest.fixture(scope="module", name="referenceOrigin")
 def ReferenceOrigin() -> Iterator[str]:
-    """Serve generated API files through an ephemeral loopback-only static server."""
+    """Serve the generated API tree at a nested mount without request rewriting."""
 
     siteRoot = Path("_build/api-reference").resolve(strict=True)
     assert siteRoot.is_dir() and not any(item.is_symlink() for item in siteRoot.rglob("*")), (
         "The loopback server requires the generated API tree without symlinks"
     )
-    handler = partial(SimpleHTTPRequestHandler, directory=siteRoot)
+    with TemporaryDirectory(prefix="api-reference-preview-") as temporary:
+        preview = Path(temporary)
+        shutil.copytree(siteRoot, preview / PREVIEW_MOUNT)
+        handler = partial(SimpleHTTPRequestHandler, directory=preview)
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
-        worker = Thread(target=server.serve_forever, daemon=True)
-        worker.start()
+        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+            worker = Thread(target=server.serve_forever, daemon=True)
+            worker.start()
 
-        try:
-            yield f"http://127.0.0.1:{server.server_port}"
+            try:
+                yield f"http://127.0.0.1:{server.server_port}"
 
-        finally:
-            server.shutdown()
-            worker.join(timeout=5)
+            finally:
+                server.shutdown()
+                worker.join(timeout=5)
+
+
+@pytest.fixture(scope="module", name="reportSources")
+def ReportSources() -> tuple[str, dict[str, str]]:
+    """Read the canonical report topic and its currently approved translations."""
+
+    root = Path(__file__).resolve().parents[2]
+    manifest = ReadManifest(root)
+    _, approved = ReadApprovedPages(root, manifest)
+    canonical = (root / manifest["contentRoot"] / "en" / REPORTING_SOURCE).read_text(
+        encoding="utf-8",
+    )
+    localized = {
+        locale: pages[REPORTING_SOURCE]
+        for locale, pages in approved.items() if REPORTING_SOURCE in pages
+    }
+
+    return canonical, localized
 
 
 def SelectPalette(page: Page, scheme: str) -> None:
@@ -225,6 +253,60 @@ def CheckSavedModelSections(page: Page, home: str, scheme: str, width: int) -> N
     )
 
 
+def CheckReportLanguageSwitch(
+    page: Page, latest: str, locale: str, scheme: str, width: int,
+    reportSources: tuple[str, dict[str, str]],
+) -> None:
+    """Follow a native keyboard language link and verify the loaded report section and locale."""
+
+    from playwright.sync_api import expect
+
+    destinations = {"en": ("ru", "zh-cn"), "ru": ("zh-cn", "en"), "zh-cn": ("en", "ru")}
+
+    if width == 360:
+        targetLocale = destinations[locale][0]
+        fragment = "inspect-a-saved-model-revision"
+
+    else:
+        targetLocale = destinations[locale][1]
+        fragment = "verify-linked-evidence"
+
+    canonical, localized = reportSources
+    source = localized.get(targetLocale, canonical)
+    heading = re.search(rf"^## (.+?) +\{{ *#{fragment} *\}} *$", source, re.MULTILINE)
+    assert heading, f"The {targetLocale} source must keep the stable {fragment} section"
+    language = "zh-CN" if targetLocale == "zh-cn" else targetLocale
+    targetLanguage = "zh" if targetLocale == "zh-cn" else targetLocale
+    destination = f"{latest}{targetLocale}/{REPORTING_ROUTE}#{fragment}"
+    page.goto(f"{latest}{locale}/{REPORTING_ROUTE}#{fragment}")
+    # A deep link starts the browser's tab order at the anchored content.
+    page.locator(".md-select button").focus()
+    alternate = page.locator(f'.md-select__link[hreflang="{language}"]')
+    FocusReferenceControl(page, alternate)
+    expect(alternate).to_have_css("background-color", PALETTES[scheme]["highlight"])
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(destination)
+    expect(page.locator("html")).to_have_attribute("lang", targetLanguage)
+    expect(page.locator('.md-select__link[aria-current="page"]')).to_have_attribute(
+        "hreflang", language,
+    )
+    CheckViewport(page, width)
+    target = page.locator(f'.md-content h2:target[id="{fragment}"]')
+    expect(target).to_contain_text(heading[1])
+    expect(target).to_be_in_viewport()
+    notice = page.locator(".md-content .admonition.note").filter(
+        has=page.get_by_text("English fallback", exact=True),
+    )
+
+    if targetLocale != "en" and targetLocale not in localized:
+        expect(notice).to_be_visible()
+        characters = r"[\u0400-\u04ff]" if targetLocale == "ru" else r"[\u4e00-\u9fff]"
+        expect(notice).to_contain_text(re.compile(characters))
+
+    else:
+        expect(notice).to_have_count(0)
+
+
 def CheckMobileDrawer(page: Page, highlight: str) -> None:
     """Open the narrow drawer and verify the nested navigation title's visible background."""
 
@@ -311,7 +393,7 @@ def WriteBrowserDiagnostics(page: Page, prefix: str, phase: str) -> None:
 @pytest.mark.parametrize(("width", "height"), ((1440, 900), (360, 800)), ids=("desktop", "mobile"))
 def test_ApiReferenceBrowserEvidence(
     referenceChrome: Browser, referenceOrigin: str, locale: str, scheme: str,
-    width: int, height: int,
+    width: int, height: int, reportSources: tuple[str, dict[str, str]],
 ) -> None:
     """Verify keyboard controls, responsive layout, search and symbol links in both themes."""
 
@@ -327,7 +409,8 @@ def test_ApiReferenceBrowserEvidence(
         else:
             route.abort()
 
-    home = f"{referenceOrigin}/{locale}/"
+    latest = f"{referenceOrigin}/{PREVIEW_MOUNT}/"
+    home = f"{latest}{locale}/"
     prefix = f"{locale}-{scheme}-{width}"
     highlight = PALETTES[scheme]["highlight"]
 
@@ -362,7 +445,7 @@ def test_ApiReferenceBrowserEvidence(
             expect(language).to_be_focused()
             expect(language).to_have_css("background-color", highlight)
             expect(language).to_have_attribute("href", (
-                f"https://fuzzy-technologies.github.io/1337/api/latest/en/{WORKSPACE_ROUTE}#{SYMBOL}"
+                f"{latest}en/{WORKSPACE_ROUTE}#{SYMBOL}"
             ))
 
             phase = "skip link keyboard navigation"
@@ -388,6 +471,9 @@ def test_ApiReferenceBrowserEvidence(
                 CheckMobileDrawer(page, highlight)
                 phase = "mobile saved-model and reporting keyboard navigation"
                 CheckSavedModelSections(page, home, scheme, width)
+
+            phase = "report language switch keyboard navigation"
+            CheckReportLanguageSwitch(page, latest, locale, scheme, width, reportSources)
 
         except (AssertionError, BrowserError) as error:
             try:

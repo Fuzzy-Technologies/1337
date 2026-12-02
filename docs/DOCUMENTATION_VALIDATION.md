@@ -44,10 +44,13 @@ For a material API reference interface change, include
 `[api-reference-browser-checkpoint]` in the same-repository pull request to
 `develop`. Its ready Documentation run installs the locked browser extra in a
 separate environment and uses the runner's Chrome installation. It serves the
-generated API files through a loopback server and blocks requests outside that
-origin. The check covers the landing page and the `LocalWorkspaceStore.Open`
-deep link in every locale, both themes, and desktop
-and mobile viewports. It also checks keyboard controls and real search results.
+generated API files from a nested mount on a loopback server and blocks requests
+outside that origin. The check covers the landing page and the
+`LocalWorkspaceStore.Open` deep link in every locale, both themes, and desktop
+and mobile viewports. It follows native keyboard language links between the
+reporting topics and verifies the destination locale, section anchor, and
+English fallback notice where applicable. It also checks keyboard controls and
+real search results.
 The checkpoint installs Ubuntu's CJK system fonts and verifies the platform font
 Chrome uses for the visible Chinese notice. The existing documentation evidence
 artifact includes the 24 screenshots, Chrome version, JUnit results, font proof,

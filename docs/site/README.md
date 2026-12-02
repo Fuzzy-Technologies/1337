@@ -35,7 +35,11 @@ The reference opens in the dark palette by default, regardless of the operating
 system's appearance. The header includes a light/dark toggle; the browser remembers
 the reader's explicit choice. Its language selector links directly to the current
 page in English, Russian and Simplified Chinese within the selected edition.
-The links also carry the current symbol anchor when JavaScript is enabled.
+Latest topic links resolve relative to the displayed page. They work on the
+published site or when the three locales are mounted together for an offline
+preview. With JavaScript enabled, the links also carry the active section or
+symbol fragment. The generated 404 page retains its canonical language-root
+links so recovery is independent of the depth of the missing URL.
 Pages awaiting a reviewed translation show an English fallback notice in their
 locale. On the latest overview, the product and documentation versions links
 lead to the corresponding locale even when the overview text is English.

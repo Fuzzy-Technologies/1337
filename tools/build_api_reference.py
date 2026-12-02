@@ -199,7 +199,7 @@ class HtmlInventory(HTMLParser):
 
         super().__init__()
         self.anchors: set[str] = set()
-        self.links: list[str] = []
+        self.links: list[tuple[str, bool]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """Collect HTML IDs and href/src references from parser callbacks.
@@ -214,9 +214,14 @@ class HtmlInventory(HTMLParser):
         if attributes.get("id"):
             self.anchors.add(str(attributes["id"]))
 
+        isLanguageLink = (
+            tag == "a" and bool(attributes.get("hreflang"))
+            and "md-select__link" in (attributes.get("class") or "").split()
+        )
+
         for name in ("href", "src"):
             if attributes.get(name):
-                self.links.append(str(attributes[name]))
+                self.links.append((str(attributes[name]), isLanguageLink and name == "href"))
 
 
 def ValidateSymbolAnchors(anchors: set[str], symbols: list[str]) -> None:
@@ -369,13 +374,16 @@ def ValidateWheelSources(root: Path, installed_packages: Path, packages: list[st
             raise ValueError("Installed wheel Python sources differ from the reviewed checkout")
 
 
-def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
+def CheckOutput(
+    site: Path, modules: list[dict], base_url: str, *, editionRoot: Path | None = None,
+) -> dict:
     """Require search, static symbols, source blocks, and valid local anchors.
 
     Args:
         site: Generated output tree for one publication locale.
         modules: Surface records declaring module pages and public symbol anchors.
         base_url: Absolute locale API URL path used to resolve generated root links.
+        editionRoot: Complete latest edition for links in the language selector.
 
     Returns:
         HTML page count and deterministic relative-file SHA-256 inventory.
@@ -385,12 +393,16 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
         OSError: Generated output cannot be read.
     """
 
-    pages: dict[Path, HtmlInventory] = {}
+    @cache
+    def ReadPage(path: Path) -> HtmlInventory:
+        """Parse an HTML page once, including targets in sibling locales."""
 
-    for path in sorted(site.rglob("*.html")):
         parsed = HtmlInventory()
         parsed.feed(path.read_text(encoding="utf-8"))
-        pages[path.resolve()] = parsed
+
+        return parsed
+
+    pages = [path.resolve() for path in sorted(site.rglob("*.html"))]
 
     if not (site / "search/search_index.json").is_file():
         raise ValueError("API output is missing the search index")
@@ -398,10 +410,10 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
     for module in modules:
         page = site / module["page"].removesuffix(".md") / "index.html"
 
-        if not page.is_file() or module["module"] not in pages[page.resolve()].anchors:
+        if not page.is_file() or module["module"] not in ReadPage(page.resolve()).anchors:
             raise ValueError(f"Generated API module anchor is missing: {module['module']}")
 
-        ValidateSymbolAnchors(pages[page.resolve()].anchors, module["symbols"])
+        ValidateSymbolAnchors(ReadPage(page.resolve()).anchors, module["symbols"])
 
     authoredPages = [
         site / module["page"].removesuffix(".md") / "index.html" for module in modules
@@ -423,6 +435,7 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
     resolvePath = cache(Path.resolve)
     isDirectory = cache(Path.is_dir)
     siteRoot = resolvePath(site)
+    languageRoot = siteRoot if editionRoot is None else resolvePath(editionRoot)
 
     @cache
     def ParentSegmentsExist(path: Path) -> bool:
@@ -442,8 +455,8 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
             for index, part in enumerate(parts)
         )
 
-    for path, parsed in pages.items():
-        for link in parsed.links:
+    for path in pages:
+        for link, isLanguageLink in ReadPage(path).links:
             url = urlsplit(link)
 
             if url.scheme or url.netloc or not link:
@@ -474,13 +487,14 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
                 candidate = candidate / "index.html"
 
             target = resolvePath(candidate)
+            linkRoot = languageRoot if isLanguageLink else siteRoot
 
-            if not target.is_relative_to(siteRoot) or not target.is_file():
+            if not target.is_relative_to(linkRoot) or not target.is_file():
                 raise ValueError(f"Broken generated local link: {path.name}: {link}")
 
             if (
-                url.fragment and target in pages
-                and unquote(url.fragment) not in pages[target].anchors
+                url.fragment and target.suffix == ".html"
+                and unquote(url.fragment) not in ReadPage(target).anchors
             ):
                 raise ValueError(f"Broken generated anchor: {path.name}: {link}")
 
@@ -789,6 +803,8 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
 
     with tempfile.TemporaryDirectory(prefix="1337-reference-") as temporaryRoot:
         for channel in channels:
+            editionRoot = Path(temporaryRoot) / channel
+
             for locale in manifest["locales"]:
                 config = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(encoding="utf-8"))
                 content = buildRoot / "content" / channel / locale
@@ -835,7 +851,7 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
                     config["theme"]["custom_dir"] = str(LocalInput(root, f"docs/site/{override}"))
 
                 config["docs_dir"] = str(content)
-                rendered = Path(temporaryRoot) / channel / locale
+                rendered = editionRoot / locale
                 config["site_dir"] = str(rendered)
                 config["site_url"] = "https://fuzzy-technologies.github.io" + baseUrl
                 config["theme"]["language"] = "zh" if locale == "zh-cn" else locale
@@ -846,8 +862,12 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
                     config["plugins"][0]["search"]["pipeline"] = []
 
                 config["extra"]["alternate"] = [
-                    {**entry, "link": "https://fuzzy-technologies.github.io"
-                     + f"{manifest['publicationPath']}/api/{channel}/{target}/"}
+                    {
+                        **entry,
+                        "link": "https://fuzzy-technologies.github.io"
+                        + f"{manifest['publicationPath']}/api/{channel}/{target}/",
+                        "relative_link": f"../{target}/" if channel == "latest" else None,
+                    }
                     for entry, target in zip(config["extra"]["alternate"], manifest["locales"],
                                              strict=True)
                 ]
@@ -881,7 +901,14 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
                 PreparePublicOutput(rendered)
                 operatorTerms = latestSearchTerms.get(locale) if channel == "latest" else None
                 AddSearchMetadata(rendered, surfaces, operatorTerms)
-                checked = CheckOutput(rendered, surfaces, baseUrl)
+
+            for locale in manifest["locales"]:
+                rendered = editionRoot / locale
+                baseUrl = f"{manifest['publicationPath']}/api/{channel}/{locale}/"
+                checked = CheckOutput(
+                    rendered, surfaces, baseUrl,
+                    editionRoot=editionRoot if channel == "latest" else None,
+                )
                 destination = output / locale
 
                 if channel == "latest":
