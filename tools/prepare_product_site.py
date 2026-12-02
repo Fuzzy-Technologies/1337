@@ -42,7 +42,14 @@ class ArchivedGuideLinks(HTMLParser):
     def __init__(
         self, source: str, originalUrl: str, archivedUrl: str, archiveRoutes: dict[str, str],
     ) -> None:
-        """Record original line offsets and the corresponding public archive routes."""
+        """Record original line offsets and the corresponding public archive routes.
+
+        Args:
+            source: Decoded HTML from the verified release snapshot.
+            originalUrl: Absolute published page URL used to resolve its historical links.
+            archivedUrl: Absolute versioned page URL used to test whether relative links still work.
+            archiveRoutes: Original URL paths mapped to their versioned guide and asset paths.
+        """
         super().__init__(convert_charrefs=False)
         self.source = source
         self.originalUrl = originalUrl
@@ -52,7 +59,15 @@ class ArchivedGuideLinks(HTMLParser):
         self.edits: list[tuple[int, int, str]] = []
 
     def ArchiveUrl(self, reference: str) -> str:
-        """Keep same-version guide targets and point API links at the released reference."""
+        """Keep same-version guide targets and point API links at the released reference.
+
+        Args:
+            reference: Decoded URL attribute value from the historical HTML.
+
+        Returns:
+            The reference as authored when it still resolves correctly, or a retargeted URL
+            preserving the query and fragment.
+        """
         resolved = urlsplit(urljoin(self.originalUrl, reference))
 
         if resolved.netloc != HISTORICAL_HOST:
@@ -74,7 +89,12 @@ class ArchivedGuideLinks(HTMLParser):
                            resolved.query, resolved.fragment))
 
     def HandleTag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        """Record edits inside real start tags, including Open Graph URL metadata."""
+        """Record edits inside real start tags, including Open Graph URL metadata.
+
+        Args:
+            tag: Normalized element name supplied by HTMLParser.
+            attrs: Decoded attribute names and optional values from the same start tag.
+        """
         names = {"href", "src"}
 
         if tag == "meta" and dict(attrs).get("property") == "og:url":
@@ -109,7 +129,11 @@ class ArchivedGuideLinks(HTMLParser):
     handle_startendtag = HandleTag
 
     def Render(self) -> str:
-        """Apply URL value edits to the original document without serializing its markup."""
+        """Render one historical document by applying the URL edits at their source offsets.
+
+        Returns:
+            Original HTML with archive destinations substituted into the applicable attributes.
+        """
         self.feed(self.source)
         self.close()
         parts: list[str] = []
@@ -124,7 +148,19 @@ class ArchivedGuideLinks(HTMLParser):
 
 
 def ReviewedProductSource(root: Path, name: str, destination: Path) -> Path:
-    """Resolve a reviewed file without following symlinks or overlapping the output."""
+    """Validate a reviewed file against the repository and staging boundaries.
+
+    Args:
+        root: Repository root containing the allowlisted inputs.
+        name: Repository-relative path from the product allowlist or verified guide receipt.
+        destination: Proposed staging root used to detect overlap with the input.
+
+    Returns:
+        Path to the validated input file.
+
+    Raises:
+        ValueError: The input is missing, symbolic, or inside the proposed staging root.
+    """
     source = root / name
 
     if any(part.is_symlink() for part in (source, *source.parents)):
@@ -140,7 +176,19 @@ def ReviewedProductSource(root: Path, name: str, destination: Path) -> Path:
 
 
 def ReadArchivedGuide(root: Path, destination: Path) -> dict[str, bytes]:
-    """Verify the original Pages receipt and prepare byte-preserving archival output."""
+    """Verify the original Pages receipt and prepare the released guide for staging.
+
+    Args:
+        root: Repository root containing the retained release receipt and inputs.
+        destination: Proposed staging root used to validate the input paths.
+
+    Returns:
+        Versioned staging paths mapped to retargeted HTML and verified supporting file bytes.
+
+    Raises:
+        ValueError: An input path violates the staging boundary or an input digest differs.
+        OSError: A reviewed custody file cannot be read.
+    """
     receiptData = ReviewedProductSource(root, f"{GUIDE_CUSTODY}/receipt.json", destination)
     receiptBytes = receiptData.read_bytes()
 

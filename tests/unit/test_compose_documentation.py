@@ -470,7 +470,11 @@ def test_CompositionRetainsOriginalPriorVersionBesideLatestAndNewVersion(tmp_pat
 
 
 def test_CompositionInventoriesArchiveGuideAndPreservesExistingRoutes(tmp_path: Path) -> None:
-    """Validate generated guide links and record their hashes beside unchanged API assets."""
+    """Validate generated guide links and record their hashes beside unchanged API assets.
+
+    Args:
+        tmp_path: Isolated fixture root for staged guide files, API assets, and composition output.
+    """
     module = Composer()
     product, api, output = Artifacts(tmp_path)
     staged = tmp_path / "product-source"

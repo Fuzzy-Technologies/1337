@@ -32,7 +32,14 @@ CODE_SAMPLE = re.compile(rb"<(?P<tag>pre|code)\b[^>]*>.*?</(?P=tag)>", re.DOTALL
 
 
 def ProductSource(root: Path) -> Path:
-    """Create distinguishable product files and copy the reviewed guide input."""
+    """Create distinguishable product files and copy the reviewed guide input.
+
+    Args:
+        root: Disposable repository path for the controlled product and guide inputs.
+
+    Returns:
+        Populated path ready for use as the staging source.
+    """
 
     for name in PRODUCT_SOURCES:
         path = root / name
@@ -44,7 +51,11 @@ def ProductSource(root: Path) -> Path:
 
 
 def test_OnlyReviewedSourcesAreCopied(tmp_path: Path) -> None:
-    """Prove runtime, wheel, evidence, and unreviewed files remain outside output."""
+    """Prove runtime, wheel, evidence, and unreviewed files remain outside output.
+
+    Args:
+        tmp_path: Isolated directory for the mixed source fixture and its staged output.
+    """
 
     root = ProductSource(tmp_path / "root")
 
@@ -74,7 +85,11 @@ def test_OnlyReviewedSourcesAreCopied(tmp_path: Path) -> None:
 
 
 def test_ArchivedGuidePreservesReviewedContentAndResolvesHistoricalLinks(tmp_path: Path) -> None:
-    """Check all staged HTML and assets against the original receipt and archive routes."""
+    """Check all staged HTML and assets against the original receipt and archive routes.
+
+    Args:
+        tmp_path: Disposable output root for the real reviewed guide fixture.
+    """
     output = tmp_path / "product"
     PrepareProductSite(ROOT, output)
     custody = ROOT / GUIDE_CUSTODY
@@ -142,7 +157,12 @@ def test_ArchivedGuidePreservesReviewedContentAndResolvesHistoricalLinks(tmp_pat
 
 @pytest.mark.parametrize("topic", ("", "quickstart/", "agents/", "ci/"))
 def test_ArchiveLanguageSwitchesFollowTheSamePage(tmp_path: Path, topic: str) -> None:
-    """Follow all listed languages for every topic originally translated in the release."""
+    """Follow all listed languages for every topic originally translated in the release.
+
+    Args:
+        tmp_path: Disposable staging fixture root.
+        topic: Chapter directory shared by all three locales, or empty for the guide home.
+    """
     output = tmp_path / "product"
     PrepareProductSite(ROOT, output)
     languages = ("en", "ru", "zh-CN")
@@ -170,7 +190,13 @@ def test_ArchiveLanguageSwitchesFollowTheSamePage(tmp_path: Path, topic: str) ->
 def test_UntranslatedArchiveTopicsKeepEnglishLabelsAndLinks(
     tmp_path: Path, locale: str, label: str,
 ) -> None:
-    """Keep the original English fallback labels and an archived deep link."""
+    """Keep the original English fallback labels and an archived deep link.
+
+    Args:
+        tmp_path: Disposable staging fixture root.
+        locale: Original non-English locale with links to English-only chapters.
+        label: Historical localized label identifying the English report chapter.
+    """
     output = tmp_path / "product"
     PrepareProductSite(ROOT, output)
     quickstart = output / ARCHIVE / locale / "quickstart/index.html"
@@ -220,7 +246,13 @@ def test_ArchiveRewriteIgnoresExamplesAndPreservesAttributeSyntax() -> None:
 def test_ArchiveSourceTamperingPreventsStaging(
     tmp_path: Path, relative: str, append: bool,
 ) -> None:
-    """Reject changed receipt or retained content before any artifact is created."""
+    """Reject changed receipt or retained content before any artifact is created.
+
+    Args:
+        tmp_path: Isolated root for the source fixture and attempted output.
+        relative: Path to the receipt or payload to change, relative to guide custody.
+        append: Whether to change the file length instead of flipping one existing byte.
+    """
     root = ProductSource(tmp_path / "root")
     file = root / GUIDE_CUSTODY / relative
     raw = file.read_bytes()
@@ -263,7 +295,12 @@ def test_ExistingOutputIsPreserved(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("relative", ("index.md", f"{GUIDE_CUSTODY}/pages/static/main.js"))
 def test_SourceSymlinkIsRejected(tmp_path: Path, relative: str) -> None:
-    """Reject symbolic sources rather than following them to unrelated content."""
+    """Reject a symbolic link substituted for a regular reviewed input.
+
+    Args:
+        tmp_path: Isolated root for the symlink fixture and attempted output.
+        relative: Product or custody file to replace with a link to a different file.
+    """
 
     root = ProductSource(tmp_path / "root")
     source = root / relative
