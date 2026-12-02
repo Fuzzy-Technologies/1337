@@ -11062,7 +11062,7 @@ state = "missing"
 id = "symbol:fuzzy1337.graphql_import.RequireGraphQlImport"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/graphql_import.py"
-sourceHash = "sha256:0367120fde87436a634dd4b26a563afab8736bad3c25c7ccb088c8b84ac858ac"
+sourceHash = "sha256:6aee6f4aaf2a67a3e3743e2aec40a7ebbc9ab4ccdefe5cbc6e049883756dee97"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"

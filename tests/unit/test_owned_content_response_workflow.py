@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+import socket
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -129,21 +130,33 @@ def test_RetainedFallbackComparesOriginalBodyAndMediaOffline(
 
     _, saveCapture = fallback
     firstPath, secondPath = MISSING_CONTENT_URLS
-    first = saveCapture(firstPath, extraHeaders=b'Date: Sat, 24 Oct 2026 00:00:00 GMT\r\n')
-    second = saveCapture(secondPath)
-    candidate = saveCapture(CONTENT_URL, extraHeaders=b'Date: Sat, 24 Oct 2026 00:00:01 GMT\r\n')
+    missing = b'<!doctype html><title>Page unavailable</title><p>Request A4</p>'
+    variant = b'<!doctype html><title>Page unavailable</title><p>Request B9</p>'
+    login = b'<!doctype html><title>Sign in</title><p>Please sign in to continue.</p>'
+    ordinary = b'<!doctype html><title>Information</title><p>Office hours</p>'
+    media = b'text/html'
+    first = saveCapture(firstPath, body=missing, mediaType=media,
+                        extraHeaders=b'Date: Sat, 24 Oct 2026 00:00:00 GMT\r\n')
+    second = saveCapture(secondPath, body=missing, mediaType=media)
+    candidate = saveCapture(CONTENT_URL, body=missing, mediaType=media,
+                            extraHeaders=b'Date: Sat, 24 Oct 2026 00:00:01 GMT\r\n')
+    signin = tuple(saveCapture(path, body=login, mediaType=media)
+                   for path in (firstPath, secondPath, CONTENT_URL))
     selections = [
         (first, second, candidate, 'matches-fallback', None),
-        (first, second, saveCapture(CONTENT_URL, body=b'original different text'),
+        (*signin, 'matches-fallback', None),
+        (first, second, signin[2], 'differs-from-fallback', None),
+        (first, second, saveCapture(CONTENT_URL, body=ordinary, mediaType=media),
          'differs-from-fallback', None),
-        (first, second, saveCapture(CONTENT_URL, body=b''), 'differs-from-fallback', None),
-        (first, second, saveCapture(CONTENT_URL, mediaType=b'text/html'),
+        (first, second, saveCapture(CONTENT_URL, body=b'', mediaType=media),
          'differs-from-fallback', None),
-        (first, saveCapture(secondPath, body=b'original different text'), candidate,
+        (first, second, saveCapture(CONTENT_URL, body=missing), 'differs-from-fallback', None),
+        (first, saveCapture(secondPath, body=variant, mediaType=media), candidate,
          'unassessed', 'unstable-baseline'),
-        (first, saveCapture(secondPath, mediaType=b'text/html'), candidate,
+        (first, saveCapture(secondPath, body=missing), candidate,
          'unassessed', 'unstable-baseline'),
-        (saveCapture(firstPath, body=b''), second, candidate, 'unassessed', 'empty-body'),
+        (saveCapture(firstPath, body=b'', mediaType=media), second, candidate,
+         'unassessed', 'empty-body'),
     ]
     moved = content.root.parent / 'saved-workspace'
     shutil.move(content.root, moved)
@@ -156,6 +169,8 @@ def test_RetainedFallbackComparesOriginalBodyAndMediaOffline(
         pytest.fail('Retained comparison may only read acknowledged saved facts')
 
     monkeypatch.setattr(GovernedLocalExecutor, 'Execute', Refuse)
+    monkeypatch.setattr(socket.socket, '__init__', Refuse)
+    monkeypatch.setattr(socket, 'getaddrinfo', Refuse)
     monkeypatch.setattr(LocalScopeStore, 'Open', Refuse)
     monkeypatch.setattr(LocalEvidenceStore, 'Put', Refuse)
     monkeypatch.setattr(LocalWorkspaceStore, 'Save', Refuse)

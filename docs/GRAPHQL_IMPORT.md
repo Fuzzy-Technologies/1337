@@ -79,9 +79,11 @@ rule.
 Projection and preflight consume closed immutable producer records and check
 their internal consistency. Changing an operation target without changing its
 concrete template, or changing global workspace/source annotations while leaving
-operations unchanged, fails explicitly. These checks preserve attribution;
-they do not authenticate supplied source bytes or turn descriptive records into
-execution authority.
+operations unchanged, fails explicitly. Projection requires the retained
+operation, argument and input-field positions to match their declared arrays
+inside one schema envelope. Reopen and replay the retained source to check
+those coordinates against the original bytes. Execution authority remains
+with the existing scope and runtime owners.
 
 Limits are 512 KiB source, 10000 JSON nodes, depth 24, 128 named types, 32 root
 operations, 32 argument/input/enum members, wrapper and generated depth 8,

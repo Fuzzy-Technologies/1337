@@ -823,8 +823,17 @@ def RequireGraphQlOperation(operation: object) -> None:
         raise ValueError("GraphQL consumed target and template must match the producer context")
 
 
+def _RequireGraphQlArrayPositions(pointers: list[str], collection: str) -> None:
+    """Require one original array position per retained member, regardless of sorting."""
+
+    expected = {ApiImportPointer(collection, index) for index in range(len(pointers))}
+
+    if set(pointers) != expected:
+        raise ValueError("GraphQL provenance must address each member of its original array")
+
+
 def RequireGraphQlImport(imported: object) -> None:
-    """Keep projection attribution coherent with every operation's original producer context.
+    """Keep projection attribution and original collection coordinates coherent.
 
     Args:
         imported: Candidate closed finite import; raw source bytes remain separately owned evidence.
@@ -840,6 +849,7 @@ def RequireGraphQlImport(imported: object) -> None:
         raise ValueError("GraphQL projection requires a closed bounded import")
 
     definitions = {}
+    typePointers = []
 
     for definition in imported.types:
         if type(definition) is not GraphQlTypeDefinition or (
@@ -865,10 +875,22 @@ def RequireGraphQlImport(imported: object) -> None:
         if values != sorted(set(values)) or set(values) & {"true", "false", "null"}:
             raise ValueError("GraphQL consumed enums require sorted unique declared names")
 
+        if definition.input_fields:
+            pointers = [item.source_pointer for item in definition.input_fields]
+            collection = pointers[0].rpartition("/")[0]
+
+            if not re.fullmatch(r"#/(?:data/)?__schema/types/(?:0|[1-9][0-9]*)/inputFields",
+                                collection):
+                raise ValueError("GraphQL input-field provenance requires a named type coordinate")
+
+            _RequireGraphQlArrayPositions(pointers, collection)
+            typePointers.append(collection.removesuffix("/inputFields"))
+
         definitions[name] = definition
 
     keys = []
     endpoint: Endpoint | None = None
+    rootFields: dict[str, list[str]] = {}
     references = [item.value_type for definition in imported.types
                   for item in definition.input_fields]
 
@@ -883,11 +905,36 @@ def RequireGraphQlImport(imported: object) -> None:
 
         endpoint = operation.template.endpoint
         keys.append((operation.operation_kind, operation.field_name))
+        rootFields.setdefault(operation.operation_kind, []).append(operation.source_pointer)
+        _RequireGraphQlArrayPositions(
+            [item.source_pointer for item in operation.arguments],
+            operation.source_pointer + "/args",
+        )
         references.extend(item.value_type for item in operation.arguments)
         references.append(operation.result_type)
 
     if keys != sorted(set(keys)):
         raise ValueError("GraphQL consumed operations require sorted unique root fields")
+
+    if "query" not in rootFields:
+        raise ValueError("GraphQL operation provenance requires a query root")
+
+    for pointers in rootFields.values():
+        collection = pointers[0].rpartition("/")[0]
+        _RequireGraphQlArrayPositions(pointers, collection)
+        typePointers.append(collection.removesuffix("/fields"))
+
+    schemaPointers = {pointer.rpartition("/types/")[0] for pointer in typePointers}
+
+    if len(schemaPointers) != 1 or len(set(typePointers)) != len(typePointers):
+        raise ValueError("GraphQL type provenance requires distinct named types in one schema")
+
+    schemaPointer, = schemaPointers
+    typeCollection = schemaPointer + "/types"
+    allowedTypes = {ApiImportPointer(typeCollection, index) for index in range(MAX_GRAPHQL_TYPES)}
+
+    if not set(typePointers) <= allowedTypes:
+        raise ValueError("GraphQL type provenance exceeds the original type collection bound")
 
     for reference in references:
         if reference.name not in definitions or definitions[reference.name].kind != reference.kind:
