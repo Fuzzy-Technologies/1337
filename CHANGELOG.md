@@ -8,6 +8,27 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 104 — v0.4.104 — 2026-12-02
+
+#### Digest
+
+- Review saved session parameter names without retaining URL values.
+
+#### Added
+
+- Add an individual saved-response profile for bounded, pre-redacted session parameter observations. Preserve unknown context and original input digests.
+
+### Patch 101 — v0.4.101 — 2026-12-02
+
+#### Digest
+
+- Correct per-check applicability in offline 1337Scope coverage reports.
+
+#### Fixed
+
+- Keep observations on non-applicable checks in the saved observation and anomaly lists.
+  Their per-check detection field stays `null`.
+
 ### Patch 100 — v0.4.100 — 2026-12-02
 
 #### Digest
