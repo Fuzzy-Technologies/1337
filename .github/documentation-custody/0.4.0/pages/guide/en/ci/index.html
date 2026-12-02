@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta name="keywords" content="1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies" />
+
+    <meta property="og:title" content="Read a saved assessment in CI" />
+    <meta property="og:description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fuzzy-technologies.com/1337/guide/en/ci/" />
+    <meta property="og:site_name" content="1337 Security Workbench" />
+    
+    <meta property="og:locale" content="en_US" />
+    
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="canonical" href="https://fuzzy-technologies.com/1337/guide/en/ci/" />
+    
+      
+    <link rel="alternate" hreflang="en" href="https://fuzzy-technologies.com/1337/guide/en/ci/" />
+    <link rel="alternate" hreflang="ru" href="https://fuzzy-technologies.com/1337/guide/ru/ci/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://fuzzy-technologies.com/1337/guide/zh-cn/ci/" />
+    <link rel="alternate" hreflang="x-default" href="https://fuzzy-technologies.com/1337/guide/en/ci/" />
+      
+    
+    <link rel="stylesheet" href="/1337/static/style.css" />
+    <link id="light-palette" rel="stylesheet" href="/1337/static/light.css" media="(prefers-color-scheme: light)" />
+    <script defer src="/1337/static/main.js"></script>
+    <title>Read a saved assessment in CI</title>
+  </head>
+  <body>
+    <nav aria-label="API reference and appearance" class="documentation-links">
+      <a href="/1337/api/latest/en/">API EN</a>
+      <a href="/1337/api/latest/ru/">API RU</a>
+      <a href="/1337/api/latest/zh-cn/">API 简中</a>
+      <label class="theme-toggle" title="Light theme" hidden>
+        <input id="light-theme" type="checkbox" aria-label="Light theme" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
+    </nav>
+    <main>
+      
+
+<nav class="guide-nav" aria-label="Guide navigation">
+  <a href="/1337/">1337 Security Workbench</a> ·
+  <a href="/1337/guide/en/">Operator guide</a>
+  
+  <span class="guide-languages">
+    <a lang="en" hreflang="en" href="/1337/guide/en/ci/">EN</a> ·
+    <a lang="ru" hreflang="ru" href="/1337/guide/ru/ci/">Русский</a> ·
+    <a lang="zh-CN" hreflang="zh-CN" href="/1337/guide/zh-cn/ci/">简中</a>
+  </span>
+  
+</nav>
+<article class="guide-content">
+  <h1 id="read-a-saved-assessment-in-ci">Read a saved assessment in CI</h1>
+<p>Start with the complete <code>portal-review/</code> directory from the <a href="../quickstart/">offline quickstart</a>. Retain the original command’s exit status alongside the artifact. A report left by an interrupted job does not establish that the job finished successfully.</p>
+<p>From the directory containing the restored artifact, verify the workspace and save a new export. Choose a new output filename for each export.</p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python <span class="nt">-m</span> fuzzy1337 workspace open portal-review/workspace <span class="nt">--json</span>
+python <span class="nt">-m</span> fuzzy1337 report <span class="nb">export </span>portal-review/workspace <span class="nt">--format</span> junit <span class="nt">--output</span> review.junit.xml <span class="nt">--json</span>
+</code></pre></div></div>
+<p>For the bundled example only, check the following recorded values in <code>portal-review/scan-summary.json</code> before passing them to a dashboard.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Expected value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>counts.assessed</code></td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>counts.unknown</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>counts.observations</code></td>
+<td>7</td>
+</tr>
+</tbody>
+</table>
+<p>Apply your team’s policy to the findings and unresolved inputs. To compare saved inputs within this example, follow the <a href="../saved-web/#show-how-ci-can-compare-two-observations">redirect comparison</a>.</p>
+<p>For a reusable CI job, use the <a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/examples/ci/github-retained-report/action.yml">GitHub composite action</a> with <code>saved_workspace</code> and a unique <code>report_key</code>, or extend <a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/examples/ci/gitlab-retained-report.yml">the GitLab job template</a> and set <code>F1337_SAVED_WORKSPACE</code>. Both examples run with an installed 0.4.0 package and export JSON and JUnit with their original receipts.</p>
+
+</article>
+
+    </main>
+  </body>
+</html>
