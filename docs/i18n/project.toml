@@ -18,3 +18,32 @@ assetRoot = "docs/site/content/en/assets"
 [glossaries]
 ru = "docs/i18n/glossaries/ru.toml"
 zh-cn = "docs/i18n/glossaries/zh-cn.toml"
+
+# Guide task labels and common search variants for the latest API reference.
+[latestApiSearchTerms.ru]
+"fuzzy1337.workspace.LocalWorkspaceStore.Open" = [
+    "открыть сохранённое рабочее пространство",
+]
+"fuzzy1337.reporting.VerifyReportEvidence" = [
+    "проверить доказательства", "проверка доказательств",
+]
+"fuzzy1337.findings.Findings" = [
+    "просмотреть находки", "результаты проверки", "выявленные проблемы",
+]
+"fuzzy1337.report_formats.RenderHtml" = [
+    "экспортировать офлайн-отчёт", "экспорт отчёта", "экспорт отчета", "выгрузить отчёт",
+]
+
+[latestApiSearchTerms.zh-cn]
+"fuzzy1337.workspace.LocalWorkspaceStore.Open" = [
+    "打开已保存的工作区", "工作区", "工作空间",
+]
+"fuzzy1337.reporting.VerifyReportEvidence" = [
+    "验证报告关联的证据", "证据", "原始证据",
+]
+"fuzzy1337.findings.Findings" = [
+    "查看发现", "发现", "发现项", "安全发现",
+]
+"fuzzy1337.report_formats.RenderHtml" = [
+    "导出离线报告", "导出报告",
+]
