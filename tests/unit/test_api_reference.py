@@ -480,6 +480,10 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
     pytest.importorskip("mkdocs", reason="Strict rendering requires the separate docs tooling lock")
     pytest.importorskip("mkdocstrings_handlers.python")
     root, installed = SmallProject(tmp_path)
+    modulePage = root / "docs/site/content/en/api.md"
+    with modulePage.open("a", encoding="utf-8") as page:
+        page.write("\n## Other information { #docfixture.Hidden }\n\nAuthored fixture section.\n")
+
     monkeypatch.setattr(sys, "meta_path", list(sys.meta_path))
     API.Render(root, installed)
     evidence = json.loads((root / "_build/docs/api-build.json").read_text())
@@ -530,34 +534,23 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
         assert fallbackMessages[locale] in rendered, "Readers must receive a localized explanation"
         assert "docfixture.Execute" in rendered, "Static renderer must expose public symbol anchors"
 
+    AssertRenderedSearch(root / "_build/api-reference", fallbackMessages)
 
-def test_RenderedSearchFindsCanonicalIdentifiersAndLocalizedProse(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Query the generated Material worker in each locale using static wheel-layout sources."""
 
-    import yaml
+def AssertRenderedSearch(output: Path, fallbackMessages: dict[str, str]) -> None:
+    """Query the exact generated Material worker and index in each fixture locale.
 
-    pytest.importorskip("mkdocs", reason="Strict rendering requires the separate docs tooling lock")
+    Args:
+        output: Rendered locale roots from the strict installed-source fixture.
+        fallbackMessages: Visible text in the Russian and Chinese fixture pages.
+    """
+
     node = shutil.which("node")
-
-    if node is None:
-        pytest.skip("Node.js is unavailable for the generated search worker check")
-
-    root, installed = SmallProject(tmp_path)
-    modulePage = root / "docs/site/content/en/api.md"
-    with modulePage.open("a", encoding="utf-8") as page:
-        page.write("\n## Other information { #docfixture.Hidden }\n\nAuthored fixture section.\n")
-
-    monkeypatch.setattr(sys, "meta_path", list(sys.meta_path))
-    API.Render(root, installed)
-    fallback = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(
-        encoding="utf-8"
-    ))["extra"]["fallback_notice"]
+    assert node is not None, "Node.js is required to exercise the generated Material search worker"
     nativeQueries = {
         "en": "Static fixture",
-        "ru": fallback["ru"].split()[0],
-        "zh-cn": fallback["zh-cn"].partition("\u3002")[0],
+        "ru": fallbackMessages["ru"].split()[0],
+        "zh-cn": fallbackMessages["zh-cn"].partition("\u3002")[0],
     }
     canonical = "docfixture.Execute"
     symbolLocation = f"api/#{canonical}"
@@ -565,7 +558,7 @@ def test_RenderedSearchFindsCanonicalIdentifiersAndLocalizedProse(
     absent = "absentsearchfixture"
 
     for locale, nativeQuery in nativeQueries.items():
-        site = root / "_build/api-reference" / locale
+        site = output / locale
         results = json.loads(subprocess.check_output([
             node, str(ROOT / "tests/unit/api_reference_search.mjs"), str(site),
             "docfixture", canonical, "Execute", nativeQuery, internal, absent,
