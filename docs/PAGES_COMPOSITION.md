@@ -131,7 +131,8 @@ latest API pages together with the API edition matching the package version.
 It checks page language metadata and main-content prose, including explicit
 English fallback and unchanged English prose on a localized route. Source code
 and code examples are excluded from the prose check. The release renderer
-retains supplementary source details in the source panels. This gate complements
+keeps each previously visible description, including those shown through re-exports,
+and preserves the canonical source panels. This gate complements
 accountable language review under [Source Documentation](SOURCE_DOCUMENTATION.md).
 
 On a package-version change, CI renders the new edition from the same commit

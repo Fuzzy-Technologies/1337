@@ -20,11 +20,15 @@ VOID_TAGS = frozenset({
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param",
     "source", "track", "wbr",
 })
-PROSE_TAGS = frozenset({
-    "p", "li", "dt", "dd", "h1", "h2", "h3", "h4", "h5", "h6",
-    "caption", "th", "td", "summary",
+PROSE_BOUNDARIES = frozenset({
+    "address", "article", "aside", "blockquote", "br", "caption", "dd", "details",
+    "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form",
+    "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav",
+    "ol", "p", "pre", "section", "summary", "table", "tbody", "td", "th", "thead",
+    "tfoot", "tr", "ul",
 })
 NON_PROSE_TAGS = frozenset({"code", "nav", "pre", "script", "style", "svg", "template"})
+PROSE_WORD = re.compile(r"(?:^|\s)[A-Za-z]{2,}(?=[,.!?;:]?(?:\s|$))")
 
 
 class RenderedProse(HTMLParser):
@@ -36,8 +40,19 @@ class RenderedProse(HTMLParser):
         super().__init__()
         self.language = ""
         self.fallback = False
-        self.blocks: list[list[str]] = []
-        self.scopes: list[tuple[str, bool, bool, list[str] | None]] = []
+        self.blocks: set[str] = set()
+        self.parts: list[str] = []
+        self.scopes: list[tuple[str, bool, bool, bool]] = []
+
+    def FinishBlock(self) -> None:
+        """Store normalized text for the current block and begin a new one."""
+
+        block = " ".join("".join(self.parts).split())
+
+        if block:
+            self.blocks.add(block)
+
+        self.parts.clear()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """Track main-content prose blocks and explicit renderer fallback markers.
@@ -52,25 +67,27 @@ class RenderedProse(HTMLParser):
         if tag == "html":
             self.language = (attributes.get("lang") or "").lower()
 
+        _, inMain, suppressed, _ = self.scopes[-1] if self.scopes else ("", False, False, False)
+        inMain = inMain or tag == "main"
+        boundary = inMain and not suppressed and tag in PROSE_BOUNDARIES
+
+        if boundary:
+            self.FinishBlock()
+
         if tag in VOID_TAGS:
             return
 
-        _, inMain, suppressed, block = self.scopes[-1] if self.scopes else ("", False, False, None)
-        inMain = inMain or tag == "main"
         suppressed = suppressed or (
             tag in NON_PROSE_TAGS or "hidden" in attributes
             or "mkdocstrings-source" in (attributes.get("class") or "").split()
         )
 
-        if inMain and not suppressed:
-            if attributes.get("data-api-docstring-status") in {"fallback", "untracked"}:
-                self.fallback = True
+        if inMain and not suppressed and attributes.get("data-api-docstring-status") in {
+            "fallback", "untracked",
+        }:
+            self.fallback = True
 
-            if tag in PROSE_TAGS:
-                block = []
-                self.blocks.append(block)
-
-        self.scopes.append((tag, inMain, suppressed, block))
+        self.scopes.append((tag, inMain, suppressed, boundary))
 
     def handle_endtag(self, tag: str) -> None:
         """Close the current element and any implied nested end tags.
@@ -81,7 +98,11 @@ class RenderedProse(HTMLParser):
 
         for index in range(len(self.scopes) - 1, -1, -1):
             if self.scopes[index][0] == tag:
+                if any(scope[3] for scope in self.scopes[index:]):
+                    self.FinishBlock()
+
                 del self.scopes[index:]
+
                 return
 
     def handle_data(self, data: str) -> None:
@@ -92,10 +113,10 @@ class RenderedProse(HTMLParser):
         """
 
         if self.scopes:
-            _, inMain, suppressed, block = self.scopes[-1]
+            _, inMain, suppressed, _ = self.scopes[-1]
 
-            if inMain and not suppressed and block is not None:
-                block.append(data)
+            if inMain and not suppressed:
+                self.parts.append(data)
 
 
 def ReadProse(path: Path) -> tuple[str, set[str], bool]:
@@ -111,10 +132,12 @@ def ReadProse(path: Path) -> tuple[str, set[str], bool]:
     rendered = RenderedProse()
     rendered.feed(path.read_text(encoding="utf-8"))
     rendered.close()
-    prose = {" ".join("".join(block).split()) for block in rendered.blocks if block}
-    fallback = rendered.fallback or any(block.startswith("English fallback") for block in prose)
+    rendered.FinishBlock()
+    fallback = rendered.fallback or any(
+        block.startswith("English fallback") for block in rendered.blocks
+    )
 
-    return rendered.language, prose - {""}, fallback
+    return rendered.language, rendered.blocks, fallback
 
 
 def VerifyLocaleRoutes(
@@ -195,7 +218,7 @@ def VerifyLocaleRoutes(
 
                 shared = sorted(
                     block for block in prose & englishProse
-                    if len(re.findall(r"[A-Za-z]{2,}", block)) >= 4
+                    if len(PROSE_WORD.findall(block)) >= 4
                     and not TARGET_SCRIPT[locale].search(block)
                 )
 

@@ -26,12 +26,12 @@ with TemporaryDirectory(prefix="1337-demo-") as directory:
 
 ## 选择接口 { #choose-an-interface }
 
-| 任务 | 常用 Python 导入项 |
-| --- | --- |
-| 打开已保存的工作区 | 从 `fuzzy1337.workspace` 导入 [`LocalWorkspaceStore`](api/fuzzy1337.workspace.md#fuzzy1337.workspace.LocalWorkspaceStore.Open)。 |
-| 验证报告关联的证据 | 从 `fuzzy1337.reporting` 导入 [`ReportSnapshot`](api/fuzzy1337.reporting.md#fuzzy1337.reporting.ReportSnapshot) 和 [`VerifyReportEvidence`](api/fuzzy1337.reporting.md#fuzzy1337.reporting.VerifyReportEvidence)。 |
-| 查看发现项 | 从 `fuzzy1337.model` 导入 [`LocalModelStore`](api/fuzzy1337.model.md#fuzzy1337.model.LocalModelStore.Open)，从 `fuzzy1337.findings` 导入 [`Findings`](api/fuzzy1337.findings.md#fuzzy1337.findings.Findings)。 |
-| 导出离线报告 | 从 `fuzzy1337.report_formats` 导入 [`RenderHtml`](api/fuzzy1337.report_formats.md#fuzzy1337.report_formats.RenderHtml) 或 [`SerializeJson`](api/fuzzy1337.report_formats.md#fuzzy1337.report_formats.SerializeJson)。 |
+| 任务        | 常用 Python 导入项                                                                                                                                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 打开已保存的工作区 | 从 `fuzzy1337.workspace` 导入 [`LocalWorkspaceStore`](api/fuzzy1337.workspace.md#fuzzy1337.workspace.LocalWorkspaceStore.Open)。                                                                                     |
+| 验证报告关联的证据 | 从 `fuzzy1337.reporting` 导入 [`ReportSnapshot`](api/fuzzy1337.reporting.md#fuzzy1337.reporting.ReportSnapshot) 和 [`VerifyReportEvidence`](api/fuzzy1337.reporting.md#fuzzy1337.reporting.VerifyReportEvidence)。    |
+| 查看发现项     | 从 `fuzzy1337.model` 导入 [`LocalModelStore`](api/fuzzy1337.model.md#fuzzy1337.model.LocalModelStore.Open)，从 `fuzzy1337.findings` 导入 [`Findings`](api/fuzzy1337.findings.md#fuzzy1337.findings.Findings)。           |
+| 导出离线报告    | 从 `fuzzy1337.report_formats` 导入 [`RenderHtml`](api/fuzzy1337.report_formats.md#fuzzy1337.report_formats.RenderHtml) 或 [`SerializeJson`](api/fuzzy1337.report_formats.md#fuzzy1337.report_formats.SerializeJson)。 |
 
 这些接口的稳定性等级为 Experimental。开发扩展前，请查阅
 [兼容性政策](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/COMPATIBILITY.md)。

@@ -355,6 +355,11 @@ def test_ReleaseLocaleModeTracksMasterTargetAndExactVersionChanges(
 ) -> None:
     """Run the actual workflow mode step for previews, releases, and same-version publications."""
 
+    checkout, = [item for item in WorkflowSteps()
+                 if item.get("uses", "").startswith("actions/checkout@")]
+    assert checkout["with"]["fetch-depth"] == 0, (
+        "Master publication must be able to read the base of a multi-commit push"
+    )
     step, = [item for item in WorkflowSteps() if item.get("id") == "locale-mode"]
     environment = WorkflowRecorder(tmp_path) | {
         "PUBLICATION_TARGET": str(target).lower(),

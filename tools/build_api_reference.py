@@ -407,7 +407,18 @@ def ConfigureDocstrings(
     config: MkDocsConfig, units: dict[str, str], approved: dict[str, str], *,
     sourceLocale: bool, installedPackages: Path,
 ) -> tuple[set[str], set[str]]:
-    """Select localized docstrings by rendered identity without changing Griffe objects."""
+    """Select localized docstrings by rendered identity without changing Griffe objects.
+
+    Args:
+        config: Loaded MkDocs configuration for the current locale.
+        units: Canonical source units with tracked descriptions.
+        approved: Reviewed translations keyed by canonical unit ID.
+        installedPackages: Root of the installed Python sources used for rendering.
+        sourceLocale: Whether this render uses canonical English prose.
+
+    Returns:
+        Sets updated during the build with rendered translations and unmapped descriptions.
+    """
 
     from griffe import Docstring
     from jinja2 import ChoiceLoader, DictLoader

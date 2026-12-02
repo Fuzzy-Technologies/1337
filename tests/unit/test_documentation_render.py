@@ -110,6 +110,54 @@ def test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput(tmp_path: Path, edition
         VerifyLocaleRoutes(site, "0.5.0")
 
 
+@pytest.mark.parametrize("layout", (
+    "{localized}{english}",
+    "{localized}<div>{english}</div>",
+    "{localized}<section><span>{english}</span></section>",
+    "<article>{english}{localized}</article>",
+    "<div>{localized}{english}</div>",
+    "{localized}<div>Первая строка.<br>{english}</div>",
+))
+def test_ReleaseRejectsRepeatedEnglishOutsideParagraphs(tmp_path: Path, layout: str) -> None:
+    """Compare direct and inline prose blocks even when adjacent paragraphs are translated."""
+
+    PublishedLocaleFixture(tmp_path)
+    english = "The original report contains five saved findings."
+    (tmp_path / "guide/en/index.html").write_text(
+        f'<html lang="en"><main><p>{english}</p></main></html>', encoding="utf-8",
+    )
+    section = layout.format(
+        localized=f'<p>{TRANSLATED_PROSE["ru"]}</p>',
+        english=english.replace("report contains", "<strong>report</strong> contains"),
+    )
+    (tmp_path / "guide/ru/index.html").write_text(
+        f'<html lang="ru"><main>{section}</main></html>', encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="guide/ru/index.html: main content repeats English prose"):
+        VerifyLocaleRoutes(tmp_path, "0.5.0")
+
+
+def test_ReleaseAcceptsLocalizedInlineProseAndPreservedIdentifiers(tmp_path: Path) -> None:
+    """Ignore non-prose scopes without treating bare dotted API identifiers as sentences."""
+
+    PublishedLocaleFixture(tmp_path)
+    identifier = "<div>fuzzy1337.adapters.native_http.Transport.Open</div>"
+    english = TRANSLATED_PROSE["en"]
+    (tmp_path / "guide/en/index.html").write_text(
+        f'<html lang="en"><main><span>{english}</span>{identifier}</main></html>',
+        encoding="utf-8",
+    )
+    (tmp_path / "guide/ru/index.html").write_text(
+        f'<html lang="ru"><main><span>{TRANSLATED_PROSE["ru"]}</span>{identifier}'
+        f'<nav>{english}</nav><script>{english}</script><style>{english}</style>'
+        f'<details class="mkdocstrings-source"><p>{english}</p></details>'
+        f'<section hidden>{english}</section><pre><code>{english}</code></pre>'
+        '</main></html>', encoding="utf-8",
+    )
+    assert VerifyLocaleRoutes(tmp_path, "0.5.0")["guide"]["ru"] == 2
+
+
 def test_ReleaseRejectsMissingWrongLanguageAndExplicitFallback(tmp_path: Path) -> None:
     """Emit the route and reason for missing, incorrectly labelled, and fallback content."""
 
