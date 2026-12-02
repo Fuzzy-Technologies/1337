@@ -413,10 +413,10 @@ def FindingId(reference: str) -> str:
 
 
 def FindingLinks(rows: list[RetainedFindingRow]) -> str:
-    """List readable links to the finding cards that name the asset as their saved subject.
+    """List readable links to finding cards for an exact retained association.
 
     Args:
-        rows: Retained finding rows already joined to their exact saved subject.
+        rows: Retained finding rows joined through their saved subject or evidence references.
 
     Returns:
         An HTML list with escaped readable labels and canonical finding links.
@@ -1067,10 +1067,14 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
     findingsBySeverity: dict[FindingSeverity, list[RetainedFindingRow]] = {
         severity: [] for severity in FindingSeverity
     }
+    findingsByEvidence: dict[EvidenceReference, list[RetainedFindingRow]] = {}
 
     for row in rows.findings:
         findingsByStatus[row.finding.status].append(row)
         findingsBySeverity[row.finding.severity].append(row)
+
+        for evidenceReference in row.evidence:
+            findingsByEvidence.setdefault(evidenceReference, []).append(row)
 
     matrix, matrixSelections = FindingMatrix(findingsByStatus, findingsBySeverity)
     matrixCss = _FINDING_MATRIX_CSS if matrix else ""
@@ -1264,6 +1268,7 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
         TableStart("evidence-table-heading")
         + '<th scope="col">Evidence</th><th scope="col">Role</th><th scope="col">Size</th>'
         '<th scope="col">Integrity</th><th scope="col">Technical reference</th>'
+        '<th scope="col">Linked findings</th>'
         '</tr></thead><tbody>',
     ])
     integrityMetadata = cast(dict[str, object], document["evidence_integrity"])
@@ -1276,12 +1281,20 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
             "verified bytes" if CanonicalModelJson(evidenceReference) in checked
             else "not verified"
         )
-        lines.append(f'<tr id="{evidenceId(evidenceReference)}">'
+        linkedFindings = findingsByEvidence.get(evidenceReference)
+        findingLinks = "None"
+
+        if linkedFindings:
+            findingLinks = (f"<details><summary>View findings ({len(linkedFindings)})</summary>"
+                            + FindingLinks(linkedFindings) + "</details>")
+
+        lines.append(f'<tr id="{evidenceId(evidenceReference)}" tabindex="-1">'
                      f'<th scope="row">Evidence {number}</th>'
                      f"<td>{Html(evidenceReference.role)}</td>"
                      f"<td>{evidenceReference.size_bytes} bytes</td><td>{integrity}</td>"
                      "<td><details><summary>Digest and metadata</summary>"
-                     + JsonBlock(JsonValue(evidenceReference)) + "</details></td></tr>")
+                     + JsonBlock(JsonValue(evidenceReference)) + "</details></td>"
+                     + f"<td>{findingLinks}</td></tr>")
 
     lines.extend([
         '</tbody></table></div></section><section id="relations">'
