@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 98 — v0.4.98 — 2026-12-02
+
+#### Digest
+
+- Review 1337Scope functional coverage offline from selected saved reports and versioned oracles.
+
+#### Added
+
+- The checkout coverage tool lists native and provider profiles, independent cases,
+  historical evidence references and planned packs. Its saved-report view separates
+  execution state, oracle compatibility and retained evidence roles.
+
 ### Patch 96 — v0.4.96 — 2026-12-02
 
 #### Digest

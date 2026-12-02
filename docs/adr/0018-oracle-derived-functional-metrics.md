@@ -48,6 +48,15 @@ the report pipeline and target oracle; it is not evidence of production scanner
 accuracy. Docker tests consume the report builder, and a localhost contract test
 uses the actual first-party HTTP handler when Docker is unavailable.
 
+The checkout coverage tool consumes the unchanged version 1 records. It
+projects explicitly selected scanner/release records onto an explicitly
+chosen saved oracle catalog. It compares exact oracle semantics and binds
+source bytes by SHA-256. The projection lists finite scoring eligibility,
+execution state and evidence role presence separately. Profiles and track
+labels remain caller declarations. This projection does not authenticate report
+provenance or establish acceptance. The existing two-report tool owns paired
+regression scoring for compatible runs.
+
 ## Consequences
 
 Runs can be compared across releases or scanners without rewriting the oracle.
