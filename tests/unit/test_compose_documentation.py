@@ -20,6 +20,9 @@ import pytest
 
 from tools.prepare_product_site import PrepareProductSite
 
+ORIGINAL_DOWNLOAD = "https://github.com/Fuzzy-Technologies/1337/releases/download/v0.3.0/"
+ORIGINAL_ARCHIVE = "1337-0.3.0-api-docs.tar.gz"
+
 
 def Composer() -> ModuleType:
     """Load the standalone tool without importing the security runtime."""
@@ -83,7 +86,8 @@ def test_DeterministicCompositionPreservesProductAndRecordsIdentity(tmp_path: Pa
     )
 
 
-@pytest.mark.parametrize("collision", ["api/latest", "api", "documentation-provenance.json"])
+@pytest.mark.parametrize("collision", ["api/latest", "api", "documentation-provenance.json",
+                                     "api/latest/index.html"])
 def test_ReservedPathsRejectCollisionsWithoutPartialOutput(tmp_path: Path, collision: str):
     """Product pages must never be overwritten by API mounts or provenance."""
 
@@ -94,7 +98,8 @@ def test_ReservedPathsRejectCollisionsWithoutPartialOutput(tmp_path: Path, colli
     target.write_text("Preserve me", encoding="utf-8")
 
     with pytest.raises(module.DocumentationError, match="collid|API mount"):
-        module.ComposeDocumentation(product, api, output, "a" * 40)
+        module.ComposeDocumentation(product, api, output, "a" * 40,
+                                    requirePublished=collision == "api/latest/index.html")
 
     assert not output.exists(), "Collision failure must leave the destination absent"
     assert target.read_text() == "Preserve me", "Collision validation must preserve source bytes"
@@ -274,10 +279,11 @@ def test_ConcurrentDestinationCreationIsPreserved(tmp_path: Path, monkeypatch: p
     product, api, output = Artifacts(tmp_path)
     originalValidate = module.ValidateLinks
 
-    def CreateOtherOutput(site_root: Path, base_path: str) -> dict[str, int]:
+    def CreateOtherOutput(site_root: Path, base_path: str, *,
+                          checkProductApi: bool = False) -> dict[str, int]:
         """Create a competing artifact after validation but before output reservation."""
 
-        counts = originalValidate(site_root, base_path)
+        counts = originalValidate(site_root, base_path, checkProductApi=checkProductApi)
         output.mkdir()
         (output / "other-producer.txt").write_text("Keep this", encoding="utf-8")
 
@@ -332,12 +338,13 @@ def test_ParserAndUrlSchemesRespectExternalContracts(tmp_path: Path):
         '<a href="//FUZZY-TECHNOLOGIES.GITHUB.IO/1337/api/latest/en/#reference">API</a>'
         '<img src="api/latest/en/assets/brand.svg#symbol"/><img disabled>'
         '<a href="mailto:help@example.invalid">Mail</a>'
-        '<a href="https://fuzzy-technologies.github.io/FuzzyRoutines/">Other project</a>',
+        '<a href="https://fuzzy-technologies.github.io/FuzzyRoutines/">Other project</a>'
+        '<a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/">Published handbook</a>',
         encoding="utf-8",
     )
     manifest = module.ComposeDocumentation(product, api, output, "a" * 40)
-    assert manifest["validation"]["external_references"] == 2, (
-        "Other project URLs and mail links must remain external while local host is validated"
+    assert manifest["validation"]["external_references"] == 3, (
+        "External mounts, the published handbook and mail must remain external references"
     )
 
     with pytest.raises(module.DocumentationError, match="Unsupported URL scheme"):
@@ -469,6 +476,43 @@ def test_CompositionRetainsOriginalPriorVersionBesideLatestAndNewVersion(tmp_pat
     )
 
 
+@pytest.mark.parametrize("preview", (False, True))
+def test_ProductArchiveLinkMustResolveInPreview(tmp_path: Path, preview: bool) -> None:
+    """Require a local preview target while preserving legacy single-archive composition."""
+
+    module = Composer()
+    product, api, output = Artifacts(tmp_path)
+    (product / "index.html").write_text(
+        '<h1 id="vision">Vision</h1>'
+        '<a href="https://fuzzy-technologies.com/1337/api/0.4.0/en/">Published API</a>',
+        encoding="utf-8",
+    )
+    retained = VersionArtifact(tmp_path / "retained")
+    archive = tmp_path / "prior.tar.gz"
+    digest = VersionArchive(retained, archive)
+    module.PUBLISHED_DIGESTS["0.3.0"]["archive"] = digest
+
+    if preview:
+        with pytest.raises(module.DocumentationError, match="Missing link target.*0.4.0/en/"):
+            module.ComposeDocumentation(product, api, output, "a" * 40, retained_archive=archive,
+                                        retained_sha256=digest, requirePublished=True)
+
+        assert not output.exists(), "An incomplete preview must leave its output absent"
+
+    else:
+        manifest = module.ComposeDocumentation(product, api, output, "a" * 40,
+                                               retained_archive=archive, retained_sha256=digest)
+        assert set(manifest["api_versions"]) == {"0.3.0"}, (
+            "Legacy composition uses its selected input"
+        )
+        assert manifest["validation"]["external_references"] == 1, (
+            "Ordinary composition treats the public 0.4.0 API URL as an upstream link"
+        )
+        assert not (output / "api/latest/index.html").exists(), (
+            "The single 0.3.0 archive must retain its original latest entry points"
+        )
+
+
 def test_CompositionInventoriesArchiveGuideAndPreservesExistingRoutes(tmp_path: Path) -> None:
     """Validate generated guide links and record their hashes beside unchanged API assets.
 
@@ -518,8 +562,10 @@ def test_CompositionInventoriesArchiveGuideAndPreservesExistingRoutes(tmp_path: 
     assert module.Inventory(output / "api/0.4.0") == module.Inventory(retained), (
         "The guide must not change any original API archive byte"
     )
-    assert module.Inventory(output / "api/latest") == module.Inventory(api), (
-        "The archive must not replace the current API routes"
+    assert module.Inventory(output / "api/latest") == {
+        **module.Inventory(api), "index.html": module.LATEST_INDEX_SHA256,
+    }, (
+        "The archive must preserve current API locales alongside the released picker"
     )
 
 
@@ -794,7 +840,7 @@ def test_OriginalHttpCredentialsNeverReachAssetOrRedirectRequests(monkeypatch, k
     monkeypatch.setattr(module.urllib.request, "build_opener",
                         lambda *args: SimpleNamespace(open=Open))
     url = module.RELEASE_API + "/git/ref/tags/v0.3.0" if kind == "metadata" else (
-        module.RELEASE_DOWNLOAD + module.RELEASE_ARCHIVE)
+        ORIGINAL_DOWNLOAD + ORIGINAL_ARCHIVE)
     assert module.ReadReleaseHttp(kind, url, 1, token) == (200, None, b"ok"), (
         'The bounded release reader must return the original admitted HTTP status and body'
     )
@@ -848,7 +894,7 @@ def test_OwnedHttpChildRefusesDeadlineOverflowAndUnselectedRedirect(monkeypatch,
 
     monkeypatch.setattr(module.subprocess, "run", Run)
     kind = "archive" if mode in {"foreign-redirect", "redirect-loop"} else "metadata"
-    url = module.RELEASE_DOWNLOAD + module.RELEASE_ARCHIVE if kind == "archive" else (
+    url = ORIGINAL_DOWNLOAD + ORIGINAL_ARCHIVE if kind == "archive" else (
         module.RELEASE_API + "/git/ref/tags/v0.3.0")
 
     with pytest.raises(module.DocumentationError):
@@ -857,36 +903,46 @@ def test_OwnedHttpChildRefusesDeadlineOverflowAndUnselectedRedirect(monkeypatch,
     assert len(calls) <= 4, "Redirects cannot replenish the original finite acquisition allowance"
 
 
-def RetainedFixture(tmp_path, module):
+def RetainedFixture(tmp_path, module, version="0.3.0", revision="a" * 40, tagObject="e" * 40):
     """Provide real closed archive bytes and independently declared fixed GitHub observations."""
 
-    original = VersionArtifact(tmp_path / "original")
-    archive = tmp_path / module.RELEASE_ARCHIVE
+    original = VersionArtifact(tmp_path / "original", version, revision)
+    archive = tmp_path / f"1337-{version}-api-docs.tar.gz"
     VersionArchive(original, archive)
-    transfer = tmp_path / module.RELEASE_TRANSFER
+    transfer = tmp_path / f"1337-{version}-api-docs.manifest.json"
     TransferManifest(original, archive, transfer)
-    root = tmp_path / "project"
-    (root / "_build/docs").mkdir(parents=True)
-    (root / "pyproject.toml").write_text('[project]\nversion = "0.3.0"\n', encoding="utf-8")
-    bodies = {module.RELEASE_ARCHIVE: archive.read_bytes(),
-              module.RELEASE_TRANSFER: transfer.read_bytes()}
+    root = tmp_path / "project" / version
+    (root / "_build/docs").mkdir(parents=True, exist_ok=True)
+    (root / "pyproject.toml").write_text(f'[project]\nversion = "{version}"\n', encoding="utf-8")
+    bodies = {archive.name: archive.read_bytes(), transfer.name: transfer.read_bytes()}
+    digests = {name: hashlib.sha256(body).hexdigest() for name, body in bodies.items()}
+
+    if version in module.PUBLISHED_DIGESTS:
+        module.PUBLISHED_DIGESTS[version] = {"manifest": digests[transfer.name],
+                                             "archive": digests[archive.name]}
+
     metadata = {
-        "/git/ref/tags/v0.3.0": {"ref": "refs/tags/v0.3.0",
-                                  "object": {"type": "commit", "sha": "a" * 40}},
-        "/git/commits/" + "a" * 40: {"sha": "a" * 40, "tree": {"sha": "b" * 40},
+        f"/git/ref/tags/v{version}": {"ref": f"refs/tags/v{version}",
+                                     "object": {"type": "tag", "sha": tagObject}},
+        "/git/tags/" + tagObject: {"sha": tagObject, "tag": f"v{version}",
+                                   "object": {"type": "commit", "sha": revision}},
+        "/git/commits/" + revision: {"sha": revision, "tree": {"sha": "b" * 40},
             "committer": {"date": "1970-01-01T00:02:03Z"}},
-        "/releases/tags/v0.3.0": {"tag_name": "v0.3.0", "draft": False, "prerelease": False,
-            "html_url": "https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0",
+        f"/releases/tags/v{version}": {
+            "tag_name": f"v{version}", "draft": False, "prerelease": False,
+            "html_url": f"{module.RELEASE_WEB}/tag/v{version}",
             "assets": [{"name": name, "size": len(body), "state": "uploaded",
-                        "browser_download_url": module.RELEASE_DOWNLOAD + name}
+                        "digest": "sha256:" + digests[name],
+                        "browser_download_url": f"{module.RELEASE_WEB}/download/v{version}/{name}"}
                        for name, body in bodies.items()]},
     }
 
     return root, metadata, bodies
 
 
-@pytest.mark.parametrize("attack", [None, "ref", "commit", "tree", "date", "release", "draft",
-    "source", "declared-size", "duplicate", "missing", "actual-size", "overall"])
+@pytest.mark.parametrize("attack", [None, "ref", "lightweight", "annotation", "commit", "tree",
+    "date", "release", "draft", "source", "declared-size", "duplicate", "missing",
+    "actual-size", "asset-digest", "original-digest", "overall"])
 def test_OnlyVerifiedExactReleaseAssetsEnterRetainedPublication(tmp_path, monkeypatch, attack):
     """Changed metadata/body/source or elapsed overall budget withholds retained publication."""
 
@@ -897,6 +953,10 @@ def test_OnlyVerifiedExactReleaseAssetsEnterRetainedPublication(tmp_path, monkey
 
     if attack == "ref":
         metadata["/git/ref/tags/v0.3.0"]["ref"] = "refs/tags/v0.3.1"
+    elif attack == "lightweight":
+        metadata["/git/ref/tags/v0.3.0"]["object"] = {"type": "commit", "sha": "a" * 40}
+    elif attack == "annotation":
+        metadata["/git/tags/" + "e" * 40]["tag"] = "v0.4.0"
     elif attack == "commit":
         commit["sha"] = "c" * 40
     elif attack == "tree":
@@ -916,7 +976,11 @@ def test_OnlyVerifiedExactReleaseAssetsEnterRetainedPublication(tmp_path, monkey
     elif attack == "missing":
         release["assets"] = []
     elif attack == "actual-size":
-        bodies[module.RELEASE_ARCHIVE] += b"changed"
+        bodies[ORIGINAL_ARCHIVE] += b"changed"
+    elif attack == "asset-digest":
+        release["assets"][0]["digest"] = "sha256:" + "0" * 64
+    elif attack == "original-digest":
+        module.PUBLISHED_DIGESTS["0.3.0"]["manifest"] = "0" * 64
 
     calls = []
     clock = [0.0]
@@ -933,18 +997,18 @@ def test_OnlyVerifiedExactReleaseAssetsEnterRetainedPublication(tmp_path, monkey
         if attack == "overall":
             clock[0] = 121.0
 
-        return 200, bodies[url.removeprefix(module.RELEASE_DOWNLOAD)]
+        return 200, bodies[url.removeprefix(ORIGINAL_DOWNLOAD)]
 
     monkeypatch.setattr(module, "FetchRelease", Fetch)
 
     if attack is None:
         result = module.SelectVersionSource(root)
         assert not result["release_version"] and result["retained_sha256"] == hashlib.sha256(
-            bodies[module.RELEASE_ARCHIVE]).hexdigest(), (
+            bodies[ORIGINAL_ARCHIVE]).hexdigest(), (
             'An existing release must retain the independently hashed original archive instead '
             'of rerendering'
         )
-        assert (root / result["retained_archive"]).read_bytes() == bodies[module.RELEASE_ARCHIVE], (
+        assert (root / result["retained_archive"]).read_bytes() == bodies[ORIGINAL_ARCHIVE], (
             'The retained release archive must preserve the downloaded original bytes'
         )
 
@@ -957,7 +1021,7 @@ def test_OnlyVerifiedExactReleaseAssetsEnterRetainedPublication(tmp_path, monkey
         )
 
 
-@pytest.mark.parametrize("mode", ["legacy", "absent", "broken", "missing-release"])
+@pytest.mark.parametrize("mode", ["legacy", "prerelease", "absent", "broken", "missing-release"])
 def test_OnlyOriginalTagNotFoundCanSelectInitialGeneration(tmp_path, monkeypatch, mode):
     """Older versions make no GitHub call; failed queries/assets never regenerate history."""
 
@@ -967,6 +1031,9 @@ def test_OnlyOriginalTagNotFoundCanSelectInitialGeneration(tmp_path, monkeypatch
 
     if mode == "legacy":
         (root / "pyproject.toml").write_text('[project]\nversion = "0.2.1"\n', encoding="utf-8")
+
+    elif mode == "prerelease":
+        (root / "pyproject.toml").write_text('[project]\nversion = "0.3.0rc1"\n', encoding="utf-8")
 
     def Fetch(kind, url, deadline, token=None):
         """Provide independent original statuses and reject undeclared source expansion."""
@@ -983,7 +1050,7 @@ def test_OnlyOriginalTagNotFoundCanSelectInitialGeneration(tmp_path, monkeypatch
 
     monkeypatch.setattr(module, "FetchRelease", Fetch)
 
-    if mode in {"legacy", "absent"}:
+    if mode in {"legacy", "prerelease", "absent"}:
         result = module.SelectVersionSource(root)
         assert result["release_version"] == ("0.3.0" if mode == "absent" else ""), (
             'Only an absent release tag may select a fresh versioned API rendering'
@@ -1000,6 +1067,134 @@ def test_OnlyOriginalTagNotFoundCanSelectInitialGeneration(tmp_path, monkeypatch
     assert not (root / "_build/docs/retained-api").exists(), (
         'Rejected release acquisition must leave no apparently accepted retained API directory'
     )
+
+
+@pytest.mark.parametrize("failure", [None, "old-tag", "new-tag", "new-assets", "new-tree"])
+@pytest.mark.parametrize("mode", ["preview", "released", "later"])
+def test_OriginalPublishedVersionsRetainedBesideLatest(
+    tmp_path, monkeypatch, capsys, failure, mode,
+):
+    """Retain both original locale trees for development, 0.4.0 and later publications."""
+
+    module = Composer()
+    root, metadata, bodies = RetainedFixture(tmp_path, module)
+    _, addedMetadata, addedBodies = RetainedFixture(tmp_path, module, "0.4.0", "c" * 40, "f" * 40)
+    metadata.update(addedMetadata)
+    bodies.update(addedBodies)
+
+    if mode != "preview":
+        packageVersion = "0.4.0" if mode == "released" else "0.5.0"
+        (root / "pyproject.toml").write_text(f'[project]\nversion = "{packageVersion}"\n',
+                                            encoding="utf-8")
+
+    if failure == "new-assets":
+        metadata["/releases/tags/v0.4.0"]["assets"] = []
+
+    elif failure == "new-tree":
+        metadata["/git/commits/" + "c" * 40]["tree"]["sha"] = "9" * 40
+
+    def Fetch(kind, url, deadline, token=None):
+        """Supply only fixed release identities and original fixture archive bytes."""
+
+        module.ReleaseSource(kind, url)
+
+        if kind == "metadata":
+            path = url.removeprefix(module.RELEASE_API)
+
+            if (failure, path) in {("old-tag", "/git/ref/tags/v0.3.0"),
+                                   ("new-tag", "/git/ref/tags/v0.4.0")}:
+                return 404, b""
+
+            return 200, json.dumps(metadata[path]).encode()
+
+        return 200, bodies[url.rsplit("/", 1)[1]]
+
+    monkeypatch.setattr(module, "FetchRelease", Fetch)
+    selectArgs = ["--select-version-source", str(root)]
+
+    if mode == "preview":
+        selectArgs.append("--require-published-archives")
+
+    if failure:
+        assert module.Main(selectArgs) == 1, "A missing or invalid release must refuse preview"
+        assert not (root / "_build/docs/retained-api").exists(), (
+            "Preview must never retain a partially verified set of archives"
+        )
+
+        return
+
+    assert module.Main(selectArgs) == 0, "Both verified release pairs must be selected for preview"
+    selection = json.loads(capsys.readouterr().out)
+    assert selection["release_version"] == "", "Preview must never regenerate a published archive"
+    product, latest, output = Artifacts(tmp_path)
+    composeArgs = ["--product-site", str(product), "--api-root", str(latest),
+                   "--output", str(output), "--revision", "d" * 40]
+
+    if mode == "preview":
+        composeArgs.append("--require-published-archives")
+
+    with (product / "index.html").open("a", encoding="utf-8") as page:
+        for version in ("0.3.0", "0.4.0"):
+            for locale in module.LOCALES:
+                page.write(f'<a href="https://fuzzy-technologies.com/1337/api/{version}/{locale}/">'
+                           f'{version} {locale}</a>')
+
+    for version, prefix in (("0.3.0", "retained"), ("0.4.0", "additional")):
+        archive = root / selection[f"{prefix}_archive"]
+        assert archive.read_bytes() == bodies[archive.name], "The selected archive bytes changed"
+        manifestName = f"1337-{version}-api-docs.manifest.json"
+        assert (archive.parent / manifestName).read_bytes() == bodies[manifestName], (
+            "The selected transfer manifest bytes changed"
+        )
+        composeArgs.extend(["--retained-api-archive", str(archive),
+                            "--retained-api-sha256", selection[f"{prefix}_sha256"]])
+
+    assert module.Main(composeArgs) == 0, "The preview must compose both released API versions"
+    manifest = json.loads(capsys.readouterr().out)
+    assert set(manifest["api_versions"]) == {"0.3.0", "0.4.0"}, "A released API tree was lost"
+    assert manifest["validation"]["external_references"] == (1 if mode == "preview" else 7), (
+        "The preview must check all six product-site archive links as local references"
+    )
+
+    for version, revision in (("0.3.0", "a" * 40), ("0.4.0", "c" * 40)):
+        assert manifest["api_versions"][version]["revision"] == revision, "Release source drifted"
+        assert module.Inventory(output / "api" / version) == module.Inventory(
+            tmp_path / "original" / version), "Every published locale must retain its exact bytes"
+
+    expectedLatest = module.Inventory(latest)
+
+    picker = (output / "api/latest/index.html").read_bytes()
+    expectedDigest = "1e837a867181553a6ee8741901e9fd84a400dfdfd28fcead3030db53c46cc853"
+    assert len(picker) == 360 and hashlib.sha256(picker).hexdigest() == expectedDigest, (
+        "The language picker must preserve its exact released bytes in every composed mode"
+    )
+    assert manifest["files"]["api/latest/index.html"] == expectedDigest, (
+        "The released picker must be included in the composed artifact inventory"
+    )
+    references = module.HtmlReferences()
+    references.feed(picker.decode("utf-8"))
+    assert references.references == [f"{locale}/" for locale in module.LOCALES], (
+        "The picker must use all three relative locale routes"
+    )
+    expectedLatest["index.html"] = expectedDigest
+
+    assert module.Inventory(output / "api/latest") == expectedLatest, (
+        "The latest reference must retain the current checkout's render"
+    )
+
+
+@pytest.mark.parametrize("archiveCount,digestCount", [(2, 1), (1, 2), (3, 3)])
+def test_RetainedArchiveArgumentsMustBePairedAndBounded(tmp_path, archiveCount, digestCount):
+    """Unmatched digests or excessive archives must refuse before extracting any input."""
+
+    module = Composer()
+    product, latest, output = Artifacts(tmp_path)
+    args = ["--product-site", str(product), "--api-root", str(latest), "--output", str(output),
+            "--revision", "a" * 40]
+    args.extend(["--retained-api-archive", str(tmp_path / "archive.tar.gz")] * archiveCount)
+    args.extend(["--retained-api-sha256", "0" * 64] * digestCount)
+    assert module.Main(args) == 1, "The closed retained-archive input contract must reject"
+    assert not output.exists(), "Failed archive admission must preserve the absent destination"
 
 
 def test_OriginalHttpDeadlineActuallyTerminatesAnInertOwnedChild(monkeypatch):
@@ -1081,7 +1276,7 @@ def test_ValidatedChildSuccessRetainsOriginalStatusAndBody(monkeypatch, token, k
 
     monkeypatch.setattr(module.subprocess, "run", Run)
     url = module.RELEASE_API + "/git/ref/tags/v0.3.0" if kind == "metadata" else (
-        module.RELEASE_DOWNLOAD + module.RELEASE_ARCHIVE)
+        ORIGINAL_DOWNLOAD + ORIGINAL_ARCHIVE)
     status, raw = module.FetchRelease(kind, url, module.time.monotonic() + 120, token)
     assert (status, raw) == (200, b"original") and calls[0]["token"] == (
         token if kind == "metadata" else None

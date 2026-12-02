@@ -175,12 +175,14 @@ def ReviewedProductSource(root: Path, name: str, destination: Path) -> Path:
     return source
 
 
-def ReadArchivedGuide(root: Path, destination: Path) -> dict[str, bytes]:
+def ReadArchivedGuide(root: Path, destination: Path, *,
+                      guideCompatibility: bool = False) -> dict[str, bytes]:
     """Verify the original Pages receipt and prepare the released guide for staging.
 
     Args:
         root: Repository root containing the retained release receipt and inputs.
         destination: Proposed staging root used to validate the input paths.
+        guideCompatibility: Fill missing reviewed routes used by the released API.
 
     Returns:
         Versioned staging paths mapped to retargeted HTML and verified supporting file bytes.
@@ -214,23 +216,34 @@ def ReadArchivedGuide(root: Path, destination: Path) -> dict[str, bytes]:
 
         if name.endswith(".html"):
             originalPath = entry["published_path"]
+            originalUrl = HISTORICAL_ORIGIN + originalPath
+            originalHtml = content.decode("utf-8")
             parser = ArchivedGuideLinks(
-                content.decode("utf-8"), HISTORICAL_ORIGIN + originalPath,
+                originalHtml, originalUrl,
                 HISTORICAL_ORIGIN + archiveRoutes[originalPath], archiveRoutes,
             )
             content = parser.Render().encode("utf-8")
+
+            if (
+                guideCompatibility and name.startswith("guide/") and name.endswith("/index.html")
+                and name not in PRODUCT_SOURCES
+                and Path(name).with_suffix(".md").as_posix() not in PRODUCT_SOURCES
+            ):
+                alias = ArchivedGuideLinks(originalHtml, originalUrl, originalUrl, archiveRoutes)
+                archive[name] = alias.Render().encode("utf-8")
 
         archive[outputPaths[name]] = content
 
     return archive
 
 
-def PrepareProductSite(root: Path, destination: Path) -> None:
+def PrepareProductSite(root: Path, destination: Path, *, guideCompatibility: bool = False) -> None:
     """Stage reviewed product sources and the retained release guide to an absent directory.
 
     Args:
         root: Repository containing the reviewed product sources.
         destination: Disposable staging directory; existing output is rejected.
+        guideCompatibility: Fill missing reviewed guide routes required by archived API pages.
 
     Raises:
         ValueError: Input is missing, symbolic, unverified, or overlaps the output.
@@ -251,7 +264,7 @@ def PrepareProductSite(root: Path, destination: Path) -> None:
         raise ValueError("Product output parent must not be a symbolic link")
 
     sources = {name: ReviewedProductSource(root, name, destination) for name in PRODUCT_SOURCES}
-    archive = ReadArchivedGuide(root, destination)
+    archive = ReadArchivedGuide(root, destination, guideCompatibility=guideCompatibility)
 
     destination.mkdir(parents=True, exist_ok=False)
 
@@ -281,8 +294,10 @@ def Main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--guide-compatibility", action="store_true")
     arguments = parser.parse_args()
-    PrepareProductSite(arguments.root, arguments.output)
+    PrepareProductSite(arguments.root, arguments.output,
+                       guideCompatibility=arguments.guide_compatibility)
 
     return 0
 

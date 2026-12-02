@@ -40,6 +40,16 @@ The tool preserves every existing product file byte for byte. API renderers
 must generate relative links or links rooted at their final `/1337/api/latest/`
 locale mount. Composition does not rewrite HTML, marketing pages, or URLs.
 
+A `develop` preview selects both released API archives using
+`--select-version-source . --require-published-archives`. Pass each selected
+archive and SHA-256 as a paired `--retained-api-archive` and
+`--retained-api-sha256` argument to composition with `--require-published-archives`.
+The artifact includes the original versioned locale trees and their provenance
+beside the latest build. The product staging step also fills the historic guide
+destinations used by the 0.4.0 API from the verified guide receipt.
+Composition with the 0.4.0 API preserves the released `/api/latest/` language
+picker and its three relative locale destinations.
+
 ## Safety and failure contract
 
 - Input trees and output paths cannot overlap, contain lexical `..` segments,
@@ -84,8 +94,9 @@ are decoded once; malformed escapes, backslashes, NUL, escaped artifact paths,
 and unsupported URL schemes fail closed. HTML `<base>` elements are rejected
 because they change reference resolution.
 
-Absolute and protocol-relative links to the canonical
-`fuzzy-technologies.github.io` host under `/1337` are validated locally too.
+Absolute and protocol-relative links to `fuzzy-technologies.github.io` under
+`/1337` are validated locally. A published-archive preview also treats
+`fuzzy-technologies.com` under `/1337/api` as an artifact-local destination.
 HTTP(S) links to other hosts or other project mounts, and `mailto`, `tel`, and
 `data` references, are counted as external and never fetched. Existence checks
 apply to SVG and other non-HTML assets; their fragments are not interpreted as

@@ -294,9 +294,13 @@ if name == "python":
         if "--select-version-source" in args:
             if mode in {"broken","missing-asset"}:
                 sys.exit(7)
-            print(json.dumps({"release_version":"0.3.0" if mode == "absent" else "",
-                "retained_archive":"retained.tar.gz" if mode == "existing" else "",
-                "retained_sha256":"d"*64 if mode == "existing" else ""}))
+            retained = mode in {"existing","preview","preview-partial"}
+            selection = {"release_version":"0.3.0" if mode == "absent" else "",
+                "retained_archive":"retained.tar.gz" if retained else "",
+                "retained_sha256":"d"*64 if retained else ""}
+            if mode == "preview":
+                selection.update(additional_archive="additional.tar.gz", additional_sha256="e"*64)
+            print(json.dumps(selection))
         else:
             print(json.dumps({"sha256":"d"*64}))
     elif args and args[0] == "-m":
@@ -329,7 +333,8 @@ elif name == "git":
 
 @pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
                     reason="Documentation workflow executes on its declared Linux Bash runner")
-@pytest.mark.parametrize("mode", ["legacy", "absent", "existing", "broken", "missing-asset"])
+@pytest.mark.parametrize("mode", ["legacy", "absent", "existing", "broken", "missing-asset",
+                                 "preview", "preview-partial"])
 def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
     tmp_path: Path, mode: str,
 ) -> None:
@@ -338,6 +343,8 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
     step, = [item for item in WorkflowSteps() if item.get("id") == "api-mode"]
     environment = WorkflowRecorder(tmp_path)
     environment["API_TEST_MODE"] = mode
+    environment["REQUIRE_PUBLISHED_ARCHIVES"] = str(mode.startswith("preview")).lower()
+    environment["RECOVERY_DOCUMENTATION"] = "false"
     version = "0.2.1" if mode == "legacy" else "0.3.0"
     (tmp_path / "pyproject.toml").write_text(
         f'[project]\nversion = "{version}"\n', encoding="utf-8")
@@ -350,7 +357,7 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
     calls = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text(
         encoding="utf-8").splitlines()]
 
-    if mode in {"broken", "missing-asset"}:
+    if mode in {"broken", "missing-asset", "preview-partial"}:
         assert process.returncode != 0, (
             'Rejected version-source preparation must fail the actual workflow shell'
         )
@@ -362,8 +369,8 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
         assert values["release_version"] == ("0.3.0" if mode == "absent" else ""), (
             'Only the absent-tag mode may select a new immutable release rendering'
         )
-        assert bool(values["retained_archive"]) is (mode == "existing"), (
-            'Only existing-release mode may supply a retained original release archive'
+        assert bool(values["retained_archive"]) is (mode in {"existing", "preview"}), (
+            "Existing-release and preview modes must supply a retained original release archive"
         )
 
     if mode == "existing":
@@ -377,6 +384,18 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
             'Existing-release selection must retain the independently observed original archive '
             'digest'
         )
+
+    if mode == "preview":
+        verification, = [call for call in calls if "tools/compose_documentation.py" in call]
+        assert verification == ["python", "tools/compose_documentation.py",
+                                "--select-version-source", ".", "--require-published-archives"], (
+            "The develop preview must require reviewed originals through the selector CLI"
+        )
+        assert (
+            values["additional_archive"] == "additional.tar.gz"
+            and values["additional_sha256"] == "e" * 64
+        ), "The selection step must pass the additional verified archive to composition"
+        assert values["preview"] == "true", "Guide and composer stages must receive preview mode"
 
     assert all(call[0] not in {"gh", "git"} for call in calls), (
         "The workflow must delegate all acquisition to the during-read/deadline-bounded owner"
