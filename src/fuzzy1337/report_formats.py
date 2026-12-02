@@ -90,6 +90,8 @@ th,td {text-align:left;vertical-align:top;padding:.65rem;
 border-bottom:1px solid var(--report-border)}
 thead th {color:var(--report-cyan)} th[scope="row"] {font-weight:inherit}
 a:focus-visible,summary:focus-visible,.table:focus-visible {outline:2px solid var(--report-cyan)}
+.evidence-totals {display:grid;grid-template-columns:fit-content(80%) max-content;gap:0 1rem}
+.evidence-totals dd {margin:0;font-weight:600}
 @media screen {#evidence tbody tr:target > * {background:var(--report-panel-strong)}
 #evidence tbody tr:target > th[scope="row"] {outline:2px solid var(--report-cyan);
 outline-offset:-2px}}
@@ -1259,35 +1261,46 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
                          "and observation history</summary>" + JsonBlock(JsonValue(row.entity))
                          + JsonBlock(observations) + "</details></article>")
 
-    evidenceNavigation = ""
-
-    if not evidenceNumbers:
-        evidenceNavigation = "No evidence references were retained in this snapshot. "
-
-    elif findingsByEvidence:
-        evidenceNavigation = "Follow a finding's evidence link to its retained reference. "
+    integrityMetadata = cast(dict[str, object], document["evidence_integrity"])
+    checked = {CanonicalModelJson(item) for item in cast(
+        list[object], integrityMetadata["checked_references"],
+    )}
+    verifiedEvidence = {
+        reference for reference in evidenceNumbers
+        if checked and CanonicalModelJson(reference) in checked
+    }
 
     lines.extend([
         '</section><section id="evidence"><h2 id="evidence-table-heading">'
         'Evidence and byte integrity</h2>',
-        f"<p>{evidenceNavigation}Byte verification "
-        "checks content integrity; it does not authenticate the publisher, establish "
-        "provenance, scan success, or completeness. Raw artifact bytes are not embedded.</p>",
+        '<dl class="evidence-totals">'
+        f'<dt>Unique references</dt><dd>{len(evidenceNumbers)}</dd>'
+        f'<dt>Byte-verified references</dt><dd>{len(verifiedEvidence)}</dd>'
+        f'<dt>Unchecked references</dt><dd>{len(evidenceNumbers) - len(verifiedEvidence)}</dd>'
+        "</dl>",
+    ])
+
+    if not evidenceNumbers:
+        lines.append("<p>No evidence references were retained in this snapshot.</p>")
+
+    elif findingsByEvidence:
+        lines.append("<p>Follow a finding's evidence link to its retained reference.</p>")
+
+    lines.extend([
+        "<p>Byte verification compares saved artifacts with their recorded sizes and SHA-256 "
+        "digests. Verified status applies to the bytes read at verification time. "
+        "A new verification checks the current files. Publisher identity, provenance, execution "
+        "success and scan completeness require separate assessment. "
+        "Raw artifact bytes remain separate from the report.</p>",
         TableStart("evidence-table-heading")
         + '<th scope="col">Evidence</th><th scope="col">Role</th><th scope="col">Size</th>'
         '<th scope="col">Integrity</th><th scope="col">Technical reference</th>'
         '<th scope="col">Linked findings</th>'
         '</tr></thead><tbody>',
     ])
-    integrityMetadata = cast(dict[str, object], document["evidence_integrity"])
-    checked = {CanonicalModelJson(item) for item in cast(
-        list[object], integrityMetadata["checked_references"],
-    )}
-
     for evidenceReference, number in evidenceNumbers.items():
         integrity = (
-            "verified bytes" if CanonicalModelJson(evidenceReference) in checked
-            else "not verified"
+            "Bytes verified" if evidenceReference in verifiedEvidence else "Bytes unchecked"
         )
         linkedFindings = findingsByEvidence.get(evidenceReference)
         findingLinks = "None"

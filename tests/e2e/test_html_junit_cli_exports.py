@@ -184,11 +184,16 @@ def CheckLiteralOracle(payload: bytes, format_name: str, model: ModelState,
         assert b"Scan completeness was not assessed." in payload and (
             f"revision {model.revision}".encode() in payload
         ), "HTML must expose its exact saved revision and unassessed completeness"
-        assert b"verified bytes" in payload and (
+        assert b"Bytes verified" in payload and (
             "Execution records that did not succeed" in parser.text
             and "failed; exit 7" in parser.text
         ), (
             "HTML must preserve original source failure and checked byte-integrity presentation"
+        )
+        evidenceHtml = payload.split(b'<section id="evidence">', 1)[1].split(b"</section>", 1)[0]
+        evidence = ElementTree.fromstring(b"<section>" + evidenceHtml + b"</section>")
+        assert [item.text for item in evidence.findall("dl/dd")] == ["1", "1", "0"], (
+            "The HTML counts one model reference while export verifies both retained acquisitions"
         )
 
         if findings:
