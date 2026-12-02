@@ -162,7 +162,8 @@ body[data-md-color-scheme="slate"] {
   font-weight: 600;
 }
 
-:is(a, button, input, pre, summary, [tabindex]):focus-visible {
+/* Browsers can focus overflowing code blocks natively. */
+:is(a, button, input, pre, pre > code, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--reference-focus);
   outline-offset: 3px;
 }
