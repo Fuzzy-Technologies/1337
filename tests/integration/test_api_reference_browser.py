@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Browser, Page, Route
+    from playwright.sync_api import Browser, Locator, Page, Route
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("FUZZY1337_RUN_API_REFERENCE_BROWSER") != "1",
@@ -137,6 +137,92 @@ def CheckKeyboardSearch(page: Page, highlight: str, destination: str) -> None:
     )
     page.keyboard.press("Enter")
     expect(page).to_have_url(selected)
+
+
+def CheckKeyboardSkipLink(page: Page) -> None:
+    """Reach the main content through the first keyboard focus stop."""
+
+    from playwright.sync_api import expect
+
+    page.keyboard.press("Tab")
+    skipLink = page.locator(".md-skip")
+    expect(skipLink).to_be_focused()
+    expect(skipLink).to_have_css("outline-width", "2px")
+    fragment = skipLink.get_attribute("href")
+    assert fragment and fragment.startswith("#"), "Skip link must reference a local anchor"
+    destination = page.url + fragment
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(destination)
+
+
+def FocusReferenceControl(page: Page, control: Locator, key: str = "Tab") -> None:
+    """Reach a reference control through tab order and verify its visible focus."""
+
+    from playwright.sync_api import expect
+
+    focused = control.and_(page.locator(":focus-visible"))
+
+    for _ in range(12):
+        page.keyboard.press(key)
+
+        if focused.count():
+            break
+
+    expect(focused).to_be_focused()
+    expect(focused).to_be_in_viewport()
+    expect(focused).to_have_css("opacity", "1")
+    expect(focused).to_have_css("outline-width", "2px")
+
+
+def FollowReferenceFragment(page: Page, href: str, destination: str, key: str = "Tab") -> None:
+    """Activate a content link through the keyboard and verify its visible destination."""
+
+    from playwright.sync_api import expect
+
+    FocusReferenceControl(page, page.locator(f'.md-content a[href="{href}"]'), key)
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(destination)
+    target = page.locator(".md-content :target")
+    expect(target).to_have_attribute("id", destination.rsplit("#", 1)[1])
+    expect(target).to_be_in_viewport()
+
+
+def CheckSavedModelSections(page: Page, home: str, scheme: str, width: int) -> None:
+    """Traverse the saved-model and reporting reference sections on the narrow viewport."""
+
+    from playwright.sync_api import expect
+
+    model = f"{home}api/fuzzy1337.model/"
+    reporting = f"{home}api/fuzzy1337.reporting/"
+    reportSection = "#inspect-a-saved-model-revision"
+    modelSymbol = "#fuzzy1337.model.LocalModelStore.Open"
+    body = page.locator("body")
+    page.goto(model)
+    expect(body).to_have_attribute("data-md-color-scheme", scheme)
+    CheckViewport(page, width)
+    CheckKeyboardSkipLink(page)
+    FollowReferenceFragment(page, "#open-a-saved-model", model + "#open-a-saved-model")
+    FollowReferenceFragment(
+        page, "../fuzzy1337.reporting/" + reportSection, reporting + reportSection,
+    )
+    expect(body).to_have_attribute("data-md-color-scheme", scheme)
+    CheckViewport(page, width)
+
+    example = page.locator(".md-content .highlight pre > code").filter(
+        has_text="snapshot = ReportSnapshot(",
+    )
+    FocusReferenceControl(page, example)
+    initialScroll = example.evaluate("code => code.scrollLeft")
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function(
+        "offset => document.activeElement.scrollLeft > offset", arg=initialScroll,
+    )
+    expect(example).to_be_focused()
+
+    FollowReferenceFragment(page, "#verify-linked-evidence", reporting + "#verify-linked-evidence")
+    FollowReferenceFragment(
+        page, "../fuzzy1337.model/" + modelSymbol, model + modelSymbol, "Shift+Tab",
+    )
 
 
 def CheckMobileDrawer(page: Page, highlight: str) -> None:
@@ -288,14 +374,7 @@ def test_ApiReferenceBrowserEvidence(
                 CheckChineseGlyphs(page, prefix)
                 phase = "skip link keyboard navigation"
 
-            page.keyboard.press("Tab")
-            skipLink = page.locator(".md-skip")
-            expect(skipLink).to_be_focused()
-            expect(skipLink).to_have_css("outline-width", "2px")
-            fragment = skipLink.get_attribute("href")
-            assert fragment and fragment.startswith("#"), "Skip link must reference a local anchor"
-            page.keyboard.press("Enter")
-            expect(page).to_have_url(home + fragment)
+            CheckKeyboardSkipLink(page)
 
             phase = "keyboard search and result navigation"
             # Material closes search after hash navigation. Start on a fresh document.
@@ -307,6 +386,8 @@ def test_ApiReferenceBrowserEvidence(
                 phase = "mobile drawer"
                 page.goto(home)
                 CheckMobileDrawer(page, highlight)
+                phase = "mobile saved-model and reporting keyboard navigation"
+                CheckSavedModelSections(page, home, scheme, width)
 
         except (AssertionError, BrowserError) as error:
             try:
