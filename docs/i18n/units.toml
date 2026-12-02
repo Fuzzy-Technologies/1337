@@ -292,12 +292,14 @@ state = "missing"
 id = "page:index"
 kind = "page"
 sourcePath = "docs/site/content/en/index.md"
-sourceHash = "sha256:36c14385f790182d0946437089be79465256c3ad1e971f00b97066dc29e95bfb"
+sourceHash = "sha256:12aebd02aca7f34d73020214d0c8cc96a164cd3e63f78bf9d7d2009368c9315a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/index.md"
 [units.translations.zh-cn]
-state = "missing"
+state = "review"
+path = "docs/site/content/zh-cn/index.md"
 
 [[units]]
 id = "symbol:fuzzy1337.adapters.contracts.AdapterDescriptor"
