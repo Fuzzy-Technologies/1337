@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 103 — v0.4.103 — 2026-12-02
+
+#### Digest
+
+- Validate saved cookie and form source observations before reduction.
+
+#### Fixed
+
+- Reject repeated provenance positions and contradictory cookie attributes in saved observations.
+- Require consistent document transport and preserve independent, source-attributed observations on partial form reviews.
+
 ### Patch 100 — v0.4.100 — 2026-12-02
 
 #### Digest
