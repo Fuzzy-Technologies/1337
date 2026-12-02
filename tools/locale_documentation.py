@@ -31,6 +31,7 @@ PAGE_ID_FORMAT = re.compile(r"^page:[a-z0-9]+(?:[.-][a-z0-9]+)*$")
 SYMBOL_ID_FORMAT = re.compile(
     r"^symbol:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$"
 )
+UNSAFE_SYMBOL_MARKUP = re.compile(r"[<>{}]|:::|\]\s*[(:]")
 CONCEPT_ID_FORMAT = re.compile(
     r"^concept:[a-z0-9]+(?:[.-][a-z0-9]+)*$"
 )
@@ -183,6 +184,57 @@ def _PageIdentifier(path: Path, content_root: Path) -> str:
     return "page:" + (".".join(parts).replace("_", "-") if parts else "index")
 
 
+def _PublicationPages(projectRoot: Path, manifest: dict) -> tuple[CanonicalUnit, ...]:
+    """Discover explicitly owned publication pages outside the API content tree."""
+
+    declarations = manifest.get("publicationPages", [])
+    targetLocales = set(manifest["locales"][1:])
+    contentRoot = _ProjectPath(projectRoot, manifest["contentRoot"])
+    ownedPaths = set()
+    units = []
+
+    if not isinstance(declarations, list):
+        raise ValueError("publicationPages must be an array of tables")
+
+    for entry in declarations:
+        if not isinstance(entry, dict):
+            raise ValueError("publicationPages entries must be tables")
+
+        identifier = entry.get("id")
+        targets = entry.get("translations")
+
+        if not isinstance(identifier, str) or not PAGE_ID_FORMAT.fullmatch(identifier):
+            raise ValueError("publicationPages requires a stable page ID")
+
+        if not isinstance(targets, dict) or set(targets) != targetLocales:
+            raise ValueError(f"{identifier}: publication paths must match all target locales")
+
+        source = entry.get("sourcePath", "")
+
+        for path in (source, *targets.values()):
+            local = _ProjectPath(projectRoot, path)
+
+            if local.suffix != ".md" or local.is_relative_to(contentRoot):
+                raise ValueError(
+                    f"{identifier}: publication path must be Markdown outside API content"
+                )
+
+            if local in ownedPaths:
+                raise ValueError(f"{identifier}: publication path is already owned: {path}")
+
+            ownedPaths.add(local)
+
+        units.append(CanonicalUnit(
+            identifier=identifier,
+            kind="page",
+            source_path=source,
+            signature="",
+            body=_ReadCanonicalText(_ProjectPath(projectRoot, source)),
+        ))
+
+    return tuple(units)
+
+
 def _FunctionSignature(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
     """Return a stable public function or method signature from syntax."""
 
@@ -298,11 +350,11 @@ def _AuthoredUnits(
     module_name: str,
     source_path: Path,
     project_root: Path,
+    syntax: ast.Module,
 ) -> tuple[CanonicalUnit, ...]:
     """Return public authored definitions and class members as symbol units."""
 
     relativePath = _Relative(source_path, project_root)
-    syntax = ast.parse(_ReadCanonicalText(source_path), filename=str(source_path))
     units = []
 
     for node in syntax.body:
@@ -375,10 +427,10 @@ def _ExportUnits(
     module_name: str,
     source_path: Path,
     project_root: Path,
+    syntax: ast.Module,
 ) -> tuple[CanonicalUnit, ...]:
     """Return root-package aliases bound to their authored English contracts."""
 
-    syntax = ast.parse(_ReadCanonicalText(source_path), filename=str(source_path))
     exportTargets = {}
 
     for node in syntax.body:
@@ -407,6 +459,35 @@ def _ExportUnits(
         )
 
     return tuple(units)
+
+
+def _DescriptionUnit(
+    name: str, module: str, source: str, syntax: ast.Module,
+) -> CanonicalUnit:
+    """Find an explicitly owned visible description without adding an API anchor requirement."""
+
+    parent = syntax
+
+    for member in name.removeprefix(module + ".").split("."):
+        parent = next((
+            node for node in parent.body
+            if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == member
+            and not (
+                isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                and _IsPropertySetter(node)
+            )
+        ), None)
+
+        if parent is None:
+            raise ValueError(f"{source}: cannot find description-only definition {name}")
+
+    unit = _NodeUnit(f"symbol:{name}", source, parent)
+
+    if not unit.body.strip():
+        raise ValueError(f"{source}: description-only definition has no docstring: {name}")
+
+    return unit
 
 
 def DiscoverCanonicalUnits(
@@ -454,13 +535,43 @@ def DiscoverCanonicalUnits(
             )
         )
 
+    units.extend(_PublicationPages(project_root, project_manifest))
     coveragePath = _ProjectPath(project_root, project_manifest["apiCoverageManifest"])
     coverage = tomllib.loads(_ReadCanonicalText(coveragePath))
     exclusions = {
         exclusion.get("symbol") for exclusion in coverage.get("exclusions", ())
     }
+    surfaces = coverage.get("surfaces", ())
+    moduleNames = {surface["module"] for surface in surfaces}
+    descriptionCoverage = coverage.get("descriptionCoverage", {})
 
-    for surface in coverage.get("surfaces", ()):
+    if not isinstance(descriptionCoverage, dict):
+        raise ValueError(f"{coveragePath}: descriptionCoverage must be a table")
+
+    descriptions = descriptionCoverage.get("symbols", [])
+
+    if not isinstance(descriptions, list) or any(
+        not isinstance(name, str) or not SYMBOL_ID_FORMAT.fullmatch(f"symbol:{name}")
+        for name in descriptions
+    ):
+        raise ValueError(f"{coveragePath}: descriptionCoverage.symbols must list qualified names")
+
+    descriptionsByModule: dict[str, list[str]] = {}
+
+    for name in descriptions:
+        ancestors = name.split(".")[:-1]
+
+        while ancestors and ".".join(ancestors) not in moduleNames:
+            ancestors.pop()
+
+        if not ancestors:
+            raise ValueError(
+                f"{coveragePath}: description-only symbol has no inventoried owner: {name}"
+            )
+
+        descriptionsByModule.setdefault(".".join(ancestors), []).append(name)
+
+    for surface in surfaces:
         moduleName = surface.get("module", "")
         sourcePath = _ProjectPath(project_root, surface.get("source", ""))
         mode = surface.get("mode", "")
@@ -472,19 +583,37 @@ def DiscoverCanonicalUnits(
                 f"packageNames {project_manifest['packageNames']!r}"
             )
 
+        syntax = ast.parse(_ReadCanonicalText(sourcePath), filename=str(sourcePath))
+
         if mode == "authored":
-            surfaceUnits = _AuthoredUnits(moduleName, sourcePath, project_root)
+            surfaceUnits = _AuthoredUnits(moduleName, sourcePath, project_root, syntax)
 
         elif mode == "exports":
-            surfaceUnits = _ExportUnits(moduleName, sourcePath, project_root)
+            surfaceUnits = _ExportUnits(moduleName, sourcePath, project_root, syntax)
 
         else:
             raise ValueError(f"{coveragePath}: invalid surface mode {mode!r}")
+
+        moduleBody = ast.get_docstring(syntax, clean=False)
+
+        if moduleBody and moduleBody.strip():
+            units.append(CanonicalUnit(
+                identifier=f"symbol:{moduleName}.__doc__",
+                kind="symbol",
+                source_path=_Relative(sourcePath, project_root),
+                signature=f"module {moduleName}",
+                body=moduleBody,
+            ))
 
         units.extend(
             unit
             for unit in surfaceUnits
             if unit.identifier.removeprefix("symbol:") not in exclusions
+        )
+        source = _Relative(sourcePath, project_root)
+        units.extend(
+            _DescriptionUnit(name, moduleName, source, syntax)
+            for name in descriptionsByModule.get(moduleName, ())
         )
 
     identifiers = [unit.identifier for unit in units]
@@ -717,6 +846,26 @@ def _TranslationDiagnostic(
     )
 
 
+def _ValidateSymbolTranslation(
+    resolvedPath: Path, translationPath: str, unit: CanonicalUnit, locale: str,
+) -> None:
+    """Require a nonempty translated docstring with no active Markdown markup."""
+
+    name = unit.identifier.removeprefix("symbol:")
+    expectedPath = f"docs/i18n/symbols/{locale}/{name}.txt"
+
+    if translationPath != expectedPath:
+        raise ValueError(f"symbol translation must use {expectedPath}")
+
+    content = _ReadCanonicalText(resolvedPath)
+
+    if not content.strip() or content.split() == unit.body.split():
+        raise ValueError("symbol translation must contain localized docstring text")
+
+    if UNSAFE_SYMBOL_MARKUP.search(content):
+        raise ValueError("symbol translation contains unsupported markup")
+
+
 def ValidateLocales(
     project_root: Path = PROJECT_ROOT,
     project_manifest_path: Path | None = None,
@@ -772,6 +921,9 @@ def ValidateLocales(
         return ValidationReport((str(error),), {})
 
     unitManifestLabel = _Relative(unitManifestPath, project_root)
+    publicationTargets = {
+        entry["id"]: entry["translations"] for entry in projectManifest.get("publicationPages", ())
+    }
 
     if unitManifest.get("schemaVersion") != 1:
         diagnostics.append(f"{unitManifestLabel}: schemaVersion must be 1")
@@ -825,9 +977,10 @@ def ValidateLocales(
         recordedHash = record.get("sourceHash", "")
         sourcePath = record.get("sourcePath", "")
         reviewClass = record.get("reviewClass", "")
+        publicationPaths = publicationTargets.get(identifier)
         requiresTargetHash = (
-            unit.kind == "page"
-            and projectManifest.get("requireReviewedPageTranslationHashes", False)
+            unit.kind == "symbol" or publicationPaths is not None
+            or projectManifest.get("requireReviewedPageTranslationHashes", False)
         )
 
         identifierFormat = PAGE_ID_FORMAT if unit.kind == "page" else SYMBOL_ID_FORMAT
@@ -856,6 +1009,9 @@ def ValidateLocales(
 
         if reviewClass not in REVIEW_CLASSES:
             diagnostics.append(f"{recordLabel}: invalid reviewClass {reviewClass!r}")
+
+        elif publicationPaths is not None and reviewClass == "editorial":
+            diagnostics.append(f"{recordLabel}: publication pages require both review roles")
 
         translations = record.get("translations", {})
         unexpectedLocales = sorted(set(translations) - set(targetLocales))
@@ -907,6 +1063,13 @@ def ValidateLocales(
                 )
                 continue
 
+            if publicationPaths is not None and translationPath != publicationPaths[locale]:
+                states[identifier][locale] = "invalid"
+                diagnostics.append(
+                    f"{recordLabel}: {locale} must use publication path {publicationPaths[locale]}"
+                )
+                continue
+
             resolvedTranslation = (
                 _ProjectPath(project_root, translationPath) if translationPath else None
             )
@@ -923,6 +1086,27 @@ def ValidateLocales(
                         "add the locale file or use state=missing",
                     )
                 )
+
+            elif unit.kind == "symbol":
+                try:
+                    _ValidateSymbolTranslation(resolvedTranslation, translationPath, unit, locale)
+
+                except (OSError, UnicodeError, ValueError) as error:
+                    states[identifier][locale] = "invalid"
+                    diagnostics.append(f"{recordLabel}: {locale} {error}")
+                    continue
+
+            elif publicationPaths is not None:
+                try:
+                    localized = _ReadCanonicalText(resolvedTranslation)
+
+                    if not localized.strip() or localized.split() == unit.body.split():
+                        raise ValueError("publication translation must contain localized Markdown")
+
+                except (OSError, UnicodeError, ValueError) as error:
+                    states[identifier][locale] = "invalid"
+                    diagnostics.append(f"{recordLabel}: {locale} {error}")
+                    continue
 
             if state != "approved":
                 continue
@@ -1023,6 +1207,29 @@ def _WriteReport(report: ValidationReport, outputPath: Path) -> None:
     )
 
 
+def RequireCompleteTranslations(report: ValidationReport) -> ValidationReport:
+    """Make every active unit's reviewed target translation mandatory for release.
+
+    Args:
+        report: Validated canonical inputs and computed translation states.
+
+    Returns:
+        Original states and diagnostics augmented with unapproved release units.
+    """
+
+    diagnostics = list(report.diagnostics)
+
+    for identifier, locales in sorted(report.states.items()):
+        for locale, state in sorted(locales.items()):
+            if state != "approved":
+                diagnostics.append(
+                    f"Release translation required: unit={identifier} locale={locale} "
+                    f"state={state} action=obtain current accountable human reviews"
+                )
+
+    return ValidationReport(tuple(diagnostics), report.states)
+
+
 def ParseArguments(arguments: list[str] | None = None) -> argparse.Namespace:
     """Parse locale-documentation validator arguments without executing validation.
 
@@ -1037,7 +1244,7 @@ def ParseArguments(arguments: list[str] | None = None) -> argparse.Namespace:
     """
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("validate", "inventory"))
+    parser.add_argument("command", choices=("validate", "validate-release", "inventory"))
     parser.add_argument("--project-root", dest="project_root", type=Path, default=PROJECT_ROOT)
     parser.add_argument("--project-manifest", dest="project_manifest", type=Path)
     parser.add_argument("--output", type=Path)
@@ -1122,6 +1329,9 @@ def Main(arguments: list[str] | None = None) -> int:
         return 0
 
     report = ValidateLocales(options.project_root, projectManifestPath)
+
+    if options.command == "validate-release":
+        report = RequireCompleteTranslations(report)
 
     if options.output:
         _WriteReport(report, options.output)

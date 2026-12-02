@@ -19,6 +19,21 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 - Reject undeclared fields and inconsistent saved-posture results at the SDK
   boundary. Model and retained evidence use the same validated snapshot.
 
+### Patch 99 — v0.4.99 — 2026-12-02
+
+#### Digest
+
+- Render reviewed API descriptions in Russian and Simplified Chinese and verify locale
+  coverage before publishing documentation for version 0.5.0 or later.
+
+#### Changed
+
+- Localize API navigation and theme controls. Keep source-bound authored and generated
+  translation candidates in review until their editorial and technical reviews are recorded.
+- Check current and versioned documentation for missing routes and visible English fallbacks.
+- Build the current operator guide from reviewed source paths in all three languages.
+  Keep each chapter’s language switch on the same topic and retain the original 0.4.0 guide bytes.
+
 ### Patch 98 — v0.4.98 — 2026-12-02
 
 #### Digest

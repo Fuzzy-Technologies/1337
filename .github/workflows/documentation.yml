@@ -27,6 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -38,11 +39,62 @@ jobs:
           uv pip install --python .venv/bin/python --require-hashes -r docs/requirements-api.lock
       - name: Check Markdown table alignment
         run: .venv/bin/python tools/markdown_tables.py
+      - name: Determine release locale coverage
+        id: locale-mode
+        env:
+          RELEASE_HEAD: ${{ github.event_name == 'pull_request' && github.base_ref == 'master' && github.head_ref || '' }}
+          PUBLICATION_TARGET: ${{ (github.event_name == 'pull_request' && github.base_ref == 'master') || (github.event_name == 'push' && github.ref == 'refs/heads/master') }}
+          PREVIOUS_REVISION: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          .venv/bin/python - <<'PY'
+          import os, re, subprocess, tomllib
+          from pathlib import Path
+
+          minimum = (0, 5, 0)
+          canonical = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+
+          def version_key(version):
+              if not isinstance(version, str) or re.fullmatch(canonical, version) is None:
+                  raise ValueError("Release documentation requires matching canonical package metadata")
+              return tuple(map(int, version.split(".")))
+
+          if os.environ["PUBLICATION_TARGET"] != "true":
+              raise SystemExit(0)
+          previous = os.environ["PREVIOUS_REVISION"]
+          if re.fullmatch(r"[a-f0-9]{40}", previous) is None:
+              raise ValueError("Release documentation requires the previous master revision")
+          previousMetadata = subprocess.check_output(
+              ["git", "show", f"{previous}:pyproject.toml"], text=True, timeout=30
+          )
+          previousVersion = tomllib.loads(previousMetadata)["project"]["version"]
+          current = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          previousKey, currentKey = version_key(previousVersion), version_key(current)
+          candidate = re.fullmatch(f"(?:release|hotfix)/({canonical})", os.environ["RELEASE_HEAD"])
+          release = candidate is not None and version_key(candidate[1]) >= minimum
+          if not release and previousKey < minimum and currentKey < minimum:
+              raise SystemExit(0)
+          if (
+              currentKey < minimum or currentKey < previousKey
+              or (release and candidate[1] != current)
+          ):
+              raise ValueError("Release documentation requires matching canonical package metadata")
+          snapshot = current if previousVersion != current else ""
+          retained = previousVersion if snapshot and previousKey >= minimum else ""
+          with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
+              print(f"edition={current}", f"snapshot={snapshot}", f"retained={retained}",
+                    sep="\n", file=stream)
+          PY
       - name: Validate publication authority and source contracts
+        env:
+          RELEASE_LOCALE_EDITION: ${{ steps.locale-mode.outputs.edition }}
         run: |
           .venv/bin/python tools/documentation_publication_policy.py .github/workflows/documentation.yml
           .venv/bin/python tools/source_documentation_audit.py --check
-          .venv/bin/python tools/locale_documentation.py validate --output _build/docs/locales.json
+          mode=validate
+          if test -n "$RELEASE_LOCALE_EDITION"; then
+            mode=validate-release
+          fi
+          .venv/bin/python tools/locale_documentation.py "$mode" --output _build/docs/locales.json
       - name: Exercise documentation boundaries and enforce per-tool branch coverage
         run: |
           release_tests=()
@@ -122,9 +174,13 @@ jobs:
           PY
       - name: Build a reproducible static reference from a clean installed wheel
         env:
-          RELEASE_VERSION: ${{ steps.api-mode.outputs.release_version }}
+          RELEASE_VERSION: ${{ steps.locale-mode.outputs.snapshot || steps.api-mode.outputs.release_version }}
+          RELEASE_LOCALE_EDITION: ${{ steps.locale-mode.outputs.edition }}
         run: |
           version_args=()
+          if test -n "$RELEASE_LOCALE_EDITION"; then
+            version_args+=(--release-locales)
+          fi
           if test -n "$RELEASE_VERSION"; then
             version_args+=(--release-version "$RELEASE_VERSION")
           fi
@@ -164,7 +220,7 @@ jobs:
       - name: Stage only reviewed product site sources
         env:
           API_ARCHIVE_PREVIEW: ${{ steps.api-mode.outputs.preview }}
-          RELEASE_VERSION: ${{ steps.api-mode.outputs.release_version }}
+          RELEASE_VERSION: ${{ steps.locale-mode.outputs.snapshot || steps.api-mode.outputs.release_version }}
           RETAINED_ARCHIVE: ${{ steps.api-mode.outputs.retained_archive }}
           ADDITIONAL_ARCHIVE: ${{ steps.api-mode.outputs.additional_archive }}
         run: |
@@ -187,7 +243,9 @@ jobs:
       - name: Compose and verify the single Pages artifact
         env:
           API_ARCHIVE_PREVIEW: ${{ steps.api-mode.outputs.preview }}
-          RELEASE_VERSION: ${{ steps.api-mode.outputs.release_version }}
+          RELEASE_VERSION: ${{ steps.locale-mode.outputs.snapshot || steps.api-mode.outputs.release_version }}
+          RELEASE_LOCALE_EDITION: ${{ steps.locale-mode.outputs.edition }}
+          PREVIOUS_LOCALE_EDITION: ${{ steps.locale-mode.outputs.retained }}
           RETAINED_ARCHIVE: ${{ steps.api-mode.outputs.retained_archive }}
           RETAINED_SHA256: ${{ steps.api-mode.outputs.retained_sha256 }}
           ADDITIONAL_ARCHIVE: ${{ steps.api-mode.outputs.additional_archive }}
@@ -210,14 +268,25 @@ jobs:
           .venv/bin/python tools/compose_documentation.py \
             --product-site _build/product-site --api-root _build/api-reference \
             --output _build/pages/site --base-path /1337 --revision "${GITHUB_SHA}" "${version_args[@]}"
+          if test -n "$RELEASE_LOCALE_EDITION"; then
+            if test -n "$PREVIOUS_LOCALE_EDITION"; then
+              test -f "_build/pages/site/api/$PREVIOUS_LOCALE_EDITION/api-version-provenance.json"
+            fi
+            .venv/bin/python tools/verify_documentation_render.py --pages-root _build/pages/site \
+              --release-version "$RELEASE_LOCALE_EDITION" \
+              --output _build/docs/release-locale-render.json
+          fi
       - name: Retain exact master-render transfer bytes for release delivery
-        if: steps.api-mode.outputs.release_version == '0.3.0'
+        if: >-
+          steps.api-mode.outputs.release_version == '0.3.0'
+          || (github.event_name == 'push' && github.ref == 'refs/heads/master'
+          && steps.locale-mode.outputs.snapshot != '')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: api-docs-${{ github.sha }}-${{ github.run_attempt }}
           path: |
-            _build/docs/1337-0.3.0-api-docs.tar.gz
-            _build/docs/1337-0.3.0-api-docs.manifest.json
+            _build/docs/1337-${{ steps.locale-mode.outputs.snapshot || steps.api-mode.outputs.release_version }}-api-docs.tar.gz
+            _build/docs/1337-${{ steps.locale-mode.outputs.snapshot || steps.api-mode.outputs.release_version }}-api-docs.manifest.json
           if-no-files-found: error
       - name: Preserve reproducible gate evidence
         if: always()

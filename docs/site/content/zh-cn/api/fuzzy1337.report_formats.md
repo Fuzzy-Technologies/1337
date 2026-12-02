@@ -1,7 +1,7 @@
-# 确定性报告格式
+# 生成可复现的离线报告
 
 [`RenderHtml()`](#fuzzy1337.report_formats.RenderHtml) 接收 `ReportSnapshot`，
-以 UTF-8 字节串返回可离线查看的独立 HTML 报告。同一快照会产生相同的输出。
+返回可独立离线查看的 HTML 报告，采用 UTF-8 字节串格式。同一快照会生成相同的输出。
 报告呈现留存的发现项、执行结果和证据引用的元数据，并显示已记录的证据完整性状态。
 要在报告中标明证据字节已通过验证，请传入
 [`VerifyReportEvidence()`](fuzzy1337.reporting.md#fuzzy1337.reporting.VerifyReportEvidence)

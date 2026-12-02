@@ -1,18 +1,234 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Prove representative documentation mathematics renders as local SVG glyphs."""
+"""Verify documentation renderer output for formulas and release locale coverage."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
 
 LOCALES = ("en", "ru", "zh-cn")
+HTML_LANGUAGES = {"en": {"en"}, "ru": {"ru"}, "zh-cn": {"zh", "zh-cn"}}
+TARGET_SCRIPT = {"ru": re.compile(r"[А-Яа-яЁё]"), "zh-cn": re.compile(r"[\u3400-\u9fff]")}
+VOID_TAGS = frozenset({
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param",
+    "source", "track", "wbr",
+})
+PROSE_BOUNDARIES = frozenset({
+    "address", "article", "aside", "blockquote", "br", "caption", "dd", "details",
+    "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form",
+    "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav",
+    "ol", "p", "pre", "section", "summary", "table", "tbody", "td", "th", "thead",
+    "tfoot", "tr", "ul",
+})
+NON_PROSE_TAGS = frozenset({"code", "nav", "pre", "script", "style", "svg", "template"})
+PROSE_WORD = re.compile(r"(?:^|\s)[A-Za-z]{2,}(?=[,.!?;:]?(?:\s|$))")
+
+
+class RenderedProse(HTMLParser):
+    """Collect reader-facing prose separately from navigation and code examples."""
+
+    def __init__(self) -> None:
+        """Initialize the document language, scope stack, and prose inventory."""
+
+        super().__init__()
+        self.language = ""
+        self.fallback = False
+        self.blocks: set[str] = set()
+        self.parts: list[str] = []
+        self.scopes: list[tuple[str, bool, bool, bool]] = []
+
+    def FinishBlock(self) -> None:
+        """Store normalized text for the current block and begin a new one."""
+
+        block = " ".join("".join(self.parts).split())
+
+        if block:
+            self.blocks.add(block)
+
+        self.parts.clear()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Track main-content prose blocks and explicit renderer fallback markers.
+
+        Args:
+            tag: Normalized HTML element name.
+            attrs: Parsed attribute names and decoded values.
+        """
+
+        attributes = dict(attrs)
+
+        if tag == "html":
+            self.language = (attributes.get("lang") or "").lower()
+
+        _, inMain, suppressed, _ = self.scopes[-1] if self.scopes else ("", False, False, False)
+        inMain = inMain or tag == "main"
+        boundary = inMain and not suppressed and tag in PROSE_BOUNDARIES
+
+        if boundary:
+            self.FinishBlock()
+
+        if tag in VOID_TAGS:
+            return
+
+        suppressed = suppressed or (
+            tag in NON_PROSE_TAGS or "hidden" in attributes
+            or "mkdocstrings-source" in (attributes.get("class") or "").split()
+        )
+
+        if inMain and not suppressed and attributes.get("data-api-docstring-status") in {
+            "fallback", "untracked",
+        }:
+            self.fallback = True
+
+        self.scopes.append((tag, inMain, suppressed, boundary))
+
+    def handle_endtag(self, tag: str) -> None:
+        """Close the current element and any implied nested end tags.
+
+        Args:
+            tag: Normalized closing element name.
+        """
+
+        for index in range(len(self.scopes) - 1, -1, -1):
+            if self.scopes[index][0] == tag:
+                if any(scope[3] for scope in self.scopes[index:]):
+                    self.FinishBlock()
+
+                del self.scopes[index:]
+
+                return
+
+    def handle_data(self, data: str) -> None:
+        """Capture text from the current visible content block only.
+
+        Args:
+            data: Text delivered for the active HTML element.
+        """
+
+        if self.scopes:
+            _, inMain, suppressed, _ = self.scopes[-1]
+
+            if inMain and not suppressed:
+                self.parts.append(data)
+
+
+def ReadProse(path: Path) -> tuple[str, set[str], bool]:
+    """Inspect one route's rendered reader-facing content.
+
+    Args:
+        path: Rendered UTF-8 HTML file in the composed artifact.
+
+    Returns:
+        Declared document language, normalized prose blocks, and fallback presence.
+    """
+
+    rendered = RenderedProse()
+    rendered.feed(path.read_text(encoding="utf-8"))
+    rendered.close()
+    rendered.FinishBlock()
+    fallback = rendered.fallback or any(
+        block.startswith("English fallback") for block in rendered.blocks
+    )
+
+    return rendered.language, rendered.blocks, fallback
+
+
+def VerifyLocaleRoutes(
+    pagesRoot: Path, releaseVersion: str | None = None,
+) -> dict[str, dict[str, int]]:
+    """Check current product, guide and API output and the new release API when selected.
+
+    Args:
+        pagesRoot: Successfully composed Jekyll and MkDocs publication artifact.
+        releaseVersion: Exact new API edition rendered in the same build, if any.
+
+    Returns:
+        Checked page counts by route family and locale.
+
+    Raises:
+        ValueError: A required route, document language, or rendered translation is invalid.
+        OSError: An existing artifact file cannot be read.
+    """
+
+    if releaseVersion is not None and not re.fullmatch(
+        r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", releaseVersion,
+    ):
+        raise ValueError(f"Invalid release locale edition: {releaseVersion}")
+
+    families = {
+        "product": (("", "ru", "zh-cn"), {"index.html"}),
+        "versions": (tuple(f"versions/{locale}" for locale in LOCALES), {"index.html"}),
+        "guide": (tuple(f"guide/{locale}" for locale in LOCALES),
+                  {"index.html", "quickstart/index.html"}),
+        "api/latest": (tuple(f"api/latest/{locale}" for locale in LOCALES), {"index.html"}),
+    }
+
+    if releaseVersion is not None:
+        edition = f"api/{releaseVersion}"
+        families[edition] = (tuple(f"{edition}/{locale}" for locale in LOCALES), {"index.html"})
+
+    diagnostics = []
+    evidence = {}
+
+    for family, (directories, required) in families.items():
+        pages = set(required)
+
+        if family != "product":
+            for directory in directories:
+                localeRoot = pagesRoot / directory
+                pages.update(path.relative_to(localeRoot).as_posix()
+                             for path in localeRoot.rglob("index.html"))
+
+        evidence[family] = dict.fromkeys(LOCALES, len(pages))
+
+        for page in sorted(pages):
+            englishProse = set()
+
+            for locale, directory in zip(LOCALES, directories, strict=True):
+                relative = Path(directory) / page
+                path = pagesRoot / relative
+
+                if not path.is_file():
+                    diagnostics.append(f"{relative}: missing {locale} documentation route")
+                    continue
+
+                language, prose, fallback = ReadProse(path)
+
+                if language not in HTML_LANGUAGES[locale] or not prose:
+                    diagnostics.append(
+                        f"{relative}: expected {locale} language metadata and main content"
+                    )
+
+                if locale == "en":
+                    englishProse = prose
+                    continue
+
+                if fallback:
+                    diagnostics.append(f"{relative}: visible English fallback")
+
+                if not any(TARGET_SCRIPT[locale].search(block) for block in prose):
+                    diagnostics.append(f"{relative}: no {locale} script in main content")
+
+                shared = sorted(
+                    block for block in prose & englishProse
+                    if len(PROSE_WORD.findall(block)) >= 4
+                    and not TARGET_SCRIPT[locale].search(block)
+                )
+
+                if shared:
+                    diagnostics.append(f"{relative}: main content repeats English prose")
+
+    if diagnostics:
+        raise ValueError("Release documentation locale coverage failed:\n" + "\n".join(diagnostics))
+
+    return evidence
 
 
 class RenderedMath(HTMLParser):
@@ -128,13 +344,15 @@ def VerifyDocumentationRender(api_root: Path, browser: str) -> dict[str, dict[st
 
 
 def Main() -> int:
-    """Run the real browser proof; missing browser support is a failing gate.
+    """Run the locale artifact check or the existing browser formula proof.
 
     Returns:
-        Zero after all locales have actual rendered mathematical evidence.
+        Zero after all required locales have rendered evidence.
     """
 
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pages-root", type=Path)
+    parser.add_argument("--release-version")
     parser.add_argument("--api-root", type=Path, default=Path("_build/api-reference"))
     parser.add_argument(
         "--browser", default=shutil.which("google-chrome") or shutil.which("chromium"),
@@ -142,10 +360,18 @@ def Main() -> int:
     parser.add_argument("--output", type=Path, default=Path("_build/docs/render.json"))
     arguments = parser.parse_args()
 
-    if not arguments.browser:
-        raise RuntimeError("A real Chromium browser is required for documentation render proof")
+    if arguments.release_version and arguments.pages_root is None:
+        parser.error("--release-version requires --pages-root")
 
-    evidence = VerifyDocumentationRender(arguments.api_root, arguments.browser)
+    if arguments.pages_root is not None:
+        evidence = VerifyLocaleRoutes(arguments.pages_root, arguments.release_version)
+
+    else:
+        if not arguments.browser:
+            raise RuntimeError("A real Chromium browser is required for documentation render proof")
+
+        evidence = VerifyDocumentationRender(arguments.api_root, arguments.browser)
+
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
     arguments.output.write_text(
         json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8",

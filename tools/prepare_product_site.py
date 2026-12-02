@@ -10,19 +10,50 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
+import tomllib
 from collections.abc import Sequence
 from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit, urlunsplit
+from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 
 PRODUCT_SOURCES = (
-    "_config.yml", "_includes/archive-api-url.html", "_layouts/default.html",
+    "_config.yml", "_includes/archive-api-url.html", "_layouts/default.html", "_layouts/guide.html",
     "index.md", "llms.txt",
     "ru/index.md", "sitemap.xml", "static/style.css", "static/light.css", "static/main.js",
     "static/images/1337-logo.png", "zh-cn/index.md", "_layouts/versions.html",
     "versions/en/index.md", "versions/ru/index.md", "versions/zh-cn/index.md",
+    "guide/en/agents/index.md", "guide/en/ci/index.md", "guide/en/guided-assessment/index.md",
+    "guide/en/index.md", "guide/en/quickstart/index.md", "guide/en/reports/index.md",
+    "guide/en/vision/index.md", "guide/en/workspaces/index.md",
+    "guide/ru/agents/index.md", "guide/ru/ci/index.md", "guide/ru/findings/index.md",
+    "guide/ru/guided-assessment/index.md", "guide/ru/index.md", "guide/ru/intelligence/index.md",
+    "guide/ru/quickstart/index.md", "guide/ru/reports/index.md",
+    "guide/ru/saved-responses/index.md", "guide/ru/saved-web/index.md",
+    "guide/ru/standards/index.md", "guide/ru/vision/index.md", "guide/ru/workspaces/index.md",
+    "guide/zh-cn/agents/index.md", "guide/zh-cn/ci/index.md", "guide/zh-cn/findings/index.md",
+    "guide/zh-cn/guided-assessment/index.md", "guide/zh-cn/index.md",
+    "guide/zh-cn/intelligence/index.md", "guide/zh-cn/quickstart/index.md",
+    "guide/zh-cn/reports/index.md", "guide/zh-cn/saved-responses/index.md",
+    "guide/zh-cn/saved-web/index.md", "guide/zh-cn/standards/index.md",
+    "guide/zh-cn/vision/index.md", "guide/zh-cn/workspaces/index.md",
 )
+HANDBOOK_CHAPTERS = {
+    "FINDINGS.md": "findings",
+    "INTELLIGENCE_CLI.md": "intelligence",
+    "SAVED_RESPONSE_REVIEW.md": "saved-responses",
+    "SAVED_WEB_SCAN_DEMO.md": "saved-web",
+    "STANDARDS_MAPPING.md": "standards",
+}
+TRAINING_FIXTURE = "docs/examples/guided-assessment.cve.json"
+TRAINING_DESTINATION = "guide/en/guided-assessment/training-cve.json"
+SOURCE_REPOSITORY = "https://github.com/Fuzzy-Technologies/1337"
+MARKDOWN_LINK_TARGET = re.compile(
+    r"(?<=\]\()((?:[.\w/-]+\.md|\.\./contracts/[\w-]+(?:[./][\w-]+)*\.json)"
+    r"(?:#[A-Za-z0-9_-]+)?)(?=\))"
+)
+CODE_FENCE = re.compile(r"^(`{3,}|~{3,})")
 LOCAL_API_VERSIONS = ("0.3.0", "0.4.0")
 GUIDE_CUSTODY = ".github/documentation-custody/0.4.0"
 GUIDE_RECEIPT_SHA256 = "6ae8d66884f031782594c434b34387bae61f0e229134d182d596d28069584078"
@@ -178,6 +209,65 @@ def ReviewedProductSource(root: Path, name: str, destination: Path) -> Path:
     return source
 
 
+def HandbookSource(source: Path, origin: str, slug: str) -> str:
+    """Prepare a canonical operator chapter for the published handbook.
+
+    Args:
+        source: Markdown chapter distributed with this release.
+        origin: Repository directory URL at the exact source revision.
+        slug: Stable public topic shared by the three guide locales.
+
+    Returns:
+        Jekyll front matter and the chapter with its public links resolved.
+
+    Raises:
+        ValueError: The chapter has no top-level title.
+        OSError: The chapter cannot be read.
+    """
+
+    lines = source.read_text(encoding="utf-8").splitlines(keepends=True)
+
+    if not lines or not lines[0].startswith("# "):
+        raise ValueError(f"Missing handbook chapter title: {source.name}")
+
+    title = json.dumps(lines[0][2:].strip(), ensure_ascii=False)
+    header = f'---\nlayout: guide\nlang: en\ntitle: {title}\ntranslations: "/{slug}/"\n---\n\n'
+
+    def ChapterLink(match: re.Match[str]) -> str:
+        """Link to the rendered chapter when available or to its reviewed source.
+
+        Args:
+            match: Matched Markdown destination outside a fenced example.
+
+        Returns:
+            Destination in the guide or the exact Git checkout.
+        """
+
+        target, separator, fragment = match.group().partition("#")
+
+        if target in HANDBOOK_CHAPTERS:
+            return f"../{HANDBOOK_CHAPTERS[target]}/{separator}{fragment}"
+
+        return urljoin(origin, match.group())
+
+    fence = ""
+
+    for index, line in enumerate(lines):
+        marker = CODE_FENCE.match(line)
+
+        if marker:
+            if not fence:
+                fence = marker[1]
+
+            elif line.strip().startswith(fence) and not line.strip().strip(fence[0]):
+                fence = ""
+
+        elif not fence:
+            lines[index] = MARKDOWN_LINK_TARGET.sub(ChapterLink, line)
+
+    return header + "".join(lines)
+
+
 def ReadArchivedGuide(root: Path, destination: Path, *,
                       guideCompatibility: bool = False) -> dict[str, bytes]:
     """Verify the original Pages receipt and prepare the released guide for staging.
@@ -209,6 +299,7 @@ def ReadArchivedGuide(root: Path, destination: Path, *,
         for name, entry in entries.items()
     }
     archive: dict[str, bytes] = {}
+    generatedGuide = {f"guide/en/{slug}/index.html" for slug in HANDBOOK_CHAPTERS.values()}
 
     for name, entry in entries.items():
         source = ReviewedProductSource(root, f"{GUIDE_CUSTODY}/pages/{name}", destination)
@@ -229,7 +320,7 @@ def ReadArchivedGuide(root: Path, destination: Path, *,
 
             if (
                 guideCompatibility and name.startswith("guide/") and name.endswith("/index.html")
-                and name not in PRODUCT_SOURCES
+                and name not in generatedGuide and name not in PRODUCT_SOURCES
                 and Path(name).with_suffix(".md").as_posix() not in PRODUCT_SOURCES
             ):
                 alias = ArchivedGuideLinks(originalHtml, originalUrl, originalUrl, archiveRoutes)
@@ -274,6 +365,19 @@ def PrepareProductSite(
         raise ValueError("Unsupported local API version")
 
     sources = {name: ReviewedProductSource(root, name, destination) for name in PRODUCT_SOURCES}
+    training = ReviewedProductSource(root, TRAINING_FIXTURE, destination)
+    chapters = {slug: ReviewedProductSource(root, f"docs/{name}", destination)
+                for name, slug in HANDBOOK_CHAPTERS.items()}
+    metadata = ReviewedProductSource(root, "pyproject.toml", destination)
+    version = tomllib.loads(metadata.read_text(encoding="utf-8"))["project"]["version"]
+    revision = f"v{quote(version, safe='')}"
+
+    if (root / ".git").exists():
+        revision = subprocess.check_output(
+            ["git", "-C", root, "rev-parse", "--verify", "HEAD"], text=True, timeout=30,
+        ).strip()
+
+    origin = f"{SOURCE_REPOSITORY}/blob/{revision}/docs/"
     archive = ReadArchivedGuide(root, destination, guideCompatibility=guideCompatibility)
 
     destination.mkdir(parents=True, exist_ok=False)
@@ -288,6 +392,15 @@ def PrepareProductSite(
             target = destination / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
+
+        trainingTarget = destination / TRAINING_DESTINATION
+        trainingTarget.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(training, trainingTarget)
+
+        for slug, source in chapters.items():
+            target = destination / f"guide/en/{slug}/index.md"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(HandbookSource(source, origin, slug), encoding="utf-8")
 
         if localApiVersions:
             data = destination / "_data"

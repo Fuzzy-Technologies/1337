@@ -20,7 +20,42 @@ SITE_SOURCE_FILES = {
     "_config.yml",
     "_includes/archive-api-url.html",
     "_layouts/default.html",
+    "_layouts/guide.html",
     "_layouts/versions.html",
+    "guide/en/agents/index.md",
+    "guide/en/ci/index.md",
+    "guide/en/guided-assessment/index.md",
+    "guide/en/index.md",
+    "guide/en/quickstart/index.md",
+    "guide/en/reports/index.md",
+    "guide/en/vision/index.md",
+    "guide/en/workspaces/index.md",
+    "guide/ru/agents/index.md",
+    "guide/ru/ci/index.md",
+    "guide/ru/findings/index.md",
+    "guide/ru/guided-assessment/index.md",
+    "guide/ru/index.md",
+    "guide/ru/intelligence/index.md",
+    "guide/ru/quickstart/index.md",
+    "guide/ru/reports/index.md",
+    "guide/ru/saved-responses/index.md",
+    "guide/ru/saved-web/index.md",
+    "guide/ru/standards/index.md",
+    "guide/ru/vision/index.md",
+    "guide/ru/workspaces/index.md",
+    "guide/zh-cn/agents/index.md",
+    "guide/zh-cn/ci/index.md",
+    "guide/zh-cn/findings/index.md",
+    "guide/zh-cn/guided-assessment/index.md",
+    "guide/zh-cn/index.md",
+    "guide/zh-cn/intelligence/index.md",
+    "guide/zh-cn/quickstart/index.md",
+    "guide/zh-cn/reports/index.md",
+    "guide/zh-cn/saved-responses/index.md",
+    "guide/zh-cn/saved-web/index.md",
+    "guide/zh-cn/standards/index.md",
+    "guide/zh-cn/vision/index.md",
+    "guide/zh-cn/workspaces/index.md",
     "index.md",
     "llms.txt",
     "ru/index.md",
@@ -226,28 +261,26 @@ def test_LanguageRoutesArePresentOnAllPages() -> None:
     (PAGES[1], "ru"),
     (PAGES[2], "zh-cn"),
 ), ids=("en", "ru", "zh-cn"))
-def test_ProductLandingLinksToReleasedDocumentation(page: Path, locale: str) -> None:
+def test_ProductLandingLinksToCurrentDocumentation(page: Path, locale: str) -> None:
     """Keep the first demo and documentation links available in the landing page's locale."""
 
     content = Read(page)
     hero = content.split('<div class="links hero-actions">', 1)[1].split("</div>", 1)[0]
     gettingStarted = content.split('<h2 id="get-started">', 1)[1].split("</section>", 1)[0]
-    quickstart = f"{{{{ '/guide/0.4.0/{locale}/quickstart/' | relative_url }}}}"
+    quickstart = f"{{{{ '/guide/{locale}/quickstart/' | relative_url }}}}"
     assert f'class="primary-action" href="{quickstart}"' in hero, (
-        f"The {locale} hero must open the released quickstart directly"
+        f"The {locale} hero must open the current quickstart directly"
     )
     assert f'class="primary-action" href="{quickstart}"' in gettingStarted, (
         f"The {locale} quickstart must remain the primary documentation link"
     )
 
     for topic in ("", "quickstart/", "agents/", "ci/"):
-        retained = f"guide/{locale}/{topic}index.html"
-        assert (ROOT / ".github/documentation-custody/0.4.0/pages" / retained).is_file(), (
-            f"The {locale} link must have a reviewed guide page at {retained}"
-        )
-        destination = f"{{{{ '/guide/0.4.0/{locale}/{topic}' | relative_url }}}}"
+        source = f"guide/{locale}/{topic}index.md"
+        assert (ROOT / source).is_file(), f"Missing source for the {locale} guide at {source}"
+        destination = f"{{{{ '/guide/{locale}/{topic}' | relative_url }}}}"
         assert f'href="{destination}"' in gettingStarted, (
-            f"The {locale} landing must link to the archived guide page {retained}"
+            f"The {locale} landing must link to the current guide page {source}"
         )
 
     api = f"{{{{ '/api/latest/{locale}/' | relative_url }}}}"
@@ -349,11 +382,22 @@ def test_SitemapContainsOnlyPublicLocalizedRoutes() -> None:
         "{{ '/zh-cn/' | absolute_url }}",
     )
 
-    assert sitemap.count("<url>") == len(routes), (
-        "sitemap contains only public localized routes invariant failed."
+    guideTemplate = "{% assign published_pages = site.pages | sort: 'url' %}"
+    landing, guides = sitemap.split(guideTemplate, 1)
+    assert landing.count("<url>") == len(routes), (
+        "The sitemap must have one landing entry per locale"
     )
-    assert all(f"<loc>{route}</loc>" in sitemap for route in routes), (
-        "sitemap contains only public localized routes invariant failed."
+    assert all(f"<loc>{route}</loc>" in landing for route in routes), (
+        "A localized product landing is missing from the sitemap"
+    )
+    assert "{% for chapter in published_pages %}" in guides, (
+        "Guide sitemap entries must enumerate the published pages"
+    )
+    assert "{% if chapter.layout == 'guide' %}" in guides, (
+        "Only published guide pages belong in the chapter loop"
+    )
+    assert "<loc>{{ chapter.url | absolute_url }}</loc>" in guides, (
+        "Guide sitemap entries must expose the absolute chapter URL"
     )
 
     for language in ("en", "ru", "zh-CN", "x-default"):

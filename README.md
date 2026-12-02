@@ -141,7 +141,7 @@ broader SBOM semantics and live runtime correlation continue in M4.
 
 ## Documentation versions
 
-- **0.4.0** · [Operator guide](https://fuzzy-technologies.com/1337/guide/en/) · [Python API reference](https://fuzzy-technologies.com/1337/api/0.4.0/en/) · [Tag-pinned documentation](https://github.com/Fuzzy-Technologies/1337/tree/v0.4.0/docs)
+- **0.4.0** · [Operator guide](https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/guide/en/index.md) · [Python API reference](https://fuzzy-technologies.com/1337/api/0.4.0/en/) · [Tag-pinned documentation](https://github.com/Fuzzy-Technologies/1337/tree/v0.4.0/docs)
 - **0.3.0** · [Operator handbook](https://fuzzy-technologies.com/manuals/1337/0.3.0/en/) · [Python API reference](https://fuzzy-technologies.com/1337/api/0.3.0/en/) · [Tag-pinned documentation](https://github.com/Fuzzy-Technologies/1337/tree/v0.3.0/docs) · [Release card](docs/releases/v0.3.0.md)
 
 [Published documentation](https://fuzzy-technologies.github.io/1337/) follows `master`.

@@ -115,18 +115,34 @@ def test_JunitRequiresEveryCaseOnceAndRejectsUnverifiedOutcomes(tmp_path, kind):
 def test_OnlyExactSeparatelyOwnedDocumentationSkipsAreDeclared(tmp_path):
     """The general unit job may defer only the enumerated fixtures to the locked docs job."""
 
-    identity = ("tests.unit.test_api_reference", next(iter(gate.DOCUMENTATION_SKIPS)))
-    report = tmp_path / "docs.xml"
-    Junit(report, (identity,), kind="skipped",
-          message="Strict rendering requires the separate docs tooling lock")
-    assert gate.CheckJunit(report, Counter({identity: 1}))["known_documentation_skips"] == 1, (
-        'Only the exact separately owned documentation fixture may count as a '
-        'declared skip'
+    api = "tests.unit.test_api_reference"
+    render = "tests.unit.test_documentation_render"
+    unit = "test_ReviewedGeneratedDescriptionsRenderByLocaleAndCanonicalIdentity"
+    release = "test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput"
+    reason = "Strict rendering requires the separate docs tooling lock"
+    accepted = (
+        (api, "test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive"),
+        (api, unit),
+        (render, f"{release}[latest]"),
+        (render, f"{release}[0.5.0]"),
     )
-    Junit(report, (identity,), kind="skipped", message="Different refusal")
+    report = tmp_path / "docs.xml"
+    Junit(report, accepted, kind="skipped", message=reason)
+    summary = gate.CheckJunit(report, Counter(accepted))
+    assert summary["known_documentation_skips"] == len(accepted), (
+        "Past and current documented cases must defer to the hash-locked documentation job"
+    )
 
-    with pytest.raises(ValueError, match="unexpected skip"):
-        gate.CheckJunit(report, Counter({identity: 1}))
+    for identity, message in (
+        ((render, unit), reason),
+        ((api, f"{release}[0.5.0]"), reason),
+        ((render, f"{release}[0.5.1]"), reason),
+        ((render, f"{release}[latest]"), "Different refusal"),
+    ):
+        Junit(report, (identity,), kind="skipped", message=message)
+
+        with pytest.raises(ValueError, match="unexpected skip"):
+            gate.CheckJunit(report, Counter({identity: 1}))
 
 
 @pytest.mark.parametrize("variant", ["valid", "no-changes", "bad-base", "wrong-ancestor",
