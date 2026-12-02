@@ -5,12 +5,18 @@
 
 from __future__ import annotations
 
+import json
 import os
+import runpy
 import shutil
+import socket
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 from threading import Barrier
+from typing import NoReturn
 
 import pytest
 
@@ -28,6 +34,7 @@ from fuzzy1337.adapters import (
     RelationEnrichment,
 )
 from fuzzy1337.evidence import EvidenceProvenance, LocalEvidenceStore
+from fuzzy1337.lenses import LensQuery, ResolveLens
 from fuzzy1337.model import (
     LocalModelStore,
     ModelProvenance,
@@ -46,6 +53,8 @@ from fuzzy1337.workspace import (
     WorkspaceConflictError,
 )
 from tests.contract.test_attack_path_scenario import IndexById, LoadJson
+
+ROBOTICS_EXAMPLE = Path(__file__).resolve().parents[2] / "docs/examples/robotics_inventory.py"
 
 
 def Context(tmp_path: Path, outcome: ExecutionState = ExecutionState.SUCCEEDED):
@@ -393,3 +402,154 @@ def test_ProviderReferenceChangesNeverCreateAnotherAuthoritativeObjectModel(tmp_
     assert all({source.source_id for source in item.provenance} == {
         "synthetic-adapter", "other-provider",
     } for item in enriched.objects), "Second provider enrichment lost one provider's attribution"
+
+
+def RunRoboticsExample(workspace: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Use the documented script entry point with live transport and process tripwires."""
+
+    def Refuse(*args: object, **kwargs: object) -> NoReturn:
+        """Fail if the synthetic example attempts live communication or command execution."""
+
+        raise AssertionError("Synthetic inventory example attempted live execution or transport")
+
+    with monkeypatch.context() as guard:
+        guard.setattr(sys, "argv", [str(ROBOTICS_EXAMPLE), str(workspace)])
+        guard.setattr(socket, "socket", Refuse)
+        guard.setattr(socket, "create_connection", Refuse)
+        guard.setattr(socket, "getaddrinfo", Refuse)
+        guard.setattr(subprocess, "Popen", Refuse)
+        guard.setattr(os, "system", Refuse)
+
+        with pytest.raises(SystemExit) as result:
+            runpy.run_path(str(ROBOTICS_EXAMPLE), run_name="__main__")
+
+    assert result.value.code == 0, "The documented example entry point did not succeed"
+
+
+def test_RoboticsExamplePreservesOrdinaryInventoryAndEvidenceAcrossRelocation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Verify same-store coexistence, typed edges, source bytes and exact replay after moving."""
+
+    workspace = tmp_path / "workspace"
+    workspaceId = "synthetic-coexistence"
+    metadata = LocalWorkspaceStore(workspace).Create(
+        WorkspaceConfiguration("Synthetic coexistence"), workspaceId,
+    )
+    model = LocalModelStore(workspace)
+    empty = model.Create()
+    priorSource = ModelProvenance(
+        "synthetic.previous-inventory", "run:previous-software", "2026-01-01T00:00:00Z",
+        "scope:synthetic-inventory", "fixture:previous-software",
+    )
+    existing = SecurityObject(
+        ObjectIdentity(workspaceId, ObjectKind.TECHNOLOGY, "already-saved"),
+        {"label": "Previously saved ordinary software"}, (priorSource,),
+    )
+    seeded, _ = empty.Apply(objects=(existing,))
+    model.Save(seeded, expected_revision=empty.revision)
+    RunRoboticsExample(workspace, monkeypatch)
+    receipt = json.loads(capsys.readouterr().out)
+    saved = model.Open()
+
+    assert LocalWorkspaceStore(workspace).Open() == metadata, "Sample changed workspace metadata"
+    assert existing in saved.Objects(ObjectKind.TECHNOLOGY), "Sample lost prior ordinary software"
+    assert all(item in saved.observations for item in seeded.observations), (
+        "Sample discarded existing ordinary inventory history"
+    )
+    assert receipt["workspace_id"] == workspaceId and receipt["revision"] == saved.revision == 3, (
+        "Receipt lost the workspace identity or the two independent model transitions"
+    )
+    keys = {
+        "192.0.2.10": ObjectKind.HOST,
+        "example-inventory-agent": ObjectKind.TECHNOLOGY,
+        "robotics/robot/example-robot": ObjectKind.ASSET,
+        "robotics/compute-unit/example-compute-unit": ObjectKind.ASSET,
+        "robotics/firmware/example-firmware": ObjectKind.ASSET,
+    }
+    references = {key: ObjectIdentity(workspaceId, kind, key).Reference()
+                  for key, kind in keys.items()}
+    assert receipt["objects"] == references, "Sample object identities changed or collided"
+    stored = {item.Reference(): item for item in saved.Objects()}
+    assert set(stored) == {*references.values(), existing.Reference()}, (
+        "Canonical model did not retain both inventories and the existing record"
+    )
+    relations = {item.kind: item for item in saved.relations}
+    assert len(saved.relations) == 3 and set(relations) == {
+        RelationKind.USES_TECHNOLOGY, RelationKind.CONTAINS, RelationKind.DEPLOYED_ON,
+    }, "Stored inventory acquired unexpected relation types"
+    computeKey = "robotics/compute-unit/example-compute-unit"
+    expectedEndpoints = {
+        RelationKind.USES_TECHNOLOGY: ("192.0.2.10", "example-inventory-agent"),
+        RelationKind.CONTAINS: ("robotics/robot/example-robot", computeKey),
+        RelationKind.DEPLOYED_ON: ("robotics/firmware/example-firmware", computeKey),
+    }
+
+    for kind, (sourceKey, targetKey) in expectedEndpoints.items():
+        relation = relations[kind]
+        assert (relation.source_reference, relation.target_reference) == (
+            references[sourceKey], references[targetKey],
+        ), "A stored typed edge was reversed or had the wrong endpoint"
+
+    assert receipt["relations"] == {item.kind.value: item.Reference()
+                                    for item in saved.relations}, "Receipt lost stored relations"
+
+    query = LensQuery(
+        object_kinds=(ObjectKind.ASSET,),
+        relation_kinds=(RelationKind.CONTAINS, RelationKind.DEPLOYED_ON),
+        attributes_match={"domain_profile": "robotics"},
+    )
+    roboticsView = ResolveLens("devsecops").Project(saved, query)
+    assert set(roboticsView["object_references"]) == {
+        ref for key, ref in references.items() if key.startswith("robotics/")
+    }, "Shared lens did not select the typed robotics assets"
+    assert set(roboticsView["relation_references"]) == {
+        relations[RelationKind.CONTAINS].Reference(),
+        relations[RelationKind.DEPLOYED_ON].Reference(),
+    }, "Shared lens did not expose both passive inventory relations"
+
+    relocated = tmp_path / "relocated"
+    workspace.rename(relocated)
+    reopened = LocalModelStore(relocated).Open()
+    assert reopened == saved, "Workspace round trip changed inventory, identity or attribution"
+    evidence = LocalEvidenceStore(relocated / "evidence")
+    documents = {
+        "synthetic.it-inventory": (
+            b'{"host":"192.0.2.10","uses_technology":"example-inventory-agent"}'
+        ),
+        "synthetic.robotics-inventory": (
+            b'{"contains":["example-robot","example-compute-unit"],'
+            b'"deployed_on":["example-firmware","example-compute-unit"]}'
+        ),
+    }
+    assert set(receipt["evidence"]) == set(documents), "Both immutable source records must be saved"
+    itSubjects = {references["192.0.2.10"], references["example-inventory-agent"],
+                  relations[RelationKind.USES_TECHNOLOGY].Reference()}
+    roboticsSubjects = (set(references.values()) | set(receipt["relations"].values())) - itSubjects
+    entities = {item.Reference(): item for item in (*reopened.objects, *reopened.relations)}
+
+    for sourceId, subjects in (("synthetic.it-inventory", itSubjects),
+                               ("synthetic.robotics-inventory", roboticsSubjects)):
+        record = evidence.Get(receipt["evidence"][sourceId])
+        assert record.provenance.workspace_id == workspaceId, "Evidence lost its owning workspace"
+        assert record.provenance.source_id == sourceId, "Evidence lost original source attribution"
+        assert evidence.Read(record.reference) == documents[sourceId], "Original bytes changed"
+        observations = [item for item in reopened.observations
+                        if item.provenance.source_id == sourceId]
+        assert {item.subject_reference for item in observations} == subjects, (
+            "Attributed observations were lost or incorrectly shared across inventory sources"
+        )
+        assert all(
+            item.provenance.evidence_references == (record.reference,)
+            and entities[item.subject_reference].provenance == (item.provenance,)
+            for item in observations
+        ), "Entity and observation attribution must agree on their original evidence"
+
+    before = {path.relative_to(relocated): path.read_bytes()
+              for path in relocated.rglob("*") if path.is_file()}
+    RunRoboticsExample(relocated, monkeypatch)
+    assert json.loads(capsys.readouterr().out) == receipt, "Relocated exact replay changed receipts"
+    assert {path.relative_to(relocated): path.read_bytes()
+            for path in relocated.rglob("*") if path.is_file()} == before, (
+        "Exact replay changed authoritative workspace, model or evidence bytes"
+    )
