@@ -79,6 +79,7 @@ class RelationKind(StrEnum):
     EXPOSES = "exposes"
     USES_TECHNOLOGY = "uses-technology"
     RELATED_TO = "related-to"
+    DEPLOYED_ON = "deployed-on"
 
 
 def CanonicalModelJson(value: object) -> bytes:
@@ -446,6 +447,13 @@ class Relation:
 
         object.__setattr__(self, "attributes", ModelAttributes(self.attributes))
         object.__setattr__(self, "provenance", ProvenanceCollection(self.provenance))
+
+        if self.kind is RelationKind.DEPLOYED_ON:
+            if self.source_reference == self.target_reference:
+                raise ValueError("a deployed-on relation requires distinct endpoints")
+
+            if not any(record.evidence_references for record in self.provenance):
+                raise ValueError("a deployed-on relation requires evidence references")
 
     def Reference(self) -> str:
         """Return a stable edge identity independent of mutable attributes and provenance.

@@ -41,9 +41,10 @@ state and remains a separate execution control.
 
 Typed `Relation` values link existing same-workspace objects through
 `RelationKind`: `contains`, `resolves-to`, `has-port`, `hosts-service`, `exposes`,
-`uses-technology`, and `related-to`. They express reported relationships, not proof
-of reachability, exploitability, or authorization. A relation ID uses its kind and
-ordered endpoint IDs; mutable edge attributes do not change identity.
+`uses-technology`, `related-to`, and `deployed-on`. They express reported
+relationships with their own attribution. Reachability, exploitability, and
+authorization require their own contracts and evidence. A relation ID uses its
+kind and ordered endpoint IDs. Mutable edge attributes do not change identity.
 
 `Observation` records are content addressed and retain one attributed fact.
 `ModelProvenance` records hold source/run references, an offset-aware observation
@@ -74,15 +75,62 @@ can query `ModelState.Objects()` or filter by a typed `ObjectKind`. Future TUI,
 graph, domain-profile, and index consumers must query the same snapshot; they must
 not establish another authoritative model.
 
-The generic Asset identity/attributes and typed relationship boundary leave room
-for future domain profiles under [ADR 0011](adr/0011-domain-profiles-for-robotics-and-cyber-physical-systems.md).
-Robotics/CPS objects and graph analysis are not implemented by this foundation.
-New object/relation kinds require an explicit schema/compatibility decision.
-Unknown kind values are rejected rather than silently stored as extensions.
+The generic Asset identity and typed relationship boundary support domain profiles.
+New object and relation kinds require an explicit compatibility decision. Unknown
+kind values are rejected when decoding model records.
 
 [Offline MCP inventory](MCP_INVENTORY.md) uses the existing Service and Asset
 identity families. Its versioned descriptor metadata and snapshot observations
 retain section completeness and verified redacted source context.
+
+## Passive robotics inventory
+
+Under [ADR 0011](adr/0011-domain-profiles-for-robotics-and-cyber-physical-systems.md),
+`fuzzy1337.robotics_inventory` provides Experimental constructors for three
+inventory roles. Each is an `ObjectKind.ASSET` with `domain_profile="robotics"`,
+its `robotics_kind` value, and an identity key `robotics/<role>/<key>`. The
+caller supplies a stable workspace-local key within the role. Use these key
+prefixes for robotics records in the workspace. An existing Asset with an exact
+matching key has the same identity and receives the usual attribute and
+provenance update. Identity excludes mutable metadata and provenance.
+
+| Role           | Inventory record   |
+| -------------- | ------------------ |
+| `robot`        | Robot asset        |
+| `compute-unit` | Compute unit asset |
+| `firmware`     | Firmware artifact  |
+
+Constructors accept two directed relationships with distinct relation IDs.
+
+| Relation      | Source     | Destination    |
+| ------------- | ---------- | -------------- |
+| `contains`    | `robot`    | `compute-unit` |
+| `deployed-on` | `firmware` | `compute-unit` |
+
+Both constructors require supplied provenance with an evidence reference. A
+relation also requires matching endpoint roles and the same workspace. Deployment
+records a supplied inventory fact. The constructor performs no evidence reads
+or hardware operations. The evidence store handles byte verification and
+`ModelState.Apply` checks that relation endpoints exist in the resulting model.
+The shared model requires distinct endpoints and evidence references on every
+`deployed-on` relation, including when a model is reopened. The robotics builder
+enforces the profile-specific endpoint roles.
+The constructors return the same `SecurityObject` and `Relation` used by IT
+inventory. Read them through `ModelState.Objects(ObjectKind.ASSET)`, the snapshot's
+relations, or an explicit typed `LensQuery` in an existing workflow lens.
+
+`deployed-on` is an additive Experimental relation kind. Existing model and lens
+documents retain their semantics at schema version 1. Readers predating this
+addition reject documents containing the new value. The offline reachability
+projection requires explicit `related-to` transitions, so neither inventory edge
+qualifies. The [synthetic example](examples/robotics_inventory.py) records and
+reopens the inventory alongside ordinary IT objects. Set `$workspace` to a new
+directory dedicated to this example.
+
+```bash
+1337 workspace create "$workspace" --id robotics-example --name "Synthetic robotics inventory"
+python docs/examples/robotics_inventory.py "$workspace"
+```
 
 ## Portable persistence
 

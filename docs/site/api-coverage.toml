@@ -757,6 +757,13 @@ mode = "authored"
 page = "api/fuzzy1337.model.md"
 
 [[surfaces]]
+# Experimental offline constructors over the canonical model.
+module = "fuzzy1337.robotics_inventory"
+source = "src/fuzzy1337/robotics_inventory.py"
+mode = "authored"
+page = "api/fuzzy1337.robotics_inventory.md"
+
+[[surfaces]]
 module = "fuzzy1337.journeys"
 source = "src/fuzzy1337/journeys.py"
 mode = "authored"
