@@ -5,12 +5,37 @@
 ![Fuzzy Technologies 的 1337 Security Workbench](assets/images/1337-logo.png)
 
 社区版 Python 接口可以重新打开已保存的工作区，将发现追溯到留存的证据，
-并为同事或 CI 作业导出离线报告。开发扩展前，请查阅
-[兼容性政策](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/COMPATIBILITY.md)，
-确认所用接口的稳定性等级。
+并为同事或 CI 作业导出离线报告。
 
-构建过程对安装在干净环境中的 wheel 进行静态分析，并据此生成 API 条目。
-俄语和简体中文页面会明确标出尚无当前获批译文时所用的英文内容。
+## 创建并重新打开工作区 { #create-and-reopen-a-workspace }
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
+
+with TemporaryDirectory(prefix="1337-demo-") as directory:
+    store = LocalWorkspaceStore(Path(directory) / "workspace")
+    initial = store.Create(WorkspaceConfiguration("Synthetic demo"), "synthetic-demo")
+    store.Save(initial)
+    print(store.Open().revision)
+```
+
+示例输出 `1` 并清理临时工作区。
+
+## 选择接口 { #choose-an-interface }
+
+| 任务        | 常用 Python 导入项                                                                                                                                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 打开已保存的工作区 | 从 `fuzzy1337.workspace` 导入 [`LocalWorkspaceStore`](api/fuzzy1337.workspace.md#fuzzy1337.workspace.LocalWorkspaceStore.Open)。                                                                                     |
+| 验证报告关联的证据 | 从 `fuzzy1337.reporting` 导入 [`ReportSnapshot`](api/fuzzy1337.reporting.md#fuzzy1337.reporting.ReportSnapshot) 和 [`VerifyReportEvidence`](api/fuzzy1337.reporting.md#fuzzy1337.reporting.VerifyReportEvidence)。    |
+| 查看发现      | 从 `fuzzy1337.model` 导入 [`LocalModelStore`](api/fuzzy1337.model.md#fuzzy1337.model.LocalModelStore.Open)，从 `fuzzy1337.findings` 导入 [`Findings`](api/fuzzy1337.findings.md#fuzzy1337.findings.Findings)。           |
+| 导出离线报告    | 从 `fuzzy1337.report_formats` 导入 [`RenderHtml`](api/fuzzy1337.report_formats.md#fuzzy1337.report_formats.RenderHtml) 或 [`SerializeJson`](api/fuzzy1337.report_formats.md#fuzzy1337.report_formats.SerializeJson)。 |
+
+这些接口的稳定性等级为 Experimental。开发扩展前，请查阅
+[兼容性政策](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/COMPATIBILITY.md)。
+对目标发起检查时，须满足[范围 API](api/fuzzy1337.scope.md)与执行策略规定的授权要求。
 
 <a id="start-with-a-saved-report"></a>
 
@@ -56,31 +81,10 @@ python -m fuzzy1337 report export portal-review/workspace --format json --output
 使用开发版 wheel 时，请保留经过审查的确切 Git 提交和 wheel 文件。
 多个开发构建可能使用同一个软件包版本号。
 
-## 选择接口 { #choose-an-interface }
-
-请参阅[工作区 API](api/fuzzy1337.workspace.md)、[范围 API](api/fuzzy1337.scope.md)、
-[模型 API](api/fuzzy1337.model.md) 和 [证据 API](api/fuzzy1337.evidence.md)。
-这些接口的稳定性等级为 Experimental。执行检查须满足范围和策略约定的
-授权要求。
-
-### 创建并重新打开工作区 { #create-and-reopen-a-workspace }
-
-```python
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
-from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
-
-with TemporaryDirectory(prefix="1337-demo-") as directory:
-    store = LocalWorkspaceStore(Path(directory) / "workspace")
-    initial = store.Create(WorkspaceConfiguration("Synthetic demo"), "synthetic-demo")
-    store.Save(initial)
-    print(store.Open().revision)
-```
-
-示例输出 `1` 并清理临时工作区。
-
 ## 覆盖规则 { #coverage-rule }
+
+构建过程对安装在干净环境中的 wheel 进行静态分析，并据此生成 API 条目。
+俄语和简体中文页面会明确标出尚无当前获批译文时所用的英文内容。
 
 API 覆盖清单为每个项目模块指定编写的参考页面或说明排除理由。
 搜索索引包含所有已编写参考文档的模块。构建过程使用行内公式 $x$
@@ -95,6 +99,7 @@ $$
 ## 产品网站与文档语言 { #product-site-and-language-routes }
 
 - [产品概览](/1337/zh-cn/)
+- [文档版本](/1337/versions/zh-cn/)
 - [English API reference](/1337/api/latest/en/)
 - [Русский](/1337/api/latest/ru/)
 - [简体中文](/1337/api/latest/zh-cn/)

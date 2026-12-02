@@ -6,12 +6,37 @@
 
 Use the Community Python interfaces to reopen a saved workspace, trace Findings
 to retained evidence, and export an offline report for a colleague or a CI job.
-Before building an extension, check the [compatibility policy](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/COMPATIBILITY.md)
-for the stability of the specific interface you plan to use.
 
-The reference derives its generated API entries from static analysis of a
-clean-installed wheel. The Russian and Simplified Chinese pages label English
-fallback wherever a current translation awaits approval.
+## Create and reopen a workspace { #create-and-reopen-a-workspace }
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
+
+with TemporaryDirectory(prefix="1337-demo-") as directory:
+    store = LocalWorkspaceStore(Path(directory) / "workspace")
+    initial = store.Create(WorkspaceConfiguration("Synthetic demo"), "synthetic-demo")
+    store.Save(initial)
+    print(store.Open().revision)
+```
+
+This prints `1` and cleans up the temporary workspace.
+
+## Choose an interface { #choose-an-interface }
+
+| Task                               | Common Python imports                                                                                                                                                                                             |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open a saved workspace             | [`LocalWorkspaceStore`](api/fuzzy1337.workspace.md#fuzzy1337.workspace.LocalWorkspaceStore.Open) from `fuzzy1337.workspace`.                                                                                      |
+| Verify evidence linked to a report | [`ReportSnapshot`](api/fuzzy1337.reporting.md#fuzzy1337.reporting.ReportSnapshot) and [`VerifyReportEvidence`](api/fuzzy1337.reporting.md#fuzzy1337.reporting.VerifyReportEvidence) from `fuzzy1337.reporting`.   |
+| Review findings                    | [`LocalModelStore`](api/fuzzy1337.model.md#fuzzy1337.model.LocalModelStore.Open) from `fuzzy1337.model` and [`Findings`](api/fuzzy1337.findings.md#fuzzy1337.findings.Findings) from `fuzzy1337.findings`.        |
+| Export offline reports             | [`RenderHtml`](api/fuzzy1337.report_formats.md#fuzzy1337.report_formats.RenderHtml) or [`SerializeJson`](api/fuzzy1337.report_formats.md#fuzzy1337.report_formats.SerializeJson) from `fuzzy1337.report_formats`. |
+
+These interfaces are Experimental. Before building an extension, check the
+[compatibility policy](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/COMPATIBILITY.md)
+for the interface you plan to use. Checks that contact a target require the
+execution authority defined by the [scope API](api/fuzzy1337.scope.md) and policy contracts.
 
 <a id="start-with-a-saved-report"></a>
 
@@ -60,31 +85,11 @@ report.
 For a development wheel, retain the exact reviewed Git commit and wheel file.
 Multiple development wheels can share a package version.
 
-## Choose an interface { #choose-an-interface }
-
-See the [workspace API](api/fuzzy1337.workspace.md), [scope API](api/fuzzy1337.scope.md),
-[model API](api/fuzzy1337.model.md), and [evidence API](api/fuzzy1337.evidence.md).
-These interfaces are Experimental. Execution requires the authority defined by
-the scope and policy contracts.
-
-### Create and reopen a workspace { #create-and-reopen-a-workspace }
-
-```python
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
-from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
-
-with TemporaryDirectory(prefix="1337-demo-") as directory:
-    store = LocalWorkspaceStore(Path(directory) / "workspace")
-    initial = store.Create(WorkspaceConfiguration("Synthetic demo"), "synthetic-demo")
-    store.Save(initial)
-    print(store.Open().revision)
-```
-
-This prints `1` and cleans up the temporary workspace.
-
 ## Coverage rule { #coverage-rule }
+
+The reference derives its generated API entries from static analysis of a
+clean-installed wheel. The Russian and Simplified Chinese pages label English
+fallback wherever a current translation awaits approval.
 
 The API coverage manifest classifies each first-party module as an authored
 reference surface or a documented exclusion. Search indexes every documented
@@ -100,6 +105,7 @@ $$
 ## Product site and language routes { #product-site-and-language-routes }
 
 - [Product overview](/1337/)
+- [Documentation versions](/1337/versions/en/)
 - [English API reference](/1337/api/latest/en/)
 - [Russian API reference](/1337/api/latest/ru/)
 - [Simplified Chinese API reference](/1337/api/latest/zh-cn/)

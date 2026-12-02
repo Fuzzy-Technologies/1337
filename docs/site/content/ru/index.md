@@ -6,13 +6,39 @@
 
 Интерфейсы Python редакции Community позволяют открывать сохранённые рабочие
 пространства, сопоставлять находки с сохранёнными доказательствами и выгружать
-офлайн-отчёты для коллег или заданий CI. Перед разработкой расширения проверьте
+офлайн-отчёты для коллег или заданий CI.
+
+## Создайте и повторно откройте рабочее пространство { #create-and-reopen-a-workspace }
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
+
+with TemporaryDirectory(prefix="1337-demo-") as directory:
+    store = LocalWorkspaceStore(Path(directory) / "workspace")
+    initial = store.Create(WorkspaceConfiguration("Synthetic demo"), "synthetic-demo")
+    store.Save(initial)
+    print(store.Open().revision)
+```
+
+Пример выводит `1` и удаляет временное рабочее пространство.
+
+## Выберите интерфейс { #choose-an-interface }
+
+| Задача                                        | Что импортировать                                                                                                                                                                                                |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Открыть сохранённое рабочее пространство      | [`LocalWorkspaceStore`](api/fuzzy1337.workspace.md#fuzzy1337.workspace.LocalWorkspaceStore.Open) из `fuzzy1337.workspace`.                                                                                       |
+| Проверить доказательства, связанные с отчётом | [`ReportSnapshot`](api/fuzzy1337.reporting.md#fuzzy1337.reporting.ReportSnapshot) и [`VerifyReportEvidence`](api/fuzzy1337.reporting.md#fuzzy1337.reporting.VerifyReportEvidence) из `fuzzy1337.reporting`.      |
+| Просмотреть находки                           | [`LocalModelStore`](api/fuzzy1337.model.md#fuzzy1337.model.LocalModelStore.Open) из `fuzzy1337.model` и [`Findings`](api/fuzzy1337.findings.md#fuzzy1337.findings.Findings) из `fuzzy1337.findings`.             |
+| Экспортировать офлайн-отчёт                   | [`RenderHtml`](api/fuzzy1337.report_formats.md#fuzzy1337.report_formats.RenderHtml) или [`SerializeJson`](api/fuzzy1337.report_formats.md#fuzzy1337.report_formats.SerializeJson) из `fuzzy1337.report_formats`. |
+
+У этих интерфейсов статус Experimental. Перед разработкой расширения проверьте
 статус стабильности нужного интерфейса в
 [политике совместимости](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/COMPATIBILITY.md).
-
-Справочные сведения об API формируются статическим анализом пакета,
-установленного из wheel в чистую среду. На страницах на русском и упрощённом
-китайском английский текст явно помечен до утверждения актуального перевода.
+Для проверок с обращением к цели требуются полномочия, предусмотренные
+контрактами [области проверки](api/fuzzy1337.scope.md) и политики.
 
 <a id="start-with-a-saved-report"></a>
 
@@ -65,33 +91,11 @@ python -m fuzzy1337 report export portal-review/workspace --format json --output
 коммит Git и файл wheel. У нескольких сборок из ветки разработки может быть
 одинаковая версия пакета.
 
-## Выберите интерфейс { #choose-an-interface }
-
-См. [API рабочего пространства](api/fuzzy1337.workspace.md),
-[API области проверки](api/fuzzy1337.scope.md),
-[API модели](api/fuzzy1337.model.md) и
-[API доказательств](api/fuzzy1337.evidence.md).
-У этих интерфейсов статус Experimental. Для выполнения проверок требуются
-полномочия, предусмотренные контрактами области проверки и политики.
-
-### Создайте и повторно откройте рабочее пространство { #create-and-reopen-a-workspace }
-
-```python
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
-from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
-
-with TemporaryDirectory(prefix="1337-demo-") as directory:
-    store = LocalWorkspaceStore(Path(directory) / "workspace")
-    initial = store.Create(WorkspaceConfiguration("Synthetic demo"), "synthetic-demo")
-    store.Save(initial)
-    print(store.Open().revision)
-```
-
-Пример выводит `1` и удаляет временное рабочее пространство.
-
 ## Правило покрытия { #coverage-rule }
+
+Справочные сведения об API формируются статическим анализом пакета,
+установленного из wheel в чистую среду. На страницах на русском и упрощённом
+китайском английский текст явно помечен до утверждения актуального перевода.
 
 Реестр покрытия API указывает для каждого модуля проекта справочную страницу
 или документированное исключение. Поиск индексирует все документированные
@@ -107,6 +111,7 @@ $$
 ## Сайт продукта и языки справочника { #product-site-and-language-routes }
 
 - [Обзор продукта](/1337/ru/)
+- [Версии документации](/1337/versions/ru/)
 - [English API reference](/1337/api/latest/en/)
 - [Русский](/1337/api/latest/ru/)
 - [简体中文](/1337/api/latest/zh-cn/)
