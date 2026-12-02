@@ -1,0 +1,168 @@
+/* SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
+ * SPDX-License-Identifier: Apache-2.0
+ * Keep the reference palette aligned with static/style.css and static/light.css.
+ */
+
+body {
+  --md-text-font-family: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --md-code-font-family: var(--md-text-font-family);
+}
+
+body:lang(zh) {
+  --md-text-font-family: "Fira Code", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
+    "Noto Sans SC", "Source Han Sans SC", ui-monospace, monospace;
+}
+
+[data-md-color-scheme="slate"] {
+  --reference-page: #07090d;
+  --reference-panel: #0b1117;
+  --reference-code: #101820;
+  --reference-text: #b9dce8;
+  --reference-strong: #edf7fa;
+  --reference-muted: #7f9da8;
+  --reference-heading: #55e7ff;
+  --reference-link: #ff5bd8;
+  --reference-link-hover: #ff7ae4;
+  --reference-focus: #5dff8d;
+  --reference-border: #29434e;
+  --reference-highlight: #20333f;
+  --md-code-hl-special-color: #ff818f;
+  --md-code-hl-constant-color: #c4a8ff;
+}
+
+[data-md-color-scheme="default"] {
+  color-scheme: light;
+  --reference-page: #f4f8fa;
+  --reference-panel: #fff;
+  --reference-code: #e9f2f6;
+  --reference-text: #18323d;
+  --reference-strong: #102a34;
+  --reference-muted: #4d6570;
+  --reference-heading: #006674;
+  --reference-link: #9b227a;
+  --reference-link-hover: #74155b;
+  --reference-focus: #136835;
+  --reference-border: #a1bbc5;
+  --reference-highlight: #d3eaf1;
+  --md-code-hl-special-color: #a72641;
+  --md-code-hl-constant-color: #5f3d9b;
+}
+
+[data-md-color-scheme] {
+  --md-default-bg-color: var(--reference-page);
+  --md-default-fg-color: var(--reference-text);
+  --md-default-fg-color--light: var(--reference-muted);
+  --md-default-fg-color--lighter: var(--reference-muted);
+  --md-default-fg-color--lightest: var(--reference-border);
+  --md-primary-fg-color: var(--reference-panel);
+  --md-primary-bg-color: var(--reference-heading);
+  --md-primary-bg-color--light: var(--reference-muted);
+  --md-accent-fg-color: var(--reference-heading);
+  --md-accent-fg-color--transparent: var(--reference-highlight);
+  --md-accent-bg-color: var(--reference-page);
+  --md-typeset-a-color: var(--reference-link);
+  --md-typeset-table-color: var(--reference-border);
+  --md-typeset-table-color--light: var(--reference-highlight);
+  --md-typeset-mark-color: var(--reference-highlight);
+  --md-code-bg-color: var(--reference-code);
+  --md-code-bg-color--light: var(--reference-code);
+  --md-code-bg-color--lighter: var(--reference-code);
+  --md-code-fg-color: var(--reference-strong);
+  --md-code-hl-color: var(--reference-heading);
+  --md-code-hl-color--light: var(--reference-highlight);
+  --md-code-hl-number-color: var(--reference-focus);
+  --md-code-hl-string-color: var(--reference-focus);
+  --md-code-hl-keyword-color: var(--reference-link);
+  --md-code-hl-function-color: var(--reference-heading);
+  --md-footer-bg-color: var(--reference-panel);
+  --md-footer-bg-color--dark: var(--reference-panel);
+  --md-footer-fg-color: var(--reference-text);
+  --md-footer-fg-color--light: var(--reference-text);
+  --md-footer-fg-color--lighter: var(--reference-muted);
+}
+
+body[data-md-color-scheme="slate"] {
+  background-image:
+    radial-gradient(ellipse at 14% 0, #00eaff0d, transparent 38rem),
+    radial-gradient(ellipse at 86% 10%, #ff5bd80b, transparent 32rem);
+}
+
+.md-header {
+  border-bottom: 1px solid var(--reference-border);
+  box-shadow: none;
+}
+
+.md-search__form {
+  background-color: var(--reference-code);
+}
+
+/* Material uses its lightest foreground token as a background on these controls. */
+.md-search-result__meta,
+.md-nav--primary .md-nav[data-md-level] > .md-nav__title,
+.md-select__link:focus {
+  background-color: var(--reference-highlight);
+}
+
+.md-footer {
+  border-top: 1px solid var(--reference-border);
+}
+
+.md-typeset {
+  font-size: .76rem;
+  line-height: 1.65;
+}
+
+.md-typeset :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--reference-heading);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset h1 {
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+}
+
+.md-typeset h2 {
+  padding-bottom: .3em;
+  border-bottom: 1px solid var(--reference-border);
+}
+
+.md-typeset strong {
+  color: var(--reference-strong);
+}
+
+.md-typeset :is(p, li, dd, td, th) a,
+.md-footer .md-copyright a {
+  color: var(--reference-link);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.md-typeset :is(p, li, dd, td, th) a:is(:hover, :focus-visible),
+.md-footer .md-copyright a:is(:hover, :focus-visible) {
+  color: var(--reference-link-hover);
+}
+
+.md-typeset a > code {
+  color: inherit;
+}
+
+.md-typeset pre > code {
+  border: 1px solid var(--reference-border);
+  border-radius: .3rem;
+}
+
+.md-typeset table:not([class]) {
+  background-color: var(--reference-panel);
+}
+
+.md-nav__item .md-nav__link--active {
+  color: var(--reference-heading);
+  font-weight: 600;
+}
+
+:is(a, button, input, pre, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--reference-focus);
+  outline-offset: 3px;
+}
