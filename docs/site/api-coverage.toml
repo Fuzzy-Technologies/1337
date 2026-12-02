@@ -1778,6 +1778,10 @@ symbol = "fuzzy1337.web_saved_scan.SummarizeScanReview"
 reason = "Internal part of the saved web scan workflow."
 
 [[exclusions]]
+symbol = "fuzzy1337.web_saved_scan.ValidateSavedWebScan"
+reason = "Internal validation of retained redacted saved web scan records."
+
+[[exclusions]]
 symbol = "fuzzy1337.web_saved_scan_model.SavedWebInput"
 reason = "Internal part of the saved web scan workflow."
 

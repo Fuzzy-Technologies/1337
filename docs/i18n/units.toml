@@ -30386,7 +30386,7 @@ state = "missing"
 id = "page:api.fuzzy1337.web-saved-scan-model"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.web_saved_scan_model.md"
-sourceHash = "sha256:fedf065c23c4a691b8027c66e6abae29078ec960ec2307cb7de4cbb8c1efc9bd"
+sourceHash = "sha256:56560b6ea61afac0895f1ab91b9a1c6b7fe17b3a6943de1cffa9b8079521051c"
 reviewClass = "technical"
 
 [units.translations.ru]
@@ -30477,7 +30477,7 @@ state = "missing"
 id = "symbol:fuzzy1337.web_saved_scan_model.PersistSavedWebScan"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_saved_scan_model.py"
-sourceHash = "sha256:97d81d7b76e0282ff8acbbc50a4e01f8f70b2cc97906a55d5ee7d6b703838b21"
+sourceHash = "sha256:563faace7885bc76c8d81d63c373475aeb3711b6b80fa07c1db05295ddba3294"
 reviewClass = "technical"
 
 [units.translations.ru]

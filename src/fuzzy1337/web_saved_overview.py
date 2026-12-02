@@ -8,15 +8,12 @@ from __future__ import annotations
 import re
 from typing import TypedDict, cast
 
-from fuzzy1337.captured_web import MAX_MARKUP_TOKENS
-from fuzzy1337.web_saved_scan import MAX_SAVED_WEB_SCAN_INPUTS
+from fuzzy1337.web_saved_scan import ValidateSavedWebScan
 
 __all__ = ["BuildSavedWebOverview"]
 
 _INVALID_OVERVIEW = "saved web overview requires a verified scan and matching receipt"
-_DIGEST = re.compile(r"[0-9a-f]{64}")
 _RECORD_ID = re.compile(r"sha256:[0-9a-f]{64}")
-_MAX_COOKIE_OCCURRENCES = 128
 _PROFILES = {
     "redirect": ("Redirect", "Redirect classification from the saved response."),
     "session": ("Session", "Cookie and form posture from the supplied facts."),
@@ -25,61 +22,52 @@ _PROFILES = {
 _OBSERVATIONS = {
     "redirect": {
         "https-downgrade": (
-            "HTTPS downgrade", "The saved redirect points from HTTPS to HTTP.", 1,
+            "HTTPS downgrade", "The saved redirect points from HTTPS to HTTP.",
         ),
         "cross-origin-redirect": (
-            "Cross-origin redirect", "The saved redirect points to a different origin.", 1,
+            "Cross-origin redirect", "The saved redirect points to a different origin.",
         ),
         "missing-redirect-location": (
-            "Missing redirect location", "The saved redirect has no Location field.", 1,
+            "Missing redirect location", "The saved redirect has no Location field.",
         ),
     },
     "session": {
         "missing-secure": (
             "Missing Secure", "An applicable cookie is missing the Secure attribute.",
-            _MAX_COOKIE_OCCURRENCES,
         ),
         "missing-http-only": (
             "Missing HttpOnly", "An applicable cookie is missing the HttpOnly attribute.",
-            _MAX_COOKIE_OCCURRENCES,
         ),
         "missing-explicit-same-site": (
             "Missing explicit SameSite", "An applicable cookie omits the SameSite attribute.",
-            _MAX_COOKIE_OCCURRENCES,
         ),
         "invalid-same-site": (
             "Invalid SameSite", "An applicable cookie has an unsupported SameSite value.",
-            _MAX_COOKIE_OCCURRENCES,
         ),
         "same-site-none-without-secure": (
             "SameSite=None without Secure",
             "An applicable cookie declares SameSite=None and omits the required Secure flag.",
-            _MAX_COOKIE_OCCURRENCES,
         ),
         "http-document": (
             "HTTP form document", "The supplied document URL for a saved form uses HTTP.",
-            MAX_MARKUP_TOKENS,
         ),
         "http-submit": (
             "HTTP form submission", "A saved form specifies an HTTP submission destination.",
-            MAX_MARKUP_TOKENS,
         ),
         "password-in-get": (
             "Password field in GET form", "A saved form with a password field uses GET.",
-            MAX_MARKUP_TOKENS,
         ),
         "cross-origin-submit": (
             "Cross-origin form submission",
             "A saved form specifies a submission destination on a different origin.",
-            MAX_MARKUP_TOKENS,
         ),
     },
     "cache": {
         "sensitive-cache-missing-no-store": (
-            "Missing no-store", "A response marked sensitive lacks the no-store directive.", 1,
+            "Missing no-store", "A response marked sensitive lacks the no-store directive.",
         ),
         "sensitive-cache-explicit-shared": (
-            "Shared caching permitted", "A response marked sensitive permits shared caching.", 1,
+            "Shared caching permitted", "A response marked sensitive permits shared caching.",
         ),
     },
 }
@@ -149,20 +137,21 @@ def BuildSavedWebOverview(
             context does not match the ordered input digests.
     """
 
-    if type(scan) is not dict or type(receipt) is not dict or type(bundledDemo) is not bool:
+    if type(receipt) is not dict or type(bundledDemo) is not bool:
         raise ValueError(_INVALID_OVERVIEW)
 
-    inputs, counts = scan.get("inputs"), scan.get("counts")
-    version = scan.get("schema_version")
+    try:
+        snapshot = ValidateSavedWebScan(scan)
+
+    except ValueError:
+        raise ValueError(_INVALID_OVERVIEW) from None
+
+    inputs = cast(list[dict[str, object]], snapshot["inputs"])
     evidenceId = receipt.get("evidence_record_id")
     workspaceRevision = receipt.get("workspace_revision")
     modelRevision = receipt.get("model_revision")
 
-    if type(inputs) is not list or not 1 <= len(inputs) <= MAX_SAVED_WEB_SCAN_INPUTS or (
-        type(counts) is not dict or type(version) is not int or version != 1
-        or scan.get("profile") != "saved-http-posture.v1"
-        or scan.get("source_kind") != "operator-supplied"
-    ) or (
+    if (
         type(evidenceId) is not str or not _RECORD_ID.fullmatch(evidenceId)
         or type(workspaceRevision) is not int or workspaceRevision < 0
         or type(modelRevision) is not int or modelRevision < 0
@@ -170,7 +159,7 @@ def BuildSavedWebOverview(
         raise ValueError(_INVALID_OVERVIEW)
 
     rows: list[dict[str, object]] = []
-    digests: dict[str, None] = {}
+    digests: list[str] = []
     findings: dict[str, OverviewFinding] = {}
     metrics = dict(inputs=len(inputs), assessed=0, unknown=0, findings=0, observations=0)
     outcomes = dict.fromkeys(("flagged", "no-observation", "unknown"), 0)
@@ -179,31 +168,16 @@ def BuildSavedWebOverview(
     }
 
     for position, item in enumerate(inputs, start=1):
-        if type(item) is not dict:
-            raise ValueError(_INVALID_OVERVIEW)
-
-        rowPosition, profile, status = item.get("position"), item.get("profile"), item.get("status")
-        digest, observations = item.get("input_sha256"), item.get("observations")
-
-        if type(rowPosition) is not int or rowPosition != position or (
-            type(profile) is not str or profile not in _PROFILES
-        ) or (type(status) is not str or status not in ("assessed", "unknown")) or (
-            type(digest) is not str or not _DIGEST.fullmatch(digest) or digest in digests
-        ) or type(observations) is not dict:
-            raise ValueError(_INVALID_OVERVIEW)
-
+        profile = cast(str, item["profile"])
+        status = cast(str, item["status"])
+        digest = cast(str, item["input_sha256"])
+        observations = cast(dict[str, int], item["observations"])
         rowObservations: list[dict[str, object]] = []
         descriptions = _OBSERVATIONS[profile]
 
-        if any(type(code) is not str or code not in descriptions for code in observations):
-            raise ValueError(_INVALID_OVERVIEW)
-
         for code in sorted(observations):
             occurrences = observations[code]
-            title, detail, limit = descriptions[code]
-
-            if type(occurrences) is not int or not 1 <= occurrences <= limit:
-                raise ValueError(_INVALID_OVERVIEW)
+            title, detail = descriptions[code]
 
             if code not in findings:
                 findings[code] = {
@@ -222,7 +196,7 @@ def BuildSavedWebOverview(
         else:
             outcome = "flagged" if rowObservations else "no-observation"
 
-        digests[digest] = None
+        digests.append(digest)
         outcomes[outcome] += 1
         metrics[status] += 1
         metrics["findings"] += len(rowObservations)
@@ -234,12 +208,6 @@ def BuildSavedWebOverview(
             "position": position, "profile": profileName, "label": f"Saved response {position}",
             "detail": detail, "outcome": outcome, "digest": digest, "observations": rowObservations,
         })
-
-    for key in ("assessed", "unknown", "observations"):
-        value = counts.get(key)
-
-        if type(value) is not int or value != metrics[key]:
-            raise ValueError(_INVALID_OVERVIEW)
 
     # The persistence receipt counts source observations, one per saved response.
     findingCount, sourceCount = receipt.get("finding_count"), receipt.get("observation_count")

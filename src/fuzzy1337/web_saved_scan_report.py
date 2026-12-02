@@ -28,6 +28,7 @@ from fuzzy1337.report_formats import RenderHtml, SerializeJson
 from fuzzy1337.scope import LocalScopeStore, ScopeSnapshot
 from fuzzy1337.web_saved_overview import BuildSavedWebOverview
 from fuzzy1337.web_saved_overview_html import RenderSavedWebOverview
+from fuzzy1337.web_saved_scan import ValidateSavedWebScan
 from fuzzy1337.web_saved_scan_model import (
     SAVED_WEB_OBSERVATION_KIND,
     SAVED_WEB_RESULT_ROLE,
@@ -79,9 +80,15 @@ def ReopenSavedWebScan(
     findingCount = RequireWorkspaceInteger(receipt["finding_count"], "finding count")
     observationCount = RequireWorkspaceInteger(receipt["observation_count"], "observation count")
     evidenceId = RequireWorkspaceText(receipt["evidence_record_id"], "evidence record ID")
+
+    try:
+        scanBytes = SavedWebScanEvidence(scan)
+
+    except ValueError:
+        raise DemoFailure("reopen") from None
+
     scope = ScopeSnapshot(SAVED_WEB_SCOPE_ID, SAVED_WEB_WORKSPACE_ID)
     retainedWorkspace = LocalWorkspaceStore(workspace).Open()
-    scanBytes = SavedWebScanEvidence(scan)
     digest = hashlib.sha256(scanBytes).hexdigest()
     reference = EvidenceReference(
         SAVED_WEB_RESULT_ROLE, f"blobs/sha256/{digest}", digest, "application/json", len(scanBytes),
@@ -112,7 +119,7 @@ def ReopenSavedWebScan(
     ):
         raise DemoFailure("reopen")
 
-    expectedModel, _ = ProjectSavedWebScan(scan, record)
+    expectedModel, _ = ProjectSavedWebScan(json.loads(scanBytes), record)
     original = OpenReportInput(workspace)
     model = original.report.state
     sourceObservations = sum(item.kind == SAVED_WEB_OBSERVATION_KIND for item in model.observations)
@@ -207,7 +214,8 @@ def PublishSavedWebScanReports(
         if workspace != root / "workspace":
             raise DemoFailure("reopen")
 
-        original = ReopenSavedWebScan(workspace, scan, receipt)
+        snapshot = ValidateSavedWebScan(scan)
+        original = ReopenSavedWebScan(workspace, snapshot, receipt)
 
     except (EvidenceError, OSError, ReportFailure, ValueError, TypeError,
             OverflowError, RecursionError) as error:
@@ -222,7 +230,7 @@ def PublishSavedWebScanReports(
             raise DemoFailure("report")
 
         overview = RenderSavedWebOverview(BuildSavedWebOverview(
-            scan, receipt, bundledDemo=bundledDemo,
+            snapshot, receipt, bundledDemo=bundledDemo,
         ))
         (root / "reports").mkdir(mode=0o700)
 
@@ -233,7 +241,7 @@ def PublishSavedWebScanReports(
             artifacts.append(name)
 
         PublishReport(root / overviewName, overview)
-        SaveDemoArtifact(root, summaryName, scan, [])
+        SaveDemoArtifact(root, summaryName, snapshot, [])
 
     except ReportFailure as error:
         raise DemoFailure("report", error.status) from error
