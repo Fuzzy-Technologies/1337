@@ -28,15 +28,15 @@ def CopySources(destination: Path) -> Path:
     return destination
 
 
-def test_MissingTranslationsRemainHonest() -> None:
-    """Require missing translation state without fabricated approvals."""
+def test_RepositoryLocaleInventoryIsValid() -> None:
+    """Require every canonical unit to report its actual state for each target locale."""
 
     report = LOCALE.ValidateLocales(ROOT)
 
     assert not report.diagnostics, f"Canonical locale contracts failed: {report.diagnostics}"
     assert report.states, "Locale validator must inventory canonical documentation units"
-    assert all(set(states.values()) == {"missing"} for states in report.states.values()), (
-        "Initial translations must remain explicitly missing"
+    assert all(set(states) == {"ru", "zh-cn"} for states in report.states.values()), (
+        "Each canonical unit must report the Russian and Simplified Chinese states"
     )
 
 
@@ -58,13 +58,15 @@ def test_ApprovalRequiresAccountableReview(tmp_path: Path) -> None:
 
     root = CopySources(tmp_path)
     translated = root / "docs/site/content/ru/index.md"
-    translated.parent.mkdir(parents=True)
-    translated.write_text("Translated contract.\n")
+    translated.parent.mkdir(parents=True, exist_ok=True)
+    translated.write_text("Translated contract.\n", encoding="utf-8")
     manifest = root / "docs/i18n/units.toml"
-    manifest.write_text(manifest.read_text().replace(
-        'state = "missing"',
-        'state = "approved"\npath = "docs/site/content/ru/index.md"\nreviews = []', 1
-    ))
+    records = ReadToml(manifest)
+    page = next(unit for unit in records["units"] if unit["id"] == "page:index")
+    page["translations"]["ru"] = {
+        "state": "approved", "path": translated.relative_to(root).as_posix(), "reviews": [],
+    }
+    WriteToml(manifest, records)
     report = LOCALE.ValidateLocales(root)
 
     assert any("approved state lacks review roles" in item for item in report.diagnostics), (
