@@ -10,17 +10,20 @@ import hashlib
 import json
 import re
 import shutil
+from collections.abc import Sequence
 from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 PRODUCT_SOURCES = (
-    "_config.yml", "_layouts/default.html", "index.md", "llms.txt",
+    "_config.yml", "_includes/archive-api-url.html", "_layouts/default.html",
+    "index.md", "llms.txt",
     "ru/index.md", "sitemap.xml", "static/style.css", "static/light.css", "static/main.js",
     "static/images/1337-logo.png", "zh-cn/index.md", "_layouts/versions.html",
     "versions/en/index.md", "versions/ru/index.md", "versions/zh-cn/index.md",
 )
+LOCAL_API_VERSIONS = ("0.3.0", "0.4.0")
 GUIDE_CUSTODY = ".github/documentation-custody/0.4.0"
 GUIDE_RECEIPT_SHA256 = "6ae8d66884f031782594c434b34387bae61f0e229134d182d596d28069584078"
 GUIDE_ARCHIVE = "guide/0.4.0"
@@ -237,13 +240,17 @@ def ReadArchivedGuide(root: Path, destination: Path, *,
     return archive
 
 
-def PrepareProductSite(root: Path, destination: Path, *, guideCompatibility: bool = False) -> None:
+def PrepareProductSite(
+    root: Path, destination: Path, *, guideCompatibility: bool = False,
+    localApiVersions: Sequence[str] = (),
+) -> None:
     """Stage reviewed product sources and the retained release guide to an absent directory.
 
     Args:
         root: Repository containing the reviewed product sources.
         destination: Disposable staging directory; existing output is rejected.
         guideCompatibility: Fill missing reviewed guide routes required by archived API pages.
+        localApiVersions: API editions selected for inclusion in the composed artifact.
 
     Raises:
         ValueError: Input is missing, symbolic, unverified, or overlaps the output.
@@ -263,6 +270,9 @@ def PrepareProductSite(root: Path, destination: Path, *, guideCompatibility: boo
     if any(parent.is_symlink() for parent in destination.parents):
         raise ValueError("Product output parent must not be a symbolic link")
 
+    if any(version not in LOCAL_API_VERSIONS for version in localApiVersions):
+        raise ValueError("Unsupported local API version")
+
     sources = {name: ReviewedProductSource(root, name, destination) for name in PRODUCT_SOURCES}
     archive = ReadArchivedGuide(root, destination, guideCompatibility=guideCompatibility)
 
@@ -278,6 +288,13 @@ def PrepareProductSite(root: Path, destination: Path, *, guideCompatibility: boo
             target = destination / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
+
+        if localApiVersions:
+            data = destination / "_data"
+            data.mkdir()
+            (data / "local_api_versions.json").write_text(
+                json.dumps(sorted(set(localApiVersions))) + "\n", encoding="utf-8",
+            )
 
     except BaseException:
         shutil.rmtree(destination)
@@ -295,9 +312,12 @@ def Main() -> int:
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--guide-compatibility", action="store_true")
+    parser.add_argument("--local-api-version", action="append", choices=LOCAL_API_VERSIONS,
+                        default=[])
     arguments = parser.parse_args()
     PrepareProductSite(arguments.root, arguments.output,
-                       guideCompatibility=arguments.guide_compatibility)
+                       guideCompatibility=arguments.guide_compatibility,
+                       localApiVersions=arguments.local_api_version)
 
     return 0
 

@@ -164,12 +164,21 @@ jobs:
       - name: Stage only reviewed product site sources
         env:
           API_ARCHIVE_PREVIEW: ${{ steps.api-mode.outputs.preview }}
+          RELEASE_VERSION: ${{ steps.api-mode.outputs.release_version }}
+          RETAINED_ARCHIVE: ${{ steps.api-mode.outputs.retained_archive }}
+          ADDITIONAL_ARCHIVE: ${{ steps.api-mode.outputs.additional_archive }}
         run: |
-          guide_args=()
+          stage_args=()
           if test "$API_ARCHIVE_PREVIEW" = true; then
-            guide_args+=(--guide-compatibility)
+            stage_args+=(--guide-compatibility)
           fi
-          .venv/bin/python tools/prepare_product_site.py --output _build/product-source "${guide_args[@]}"
+          if test -n "$RETAINED_ARCHIVE" || test "$RELEASE_VERSION" = 0.3.0; then
+            stage_args+=(--local-api-version 0.3.0)
+          fi
+          if test -n "$ADDITIONAL_ARCHIVE"; then
+            stage_args+=(--local-api-version 0.4.0)
+          fi
+          .venv/bin/python tools/prepare_product_site.py --output _build/product-source "${stage_args[@]}"
       - name: Build the retained Jekyll product site
         uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1
         with:

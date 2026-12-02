@@ -18,6 +18,7 @@ SITEMAP = ROOT / "sitemap.xml"
 
 SITE_SOURCE_FILES = {
     "_config.yml",
+    "_includes/archive-api-url.html",
     "_layouts/default.html",
     "_layouts/versions.html",
     "index.md",
@@ -403,8 +404,8 @@ def test_VersionsArchivePreservesLocaleAndVersion(language: str) -> None:
     )
 
     for version, section in (("0.4.0", current), ("0.3.0", previous)):
-        assert f"{site}/1337/api/{version}/{locale}/" in section, (
-            f"The {version} entry at {route} must link to the released {language} API reference"
+        assert '{% include archive-api-url.html version="' + version + '" %}' in section, (
+            f"The {version} entry at {route} must use the shared archived API destination"
         )
         releaseAsset = f"{repository}/releases/download/v{version}/1337-{version}-api-docs"
         assert f"{releaseAsset}.tar.gz" in section, (
