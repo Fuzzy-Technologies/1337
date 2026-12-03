@@ -110,20 +110,20 @@ def Value(arguments: list[str], flag: str, value: object) -> list[str]:
     return updated
 
 
-def CycloneDxContext(parent: Path) -> OwnedSbom:
+def CycloneDxContext(parent: Path, *, version: str = "1.6") -> OwnedSbom:
     """Select one owned original matching the existing bounded CycloneDX inventory profile."""
 
     owned = Context(parent)
-    owned.source.write_bytes((FIXTURES / "cyclonedx.inventory.v1.6.json").read_bytes())
+    owned.source.write_bytes((FIXTURES / f"cyclonedx.inventory.v{version}.json").read_bytes())
 
     return owned
 
 
-def CycloneDxArguments(owned, *, evidenceId=None, kind="config"):
+def CycloneDxArguments(owned, *, evidenceId=None, kind="config", profile="cyclonedx"):
     """Declare original file ownership and byte pin, or exact closed product replay."""
 
     arguments = Arguments(owned, evidence_id=evidenceId, digest_kind=kind)
-    arguments[1] = "cyclonedx"
+    arguments[1] = profile
     arguments = Value(arguments, "--run", "run:owned-cyclonedx")
 
     if evidenceId is None:

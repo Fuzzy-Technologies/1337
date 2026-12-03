@@ -1,0 +1,47 @@
+{
+  "$schema": "https://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:2efa851a-7aa4-4798-bf3a-fa502e72209e",
+  "version": 2,
+  "metadata": {
+    "component": {
+      "type": "container",
+      "bom-ref": "image-local",
+      "name": "review-image",
+      "version": "release-2",
+      "hashes": [{"alg": "SHA-256", "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "utility-source-a",
+      "name": "Review-Tools",
+      "version": "2.3.4",
+      "purl": "pkg:pypi/review-tools@2.3.4",
+      "licenses": [
+        {"license": {"id": "MIT", "acknowledgement": "declared"}},
+        {"expression": "Apache-2.0 OR MPL-2.0", "acknowledgement": "concluded"},
+        {"license": {"id": "Zlib"}}
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "framework-source-empty",
+      "group": "@review",
+      "name": "widgets",
+      "version": "5.0.0",
+      "purl": "pkg:npm/%40review/widgets@5.0.0",
+      "licenses": [],
+      "components": []
+    },
+    {
+      "type": "application",
+      "bom-ref": "application-source-omitted",
+      "name": "review-ui",
+      "version": "1.1.0",
+      "purl": "pkg:pypi/review-ui@1.1.0"
+    }
+  ]
+}

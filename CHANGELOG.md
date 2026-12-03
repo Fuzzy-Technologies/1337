@@ -8,6 +8,21 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 112 — v0.4.112 — 2026-12-03
+
+#### Digest
+
+- Extend retained container, Kubernetes and SBOM evidence reviews.
+
+#### Added
+
+- Review Docker isolation declarations against their exact acknowledged
+  originals and report the original option positions.
+- Import configured `policy/v1` PodDisruptionBudget records and associate them
+  with selected Pods from the same namespace and export.
+- Add a separately selected CycloneDX 1.7 profile with exact original image
+  attribution and per-declaration license policy results.
+
 ### Patch 111 — v0.4.111 — 2026-12-03
 
 #### Digest

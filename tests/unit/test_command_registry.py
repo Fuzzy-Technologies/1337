@@ -116,8 +116,8 @@ def test_CoreRegistryDescribesOnlyCurrentlyAvailableCommands():
     )
     sbom = COMMAND_REGISTRY.Resolve("sbom")
     assert sbom is not None and sbom.usage == (
-        "1337 sbom <image|import spdx-graph|import cyclonedx> <workspace>"
-    ), "SBOM discovery must advertise both implemented original inventory profiles"
+        "1337 sbom <image|import spdx-graph|import cyclonedx|import cyclonedx-1.7> <workspace>"
+    ), "SBOM discovery must advertise all implemented original inventory profiles"
     assert "CycloneDX inventory" in sbom.summary and COMMAND_REGISTRY.Search("cyclonedx") == (
         sbom,
     ), "The existing command palette must discover the implemented CycloneDX operator profile"

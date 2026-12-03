@@ -94,3 +94,16 @@ namespace. Record a descriptive association through the existing relation
 owner with physical reachability unknown. The existing owner-reference profile
 continues to apply to supported owners. See [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
 and the [EndpointSlice API](https://kubernetes.io/docs/reference/kubernetes-api/discovery/endpoint-slice-v1/).
+
+## PodDisruptionBudget inventory
+
+Admit `policy/v1` PodDisruptionBudget in the existing original List profile.
+Use the existing namespace and exported UID identity, model/evidence owners and
+selector associations. Preserve bounded IntOrString thresholds and the two
+supported configured unhealthy-Pod eviction policies. A null or omitted selector
+supplies no matches. An explicitly empty selector supplies all exported Pods in
+its namespace without requiring labels, consistent with the `policy/v1` API.
+Nonempty requirements use the existing bounded matching for known label data.
+Status, availability and enforcement remain outside the configured association.
+Import and replay reuse the existing owner-reference validation and source profile.
+See the [PodDisruptionBudget API](https://kubernetes.io/docs/reference/kubernetes-api/policy/pod-disruption-budget-v1/).

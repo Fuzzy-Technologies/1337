@@ -604,6 +604,38 @@ def test_KubernetesAbsentLabelsAndServiceSelectorsStayUnknownOrUnselected(contex
                    for edge in selected), "Empty Service selector selected Pods"
 
 
+@pytest.mark.parametrize(("field", "value"), [
+    ("apiVersion", "policy/v1beta1"),
+    ("spec", False),
+    ("minAvailable", -1),
+    ("minAvailable", 2_147_483_648),
+    ("minAvailable", True),
+    ("minAvailable", 1.0),
+    ("minAvailable", "1"),
+    ("minAvailable", "5.0%"),
+    ("minAvailable", "101%"),
+    ("minAvailable", "1000%"),
+    ("maxUnavailable", 0),
+    ("unhealthyPodEvictionPolicy", []),
+    ("unhealthyPodEvictionPolicy", "unknown-policy"),
+    ("selector", []),
+])
+def test_KubernetesInvalidDisruptionBudgetRefusesTheWholeCandidate(context, field, value):
+    """Malformed selected policy facts must not leave a partially saved model."""
+
+    payload = json.loads((FIXTURES / "kubernetes-disruption-budgets.owned.v1.json").read_bytes())
+    budget = KubernetesResource(payload, "PodDisruptionBudget", "filtered", "blue")
+    fields = budget if field in {"apiVersion", "spec"} else budget["spec"]
+    fields[field] = value
+
+    with pytest.raises(ValueError):
+        ApplyKubernetes(context, payload)
+
+    assert LocalModelStore(context[0]).Open() == context[1], (
+        "Malformed disruption budget changed the saved model"
+    )
+
+
 @pytest.mark.parametrize(("kind", "version"), [("StatefulSet", "apps/v1"),
     ("DaemonSet", "apps/v1"), ("ReplicaSet", "apps/v1"), ("Job", "batch/v1"),
     ("CronJob", "batch/v1")])

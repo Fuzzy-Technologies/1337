@@ -272,7 +272,8 @@ COMMAND_REGISTRY = CommandRegistry(
             identifier="sbom",
             summary=("Inspect verified saved image inventory or import an owned SPDX graph "
                      "or CycloneDX inventory."),
-            usage="1337 sbom <image|import spdx-graph|import cyclonedx> <workspace>",
+            usage=("1337 sbom <image|import spdx-graph|import cyclonedx|"
+                   "import cyclonedx-1.7> <workspace>"),
             capabilities=("image.owned-spdx-graph-import",),
         ),
         CommandDescriptor(
@@ -293,8 +294,10 @@ COMMAND_REGISTRY = CommandRegistry(
         ),
         CommandDescriptor(
             identifier="runtime",
-            summary="Import explicit owned offline Docker inspect or Kubernetes List evidence.",
-            usage="1337 runtime import <docker-inspect|kubernetes-list> <workspace>",
+            summary=("Import explicit owned offline Docker inspect or Kubernetes List evidence. "
+                     "Review retained Docker isolation declarations."),
+            usage=("1337 runtime <import docker-inspect|import kubernetes-list|"
+                   "review-docker-isolation> <workspace>"),
             capabilities=("runtime.owned-offline-import",),
         ),
         CommandDescriptor(

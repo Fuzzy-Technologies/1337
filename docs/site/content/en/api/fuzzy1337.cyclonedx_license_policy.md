@@ -1,7 +1,7 @@
 # Original CycloneDX license-policy projection
 
 Internal opt-in `EvaluateVerifiedCycloneDxLicenses` reads one original CycloneDX
-1.6 JSON inventory using the existing model, evidence, provenance and image
+JSON inventory using the existing model, evidence, provenance and image
 owners. It verifies original workspace, source, scope, provider version, time,
 manifest and bytes, then reuses the complete existing inventory admission. Its
 in-memory inventory candidate is discarded. There is no CLI, network collection,
@@ -29,11 +29,18 @@ fields and mixed or multiple-expression arrays yield explicit unknown rows.
 The source role records the publisher's claim. Each policy decision remains
 independent, including when several occurrences share a canonical package.
 
+Select `profile="cyclonedx-1.7-owned-license-policy-v1"` for the exact original
+1.7 product acquisition. This profile verifies the closed 1.7 inventory and
+evaluates each identifier and expression independently, including mixed 1.7
+arrays. It retains original component and license coordinates, explicit source
+roles, and the original evidence identity.
+
 Existing four-MiB source and finite JSON/array limits remain in force. Additional
 ceilings are 4096 projected rows and one MiB of complete canonical result JSON.
 Refusal returns no partial projection. Reopening retained original evidence
 works after complete workspace relocation and deletion of the selected input
-file. ADR 0129 defines v1 and ADR 0171 defines owned v2. Both profiles use the
-existing saved schemas and `spdx-expression-policy-v1` matcher.
+file. ADR 0129 defines v1, ADR 0171 defines owned v2, and ADR 0179 defines the
+owned 1.7 profile. All use the existing saved schemas and
+`spdx-expression-policy-v1` matcher.
 
 ::: fuzzy1337.cyclonedx_license_policy

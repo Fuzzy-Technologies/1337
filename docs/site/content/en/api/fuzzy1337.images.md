@@ -1,7 +1,7 @@
 # fuzzy1337.images
 
 This Experimental contract interprets verified offline Trivy schema-2 image
-reports and flat CycloneDX 1.6 package/license inventory through the existing
+reports and flat CycloneDX package/license inventory through the existing
 Security Object Model, evidence store and Finding lifecycle. It creates no
 parallel store and performs no target execution or network access.
 
@@ -9,6 +9,9 @@ parallel store and performs no target execution or network access.
 `ApplyVerifiedCycloneDx` and exported version/resource constants form the supported
 surface. Other helpers remain Internal. Image config/manifest digests are distinct;
 package identities include exact installed version and qualifier context.
+`ApplyVerifiedCycloneDx` selects 1.6 by default. `specVersion="1.7"` selects the
+bounded 1.7 field profile and creates declaration assets for explicit declared
+source roles.
 The Internal `TrivyCandidates` helper constructs a pure candidate batch only after
 the native wrapper's unchanged evidence/version checks; it grants no acceptance
 and exposes no caller-selected namespace. Synthetic ingestion uses the separate

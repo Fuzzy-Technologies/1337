@@ -46,6 +46,7 @@ _VERSIONS = {
     "Deployment": "apps/v1", "StatefulSet": "apps/v1", "DaemonSet": "apps/v1",
     "ReplicaSet": "apps/v1", "Job": "batch/v1", "CronJob": "batch/v1",
     "Ingress": "networking.k8s.io/v1", "NetworkPolicy": "networking.k8s.io/v1",
+    "PodDisruptionBudget": "policy/v1",
     "Role": "rbac.authorization.k8s.io/v1", "ClusterRole": "rbac.authorization.k8s.io/v1",
     "RoleBinding": "rbac.authorization.k8s.io/v1",
     "ClusterRoleBinding": "rbac.authorization.k8s.io/v1",
@@ -840,6 +841,53 @@ def EndpointSliceFacts(record: dict[str, object], limits: KubernetesInventoryLim
             "reported_readiness_counts": counts, "physical_reachability": None}
 
 
+def DisruptionBudgetQuantity(value: object) -> int | str | None:
+    """Preserve a configured Kubernetes count or percentage without computing availability.
+
+    Args:
+        value: Supplied IntOrString threshold; an omitted threshold remains unknown.
+
+    Returns:
+        Original nonnegative int32, percentage from zero to one hundred, or None.
+    """
+
+    if value is None or (type(value) is int and 0 <= value <= 2_147_483_647):
+        return value
+
+    if type(value) is str and re.fullmatch(r"[0-9]+%", value):
+        digits = value[:-1].lstrip("0") or "0"
+
+        if len(digits) <= 3 and int(digits) <= 100:
+            return value
+
+    raise ValueError("Kubernetes inventory PodDisruptionBudget threshold is unsupported")
+
+
+def DisruptionBudgetFacts(spec: dict[str, object]) -> dict[str, object]:
+    """Retain the selected PodDisruptionBudget configuration and leave enforcement unknown.
+
+    Args:
+        spec: Supplied policy/v1 PodDisruptionBudget specification.
+
+    Returns:
+        Configured thresholds and unhealthy-pod eviction policy from the original.
+    """
+
+    minimum = DisruptionBudgetQuantity(spec.get("minAvailable"))
+    maximum = DisruptionBudgetQuantity(spec.get("maxUnavailable"))
+
+    if minimum is not None and maximum is not None:
+        raise ValueError("Kubernetes inventory requires one PodDisruptionBudget threshold at most")
+
+    policy = spec.get("unhealthyPodEvictionPolicy")
+
+    if policy is not None and policy not in ("IfHealthyBudget", "AlwaysAllow"):
+        raise ValueError("Kubernetes inventory PodDisruptionBudget eviction policy is unsupported")
+
+    return {"configured_min_available": minimum, "configured_max_unavailable": maximum,
+            "configured_unhealthy_pod_eviction_policy": policy, "effective_enforcement": None}
+
+
 def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
     """Normalize one supported exported resource's selected facts and direct advisory checks.
 
@@ -886,6 +934,9 @@ def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
 
     if kind == "EndpointSlice":
         attributes.update(EndpointSliceFacts(record, batch.limits))
+
+    if kind == "PodDisruptionBudget":
+        attributes.update(DisruptionBudgetFacts(spec))
 
     if kind in {"Role", "ClusterRole"}:
         rules = None if record.get("rules") is None else Rules(record, batch.limits)
@@ -955,13 +1006,13 @@ def SelectedPods(batch: InventoryBatch, record: dict[str, object], entity: Secur
 
     Args:
         batch: Verified candidate and original record lookup.
-        record: Supported workload, Service or NetworkPolicy.
+        record: Supported workload, Service, NetworkPolicy or PodDisruptionBudget.
         entity: Corresponding selected model resource.
     """
 
     kind = record["kind"]
 
-    if kind not in (_WORKLOADS - {"CronJob"}) | {"Service", "NetworkPolicy"}:
+    if kind not in (_WORKLOADS - {"CronJob"}) | {"Service", "NetworkPolicy", "PodDisruptionBudget"}:
         return
 
     spec = OptionalFields(record.get("spec"))
@@ -971,6 +1022,8 @@ def SelectedPods(batch: InventoryBatch, record: dict[str, object], entity: Secur
     if requirements is None:
         return
 
+    selectAll = kind == "PodDisruptionBudget" and not requirements
+
     for candidate in batch.records:
         metadata = Fields(candidate["metadata"])
 
@@ -979,9 +1032,9 @@ def SelectedPods(batch: InventoryBatch, record: dict[str, object], entity: Secur
         ):
             continue
 
-        labels = Labels(metadata.get("labels"), batch.limits)
+        labels = None if selectAll else Labels(metadata.get("labels"), batch.limits)
 
-        if labels is not None and Matches(requirements, labels):
+        if selectAll or (labels is not None and Matches(requirements, labels)):
             pod = batch.resources[("Pod", cast(str, metadata["name"]),
                                    cast(str, metadata["namespace"]))]
             batch.Edge(entity.Reference(), pod.Reference(), "configured-pod-selector-match",
@@ -1154,8 +1207,8 @@ def Associations(batch: InventoryBatch, record: dict[str, object]) -> None:
         ownerKind = owner.get("kind")
         name = Name(owner.get("name"))
 
-        # EndpointSlices add descriptive inventory and keep the existing owner profile.
-        if type(ownerKind) is not str or ownerKind == "EndpointSlice" or (
+        # Additional descriptive resources do not widen the supported owner-reference profile.
+        if type(ownerKind) is not str or ownerKind in {"EndpointSlice", "PodDisruptionBudget"} or (
             ownerKind not in _VERSIONS or owner.get("apiVersion") != _VERSIONS[ownerKind]
         ):
             continue

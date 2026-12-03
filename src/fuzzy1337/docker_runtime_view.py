@@ -1,13 +1,22 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Internal read-only Docker inspect occurrences bound to one retained image scan."""
+"""Internal read-only views of acknowledged Docker inspect evidence."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 
-from fuzzy1337.docker_inventory import ContainerFacts, Decode, DockerInventoryLimits, InventoryBatch
+from fuzzy1337.docker_inventory import (
+    ContainerFacts,
+    Decode,
+    DockerInventoryLimits,
+    InventoryBatch,
+    Items,
+    OptionalFields,
+    Text,
+)
 from fuzzy1337.evidence import EvidenceRecord
 from fuzzy1337.images import ImageIdentity
 from fuzzy1337.model import (
@@ -28,8 +37,19 @@ _PROFILE = "docker-inspect"
 _CONTAINER_MEMBERSHIP = ("asset_type", "provider", "container_id", "host_reference",
                          "image_reference")
 _REPORTED_STATE = ("reported_running", "reported_status", "reported_health")
+_ISOLATION_OPTIONS = {
+    "no-new-privileges": "no_new_privileges",
+    "apparmor": "apparmor",
+    "seccomp": "seccomp",
+}
+_PROFILE_MARKERS = {
+    "apparmor": frozenset({"docker-default", "unconfined"}),
+    "seccomp": frozenset({"builtin", "unconfined"}),
+}
+_TRUE_VALUES = frozenset({"1", "t", "T", "TRUE", "true", "True"})
+_FALSE_VALUES = frozenset({"0", "f", "F", "FALSE", "false", "False"})
 
-__all__ = ["ViewRetainedDockerImageUse"]
+__all__ = ["ViewRetainedDockerImageUse", "ViewRetainedDockerIsolation"]
 
 
 def ReadSelectedInspect(store: RuntimeEvidenceStore, workspace: WorkspaceState, model: ModelState,
@@ -49,24 +69,23 @@ def ReadSelectedInspect(store: RuntimeEvidenceStore, workspace: WorkspaceState, 
     return ReadAcknowledgedRuntimeSource(store, workspace, model, selected)
 
 
-def RetainedContainerOccurrences(
-    raw: bytes, workspace: WorkspaceState, model: ModelState, provenance: ModelProvenance,
-    image: ImageIdentity,
+def _RetainedContainerRows(
+    records: Iterable[tuple[int, dict[str, object]]], workspace: WorkspaceState, model: ModelState,
+    provenance: ModelProvenance, limits: DockerInventoryLimits,
 ) -> list[dict[str, object]]:
-    """Require source facts and current canonical membership for each original occurrence.
+    """Verify current canonical membership and original observations of selected containers.
 
     Args:
-        raw: Verified original Docker inspect bytes.
+        records: Selected bounded original entries with their exact array indices.
         workspace: Frozen workspace acknowledging the selected original and canonical references.
         model: Frozen model containing exact attributed facts and current memberships.
         provenance: Exact original import attribution verified against the selected manifest.
-        image: Explicit config image proven by the original scan completion.
+        limits: Existing Docker import bounds applied to the selected source.
 
     Returns:
         Bounded occurrence rows in source order with only the source's reported state.
     """
 
-    limits = DockerInventoryLimits()
     objects = {item.Reference(): item for item in model.objects}
     relations = {item.Reference(): item for item in model.relations}
     facts: dict[tuple[str, str], list[str]] = {}
@@ -80,10 +99,7 @@ def RetainedContainerOccurrences(
     workspaceObjects = set(workspace.object_references)
     rows: list[dict[str, object]] = []
 
-    for sourceIndex, record in enumerate(Decode(raw, limits, sourceOrder=True)):
-        if record.get("Image") != image.digest:
-            continue
-
+    for sourceIndex, record in records:
         batch = InventoryBatch(model, provenance)
         container = ContainerFacts(batch, record, provenance.target_reference, limits)
         containerReference = container.Reference()
@@ -122,6 +138,31 @@ def RetainedContainerOccurrences(
             "image_use_relation_reference": edgeReferences[RelationKind.RELATED_TO],
             **{key: container.attributes[key] for key in _REPORTED_STATE},
         })
+
+    return rows
+
+
+def RetainedContainerOccurrences(
+    raw: bytes, workspace: WorkspaceState, model: ModelState, provenance: ModelProvenance,
+    image: ImageIdentity,
+) -> list[dict[str, object]]:
+    """Require source facts and current canonical membership for each original occurrence.
+
+    Args:
+        raw: Verified original Docker inspect bytes.
+        workspace: Frozen workspace acknowledging the selected original and canonical references.
+        model: Frozen model containing exact attributed facts and current memberships.
+        provenance: Exact original import attribution verified against the selected manifest.
+        image: Explicit config image proven by the original scan completion.
+
+    Returns:
+        Bounded occurrence rows in source order with only the source's reported state.
+    """
+
+    limits = DockerInventoryLimits()
+    records = ((index, item) for index, item in enumerate(Decode(raw, limits, sourceOrder=True))
+               if item.get("Image") == image.digest)
+    rows = _RetainedContainerRows(records, workspace, model, provenance, limits)
 
     if not rows:
         raise ValueError("selected Docker inspect original has no occurrence of the config image")
@@ -196,5 +237,136 @@ def ViewRetainedDockerImageUse(workspaceRoot: Path, inspectRecordReference: str,
 
     if workspaceStore.Open() != workspace or modelStore.Open() != model:
         raise ValueError("Docker runtime view saved basis changed during verification")
+
+    return result
+
+
+def _SecurityOptionValue(name: str, separator: str, value: str) -> str | bool:
+    """Reduce a recognized container option to a selected bounded declaration.
+
+    Args:
+        name: Fixed Docker security option selected by this view.
+        separator: Actual value delimiter, or empty for a bare flag.
+        value: Source value, retained only as a boolean or fixed category.
+
+    Returns:
+        The requested flag or profile category.
+    """
+
+    if name == "no-new-privileges" and not separator:
+        return True
+
+    if not value.strip():
+        raise ValueError("Docker isolation option requires a declared value")
+
+    if name == "no-new-privileges":
+        if value not in _TRUE_VALUES and value not in _FALSE_VALUES:
+            raise ValueError("Docker no-new-privileges declaration must be boolean")
+
+        return value in _TRUE_VALUES
+
+    return value if value in _PROFILE_MARKERS[name] else "custom"
+
+
+def _IsolationDeclarations(record: dict[str, object]) -> dict[str, object]:
+    """Project exact original isolation option positions without exposing arbitrary values.
+
+    Args:
+        record: One verified and acknowledged original container occurrence.
+
+    Returns:
+        Selected requested options, optional reported AppArmor category, and list presence.
+    """
+
+    options = OptionalFields(record.get("HostConfig")).get("SecurityOpt")
+    selected: dict[str, object] = dict.fromkeys(_ISOLATION_OPTIONS.values())
+
+    if options is not None:
+        for index, option in enumerate(Items(options, 64)):
+            text = Text(option)
+            name, separator, value = text.partition("=")
+
+            if not separator:
+                name, separator, value = text.partition(":")
+
+            field = _ISOLATION_OPTIONS.get(name)
+
+            if field is None:
+                continue
+
+            if selected[field] is not None:
+                raise ValueError("Docker isolation options repeat a selected declaration")
+
+            selected[field] = {
+                "source_index": index,
+                "value": _SecurityOptionValue(name, separator, value),
+            }
+
+    reported = record.get("AppArmorProfile")
+    profile = None if reported is None else Text(reported)
+
+    return {
+        "security_opt_recorded": options is not None,
+        **selected,
+        "reported_apparmor": _SecurityOptionValue("apparmor", "=", profile) if profile else None,
+    }
+
+
+def ViewRetainedDockerIsolation(workspaceRoot: Path,
+                                inspectRecordReference: str) -> dict[str, object]:
+    """Review isolation declarations from one acknowledged original Docker inspect acquisition.
+
+    Args:
+        workspaceRoot: Existing or relocated workspace owning the selected source.
+        inspectRecordReference: Exact original manifest acknowledged by the Docker runtime import.
+
+    Returns:
+        Bounded schema-one view identifying the saved basis and original declarations.
+
+    Raises:
+        ValueError: A selection, source, saved membership or final owner basis is inconsistent.
+        EvidenceError: The selected original fails its owning storage checks.
+        OSError: Selected original files or required owning state cannot be opened.
+    """
+
+    workspaceStore = LocalWorkspaceStore(workspaceRoot)
+    workspace = workspaceStore.Open()
+    modelStore = LocalModelStore(workspaceStore.root)
+    model = modelStore.Open()
+
+    if model.workspace_id != workspace.workspace_id:
+        raise ValueError("Docker isolation owners belong to different workspaces")
+
+    evidence = RuntimeEvidenceStore(workspaceStore.root / "evidence", profile=_PROFILE)
+    record, fact, raw = ReadSelectedInspect(evidence, workspace, model, inspectRecordReference)
+    limits = DockerInventoryLimits()
+    records = Decode(raw, limits, sourceOrder=True)
+    containers = _RetainedContainerRows(enumerate(records), workspace, model, fact.provenance,
+                                        limits)
+
+    for row, item in zip(containers, records, strict=True):
+        row["isolation"] = _IsolationDeclarations(item)
+
+    result: dict[str, object] = {
+        "schema_version": 1,
+        "workspace_id": workspace.workspace_id,
+        "workspace_revision": workspace.revision,
+        "model_revision": model.revision,
+        "snapshot_sha256": ReportSnapshot(model).SnapshotDigest(),
+        "inspect_record_reference": record.evidence_id,
+        "inspect_source_sha256": record.reference.sha256,
+        "inspect_source_observation_reference": fact.Reference(),
+        "inspect_host_reference": fact.subject_reference,
+        "inspect_scope_reference": record.provenance.scope_reference,
+        "effective_isolation": "not-assessed",
+        "container_count": len(containers),
+        "containers": containers,
+    }
+
+    if len(CanonicalModelJson(result)) > _MAX_RESULT_BYTES:
+        raise ValueError("Docker isolation view exceeds its bounded result size")
+
+    if workspaceStore.Open() != workspace or modelStore.Open() != model:
+        raise ValueError("Docker isolation saved basis changed during verification")
 
     return result
