@@ -34,11 +34,14 @@ def Presentation(count=5):
     objects = tuple(SecurityObject(ObjectIdentity("owned", ObjectKind.ASSET, "node:" + str(index)),
                     provenance=(provenance,)) for index in range(count))
     references = tuple(item.Reference() for item in objects)
+    relations = tuple(Relation(RelationKind.RELATED_TO, reference,
+        references[(index + 1) % count], provenance=(provenance,))
+        for index, reference in enumerate(references))
     states = ("UNKNOWN", "POTENTIAL", "LIKELY", "CONFIRMED", "BLOCKED")
-    transitions = [{"source_reference": references[index],
-        "target_reference": references[(index + 1) % len(objects)],
-        "relation_reference": "relation:" + f"{index:064x}", "state": states[index % len(states)],
-        "reasons": ["original-reason"], "claims": []} for index in range(count)]
+    transitions = [{"source_reference": relation.source_reference,
+        "target_reference": relation.target_reference,
+        "relation_reference": relation.Reference(), "state": states[index % len(states)],
+        "reasons": ["original-reason"], "claims": []} for index, relation in enumerate(relations)]
     document = {"status": "completed", "schema_version": 1, "analysis": {
         "transitions": transitions, "search": {"source_reference": references[0],
             "target_reference": references[-1], "paths": [], "complete": False},
@@ -46,7 +49,7 @@ def Presentation(count=5):
             {"kind": "relation", "reference": transitions[2]["relation_reference"]}],
             "complete": True}}}
 
-    return document, ModelState("owned", objects=objects)
+    return document, ModelState("owned", objects=objects, relations=relations)
 
 
 def test_DeterministicSvgRetainsStatesOriginalRefsAndScriptHash():
@@ -110,8 +113,8 @@ def test_ContextAndReasonMarkupNeverBecomesExecutable(value):
     )
 
 
-@pytest.mark.parametrize("mutation", ["failed", "missing", "foreign", "state", "nodes", "edges",
-                                      "bytes"])
+@pytest.mark.parametrize("mutation", ["failed", "missing", "foreign", "foreign-relation",
+    "changed-endpoints", "state", "nodes", "edges", "bytes"])
 def test_InvalidOrOversizedPresentationRefusesBeforeReturningArtifact(monkeypatch, mutation):
     """No malformed owner DTO or exceeded finite profile produces partial successful HTML."""
 
@@ -125,6 +128,13 @@ def test_InvalidOrOversizedPresentationRefusesBeforeReturningArtifact(monkeypatc
 
     elif mutation == "foreign":
         model = ModelState("owned")
+
+    elif mutation == "foreign-relation":
+        document["analysis"]["transitions"][0]["relation_reference"] = "relation:" + "0" * 64
+
+    elif mutation == "changed-endpoints":
+        transition = document["analysis"]["transitions"][0]
+        transition["target_reference"] = transition["source_reference"]
 
     elif mutation == "state":
         document["analysis"]["transitions"][0]["state"] = 'UNKNOWN" onclick="alert(1)'
@@ -194,16 +204,19 @@ def test_ActualTransitionCeilingRetainsAllOriginalDirectedEdges(count):
     document, model = Presentation(64)
     objects = model.objects
     selected = [(source, target) for source in objects for target in objects if source != target]
+    relations = []
     transitions = []
 
     for source, target in selected[:count]:
         relation = Relation(RelationKind.RELATED_TO, source.Reference(), target.Reference(),
                             provenance=source.provenance)
+        relations.append(relation)
         transitions.append({"source_reference": source.Reference(),
             "target_reference": target.Reference(), "relation_reference": relation.Reference(),
             "state": "UNKNOWN", "reasons": ["unassessed"], "claims": []})
 
     document["analysis"]["transitions"] = transitions
+    model = ModelState("owned", objects=objects, relations=tuple(relations))
 
     if count > 128:
         with pytest.raises(ValueError, match="profile"):

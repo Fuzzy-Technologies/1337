@@ -228,6 +228,94 @@ def EdgeGeometry(source: tuple[int, int], target: tuple[int, int]) -> tuple[str,
             (start + finish) // 2, (y1 + y2) // 2 + offset)
 
 
+def BasisHtml(basis: dict[str, Any]) -> str:
+    """Show exact observation and support manifest identities for one supplied basis.
+
+    Args:
+        basis: Owner-projected original claim or control proof without source bodies.
+
+    Returns:
+        Escaped text with the original distinction between declared and retained references.
+    """
+
+    label = "Retained observation" if basis["retained_observation_reference"] is not None else (
+        "Declared observation")
+    observation = escape(basis["observation_reference"])
+    manifests = "".join(f'<li>Support manifest <code>{escape(identity)}</code></li>'
+                        for identity in basis["manifest_ids"])
+
+    return f'<p>{label} <code>{observation}</code></p>' + (
+        f'<ul>{manifests}</ul>' if manifests else "")
+
+
+def TransitionDetails(transition: dict[str, Any], kind: str, label: str,
+                      kinds: dict[str, str]) -> str:
+    """Explain one selected edge with typed endpoints and the original proof identities.
+
+    Args:
+        transition: Completed owner DTO for the exact saved relation.
+        kind: Type from that relation in the pinned model.
+        label: First-party state word and optional verified structural cut indicator.
+        kinds: Saved object kinds for the two original endpoint links.
+
+    Returns:
+        One native details panel with plain text evidence references and no extra source reads.
+    """
+
+    reference = transition["relation_reference"]
+    parts = [f'<details id="{Anchor(reference)}" open><summary>{escape(label + " · " + kind)}'
+             f'</summary><p>Relation <code>{escape(reference)}</code></p><dl>']
+
+    for role, name in (("Source", "source_reference"), ("Target", "target_reference")):
+        endpoint = transition[name]
+        parts.append(f'<dt>{role}</dt><dd><a href="#{Anchor(endpoint)}">'
+                     f'{escape(kinds[endpoint])} <code>{escape(endpoint)}</code></a></dd>')
+
+    parts.append('</dl>')
+    reasons = ", ".join(transition["reasons"])
+
+    if reasons:
+        parts.append(f'<p>Reasons <code>{escape(reasons)}</code></p>')
+
+    claims = transition["claims"]
+    parts.append(f'<h3>Original claims ({len(claims)})</h3>')
+
+    if claims:
+        parts.append('<ol>')
+
+        for claim in claims:
+            parts.append(f'<li><p><strong>{escape(claim["state"])}</strong> '
+                         f'<code>{escape(claim["claim_reference"])}</code></p>'
+                         f'<p>Declared confidence <code>{escape(str(claim["confidence"]))}'
+                         '</code></p>'
+                         '<p>Assessment manifest '
+                         f'<code>{escape(claim["assessment_manifest_id"])}</code></p>')
+            rule = claim["inference_rule"]
+
+            if rule is not None:
+                parts.append(f'<p>Inference rule <code>{escape(rule)}</code></p>')
+
+            claimReasons = ", ".join(claim["reasons"])
+
+            if claimReasons:
+                parts.append(f'<p>Claim reasons <code>{escape(claimReasons)}</code></p>')
+
+            parts.extend(BasisHtml(proof) for proof in claim["basis"])
+
+            for control in claim["blocking_controls"]:
+                parts.append('<p>Blocking control '
+                             f'<code>{escape(control["control_reference"])}</code></p>')
+                parts.append(BasisHtml(control["basis"]))
+
+            parts.append('</li>')
+
+        parts.append('</ol>')
+
+    parts.append('</details>')
+
+    return "".join(parts)
+
+
 def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
     """Render only the owning outcome's selected graph and original typed-node explanations.
 
@@ -261,6 +349,7 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
     positions, width, height = Layout(tuple(sorted(references)), transitions,
                                       search["source_reference"])
     cuts = {item["reference"] for item in analysis["cuts"]["verified"]}
+    relations = {item.Reference(): item for item in model.relations}
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" id="path-graph" '
            f'viewBox="0 0 {width} {height}" role="group" aria-labelledby="graph-title graph-desc">',
            '<title id="graph-title">Selected original transition graph</title>',
@@ -277,45 +366,67 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
     for transition in transitions:
         reference = transition["relation_reference"]
         state = transition["state"]
+        source, target = transition["source_reference"], transition["target_reference"]
+        relation = relations.get(reference)
 
         if state not in {"CONFIRMED", "LIKELY", "POTENTIAL", "BLOCKED", "UNKNOWN"}:
             raise ValueError("selected transition has an unsupported state")
 
-        path, labelX, labelY = EdgeGeometry(positions[transition["source_reference"]],
-                                            positions[transition["target_reference"]])
+        if relation is None or (relation.source_reference, relation.target_reference) != (
+            source, target
+        ):
+            raise ValueError("selected transition does not match an original model relation")
+
+        kind = relation.kind.value
+        path, labelX, labelY = EdgeGeometry(positions[source], positions[target])
         label = state + (" · CUT" if reference in cuts else "")
+        title = label + " · " + kind
         svg.append(f'<a class="edge inspect {state}" href="#{Anchor(reference)}" '
-            f'aria-label="{escape(label + " " + reference, quote=True)}">'
+            f'aria-label="{escape(title + " " + reference, quote=True)}">'
+            f'<title>{escape(title)}</title>'
             f'<path d="{path}" marker-end="url(#arrow)"/>'
             f'<text x="{labelX}" y="{labelY}" '
             f'text-anchor="middle" textLength="{len(label) * 8}" '
             f'lengthAdjust="spacingAndGlyphs">{escape(label)}</text></a>')
-        details.append(f'<details id="{Anchor(reference)}" open><summary>'
-            f'{escape(label + " " + reference)}</summary><pre>'
-            f'{escape(CanonicalModelJson(transition).decode("utf-8"))}</pre></details>')
+        details.append(TransitionDetails(transition, kind, label, kinds))
+
+    groups: dict[str, list[str]] = {}
+    nodes = []
 
     for reference in sorted(references):
         x, y = positions[reference]
         role = "SOURCE" if reference == search["source_reference"] else (
             "TARGET" if reference == search["target_reference"] else "")
-        label = str(kinds[reference]) + (" · " + role if role else "")
+        kind = kinds[reference]
         cut = reference in cuts
-        suffix = " · CUT" if cut else ""
+        suffix = (" · " + role if role else "") + (" · CUT" if cut else "")
+        label = kind + suffix
         svg.append(f'<a class="node inspect{" cut" if cut else ""}" '
             f'href="#{Anchor(reference)}" '
             f'aria-label="{escape(label + " " + reference, quote=True)}">'
             f'<rect x="{x - 100}" y="{y - 30}" width="200" height="60" rx="9"/>'
             f'<text x="{x}" y="{y - 6}" text-anchor="middle" '
-            f'textLength="{len(label + suffix) * 7}" lengthAdjust="spacingAndGlyphs">'
-            f'{escape(label + suffix)}</text>'
+            f'textLength="{len(label) * 7}" lengthAdjust="spacingAndGlyphs">'
+            f'{escape(label)}</text>'
             f'<text x="{x}" y="{y + 16}" text-anchor="middle" textLength="140" '
             f'lengthAdjust="spacingAndGlyphs">'
             f'{escape(reference[:19] + "…")}</text></a>')
-        details.append(f'<details id="{Anchor(reference)}" open><summary>{escape(label + suffix)}'
+        groups.setdefault(kind, []).append(f'<li><a href="#{Anchor(reference)}">'
+            f'<code>{escape(reference)}</code></a>{escape(suffix)}</li>')
+        nodes.append(f'<details id="{Anchor(reference)}" open><summary>{escape(label)}'
             f'</summary><p><code>{escape(reference)}</code></p><p>'
             'Object kind and reference come from the exact saved model. Attributes, raw evidence '
             'and inferred attack semantics are not rendered.</p></details>')
 
+    details.append('<nav id="selected-objects" aria-label="Selected objects by kind">'
+                   '<h3>Selected objects by kind</h3>')
+
+    for kind, members in sorted(groups.items()):
+        details.append(f'<details><summary>{escape(kind)} ({len(members)})</summary><ul>'
+                       + "".join(members) + '</ul></details>')
+
+    details.append('</nav>')
+    details.extend(nodes)
     svg.append('</svg>')
 
     return "".join(svg), "".join(details)
@@ -376,7 +487,8 @@ def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
         'edge to inspect original references and attribution below. All explanations are also '
         'available as ordinary expandable text.</p><noscript>Interactive controls are disabled. '
         'The original static graph, explanations and downloads remain available.</noscript>' + svg +
-        '<p>' + Download(raw, "application/json", "path-analysis.json", "Download exact JSON") +
+        '<p><a href="#selected-objects">Browse selected objects by kind</a></p><p>' +
+        Download(raw, "application/json", "path-analysis.json", "Download exact JSON") +
         Download(svg.encode(), "image/svg+xml", "path-analysis.svg", "Download static SVG") + '</p>'
         '<h2>Original selected nodes and transitions</h2>' + details +
         '<details open><summary>Paths, independent cuts, coverage and original reasons</summary>'
