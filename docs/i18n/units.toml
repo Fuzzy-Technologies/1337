@@ -3852,6 +3852,17 @@ state = "missing"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.evidence.LocalEvidenceStore.ReadManifest"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/evidence.py"
+sourceHash = "sha256:f362618a5a8541066f560e678f4d6f0c2e0d717e1d0afe8920909c0fd5351d41"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.evidence.LocalEvidenceStore.PublishStoredBytes"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/evidence.py"
@@ -15937,7 +15948,7 @@ state = "missing"
 id = "page:api.fuzzy1337.api-commands"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.api_commands.md"
-sourceHash = "sha256:e86690530655dd2218dfe67526d1dfae90e8ce50dc8f3c35a60fb944c455bf2b"
+sourceHash = "sha256:71d9904141f4cfec891a7445d85936fb8e5138f31441e58c6e9444c5b8c861ef"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -16025,7 +16036,7 @@ state = "missing"
 id = "symbol:fuzzy1337.api_commands.ApiParser"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/api_commands.py"
-sourceHash = "sha256:c53932119bbea8f4f19bd071c0a4735dc9cba06c5f51a88b0c98c536e8cd64e5"
+sourceHash = "sha256:e2ecb1375a8bad271b1a98dbec92bb8edb5de0a6487084b49240b460d14c2d8b"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -16069,7 +16080,161 @@ state = "missing"
 id = "symbol:fuzzy1337.api_commands.RunApiCommands"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/api_commands.py"
-sourceHash = "sha256:f6efa55080180c062dd1009456780c84cbce39ef7a876d4ffc3b37fd2108cda1"
+sourceHash = "sha256:d10957054444cfc9943813f6bdffe9bfe7982590757989904641afd9c8b648a8"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.grpc-inventory"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.grpc_inventory.md"
+sourceHash = "sha256:b6fc82cf45f96755a36671973d6c4f2df0bb5332c84e99578b59c4ea0fd07955"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.grpc_inventory.DeclarationFields"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/grpc_inventory.py"
+sourceHash = "sha256:47bf43b5471fb9075de9cb373cbee5d2187f6ccac437e8551c5e2c5b02d8faea"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.grpc_inventory.DeclarationRows"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/grpc_inventory.py"
+sourceHash = "sha256:301caa72c2fbc8b5005e18b3660f1f18efd119f6826762d7ec28f5c1514550cd"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.grpc_inventory.DescribeDeclarations"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/grpc_inventory.py"
+sourceHash = "sha256:3665fd73d6a659c19dd6c828aaa6bb1829eb352b5b0156f1dc7c5db5193f1152"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.grpc_inventory.DescribeMethod"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/grpc_inventory.py"
+sourceHash = "sha256:3c4c240585e47866a30cdfe8fc27a8c803f3fc5e746708900e90ab0b04e64625"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.grpc_inventory.DescriptorIdentifier"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/grpc_inventory.py"
+sourceHash = "sha256:75bda158eb719d03ad70e802b93e6d433e7e763ff5a46555674dd09bb5ec1fb2"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.grpc_inventory.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/grpc_inventory.py"
+sourceHash = "sha256:99d94840e44f76e9ffbfa101d979c4ad6211bf0bb640e2e204d14ca585ecc2b5"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.grpc_inventory.ViewRetainedGrpcInventory"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/grpc_inventory.py"
+sourceHash = "sha256:305d613989bd320d2eb2577ce3ead09cc7621665a29b0acc7d91aab80c77438e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.websocket-inventory"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.websocket_inventory.md"
+sourceHash = "sha256:8b7730b879478e95fdc9d14ab48e97b2ad621c9ab2e010b30d20f6845365aa89"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.api_commands.ReviewRetainedApiEvidence"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/api_commands.py"
+sourceHash = "sha256:8a8f2dbb0aba306a4d59b887e5d7cfdc5666d4e61e2639226d4b60f756ba8162"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.api_commands.RunRetainedApiReview"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/api_commands.py"
+sourceHash = "sha256:2401419014d68e308ef8487b340bd26953f2e3c48816be36f349eef0c860cf30"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.websocket_inventory.DescribeWebSocketSession"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/websocket_inventory.py"
+sourceHash = "sha256:749cc2d23d81dd0c982cf44fcbb7a393dbb10f35791283f30c9b2fafa17a800f"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.websocket_inventory.ViewRetainedWebSocketInventory"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/websocket_inventory.py"
+sourceHash = "sha256:a723408e074a93c0a8639484b8bf1f4e40a82bf7ce8157781584f44642613a21"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.websocket_inventory.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/websocket_inventory.py"
+sourceHash = "sha256:d6eb25cc2117ad932d594172080deff7d9e479245a9ea21efa3f8c95c6612b36"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"

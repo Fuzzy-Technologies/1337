@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 107 — v0.4.107 — 2026-12-03
+
+#### Digest
+
+- Inspect retained gRPC and WebSocket declarations offline.
+
+#### Added
+
+- Review a bounded saved gRPC descriptor with exact original attribution, stable service and method identities and four declared streaming modes.
+- Review retained WebSocket metadata with stable session identity, declared completeness and original frame coordinates.
+
 ### Patch 106 — v0.4.106 — 2026-12-03
 
 #### Digest

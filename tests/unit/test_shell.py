@@ -169,6 +169,8 @@ def test_ShellPaletteSearchesLocalCommandsAndCachedContextActions():
     shell.onecmd("select asset:demo")
     shell.onecmd("palette ct")
     shell.onecmd("palette evidence")
+    shell.onecmd("palette grpc")
+    shell.onecmd("palette websocket")
     shell.onecmd("palette missing")
 
     assert output.getvalue().splitlines() == [
@@ -195,6 +197,8 @@ def test_ShellPaletteSearchesLocalCommandsAndCachedContextActions():
         "cli: workspace",
         "cli: runtime",
         "action: show-evidence — Show evidence for this object.",
+        "cli: api",
+        "cli: api",
         "No palette matches.",
     ], "shell palette searches local commands and cached context actions invariant failed."
 
