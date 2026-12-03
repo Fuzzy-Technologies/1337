@@ -152,9 +152,10 @@ library version, scale profile and selection rule remain in technical details.
 
 Digests, canonical identifiers, JSON, complete provenance and observation history
 remain accessible through native expandable details. Stored relationship links
-use readable object labels and do not infer attack paths. The report needs no
-running target, script, CDN or external image. This presentation decision is
-recorded in [ADR 0121](adr/0121-readable-offline-assessment-reports.md).
+use readable object labels and do not infer attack paths. Open **Relationship
+provenance** to follow each saved reference directly to its Evidence row. The
+report needs no running target, script, CDN or external image. This presentation
+decision is recorded in [ADR 0121](adr/0121-readable-offline-assessment-reports.md).
 
 ## Reference context
 

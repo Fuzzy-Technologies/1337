@@ -1084,6 +1084,13 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
         reference: number for number, reference in enumerate(report.EvidenceReferences(), 1)
     }
     evidenceId = cache(EvidenceId)
+
+    def EvidenceLink(reference: EvidenceReference) -> str:
+        """Link a retained reference to its evidence-table number and role."""
+
+        return (f'<a href="#{evidenceId(reference)}">'
+                f"Evidence {evidenceNumbers[reference]}: {Html(reference.role)}</a>")
+
     lines = [
         '<!doctype html><html lang="en"><head><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width,initial-scale=1">',
@@ -1233,10 +1240,7 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
             lines.append("<h5>Evidence for this interpretation</h5><ul>")
 
             for evidenceReference in row.evidence:
-                fragment = evidenceId(evidenceReference)
-                number = evidenceNumbers[evidenceReference]
-                lines.append(f'<li><a href="#{fragment}">'
-                             f"Evidence {number}: {Html(evidenceReference.role)}</a></li>")
+                lines.append(f"<li>{EvidenceLink(evidenceReference)}</li>")
 
             lines.append("</ul>")
             binding = bindings.get(reference)
@@ -1326,13 +1330,25 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
     ])
 
     for relation in report.state.relations:
+        retainedEvidence = {
+            item for provenance in relation.provenance for item in provenance.evidence_references
+        }
+        evidenceLinks = "<p>No evidence references were retained.</p>"
+
+        if retainedEvidence:
+            orderedEvidence = sorted(retainedEvidence, key=evidenceNumbers.__getitem__)
+            evidenceLinks = (
+                "<ul>" + "".join(f"<li>{EvidenceLink(item)}</li>" for item in orderedEvidence)
+                + "</ul>"
+            )
+
         lines.append("<tr><td>" + ObjectLink(relation.source_reference,
                      ObjectLabel(rows.objects[relation.source_reference])) + "</td>"
                      f"<td>{Html(relation.kind.value.replace('-', ' '))}</td><td>"
                      + ObjectLink(relation.target_reference,
                                   ObjectLabel(rows.objects[relation.target_reference])) + "</td>"
                      "<td><details><summary>Relationship provenance</summary>"
-                     + JsonBlock(JsonValue(relation)) + "</details></td></tr>")
+                     + evidenceLinks + JsonBlock(JsonValue(relation)) + "</details></td></tr>")
 
     lines.extend([
         "</tbody></table></div></section>",

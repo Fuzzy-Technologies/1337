@@ -8,6 +8,16 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 108 — v0.4.108 — 2026-12-03
+
+#### Digest
+
+- Link saved relationship provenance to its original evidence.
+
+#### Added
+
+- Add precise links from relationship provenance to numbered retained evidence rows in offline HTML reports. Preserve distinct roles and show when a relationship has no retained evidence.
+
 ### Patch 107 — v0.4.107 — 2026-12-03
 
 #### Digest
