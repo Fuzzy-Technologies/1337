@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 111 — v0.4.111 — 2026-12-03
+
+#### Digest
+
+- Make saved showcase evidence easier to inspect and reproduce.
+
+#### Added
+
+- Show original typed relation endpoints, claims and evidence in path HTML.
+  Group selected nodes by their saved object kinds.
+- Record virtual maintenance approval outcomes with a verified scenario,
+  declared firmware inventory and trace in the shared robotics model.
+
 ### Patch 110 — v0.4.110 — 2026-12-03
 
 #### Digest

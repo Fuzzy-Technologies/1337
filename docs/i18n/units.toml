@@ -25568,7 +25568,7 @@ state = "missing"
 id = "page:api.fuzzy1337.path-rendering"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.path_rendering.md"
-sourceHash = "sha256:eb3ca69655a5158ee598015bd4b69deb04234073aff1613c9dc305590ba62eac"
+sourceHash = "sha256:c4e2c5a6b9ac5b1189fe7c225d3ad098cc776bb5eeedb567cab1df67aa11eba2"
 reviewClass = "technical"
 
 [units.translations.ru]
@@ -37900,6 +37900,28 @@ id = "symbol:fuzzy1337.jmeter_plan.__doc__"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/jmeter_plan.py"
 sourceHash = "sha256:00a051e04f6b194fe350a31223bc5dcf21ab2656a1c8598612f3cd6d3006bd06"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.path_rendering.BasisHtml"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/path_rendering.py"
+sourceHash = "sha256:8d98b6afa6ea679dea6b792b2c3409a99e02dd9cca4da6407ceb6fb07d32b2d3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.path_rendering.TransitionDetails"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/path_rendering.py"
+sourceHash = "sha256:8f281d4c2f1b62fd684717e58d2c73ff2a59e532b4e0d9bc1f63a700d6c9228d"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
