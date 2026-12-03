@@ -177,6 +177,30 @@ running, status and health fields. These fields describe the selected inspect
 acquisition. The same view supports the retained originals after workspace
 relocation. See [ADR 0165](adr/0165-retained-docker-image-use.md).
 
+## Correlate retained Kubernetes declarations with a native scan
+
+Select one acknowledged Kubernetes List, one successful native image scan
+completion and one literal `repository@sha256:…` declaration. Both originals
+must belong to the same saved workspace. Their original scopes may differ.
+
+```python
+from fuzzy1337.kubernetes_runtime_view import ViewRetainedKubernetesImageUse
+
+view = ViewRetainedKubernetesImageUse(
+    workspace_root, list_record_reference, scan_completion_record_reference,
+    repository_digest,
+)
+```
+
+The Internal SDK requires the exact repository and digest text in the original
+Kubernetes declaration and the scan stdout's `Metadata.RepoDigests`. It also
+requires the selected declarations, containment relations and original
+observations to remain attributable in the saved workspace. The view relates a
+Pod or workload template declaration to a provider-reported alias. The registry
+descriptor kind and running image remain unknown. The native receipt separately
+identifies its admitted config image. The result is bounded, read-only and
+portable after workspace relocation. See [ADR 0172](adr/0172-retained-kubernetes-image-declarations.md).
+
 ## Functional proof and remaining scope
 
 Tests exercise the actual installed console subprocess and public handler with

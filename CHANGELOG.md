@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 105 — v0.4.105 — 2026-12-03
+
+#### Digest
+
+- Extend the saved Kubernetes inventory with EndpointSlices and image evidence.
+
+#### Added
+
+- Record declared EndpointSlice address families and readiness under an explicit per-slice budget, with links to Services in the same namespace and export.
+- Correlate retained workload declarations with literal repository digest aliases from verified image scan evidence, preserving unknown actual runtime identity.
+
 ### Patch 104 — v0.4.104 — 2026-12-03
 
 #### Digest

@@ -77,3 +77,20 @@ Semantics are grounded in the primary Kubernetes references for
 [Services](https://kubernetes.io/docs/concepts/services-networking/service/),
 [NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
 and [owners](https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/).
+
+## EndpointSlice inventory
+
+Extend the owned v1 `List` with `discovery.k8s.io/v1` EndpointSlice resources.
+Slices use the existing cluster-scoped UID identity, ASSET attributes, export
+provenance and model persistence. Select only the reported address type, record
+count and explicit readiness counts. Bound each slice by a caller-tightenable
+ceiling of 1,000 records within the existing byte, depth and node limits.
+The existing general collection budget stays separate. Readiness remains
+unspecified when omitted from the export. Individual endpoint details stay in
+the original evidence.
+
+Resolve the standard Service label to an exported Service in the same
+namespace. Record a descriptive association through the existing relation
+owner with physical reachability unknown. The existing owner-reference profile
+continues to apply to supported owners. See [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
+and the [EndpointSlice API](https://kubernetes.io/docs/reference/kubernetes-api/discovery/endpoint-slice-v1/).
