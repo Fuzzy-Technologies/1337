@@ -37421,3 +37421,36 @@ path = "versions/ru/index.md"
 [units.translations.zh-cn]
 state = "review"
 path = "versions/zh-cn/index.md"
+
+[[units]]
+id = "page:api.fuzzy1337.kubernetes-runtime-view"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.kubernetes_runtime_view.md"
+sourceHash = "sha256:7153f58d08869cd744bd66add5f32aaf98bb6c8b5d342d584675c7a80ec2fa2a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_runtime_view.ViewRetainedKubernetesImageUse"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_runtime_view.py"
+sourceHash = "sha256:6b4794a2b832e31477dcd4a5ce9a7c03d9c13937d8cdfc565084558a4ca38ae2"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_runtime_view.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_runtime_view.py"
+sourceHash = "sha256:f25524415a3c3fbd207d7af29ad495152984de7d7a3604009777ad4a1078fdb3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
