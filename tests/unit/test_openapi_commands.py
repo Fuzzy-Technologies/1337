@@ -431,9 +431,11 @@ def test_GraphQlAndOpenApiOriginalProfilesCoexistAndReplayIndependently(tmp_path
     )
 
 
-@pytest.mark.parametrize("route", ["openapi-json", "graphql-introspection"])
-@pytest.mark.parametrize("mutation", ["physical-growth", "role-alias", "unknown-raw-reference"])
-def test_BothRoutesPreflightOpenApiCustodyAndPhysicalReferencesBeforeGenericReads(
+@pytest.mark.parametrize("route", ["openapi-file", "openapi-retained", "graphql-introspection"])
+@pytest.mark.parametrize("mutation", [
+    "physical-growth", "role-alias", "unknown-raw-reference", "duplicate-operation",
+])
+def test_AllSelectionsPreflightOpenApiCustodyAndPhysicalReferencesBeforeGenericReads(
     tmp_path, monkeypatch, route, mutation,
 ):
     """Changing the selected product route cannot bypass another original profile's read guards."""
@@ -449,6 +451,16 @@ def test_BothRoutesPreflightOpenApiCustodyAndPhysicalReferencesBeforeGenericRead
         evidence.StoragePath(("blobs", "sha256", record.reference.sha256)).write_bytes(
             source.read_bytes() + b"excess")
 
+    elif mutation == "duplicate-operation":
+        modelStore = LocalModelStore(root)
+        basis = modelStore.Open()
+        subject = next(item for item in basis.objects if "openapi_operations" in item.attributes)
+        operations = subject.attributes["openapi_operations"]
+        altered = replace(subject, attributes={**subject.attributes,
+            "openapi_operations": [*operations, operations[0]]})
+        proposed, _ = basis.Apply(objects=(altered,))
+        modelStore.Save(proposed, expected_revision=basis.revision)
+
     else:
         workspace = LocalWorkspaceStore(root).Open()
         alias = replace(record.reference, role="other-original")
@@ -463,13 +475,17 @@ def test_BothRoutesPreflightOpenApiCustodyAndPhysicalReferencesBeforeGenericRead
         LocalWorkspaceStore(root).Save(replace(workspace,
             evidence_references=(*workspace.evidence_references, alias)))
 
-    arguments = Arguments(context)
+    arguments = Arguments(context, evidence=record.evidence_id if route == "openapi-retained"
+                          else None)
 
     if route == "graphql-introspection":
         arguments[1] = route
         index = arguments.index("--base-url")
         del arguments[index:index + 2]
         arguments.extend(("--endpoint", ORIGIN + "/v1/status"))
+
+    modelBefore = LocalModelStore(root).Open()
+    workspaceBefore = LocalWorkspaceStore(root).Open()
 
     def Refuse(*args, **kwargs):
         """Fail if preflight reaches a raw consumer before refusing the changed original."""
@@ -479,6 +495,14 @@ def test_BothRoutesPreflightOpenApiCustodyAndPhysicalReferencesBeforeGenericRead
     monkeypatch.setattr(LocalEvidenceStore, "Read", Refuse)
     status, outcome = Run(arguments)
     assert status == 4 and outcome["acquisition_commit"] == "not-attempted", outcome
+    assert LocalModelStore(root).Open() == modelBefore and (
+        LocalWorkspaceStore(root).Open() == workspaceBefore
+    ), "Preflight refusal changed a persisted metadata owner"
+
+    if mutation == "duplicate-operation":
+        assert outcome["failure"] == "source-context" and (
+            outcome["model_commit"] == outcome["workspace_commit"] == "not-attempted"
+        ), "Duplicate saved rows must refuse before reading or writing either owner"
 
 
 @pytest.mark.parametrize("profile,maximum", [

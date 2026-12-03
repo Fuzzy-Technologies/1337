@@ -9213,17 +9213,6 @@ state = "missing"
 state = "missing"
 
 [[units]]
-id = "symbol:fuzzy1337.kubernetes_inventory.EndpointSliceFacts"
-kind = "symbol"
-sourcePath = "src/fuzzy1337/kubernetes_inventory.py"
-sourceHash = "sha256:b19864cad5f3e1cf4ac0db255be92e2701d58da2da6387a8ec766c472f4f6d11"
-reviewClass = "technical"
-[units.translations.ru]
-state = "missing"
-[units.translations.zh-cn]
-state = "missing"
-
-[[units]]
 id = "symbol:fuzzy1337.kubernetes_inventory.Fields"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/kubernetes_inventory.py"
@@ -11073,7 +11062,7 @@ state = "missing"
 id = "symbol:fuzzy1337.graphql_import.RequireGraphQlImport"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/graphql_import.py"
-sourceHash = "sha256:0367120fde87436a634dd4b26a563afab8736bad3c25c7ccb088c8b84ac858ac"
+sourceHash = "sha256:6aee6f4aaf2a67a3e3743e2aec40a7ebbc9ab4ccdefe5cbc6e049883756dee97"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -37432,3 +37421,58 @@ path = "versions/ru/index.md"
 [units.translations.zh-cn]
 state = "review"
 path = "versions/zh-cn/index.md"
+
+[[units]]
+id = "symbol:fuzzy1337.graphql_import.RequireGraphQlArrayPositions"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/graphql_import.py"
+sourceHash = "sha256:81c36f439fb8f3986ea9ffa3ed70d06f31638c3b0c415c19f4ae1305eaaea5e6"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_inventory.EndpointSliceFacts"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_inventory.py"
+sourceHash = "sha256:b19864cad5f3e1cf4ac0db255be92e2701d58da2da6387a8ec766c472f4f6d11"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.kubernetes-runtime-view"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.kubernetes_runtime_view.md"
+sourceHash = "sha256:7153f58d08869cd744bd66add5f32aaf98bb6c8b5d342d584675c7a80ec2fa2a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_runtime_view.ViewRetainedKubernetesImageUse"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_runtime_view.py"
+sourceHash = "sha256:6b4794a2b832e31477dcd4a5ce9a7c03d9c13937d8cdfc565084558a4ca38ae2"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_runtime_view.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_runtime_view.py"
+sourceHash = "sha256:f25524415a3c3fbd207d7af29ad495152984de7d7a3604009777ad4a1078fdb3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"

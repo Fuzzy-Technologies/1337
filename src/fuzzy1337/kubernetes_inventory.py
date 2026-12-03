@@ -1242,6 +1242,35 @@ class BoundedListStore(LocalEvidenceStore):
         return super().Read(reference)
 
 
+def BuildInventoryCandidates(
+    state: ModelState, provenance: ModelProvenance, cluster: str, raw: bytes,
+    limits: KubernetesInventoryLimits,
+) -> InventoryBatch:
+    """Build the same attributed declarations for import and read-only source verification.
+
+    Args:
+        state: Saved model with the selected declared cluster anchor.
+        provenance: Exact selected original acquisition attribution.
+        cluster: Validated canonical cluster reference.
+        raw: Verified original Kubernetes List bytes.
+        limits: Revalidated selected source budgets.
+
+    Returns:
+        Fully attributed in-memory candidate with source facts and associations.
+    """
+
+    records = Decode(raw, limits)
+    batch = InventoryBatch(state, provenance, cluster, limits, records)
+
+    for resource in records:
+        Resource(batch, resource)
+
+    for resource in records:
+        Associations(batch, resource)
+
+    return batch
+
+
 def ApplyVerifiedKubernetesList(
     state: ModelState, record: EvidenceRecord, provenance: ModelProvenance, *,
     cluster_reference: str, workspace_root: Path,
@@ -1335,14 +1364,7 @@ def ApplyVerifiedKubernetesList(
     if store.Get(record.evidence_id) != record:
         raise ValueError("Kubernetes inventory differs from its immutable owning manifest")
 
-    records = Decode(store.Read(reference), limits)
-    batch = InventoryBatch(state, provenance, cluster, limits, records)
-
-    for resource in records:
-        Resource(batch, resource)
-
-    for resource in records:
-        Associations(batch, resource)
+    batch = BuildInventoryCandidates(state, provenance, cluster, store.Read(reference), limits)
 
     if LocalModelStore(workspace.root).Open() != state:
         raise ValueError("Kubernetes inventory model basis changed before batch application")

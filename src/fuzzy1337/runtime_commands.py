@@ -12,6 +12,7 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import datetime
+from itertools import chain
 from pathlib import Path
 from types import MappingProxyType
 from typing import Never, TextIO
@@ -565,6 +566,70 @@ def SourceFact(state: ModelState, record: EvidenceRecord, provenance: ModelProve
         "read_actor_reference": consent.actor_ref if consent is not None else None,
         "read_consent_reference": consent.record_ref if consent is not None else None,
     }, provenance)
+
+
+def ReadAcknowledgedRuntimeSource(
+    store: RuntimeEvidenceStore, workspace: WorkspaceState, model: ModelState, selected: str,
+) -> tuple[EvidenceRecord, Observation, bytes]:
+    """Verify one acknowledged offline runtime source before reading its original bytes.
+
+    Args:
+        store: Existing bounded evidence owner of the selected runtime profile.
+        workspace: Saved owner of the exact source manifest and raw reference.
+        model: Saved model containing the exact source observation and anchor.
+        selected: Explicit original evidence manifest identity.
+
+    Returns:
+        Verified original manifest, immutable source observation and selected bytes.
+    """
+
+    profile = store.profile
+    name = "Docker inspect" if profile == "docker-inspect" else "Kubernetes List"
+
+    if type(selected) is not str or selected not in workspace.evidence_record_references:
+        raise ValueError(f"selected {name} manifest is absent from the saved workspace")
+
+    facts = [item for item in model.observations if item.kind == "runtime-import-source"
+             and item.attributes.get("evidence_id") == selected]
+
+    if len(facts) != 1:
+        raise ValueError(f"selected {name} manifest requires one saved source observation")
+
+    try:
+        record = store.Manifest(selected)
+        source = record.provenance
+        reference = record.reference
+        sourceId, _, _ = RuntimeProfile(profile)
+        anchor = RequireRuntimeAnchor(model, profile, facts[0].subject_reference)
+        provenance = ModelProvenance(sourceId, facts[0].provenance.run_reference,
+            source.finished_at, source.scope_reference, anchor, source.tool_version, (reference,))
+        fact = SourceFact(model, record, provenance, None, profile=profile)
+
+        if source.workspace_id != workspace.workspace_id or (
+            source.scope_reference not in workspace.scope_references
+            or reference not in workspace.evidence_references
+            or anchor not in workspace.object_references
+        ):
+            raise ValueError(f"selected {name} source differs from its saved workspace")
+
+        contexts = chain(
+            (item.provenance for item in model.observations),
+            (context for item in model.objects for context in item.provenance),
+            (context for item in model.relations for context in item.provenance),
+        )
+        references = chain(workspace.evidence_references,
+                           (item for context in contexts for item in context.evidence_references))
+
+        if any(item != reference and (item.sha256 == reference.sha256
+               or item.locator == reference.locator) for item in references):
+            raise ValueError(f"selected {name} raw reference has a saved alias")
+
+        raw = store.Read(reference)
+
+    except RuntimeFailure:
+        raise ValueError(f"selected {name} source differs from original custody") from None
+
+    return record, fact, raw
 
 
 def ApplySourceFact(state: ModelState, delta: ModelDelta, fact: Observation

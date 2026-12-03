@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-from itertools import chain
 from pathlib import Path
 
 from fuzzy1337.docker_inventory import ContainerFacts, Decode, DockerInventoryLimits, InventoryBatch
@@ -21,13 +20,7 @@ from fuzzy1337.model import (
 )
 from fuzzy1337.native_image_completion import VerifyNativeImageScanCompletion
 from fuzzy1337.reporting import ReportSnapshot
-from fuzzy1337.runtime_commands import (
-    RequireRuntimeAnchor,
-    RuntimeEvidenceStore,
-    RuntimeFailure,
-    RuntimeProfile,
-    SourceFact,
-)
+from fuzzy1337.runtime_commands import ReadAcknowledgedRuntimeSource, RuntimeEvidenceStore
 from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceState
 
 _MAX_RESULT_BYTES = 32 * 1024
@@ -53,50 +46,7 @@ def ReadSelectedInspect(store: RuntimeEvidenceStore, workspace: WorkspaceState, 
         Verified manifest, exact original source observation and bounded original bytes.
     """
 
-    if type(selected) is not str or selected not in workspace.evidence_record_references:
-        raise ValueError("selected Docker inspect manifest is absent from the saved workspace")
-
-    facts = [item for item in model.observations if item.kind == "runtime-import-source"
-             and item.attributes.get("evidence_id") == selected]
-
-    if len(facts) != 1:
-        raise ValueError("selected Docker inspect manifest requires one saved source observation")
-
-    try:
-        record = store.Manifest(selected)
-        source = record.provenance
-        reference = record.reference
-        sourceId, _, _ = RuntimeProfile(_PROFILE)
-        host = RequireRuntimeAnchor(model, _PROFILE, facts[0].subject_reference)
-        provenance = ModelProvenance(sourceId, facts[0].provenance.run_reference,
-            source.finished_at, source.scope_reference, host, source.tool_version, (reference,))
-        fact = SourceFact(model, record, provenance, None, profile=_PROFILE)
-
-        if source.workspace_id != workspace.workspace_id or (
-            source.scope_reference not in workspace.scope_references
-            or reference not in workspace.evidence_references
-            or host not in workspace.object_references
-        ):
-            raise ValueError("selected Docker inspect source differs from its saved workspace")
-
-        contexts = chain(
-            (item.provenance for item in model.observations),
-            (context for item in model.objects for context in item.provenance),
-            (context for item in model.relations for context in item.provenance),
-        )
-        references = chain(workspace.evidence_references,
-                           (item for context in contexts for item in context.evidence_references))
-
-        if any(item != reference and (item.sha256 == reference.sha256
-               or item.locator == reference.locator) for item in references):
-            raise ValueError("selected Docker inspect raw reference has a saved alias")
-
-        raw = store.Read(reference)
-
-    except RuntimeFailure:
-        raise ValueError("selected Docker inspect source differs from original custody") from None
-
-    return record, fact, raw
+    return ReadAcknowledgedRuntimeSource(store, workspace, model, selected)
 
 
 def RetainedContainerOccurrences(
