@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 109 — v0.4.109 — 2026-12-03
+
+#### Digest
+
+- Review retained GraphQL schema declarations offline.
+
+#### Added
+
+- Add typed root operation and argument metadata from one registered SDL original.
+  Preserve exact acquisition and source coordinates while omitting literal defaults.
+
 ### Patch 108 — v0.4.108 — 2026-12-03
 
 #### Digest

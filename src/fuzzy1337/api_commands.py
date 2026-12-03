@@ -322,7 +322,8 @@ Refresh and source composition are not supplied.
 OpenAPI JSON imports every operation and requires concrete endpoint paths.
   review-grpc WORKSPACE --evidence sha256:MANIFEST
   review-websocket WORKSPACE --evidence sha256:MANIFEST
-Review protocol metadata in one acknowledged acquisition.""",
+  review-graphql-sdl WORKSPACE --evidence sha256:MANIFEST
+Review protocol or schema metadata in one acknowledged acquisition.""",
     )
     actions = parser.add_subparsers(
         dest="action", required=True, parser_class=RuntimeArgumentParser
@@ -341,7 +342,7 @@ Review protocol metadata in one acknowledged acquisition.""",
     importer.add_argument("--expected-workspace-revision", type=int, required=True)
     importer.add_argument("--owner")
     importer.add_argument("--read-consent-reference")
-    for action in ("review-grpc", "review-websocket"):
+    for action in ("review-grpc", "review-websocket", "review-graphql-sdl"):
         reviewer = actions.add_parser(action, add_help=False)
         reviewer.add_argument("workspace", type=Path)
         reviewer.add_argument("--evidence", required=True)
@@ -352,6 +353,7 @@ Review protocol metadata in one acknowledged acquisition.""",
 def ReviewRetainedApiEvidence(
     workspaceRoot: Path, evidenceId: str, *, role: str, sourceId: str, maximum: int,
     describe: Callable[[bytes, EvidenceProvenance], dict[str, object]],
+    mediaType: str = "application/json",
 ) -> dict[str, object]:
     """Verify one registered original and project read-only protocol metadata.
 
@@ -362,6 +364,7 @@ def ReviewRetainedApiEvidence(
         sourceId: The review route's fixed acquisition source identity.
         maximum: The review route's original-byte limit before any raw read.
         describe: Pure projection of the verified original and its recorded provenance.
+        mediaType: Fixed media type of the original evidence role.
 
     Returns:
         Schema-one inventory with original bytes identified by digest.
@@ -385,7 +388,7 @@ def ReviewRetainedApiEvidence(
 
     if (
         reference not in workspace.evidence_references or reference.role != role
-        or reference.media_type != "application/json" or not 1 <= reference.size_bytes <= maximum
+        or reference.media_type != mediaType or not 1 <= reference.size_bytes <= maximum
         or source.workspace_id != workspace.workspace_id
         or source.scope_reference not in workspace.scope_references
         or not source.scope_reference.startswith("scope:")
@@ -750,6 +753,15 @@ def RunApiCommands(
             parser, arguments, output, command="api.review-websocket", failureCategory="session",
             jsonOutput=json_output, view=ViewRetainedWebSocketInventory,
             summary=(("frames", "frame_count"), ("capture_state", "capture_state")),
+        )
+
+    if arguments and arguments[0] == "review-graphql-sdl":
+        from fuzzy1337.graphql_sdl import ViewRetainedGraphQlSdl
+
+        return RunRetainedApiReview(
+            parser, arguments, output, command="api.review-graphql-sdl", failureCategory="schema",
+            jsonOutput=json_output, view=ViewRetainedGraphQlSdl,
+            summary=(("operations", "operation_count"),),
         )
 
     outcome: dict[str, object] = {

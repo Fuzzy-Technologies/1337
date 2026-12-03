@@ -898,6 +898,12 @@ mode = "authored"
 page = "api/fuzzy1337.graphql_import.md"
 
 [[surfaces]]
+module = "fuzzy1337.graphql_sdl"
+source = "src/fuzzy1337/graphql_sdl.py"
+mode = "authored"
+page = "api/fuzzy1337.graphql_sdl.md"
+
+[[surfaces]]
 module = "fuzzy1337.performance"
 source = "src/fuzzy1337/performance.py"
 mode = "authored"
