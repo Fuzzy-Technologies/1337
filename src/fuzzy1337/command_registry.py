@@ -277,9 +277,9 @@ COMMAND_REGISTRY = CommandRegistry(
         CommandDescriptor(
             identifier="api",
             summary=("Import an owned offline GraphQL introspection or OpenAPI JSON source. "
-                     "Review retained gRPC or WebSocket declarations."),
+                     "Review retained gRPC, WebSocket or GraphQL SDL declarations."),
             usage=("1337 api <import graphql-introspection|import openapi-json|review-grpc|"
-                   "review-websocket> <workspace>"),
+                   "review-websocket|review-graphql-sdl> <workspace>"),
             capabilities=("api.owned-offline-import",),
         ),
         CommandDescriptor(

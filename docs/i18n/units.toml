@@ -16190,7 +16190,7 @@ state = "missing"
 id = "symbol:fuzzy1337.api_commands.ReviewRetainedApiEvidence"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/api_commands.py"
-sourceHash = "sha256:8a8f2dbb0aba306a4d59b887e5d7cfdc5666d4e61e2639226d4b60f756ba8162"
+sourceHash = "sha256:3683cc256a1ac1e3ae52d4076939f3056450239b96b3ad8c08a0abcd5b892947"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -37691,6 +37691,83 @@ id = "symbol:fuzzy1337.report_commands.RunJMeterReport"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:1e6d6de3524d634a6dbbdcb68d4336bf6ca8ee7408d53f7f2ba0c09c0776c100"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.graphql-sdl"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.graphql_sdl.md"
+sourceHash = "sha256:e5cab20247a48c3bea99ee1dfea9336640636a94d1729c92d0b18d7efb35d0e4"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.graphql_sdl.DescribeSdl"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/graphql_sdl.py"
+sourceHash = "sha256:51840f4b2aa93cd395ef2594801ecef0529510db2a03149b977a61643b5e20f7"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.graphql_sdl.DescribeSdlField"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/graphql_sdl.py"
+sourceHash = "sha256:7d7ead95aba56d92172b578ed7b15cda68db1e36876d116e6ba2f28f2aae5b7f"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.graphql_sdl.SdlCoordinate"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/graphql_sdl.py"
+sourceHash = "sha256:78157ab8c3ea56fa2d0f9fe69f5292cc4bff15e75f0a3a56fa23fbeba9dfc93d"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.graphql_sdl.SdlTypeExpression"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/graphql_sdl.py"
+sourceHash = "sha256:cc3e3b2c9650591590bd21b9007daecaab594212df1ab4c7846397c89307cde5"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.graphql_sdl.ViewRetainedGraphQlSdl"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/graphql_sdl.py"
+sourceHash = "sha256:8ffd616aec717fdaf7f464217e4e45e241ed03d8c5041b12aa56f5a4c2e59651"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.graphql_sdl.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/graphql_sdl.py"
+sourceHash = "sha256:79d75d1b5cff98a08424a3b469026e67e2969c75a97fc5271569ceff90cc75ab"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
