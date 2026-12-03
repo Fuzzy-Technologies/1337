@@ -15,5 +15,7 @@ unchanged. Export neither reads current authority as permission nor acquires dat
 `jmeter-summary` fingerprints an explicitly selected saved CSV and publishes a
 JSON summary through the same no-clobber writer. The summary attributes the
 declared plan, provider version, request ceiling and outcome to the operator.
+`jmeter-plan` uses the same original pin and publication writer to review
+configured sample counts from a saved plan.
 
 ::: fuzzy1337.report_commands

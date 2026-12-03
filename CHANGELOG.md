@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 110 — v0.4.110 — 2026-12-03
+
+#### Digest
+
+- Review the configuration and sample budget of a saved JMeter plan.
+
+#### Added
+
+- Publish a digest-pinned JSON review of one bounded JMeter JMX plan. Report
+  declared pacing and sample counts separately from observed run results.
+
 ### Patch 109 — v0.4.109 — 2026-12-03
 
 #### Digest

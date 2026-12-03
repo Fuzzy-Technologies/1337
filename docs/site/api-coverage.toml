@@ -952,6 +952,12 @@ mode = "authored"
 page = "api/fuzzy1337.jmeter_report.md"
 
 [[surfaces]]
+module = "fuzzy1337.jmeter_plan"
+source = "src/fuzzy1337/jmeter_plan.py"
+mode = "authored"
+page = "api/fuzzy1337.jmeter_plan.md"
+
+[[surfaces]]
 module = "fuzzy1337.scope"
 source = "src/fuzzy1337/scope.py"
 mode = "authored"

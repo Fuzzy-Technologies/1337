@@ -11579,7 +11579,7 @@ state = "missing"
 id = "page:api.fuzzy1337.report-commands"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.report_commands.md"
-sourceHash = "sha256:461d9782da5616a1dfcbe35edb66a709924b9b443db43fc2e241d9b74c3a71f2"
+sourceHash = "sha256:92c2d30ff01a7ef37978311a394b99dbadef6b2a4b9929b930cffd8b24722a3e"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -37690,7 +37690,7 @@ state = "missing"
 id = "symbol:fuzzy1337.report_commands.RunJMeterReport"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/report_commands.py"
-sourceHash = "sha256:1e6d6de3524d634a6dbbdcb68d4336bf6ca8ee7408d53f7f2ba0c09c0776c100"
+sourceHash = "sha256:80f0e74178b823091fb495faca15a1e40ba7212309720e0f8b64e7d532dc2951"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -37768,6 +37768,138 @@ id = "symbol:fuzzy1337.graphql_sdl.__doc__"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/graphql_sdl.py"
 sourceHash = "sha256:79d75d1b5cff98a08424a3b469026e67e2969c75a97fc5271569ceff90cc75ab"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.jmeter-plan"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.jmeter_plan.md"
+sourceHash = "sha256:17d271cabe6fcc4716532f49eac2d52862f38f62d589972ae53b4318185486d4"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_plan.ParseSavedJMeterPlan"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_plan.py"
+sourceHash = "sha256:20ca257d784f5e2ed274d5fa6a525bc2978c09dd05c059740a1b43dbbfad732e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_plan.PlanChildren"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_plan.py"
+sourceHash = "sha256:3bfdba8841c119c1c8e4c50d9d58c988fe2d0d54e2cf9c3721b845e39f394d93"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_plan.PlanComponent"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_plan.py"
+sourceHash = "sha256:3847204847aa84a97af477c33895a5c9800a061d5c0a1af5ea3920e93b2b1ce9"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_plan.PlanElementProperty"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_plan.py"
+sourceHash = "sha256:3a5e8082024ee308745f7ed015c53028a6748073d1a06742c21c1c5283fd66ac"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_plan.PlanNumber"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_plan.py"
+sourceHash = "sha256:2ac15a172ef1da186166c6e1374383d98d54a0a98a44d91086e8a016a7b7683e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_plan.PlanProperties"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_plan.py"
+sourceHash = "sha256:0538af1bb77841e6bdfd2b813bbef47f8ea702a3c482ed115ee230fd054a7e9e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_plan.PlanScalar"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_plan.py"
+sourceHash = "sha256:c828ab3f37ef877882070276cb51959c0055f06d1bb67f96c711887778c7cff8"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_plan.PlanTree"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_plan.py"
+sourceHash = "sha256:a578447226cdbf4e5e9943258655f66f71df1afac74e136aa0a3111899a0c6b2"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_plan.RequireEmptyPlanArguments"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_plan.py"
+sourceHash = "sha256:ccfeb05db6b2b175871418cef5b1a840aee8f1f822d85e6cc3df12f209d2bc04"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_plan.ReviewPlanHttp"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_plan.py"
+sourceHash = "sha256:db411f1e7efb10ca6113022561f77b4f39304d9fe776f2ad9b5c8a8211892bd7"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_plan.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_plan.py"
+sourceHash = "sha256:00a051e04f6b194fe350a31223bc5dcf21ab2656a1c8598612f3cd6d3006bd06"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
