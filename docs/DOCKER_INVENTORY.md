@@ -61,6 +61,11 @@ TCP/UDP/SCTP declarations. Unsupported selected fields fail closed. Unselected
 fields are ignored after bounded JSON validation rather than copied into model
 attributes or exception messages.
 
+Healthcheck log output can contain line breaks and tabs within the original
+UTF-8 and per-string bounds. It stays in the original evidence. The inventory
+and reports retain only the selected health status. Selected text fields keep
+their existing single-line grammar. See the Docker [healthcheck result schema](https://docs.docker.com/reference/api/engine/version/v1.57/schemas/HealthcheckResult/).
+
 ## Configured conditions and graph consumers
 
 Direct OPEN findings describe privileged configuration, configured root user,

@@ -10008,7 +10008,7 @@ state = "missing"
 id = "symbol:fuzzy1337.docker_inventory.Text"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/docker_inventory.py"
-sourceHash = "sha256:f86c1206f771cfe50b9cd7b79fe0a66d6555d406aebcc5b4fe7da2cc3217cf07"
+sourceHash = "sha256:798b117c28d7dcc51ba5cf8de846e967314baded47463c64e07a144946b31af9"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -37421,3 +37421,14 @@ path = "versions/ru/index.md"
 [units.translations.zh-cn]
 state = "review"
 path = "versions/zh-cn/index.md"
+
+[[units]]
+id = "symbol:fuzzy1337.graphql_import.RequireGraphQlArrayPositions"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/graphql_import.py"
+sourceHash = "sha256:81c36f439fb8f3986ea9ffa3ed70d06f31638c3b0c415c19f4ae1305eaaea5e6"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"

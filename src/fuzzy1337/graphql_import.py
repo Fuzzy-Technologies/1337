@@ -823,8 +823,16 @@ def RequireGraphQlOperation(operation: object) -> None:
         raise ValueError("GraphQL consumed target and template must match the producer context")
 
 
-def _RequireGraphQlArrayPositions(pointers: list[str], collection: str) -> None:
-    """Require one original array position per retained member, regardless of sorting."""
+def RequireGraphQlArrayPositions(pointers: list[str], collection: str) -> None:
+    """Require one original array position per retained member, regardless of sorting.
+
+    Args:
+        pointers: Source pointers for each member in the selected collection.
+        collection: JSON Pointer to the original array.
+
+    Raises:
+        ValueError: The pointers omit, repeat, or escape an array position.
+    """
 
     expected = {ApiImportPointer(collection, index) for index in range(len(pointers))}
 
@@ -883,7 +891,7 @@ def RequireGraphQlImport(imported: object) -> None:
                                 collection):
                 raise ValueError("GraphQL input-field provenance requires a named type coordinate")
 
-            _RequireGraphQlArrayPositions(pointers, collection)
+            RequireGraphQlArrayPositions(pointers, collection)
             typePointers.append(collection.removesuffix("/inputFields"))
 
         definitions[name] = definition
@@ -906,7 +914,7 @@ def RequireGraphQlImport(imported: object) -> None:
         endpoint = operation.template.endpoint
         keys.append((operation.operation_kind, operation.field_name))
         rootFields.setdefault(operation.operation_kind, []).append(operation.source_pointer)
-        _RequireGraphQlArrayPositions(
+        RequireGraphQlArrayPositions(
             [item.source_pointer for item in operation.arguments],
             operation.source_pointer + "/args",
         )
@@ -921,7 +929,7 @@ def RequireGraphQlImport(imported: object) -> None:
 
     for pointers in rootFields.values():
         collection = pointers[0].rpartition("/")[0]
-        _RequireGraphQlArrayPositions(pointers, collection)
+        RequireGraphQlArrayPositions(pointers, collection)
         typePointers.append(collection.removesuffix("/fields"))
 
     schemaPointers = {pointer.rpartition("/types/")[0] for pointer in typePointers}
