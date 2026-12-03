@@ -5,25 +5,12 @@
 
 from __future__ import annotations
 
-import argparse
 import json
 import re
-from collections.abc import Sequence
 from pathlib import Path
-from typing import TextIO
 
-from fuzzy1337.evidence import (
-    CheckStorageEntry,
-    EvidenceError,
-    EvidenceIntegrityError,
-    LocalEvidenceStore,
-    RejectManifestConstant,
-    UniqueManifestObject,
-)
-from fuzzy1337.model import CanonicalModelJson
-from fuzzy1337.runtime_commands import RuntimeFailure, RuntimePath
-from fuzzy1337.scope import LocalScopeStore
-from fuzzy1337.workspace import LocalWorkspaceStore
+from fuzzy1337.api_commands import ReviewRetainedApiEvidence
+from fuzzy1337.evidence import RejectManifestConstant, UniqueManifestObject
 
 __all__ = ["ViewRetainedGrpcInventory"]
 
@@ -34,7 +21,6 @@ _MAX_FILES = 64
 _MAX_SERVICES = 128
 _MAX_METHODS = 512
 _INVALID_DESCRIPTOR = "gRPC descriptor set is outside the declaration profile"
-_MANIFEST_ID = re.compile(r"sha256:[0-9a-f]{64}")
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _QUALIFIED = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*")
 _MESSAGE_TYPE = re.compile(r"\.[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*")
@@ -233,117 +219,7 @@ def ViewRetainedGrpcInventory(workspaceRoot: Path, evidenceId: str) -> dict[str,
         OSError: An existing owner or source cannot be read.
     """
 
-    root = RuntimePath(workspaceRoot)
-    workspaceStore = LocalWorkspaceStore(root)
-    workspace = workspaceStore.Open()
-
-    if type(evidenceId) is not str or evidenceId not in workspace.evidence_record_references:
-        raise EvidenceIntegrityError("descriptor manifest is not registered in the workspace")
-
-    store = LocalEvidenceStore(root / "evidence")
-    record = store.ReadManifest(evidenceId)
-    reference, source = record.reference, record.provenance
-
-    if (
-        reference not in workspace.evidence_references or reference.role != _ROLE
-        or reference.media_type != "application/json" or not 1 <= reference.size_bytes <= _MAX_BYTES
-        or source.workspace_id != workspace.workspace_id
-        or source.scope_reference not in workspace.scope_references
-        or not source.scope_reference.startswith("scope:")
-        or source.source_id != _SOURCE_ID
-        or source.invocation_sha256 is not None or source.execution is not None
-    ):
-        raise EvidenceIntegrityError("descriptor acquisition context does not match the workspace")
-
-    scopeId = source.scope_reference.removeprefix("scope:")
-    scopeStore = LocalScopeStore(root)
-    scope = scopeStore.Open(scopeId)
-    path = store.StoragePath(("blobs", "sha256", reference.sha256))
-    metadata = CheckStorageEntry(path, directory=False)
-
-    if metadata.st_nlink != 1 or metadata.st_size != reference.size_bytes:
-        raise EvidenceIntegrityError("descriptor bytes do not match the recorded physical source")
-
-    declarations = DescribeDeclarations(store.Read(reference))
-
-    if workspaceStore.Open() != workspace or scopeStore.Open(scopeId) != scope:
-        raise EvidenceIntegrityError("descriptor registration changed during the review")
-
-    return {
-        "schema_version": 1,
-        "workspace_id": workspace.workspace_id,
-        "workspace_revision": workspace.revision,
-        "source": {
-            "evidence_id": record.evidence_id,
-            "sha256": reference.sha256,
-            "size_bytes": reference.size_bytes,
-            "scope_reference": source.scope_reference,
-            "source_id": source.source_id,
-            "source_version": source.source_version,
-            "tool_version": source.tool_version,
-            "started_at": source.started_at,
-            "finished_at": source.finished_at,
-        },
-        **declarations,
-    }
-
-
-def RunGrpcReview(
-    parser: argparse.ArgumentParser, arguments: Sequence[str], output: TextIO, *, jsonOutput: bool,
-) -> int:
-    """Run the retained declaration product route with fixed refusal categories.
-
-    Args:
-        parser: Existing offline API grammar with value-free diagnostics.
-        arguments: Explicit local workspace and registered evidence selection.
-        output: Caller-owned CLI or shell summary stream.
-        jsonOutput: Emit the complete schema-one declaration inventory in JSON.
-
-    Returns:
-        Zero on success, two on syntax refusal, four on local failure, or 130 on interruption.
-    """
-
-    outcome: dict[str, object] = {
-        "schema_version": 1, "command": "api.review-grpc", "status": "failed",
-        "inventory": None, "failure": None,
-    }
-    status = 4
-    inventory = None
-
-    try:
-        options = parser.parse_args(arguments)
-
-        if _MANIFEST_ID.fullmatch(options.evidence) is None:
-            raise RuntimeFailure("configuration", 2)
-
-        inventory = ViewRetainedGrpcInventory(options.workspace, options.evidence)
-
-    except RuntimeFailure as error:
-        outcome["failure"], status = error.category, error.status
-
-    except KeyboardInterrupt:
-        outcome["failure"], status = "interrupted", 130
-
-    except EvidenceError:
-        outcome["failure"] = "integrity"
-
-    except (OSError, ValueError):
-        outcome["failure"] = "descriptor"
-
-    else:
-        outcome.update(status="succeeded", inventory=inventory)
-        status = 0
-
-    if jsonOutput:
-        output.write(CanonicalModelJson(outcome).decode("utf-8") + "\n")
-
-    elif inventory is None:
-        output.write(f"api.review-grpc: failed\nfailure: {outcome['failure']}\n")
-
-    else:
-        output.write(
-            f"api.review-grpc: succeeded\nservices: {inventory['service_count']}\n"
-            f"methods: {inventory['method_count']}\n"
-        )
-
-    return status
+    return ReviewRetainedApiEvidence(
+        workspaceRoot, evidenceId, role=_ROLE, sourceId=_SOURCE_ID, maximum=_MAX_BYTES,
+        describe=lambda raw, _: DescribeDeclarations(raw),
+    )

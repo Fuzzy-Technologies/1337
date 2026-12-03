@@ -1,0 +1,241 @@
+# SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
+# SPDX-License-Identifier: Apache-2.0
+
+"""Passive WebSocket session metadata review through exact retained local owners."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import socket
+from dataclasses import replace
+
+import pytest
+
+from fuzzy1337.cli import Main
+from fuzzy1337.evidence import EvidenceIntegrityError, EvidenceProvenance, LocalEvidenceStore
+from fuzzy1337.scope import LocalScopeStore, ScopeSnapshot
+from fuzzy1337.websocket_inventory import DescribeWebSocketSession, ViewRetainedWebSocketInventory
+from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
+from tests.api_import_helpers import Files
+
+STAMP = "2026-12-03T08:00:00+00:00"
+PRIVATE_MARKER = "discarded-session-placeholder"
+
+
+def Frame(sequence=1, direction="client-to-server", frameClass="text"):
+    """Supply one permitted inert frame declaration for the selected source."""
+
+    return {"sequence": sequence, "direction": direction, "frame_class": frameClass}
+
+
+def Session(frames, *, captureState="complete"):
+    """Compose the closed schema-one session metadata document."""
+
+    return {
+        "schema_version": 1, "session_key": PRIVATE_MARKER,
+        "capture_state": captureState, "frames": frames,
+    }
+
+
+def Provenance(workspaceId="websocket-owned", scopeReference="scope:owned"):
+    """Supply benign declared acquisition attribution without endpoint information."""
+
+    return EvidenceProvenance(
+        workspaceId, scopeReference, "inventory.websocket-session", "metadata-v1",
+        "owned-export-v3", STAMP, STAMP,
+    )
+
+
+def Retain(root, raw, *, role="websocket-session-metadata"):
+    """Create real workspace/scope owners and acknowledge one exact source."""
+
+    workspaceStore = LocalWorkspaceStore(root)
+    workspace = workspaceStore.Create(WorkspaceConfiguration("Session review"), "websocket-owned")
+    scope = LocalScopeStore(root).Create(ScopeSnapshot("owned", workspace.workspace_id))
+    record = LocalEvidenceStore(root / "evidence").Put(
+        raw, role, "application/json", Provenance(workspace.workspace_id, scope.Reference()),
+    )
+    workspaceStore.Save(replace(
+        workspace, scope_references=(scope.Reference(),),
+        evidence_record_references=(record.evidence_id,),
+        evidence_references=(record.reference,),
+    ))
+
+    return record
+
+
+def test_RetainedWebSocketViewPreservesIncompletenessAndOriginalCoordinates(tmp_path, monkeypatch):
+    """Keep ordered sparse declarations attributed to their real record without transport."""
+
+    root = tmp_path / "original"
+    frames = [
+        Frame(3, frameClass="text"), Frame(5, frameClass="continuation"),
+        Frame(8, "server-to-client", "binary"), Frame(12, frameClass="ping"),
+        Frame(13, "server-to-client", "pong"), Frame(15, "server-to-client", "close"),
+    ]
+    raw = json.dumps(Session(frames, captureState="incomplete")).encode()
+    record = Retain(root, raw)
+    before = Files(root)
+
+    def RefuseSockets(*args):
+        """Tripwire DNS or sockets in the pure local review."""
+
+        pytest.fail("A retained session review attempted a network operation")
+
+    monkeypatch.setattr(socket, "getaddrinfo", RefuseSockets)
+    monkeypatch.setattr(socket, "socket", RefuseSockets)
+    value = ViewRetainedWebSocketInventory(root, record.evidence_id)
+    assert value["kind"] == "websocket-session", "Returned the wrong declaration type"
+    assert value["capture_state"] == "incomplete" and value["frame_count"] == 6, (
+        "A sparse retained observation must stay explicitly incomplete"
+    )
+    assert value["frames"] == [
+        item | {"source_pointer": f"/frames/{index}"} for index, item in enumerate(frames)
+    ], "Declared order, direction, class and original coordinates must survive projection"
+    source = value["source"]
+    assert source["evidence_id"] == record.evidence_id and (
+        source["sha256"] == hashlib.sha256(raw).hexdigest()
+    ), "The view must carry both the exact acquisition and its original byte digest"
+    assert source["source_version"] == "metadata-v1" and source["tool_version"] == (
+        "owned-export-v3"
+    ), "The source version and acquisition tool version must remain distinct"
+    assert PRIVATE_MARKER not in json.dumps(value) and Files(root) == before, (
+        "Review must preserve all owners and omit the original local session key"
+    )
+
+
+def test_WebSocketIdentityStableForTheSameLocalSession():
+    """Bind the opaque declaration identity to the local workspace, scope and session key."""
+
+    incomplete = json.dumps(Session([], captureState="incomplete")).encode()
+    complete = json.dumps(Session([Frame()])).encode()
+    first = DescribeWebSocketSession(incomplete, Provenance())
+    second = DescribeWebSocketSession(complete, Provenance())
+    changedScope = DescribeWebSocketSession(complete, Provenance(scopeReference="scope:other"))
+    changedWorkspace = DescribeWebSocketSession(complete, Provenance(workspaceId="other-owned"))
+
+    assert first["identity"] == second["identity"], "Closure or progress changed session identity"
+    assert len({first["identity"], changedScope["identity"], changedWorkspace["identity"]}) == 3, (
+        "Unrelated local scopes or workspaces must not share session identity"
+    )
+    assert first["frames"] == [] and first["capture_state"] == "incomplete", (
+        "An empty incomplete source must never imply complete collection"
+    )
+
+
+def test_WebSocketReviewAcceptsTheExactDeclaredLimits():
+    """Keep the maximum permitted frame count and sequence valid at the boundary."""
+
+    complete = json.dumps(Session([Frame(index) for index in range(1, 1_025)])).encode()
+    view = DescribeWebSocketSession(complete, Provenance())
+    assert view["frame_count"] == 1_024, "A session at the supported frame budget was rejected"
+    incomplete = json.dumps(Session([Frame((1 << 31) - 1)], captureState="incomplete")).encode()
+    last = DescribeWebSocketSession(incomplete, Provenance())
+    assert last["frames"][0]["sequence"] == (1 << 31) - 1, (
+        "The maximum declared sequence was lost from an incomplete record"
+    )
+
+
+def test_WebSocketProductRouteReplaysAfterRelocationAndRefusesTampering(tmp_path, capsys):
+    """Exercise public command dispatch, relocation and fresh owner integrity checks."""
+
+    root = tmp_path / "original"
+    record = Retain(root, json.dumps(Session([Frame(), Frame(2)])).encode())
+    arguments = ["api", "review-websocket", str(root), "--evidence", record.evidence_id]
+    saved = Files(root)
+    assert Main([*arguments, "--json"]) == 0, "WebSocket review route failed"
+    before = capsys.readouterr().out
+    moved = root.rename(tmp_path / "moved")
+    arguments[2] = str(moved)
+    assert Main([*arguments, "--json"]) == 0, "Relocated WebSocket review failed"
+    assert capsys.readouterr().out == before and Files(moved) == saved, (
+        "The original selection and projection must replay byte-for-byte after relocation"
+    )
+    assert Main(arguments) == 0, "Human session review summary failed"
+    assert capsys.readouterr().out == (
+        "api.review-websocket: succeeded\nframes: 2\ncapture_state: complete\n"
+    ), "Human presentation must identify the route and declared capture state"
+    (moved / "evidence" / record.reference.locator).write_bytes(b"?" * record.reference.size_bytes)
+    assert Main([*arguments, "--json"]) == 4, "Tampered same-size original was accepted"
+    outcome = json.loads(capsys.readouterr().out)
+    assert outcome["failure"] == "integrity" and outcome["inventory"] is None, (
+        "Failed byte integrity must yield no inventory"
+    )
+
+
+@pytest.mark.parametrize("record", [
+    b"\xff", b"[" * 1500, b'{"a":1,"a":2}', b'{"a":NaN}', b"[]",
+    Session([]) | {"endpoint": "https://placeholder.invalid/path"},
+    Session([]) | {"credential": PRIVATE_MARKER},
+    Session([]) | {"session_key": "wss://placeholder.invalid/session"},
+    Session([]) | {"schema_version": True}, Session([]) | {"schema_version": 2},
+    Session([]) | {"capture_state": "unknown"}, Session([]) | {"frames": None},
+    Session([Frame(index) for index in range(1, 1_026)]),
+    Session([None]), Session([Frame() | {"payload": PRIVATE_MARKER}]),
+    Session([Frame(True)]), Session([Frame(0)], captureState="incomplete"),
+    Session([Frame(1 << 31)], captureState="incomplete"),
+    Session([Frame(2), Frame(1)], captureState="incomplete"),
+    Session([Frame(1), Frame(1)], captureState="incomplete"),
+    Session([Frame(1), Frame(3)]), Session([Frame(direction=["client-to-server"])]),
+    Session([Frame(direction="observer")]), Session([Frame(frameClass={"kind": "text"})]),
+    Session([Frame(frameClass="extension")]),
+])
+def test_WebSocketReviewRefusesMalformedOrUnredactedSources(tmp_path, capsys, record):
+    """Fail closed on unexpected fields, syntax, sequences, class and bounds."""
+
+    root = tmp_path / PRIVATE_MARKER
+    raw = record if isinstance(record, bytes) else json.dumps(record).encode()
+    original = Retain(root, raw)
+    saved = Files(root)
+    arguments = ["api", "review-websocket", str(root), "--evidence", original.evidence_id]
+    assert Main([*arguments, "--json"]) == 4, "Invalid source yielded a session inventory"
+    output = capsys.readouterr().out
+    value = json.loads(output)
+    assert value["failure"] == "session" and value["inventory"] is None, (
+        "Invalid source must yield a fixed refusal without partial results"
+    )
+    assert PRIVATE_MARKER not in output and Files(root) == saved, (
+        "A refusal must neither echo original values nor change the owned bytes"
+    )
+
+
+@pytest.mark.parametrize("role,raw", [
+    ("grpc-descriptor-set", b'{"file":[{}]}'),
+    ("websocket-session-metadata", b" " * (256 * 1024 + 1)),
+])
+def test_WebSocketReviewPreflightsRoleAndSizeBeforeOriginalRead(tmp_path, monkeypatch, role, raw):
+    """Keep other profiles and oversized originals outside the blob reader."""
+
+    root = tmp_path / "original"
+    original = Retain(root, raw, role=role)
+
+    def RefuseRaw(*args):
+        """Tripwire raw blob access before closed-profile admission."""
+
+        pytest.fail("Unsuitable session source reached the original byte reader")
+
+    monkeypatch.setattr(LocalEvidenceStore, "Read", RefuseRaw)
+    with pytest.raises(EvidenceIntegrityError):
+        ViewRetainedWebSocketInventory(root, original.evidence_id)
+
+
+def test_WebSocketReviewRefusesScopeChangeDuringOriginalRead(tmp_path, monkeypatch):
+    """Detect a validated scope revision change independently of workspace membership."""
+
+    root = tmp_path / "original"
+    original = Retain(root, json.dumps(Session([Frame()])).encode())
+    read = LocalEvidenceStore.Read
+
+    def ChangeScope(store, reference):
+        """Advance the existing scope owner during original-byte verification."""
+
+        raw = read(store, reference)
+        scopes = LocalScopeStore(root)
+        scopes.Save(scopes.Open("owned"))
+
+        return raw
+
+    monkeypatch.setattr(LocalEvidenceStore, "Read", ChangeScope)
+    with pytest.raises(EvidenceIntegrityError, match="registration changed"):
+        ViewRetainedWebSocketInventory(root, original.evidence_id)

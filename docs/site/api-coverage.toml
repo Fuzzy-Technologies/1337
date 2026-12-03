@@ -1,6 +1,13 @@
 schemaVersion = 1
 
 [[surfaces]]
+# Internal review of selected nominal WebSocket session metadata.
+module = "fuzzy1337.websocket_inventory"
+source = "src/fuzzy1337/websocket_inventory.py"
+mode = "authored"
+page = "api/fuzzy1337.websocket_inventory.md"
+
+[[surfaces]]
 # Internal verified read-only inventory of nominal gRPC declarations.
 module = "fuzzy1337.grpc_inventory"
 source = "src/fuzzy1337/grpc_inventory.py"
@@ -1739,6 +1746,14 @@ reason = "Internal implementation detail of the saved response review."
 [[exclusions]]
 symbol = "fuzzy1337.web_session_posture.CollectCredentialForms"
 reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.SessionNamePresent"
+reason = "Internal validation of pre-redacted session parameter names."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.AssessSessionUrlPosture"
+reason = "Internal implementation of the saved response review CLI."
 
 [[exclusions]]
 symbol = "fuzzy1337.web_posture_comparison.PostureCheck"

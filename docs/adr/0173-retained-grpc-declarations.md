@@ -1,4 +1,4 @@
-# ADR 0173: Retained gRPC declaration inventory
+# ADR 0173: Retained API protocol inventories
 
 - Status: Proposed
 - Date: 2026-12-03
@@ -27,6 +27,13 @@ metadata, options, message bodies, and source comments stay in the original.
 The profile describes declaration metadata. It adds no transport, execution
 authority, model mutation or credential handling. The wider WebSocket,
 traffic-derived, and runtime gRPC requirements remain tracked in #206.
+
+The same retained-evidence verification serves the read-only WebSocket
+metadata review. A closed schema-one JSON record contains a pre-redacted
+local key, source-declared capture state, and bounded ordered frames. The
+view emits only an opaque workspace-and-scope identity, the original
+coordinates, direction and frame class. Complete records declare contiguous
+sequences. Incomplete records explicitly preserve their state and gaps.
 
 ## Verification
 
