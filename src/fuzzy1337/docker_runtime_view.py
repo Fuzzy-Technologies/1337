@@ -69,7 +69,7 @@ def ReadSelectedInspect(store: RuntimeEvidenceStore, workspace: WorkspaceState, 
     return ReadAcknowledgedRuntimeSource(store, workspace, model, selected)
 
 
-def _RetainedContainerRows(
+def RetainedContainerRows(
     records: Iterable[tuple[int, dict[str, object]]], workspace: WorkspaceState, model: ModelState,
     provenance: ModelProvenance, limits: DockerInventoryLimits,
 ) -> list[dict[str, object]]:
@@ -162,7 +162,7 @@ def RetainedContainerOccurrences(
     limits = DockerInventoryLimits()
     records = ((index, item) for index, item in enumerate(Decode(raw, limits, sourceOrder=True))
                if item.get("Image") == image.digest)
-    rows = _RetainedContainerRows(records, workspace, model, provenance, limits)
+    rows = RetainedContainerRows(records, workspace, model, provenance, limits)
 
     if not rows:
         raise ValueError("selected Docker inspect original has no occurrence of the config image")
@@ -241,7 +241,7 @@ def ViewRetainedDockerImageUse(workspaceRoot: Path, inspectRecordReference: str,
     return result
 
 
-def _SecurityOptionValue(name: str, separator: str, value: str) -> str | bool:
+def SecurityOptionValue(name: str, separator: str, value: str) -> str | bool:
     """Reduce a recognized container option to a selected bounded declaration.
 
     Args:
@@ -268,7 +268,7 @@ def _SecurityOptionValue(name: str, separator: str, value: str) -> str | bool:
     return value if value in _PROFILE_MARKERS[name] else "custom"
 
 
-def _IsolationDeclarations(record: dict[str, object]) -> dict[str, object]:
+def IsolationDeclarations(record: dict[str, object]) -> dict[str, object]:
     """Project exact original isolation option positions without exposing arbitrary values.
 
     Args:
@@ -299,7 +299,7 @@ def _IsolationDeclarations(record: dict[str, object]) -> dict[str, object]:
 
             selected[field] = {
                 "source_index": index,
-                "value": _SecurityOptionValue(name, separator, value),
+                "value": SecurityOptionValue(name, separator, value),
             }
 
     reported = record.get("AppArmorProfile")
@@ -308,7 +308,7 @@ def _IsolationDeclarations(record: dict[str, object]) -> dict[str, object]:
     return {
         "security_opt_recorded": options is not None,
         **selected,
-        "reported_apparmor": _SecurityOptionValue("apparmor", "=", profile) if profile else None,
+        "reported_apparmor": SecurityOptionValue("apparmor", "=", profile) if profile else None,
     }
 
 
@@ -341,11 +341,11 @@ def ViewRetainedDockerIsolation(workspaceRoot: Path,
     record, fact, raw = ReadSelectedInspect(evidence, workspace, model, inspectRecordReference)
     limits = DockerInventoryLimits()
     records = Decode(raw, limits, sourceOrder=True)
-    containers = _RetainedContainerRows(enumerate(records), workspace, model, fact.provenance,
-                                        limits)
+    containers = RetainedContainerRows(enumerate(records), workspace, model, fact.provenance,
+                                       limits)
 
     for row, item in zip(containers, records, strict=True):
-        row["isolation"] = _IsolationDeclarations(item)
+        row["isolation"] = IsolationDeclarations(item)
 
     result: dict[str, object] = {
         "schema_version": 1,

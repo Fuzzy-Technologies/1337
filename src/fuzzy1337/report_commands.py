@@ -6,11 +6,13 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import hashlib
 import json
 import os
 import re
 import stat
+import tarfile
 import tempfile
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -27,6 +29,7 @@ from fuzzy1337.evidence import (
     EvidenceIntegrityError,
     LocalEvidenceStore,
 )
+from fuzzy1337.executors import LocalExecutionError
 from fuzzy1337.jmeter_plan import MAX_JMETER_PLAN_BYTES, ParseSavedJMeterPlan
 from fuzzy1337.jmeter_report import MAX_JMETER_SOURCE_BYTES, ParseSavedJMeter
 from fuzzy1337.model import (
@@ -458,8 +461,8 @@ def ReportParser() -> argparse.ArgumentParser:
 
     parser = ReportArgumentParser(
         prog="1337 report", add_help=False,
-        epilog=("For saved JMeter data, see 1337 report jmeter-summary --help or "
-                "1337 report jmeter-plan --help."),
+        epilog=("For JMeter, see 1337 report jmeter-summary --help, "
+                "1337 report jmeter-plan --help, or 1337 report jmeter-run --help."),
     )
     parser.add_argument("action", choices=("export",))
     parser.add_argument("workspace", type=Path)
@@ -589,6 +592,103 @@ def RunJMeterReport(arguments: Sequence[str], output: TextIO, *, jsonOutput: boo
     return status
 
 
+def RunJMeterFixtureReport(arguments: Sequence[str], output: TextIO, *, jsonOutput: bool) -> int:
+    """Run a local QA fixture and publish its result receipt without overwriting.
+
+    Args:
+        arguments: Explicit plan pin, pinned provider archive, evidence directory and consent.
+        output: Caller-owned terminal stream for fixed outcomes and safe digests.
+        jsonOutput: Emit a machine-readable command outcome instead of terminal prose.
+
+    Returns:
+        Zero on a complete run, two for configuration, four for failure or 130 for cancellation.
+    """
+
+    from fuzzy1337.jmeter_run import JMeterRunError, RunOwnedJMeter
+
+    parser = ReportArgumentParser(prog="1337 report jmeter-run", add_help=False)
+    parser.add_argument("plan", type=Path)
+    parser.add_argument("--sha256", required=True, help="SHA-256 of the supplied JMX bytes.")
+    parser.add_argument("--provider-archive", required=True, type=Path)
+    parser.add_argument("--evidence-dir", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--timeout", type=int, default=30)
+    parser.add_argument("--confirm-owned-fixture", required=True, action="store_true")
+
+    if "--help" in arguments or "-h" in arguments:
+        parser.print_help(file=output)
+
+        return 0
+
+    outcome: dict[str, object] = {
+        "schema_version": 1, "command": "report.jmeter-run", "status": "failed",
+        "receipt_sha256": None, "published": False, "run": None, "failure": None,
+    }
+    phase = "configuration"
+    status = 4
+
+    try:
+        options = parser.parse_args(arguments)
+
+        if not 1 <= options.timeout <= 60 or _SHA256.fullmatch(options.sha256) is None:
+            raise ReportFailure("configuration", 2)
+
+        path = RequireReportPath(options.plan)
+        provider = RequireReportPath(options.provider_archive)
+        evidence = LocalEvidenceStore(RequireReportPath(options.evidence_dir))
+        destination = ReportOutputPath(options.output, evidence.root)
+        phase = "plan-integrity"
+
+        with BytesIO() as original:
+            selected = ReadArtifactFile(path, "owned-plan.jmx", original,
+                                        max_bytes=MAX_JMETER_PLAN_BYTES)
+
+            if selected.sha256 != options.sha256:
+                raise ReportFailure("plan-integrity")
+
+            raw = original.getvalue()
+            ParseSavedJMeterPlan(raw)
+
+        phase = "execution"
+        receipt = asyncio.run(RunOwnedJMeter(
+            raw, provider, evidence, timeout=options.timeout,
+            confirmed=options.confirm_owned_fixture,
+        ))
+        outcome.update(run=receipt, status=receipt["outcome"])
+        payload = json.dumps(receipt, sort_keys=True, allow_nan=False,
+                             separators=(",", ":")).encode("utf-8") + b"\n"
+        phase = "publication"
+        PublishReport(destination, payload)
+        outcome.update(published=True, receipt_sha256=hashlib.sha256(payload).hexdigest())
+        status = {"completed": 0, "cancelled": 130}.get(str(receipt["outcome"]), 4)
+
+    except ReportFailure as error:
+        outcome.update(failure=error.kind, published=error.published)
+        status = error.status
+
+    except JMeterRunError as error:
+        outcome["failure"] = str(error)
+
+    except (OSError, ValueError, LocalExecutionError, EvidenceError, tarfile.TarError):
+        outcome["failure"] = phase
+        status = 2 if phase == "configuration" else 4
+
+    except KeyboardInterrupt:
+        outcome.update(status="cancelled", failure="interrupted")
+        status = 130
+
+    if jsonOutput:
+        output.write(json.dumps(outcome, sort_keys=True, allow_nan=False) + "\n")
+
+    else:
+        result = outcome["failure"] or outcome["status"]
+        output.write(f"Owned JMeter fixture result: {result}.\n")
+
+    output.flush()
+
+    return status
+
+
 def RunReportCommands(
     arguments: Sequence[str], output: TextIO, *, json_output: bool = False,
 ) -> int:
@@ -607,6 +707,9 @@ def RunReportCommands(
     if arguments and arguments[0] in {"jmeter-summary", "jmeter-plan"}:
         return RunJMeterReport(arguments[1:], output, jsonOutput=json_output,
                                reviewPlan=arguments[0] == "jmeter-plan")
+
+    if arguments and arguments[0] == "jmeter-run":
+        return RunJMeterFixtureReport(arguments[1:], output, jsonOutput=json_output)
 
     parser = ReportParser()
 

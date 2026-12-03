@@ -686,7 +686,7 @@ def ReferenceProposal(workspace: WorkspaceState, model: ModelState, record: Evid
                                                  record.evidence_id})))
 
 
-def _RunRetainedDockerIsolation(parser: argparse.ArgumentParser, arguments: Sequence[str],
+def RunRetainedDockerIsolation(parser: argparse.ArgumentParser, arguments: Sequence[str],
                                 output: TextIO, *, jsonOutput: bool) -> int:
     """Report one explicitly selected review or a fixed failure without source data.
 
@@ -773,7 +773,7 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
         return 0
 
     if arguments and arguments[0] == "review-docker-isolation":
-        return _RunRetainedDockerIsolation(parser, arguments, output, jsonOutput=json_output)
+        return RunRetainedDockerIsolation(parser, arguments, output, jsonOutput=json_output)
 
     outcome: dict[str, object] = {
         "schema_version": 1, "command": "runtime.import.docker-inspect", "status": "failed",

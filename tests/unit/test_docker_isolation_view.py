@@ -15,7 +15,7 @@ from fuzzy1337.model import LocalModelStore
 from tests.runtime_helpers import Arguments, Context, Run
 
 
-def _ImportOptions(parent, options, *, secondImage=None):
+def ImportOptions(parent, options, *, secondImage=None):
     """Put selected test options into an actual acknowledged Docker import."""
 
     context = Context(parent)
@@ -51,9 +51,11 @@ def _ImportOptions(parent, options, *, secondImage=None):
 def test_DockerIsolationPreservesDeclaredValuesAndUnknowns(tmp_path, options, expected):
     """Absent, empty and explicit declarations preserve exact distinct source facts."""
 
-    root, record = _ImportOptions(tmp_path, options)
+    root, record = ImportOptions(tmp_path, options)
     result = ViewRetainedDockerIsolation(root, record)
-    assert result["effective_isolation"] == "not-assessed"
+    assert result["effective_isolation"] == "not-assessed", (
+        "A declared Docker option must not become an effective isolation assessment"
+    )
     facts = result["containers"][0]["isolation"]
     assert facts == {
         "security_opt_recorded": True, "no_new_privileges": None, "apparmor": None,
@@ -74,20 +76,22 @@ def test_DockerIsolationPreservesDeclaredValuesAndUnknowns(tmp_path, options, ex
 def test_DockerIsolationRefusesMalformedOrRepeatedDeclarations(tmp_path, options):
     """The read-only command denies ambiguous supported values without partial reports."""
 
-    root, record = _ImportOptions(tmp_path, options)
+    root, record = ImportOptions(tmp_path, options)
     before = LocalModelStore(root).Open()
     status, outcome = Run(["review-docker-isolation", str(root), "--evidence", record])
     assert status == 4 and outcome["inventory"] is None and outcome["failure"] == "integrity", (
         "Malformed declarations must not produce a partial or successful review"
     )
-    assert "SYNTHETIC_OPTION_MARKER" not in json.dumps(outcome)
+    assert "SYNTHETIC_OPTION_MARKER" not in json.dumps(outcome), (
+        "A malformed original declaration must not appear in the refusal"
+    )
     assert LocalModelStore(root).Open() == before, "Read-only refusal changed the saved model"
 
 
 def test_DockerIsolationRejectsStaleMembershipRatherThanMixingOriginals(tmp_path):
     """An acknowledged historical original cannot supply a different current image membership."""
 
-    root, record = _ImportOptions(tmp_path, ["no-new-privileges"], secondImage="sha256:" + "e" * 64)
+    root, record = ImportOptions(tmp_path, ["no-new-privileges"], secondImage="sha256:" + "e" * 64)
     store = LocalModelStore(root)
     current = store.Open()
     source = next(item for item in current.objects
@@ -106,14 +110,20 @@ def test_DockerIsolationRejectsStaleMembershipRatherThanMixingOriginals(tmp_path
 def test_DockerIsolationRequiresExactAcknowledgedManifestAndKeepsSafeHumanSummary(tmp_path):
     """An original digest cannot replace successful workspace acquisition acknowledgement."""
 
-    root, record = _ImportOptions(tmp_path, ["no-new-privileges"])
+    root, record = ImportOptions(tmp_path, ["no-new-privileges"])
     args = ["review-docker-isolation", str(root), "--evidence"]
     status, outcome = Run([*args, "sha256:" + "a" * 64])
-    assert status == 4 and outcome["inventory"] is None and outcome["failure"] == "integrity"
+    assert status == 4 and outcome["inventory"] is None and outcome["failure"] == "integrity", (
+        "An unacknowledged original must fail the custody check"
+    )
     status, outcome = Run([*args, "SYNTHETIC_INVALID_ID"])
-    assert status == 2 and outcome["inventory"] is None and outcome["failure"] == "configuration"
-    assert "SYNTHETIC_INVALID_ID" not in json.dumps(outcome)
+    assert status == 2 and outcome["inventory"] is None and outcome["failure"] == "configuration", (
+        "A malformed evidence identifier must refuse configuration before a read"
+    )
+    assert "SYNTHETIC_INVALID_ID" not in json.dumps(outcome), (
+        "The rejected evidence selector must remain outside the outcome"
+    )
     status, human = Run([*args, record], json_output=False)
     assert status == 0 and human == (
         "runtime.review-docker-isolation: succeeded\ncontainers: 2\n"
-    )
+    ), "The human command must report a safe count without original declaration values"

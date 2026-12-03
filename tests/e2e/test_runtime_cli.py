@@ -252,20 +252,30 @@ def test_InstalledDockerIsolationReviewsPortableAcknowledgedDeclarations(tmp_pat
     original = json.dumps(payload).encode("utf-8")
     source.write_bytes(original)
     status, imported = Import(tmp_path, context)
-    assert status == 0 and imported["workspace_commit"] == "confirmed"
+    assert status == 0 and imported["workspace_commit"] == "confirmed", (
+        "The Docker source must be acknowledged by the workspace before review"
+    )
     record = evidence.Get(imported["evidence_id"])
-    assert evidence.Read(record.reference) == original
+    assert evidence.Read(record.reference) == original, "The acknowledged original must stay exact"
     before = {path.relative_to(root): path.read_bytes()
               for path in root.rglob("*") if path.is_file()}
     arguments = ["runtime", "review-docker-isolation", str(root), "--evidence",
                  record.evidence_id, "--json"]
     status, reviewed = Console(tmp_path, arguments)
-    assert status == 0 and reviewed["status"] == "succeeded"
+    assert status == 0 and reviewed["status"] == "succeeded", (
+        "The installed review command must accept the acknowledged Docker source"
+    )
     view = reviewed["inventory"]
     rows = view["containers"]
-    assert view["inspect_record_reference"] == record.evidence_id
-    assert view["inspect_source_sha256"] == hashlib.sha256(original).hexdigest()
-    assert view["container_count"] == 2 and view["effective_isolation"] == "not-assessed"
+    assert view["inspect_record_reference"] == record.evidence_id, (
+        "The review must identify the selected acquisition"
+    )
+    assert view["inspect_source_sha256"] == hashlib.sha256(original).hexdigest(), (
+        "The review must identify the original bytes"
+    )
+    assert view["container_count"] == 2 and view["effective_isolation"] == "not-assessed", (
+        "An inventory review must preserve both original rows without inferring isolation"
+    )
     saved = LocalModelStore(root).Open()
     containers = {item.attributes["container_id"]: item.Reference() for item in saved.objects
                   if item.attributes.get("asset_type") == "container"}
@@ -275,7 +285,7 @@ def test_InstalledDockerIsolationReviewsPortableAcknowledgedDeclarations(tmp_pat
     assert rows[0]["isolation"] == {
         "security_opt_recorded": False, "no_new_privileges": None, "apparmor": None,
         "seccomp": None, "reported_apparmor": None,
-    }
+    }, "An absent security option list must remain unknown"
     assert rows[1]["isolation"] == {
         "security_opt_recorded": True,
         "no_new_privileges": {"source_index": 1, "value": True},

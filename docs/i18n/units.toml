@@ -11579,7 +11579,7 @@ state = "missing"
 id = "page:api.fuzzy1337.report-commands"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.report_commands.md"
-sourceHash = "sha256:92c2d30ff01a7ef37978311a394b99dbadef6b2a4b9929b930cffd8b24722a3e"
+sourceHash = "sha256:9b0ac3136fbcf2ee1332fdb3eaba196ebe67790ddff526d9d7f0f72f58a07f27"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -37977,6 +37977,248 @@ id = "symbol:fuzzy1337.kubernetes_inventory.DisruptionBudgetQuantity"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/kubernetes_inventory.py"
 sourceHash = "sha256:8d17872e50e557991c3816bb0f73753fcfbe55f11ddde0cb31657128925eb53b"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_runtime_view.IsolationDeclarations"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_runtime_view.py"
+sourceHash = "sha256:35b13826019a87e25f1f8a2c7ab4b75dfac8e71cff83dfbeb0ed6e03b285b515"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_runtime_view.RetainedContainerRows"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_runtime_view.py"
+sourceHash = "sha256:c24caa02a81f01ba8b50431ae2665e62c4fc5a00cb589596b0855ddb5a538f4f"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_runtime_view.SecurityOptionValue"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_runtime_view.py"
+sourceHash = "sha256:fa444d24709f8e26d410231e66a44662abacab62589f367b1e5109ae3bd1e5ed"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.runtime_commands.RunRetainedDockerIsolation"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/runtime_commands.py"
+sourceHash = "sha256:0f9d691a2fb6d9857886d993a0d5b725f51030cb44c14216bd63255611d408ec"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.jmeter-run"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.jmeter_run.md"
+sourceHash = "sha256:05abb486a96deb7b7ec0941beeeecfc02e83e9439382c5f117e03b89789b37b6"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.ExecuteFixture"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:34f2f5d4d8dc05633a10537e925cefcd4f17f1e981801e8c80c4ecd2a520ef11"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.FixtureObservation"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:f734e62ecc29aba21c64598ed95633770a2775fab7d8463ff2485da165675ec2"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.FixtureServer"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:bc362e2a301e51aaa8d768911aa65610e3e10a7e44e6c3a16d90d95f211a279e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.FixtureServer.BindLoopback"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:abc8e2fa15597e5c35b3f69d76bbd52eb128dfa792cc0572be9e67969af32bbc"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.FixtureServer.InterruptClient"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:be59f2c0dc0d75cc4e84d00d888c517567888dea2d0656ef964356cc42ce90d9"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.FixtureServer.QuietClientFailure"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:a5312c934383b3eafcd61198b99f3d2a696cde262c8fa9b220497933c02451be"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.FixtureServer.RegisterClient"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:167dd838568c4ab81d68531c00c9907506f8cec59563325c878cfaa6676f5f09"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.JMeterRunError"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:bc322ca44c057d1d7fa25447ac41eef782771c06b7ea71bc58483b2450511625"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.OpenFixture"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:5778101bcb72c356796e295732c54c718e7177d5c9f9a4b4330c79ed15df828a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.ReadProviderSamples"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:d43ee6d9a2c0438dc85fb3bf7c12d8739292c657c3c97af71bf0b278a8d6ab96"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.ReceiptEvidence"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:82c8435209bf77795e845bf96ea9cbd43dd3e09d6b6014f7b6d1bd3a86633d84"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.RunOwnedJMeter"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:960b8842f45dd9ac563e7357a4a1c6433e080395c72ebc0c08febc1141fbc38d"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.SelectFixturePlan"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:b4ae6c53b00d00a5506e30bfd936af1a9dc768facf5f7e2bae6465003b731cd1"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.StagePlan"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:087a411ca7d3fe9af0aaa4d9d4184457ae12d9e36c9ac8d5704fa00f2fb97bb8"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.StageProvider"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:2cd58f2950bee209153ea393c1eefbd69232a9f94f18e5ce4944618a81a65715"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_run.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_run.py"
+sourceHash = "sha256:048000f0605e2f634e86fb8e96aec53d32acdd8942b8c3185c8339d1a5a552e6"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.report_commands.RunJMeterFixtureReport"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/report_commands.py"
+sourceHash = "sha256:aa54fd29578d7f127f9a01a5e9daba695664c0b40b0428a4fef371a5b4d8de56"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
