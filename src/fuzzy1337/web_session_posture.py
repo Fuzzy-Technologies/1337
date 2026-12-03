@@ -152,8 +152,19 @@ def AssessSessionCookiePosture(cookieFacts: object) -> CookiePosture:
     return {"cookies": rows}
 
 
-def _SessionNamePresent(value: object, accepted: frozenset[str]) -> bool | None:
-    """Validate one source of parameter names and reduce it to presence or unknown."""
+def SessionNamePresent(value: object, accepted: frozenset[str]) -> bool | None:
+    """Reduce a supplied parameter-name list to presence or unknown.
+
+    Args:
+        value: Pre-redacted parameter names, or None for an unknown URL portion.
+        accepted: Lowercase names recognized by the selected posture profile.
+
+    Returns:
+        Whether a recognized name is present, or None when the input is unknown.
+
+    Raises:
+        ValueError: The supplied names exceed the profile or its limits.
+    """
 
     if value is None:
         return None
@@ -172,8 +183,18 @@ def _SessionNamePresent(value: object, accepted: frozenset[str]) -> bool | None:
     return present
 
 
-def _AssessSessionUrlPosture(facts: object) -> dict[str, object]:
-    """Classify session parameter name presence on selected redacted URL observations."""
+def AssessSessionUrlPosture(facts: object) -> dict[str, object]:
+    """Classify session parameter-name presence from redacted URL observations.
+
+    Args:
+        facts: Rows with pre-redacted name lists and a declared applicability state.
+
+    Returns:
+        Input-ordered positions, statuses, and fixed observation codes.
+
+    Raises:
+        ValueError: The rows do not meet the offline session URL profile.
+    """
 
     if type(facts) is not list or not 1 <= len(facts) <= _MAX_URL_ROWS:
         raise ValueError(_INVALID_URL_FACTS)
@@ -189,8 +210,8 @@ def _AssessSessionUrlPosture(facts: object) -> dict[str, object]:
         if type(applicability) is not str or applicability not in _APPLICABILITY:
             raise ValueError(_INVALID_URL_FACTS)
 
-        query = _SessionNamePresent(row["query_parameter_names"], _QUERY_SESSION_NAMES)
-        path = _SessionNamePresent(row["path_parameter_names"], _PATH_SESSION_NAMES)
+        query = SessionNamePresent(row["query_parameter_names"], _QUERY_SESSION_NAMES)
+        path = SessionNamePresent(row["path_parameter_names"], _PATH_SESSION_NAMES)
         result: PostureRow = {"position": position, "status": "unknown", "observations": []}
 
         if applicability == "applicable":

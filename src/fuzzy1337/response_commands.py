@@ -207,10 +207,10 @@ def ReviewSelectedBytes(raw: bytes) -> tuple[dict[str, object], bool | None]:
         result = {"cookie_posture": AssessSessionCookiePosture(cookies), "form_posture": forms}
 
     elif profile == "session-url":
-        from fuzzy1337.web_session_posture import _AssessSessionUrlPosture
+        from fuzzy1337.web_session_posture import AssessSessionUrlPosture
 
         fields = ReferenceFields(document, {"schema_version", "profile", "url_facts"})
-        result = _AssessSessionUrlPosture(fields["url_facts"])
+        result = AssessSessionUrlPosture(fields["url_facts"])
 
     elif profile == "cache":
         from fuzzy1337.web_cache_posture import AssessSavedCachePosture

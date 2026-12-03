@@ -8,15 +8,16 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
-### Patch 104 — v0.4.104 — 2026-12-02
+### Patch 102 — v0.4.102 — 2026-12-02
 
 #### Digest
 
-- Review saved session parameter names without retaining URL values.
+- Preserve valid source facts in saved Docker and Kubernetes inventory.
 
-#### Added
+#### Fixed
 
-- Add an individual saved-response profile for bounded, pre-redacted session parameter observations. Preserve unknown context and original input digests.
+- Retain bounded multiline Docker healthcheck output in the original evidence. Inventory and reports expose the selected health status.
+- Accept hyphenated Kubernetes custom resource names and their subresources in saved Role and ClusterRole rules. Preserve original bytes and nominal attribution.
 
 ### Patch 101 — v0.4.101 — 2026-12-02
 

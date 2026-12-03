@@ -13,8 +13,10 @@ import pytest
 
 from fuzzy1337.cli import Main
 from fuzzy1337.model import LocalModelStore, ObjectKind
+from fuzzy1337.response_commands import ReviewResponseObservationBytes
 from fuzzy1337.web_posture_comparison import ComparePostureFacts
 from fuzzy1337.web_saved_comparison_html import RenderSavedWebComparisonHtml
+from fuzzy1337.web_saved_scan import BuildSavedWebScan
 from fuzzy1337.web_session_posture import AssessSessionCookiePosture
 
 _COMBINATION = "same-site-none-without-secure"
@@ -62,6 +64,77 @@ def test_ComparisonRefusesInconsistentSavedCookieFacts(kind, status, codes):
 
     with pytest.raises(ValueError, match="response posture comparison received unsupported facts"):
         ComparePostureFacts("session", review, review)
+
+
+@pytest.mark.parametrize("kind,document_status,rows", [
+    ("cookies", "assessed", [(1, "assessed", ["missing-secure"]), (1, "assessed", [])]),
+    ("forms", "assessed", [(2, "assessed", ["http-document"]), (2, "assessed", [])]),
+    ("cookies", "assessed", [(1, "assessed", ["missing-explicit-same-site", "invalid-same-site"])]),
+    ("cookies", "assessed", [(1, "unknown", [
+        "missing-secure", "missing-http-only", "missing-explicit-same-site",
+    ])]),
+    ("cookies", "assessed", [(1, "unknown", [
+        "missing-secure", "missing-http-only", _COMBINATION,
+    ])]),
+    ("forms", "unknown", [(1, "unknown", ["http-document", "http-submit"])]),
+    ("forms", "unknown", [(1, "unknown", ["password-in-get"])]),
+    ("forms", "unknown", [(1, "unknown", ["cross-origin-submit"])]),
+    ("forms", "assessed", [(1, "unknown", ["http-document"])]),
+    ("forms", "unknown", [(1, "assessed", ["http-document", "http-submit"]), (3, "unknown", [])]),
+    ("forms", "assessed", [(1, "assessed", ["http-document"])]),
+    ("forms", "assessed", [(1, "assessed", ["http-submit"])]),
+])
+def test_SavedSessionReducersRefuseImpossibleSourceFacts(kind, document_status, rows):
+    """Keep inconsistent source positions or posture claims out of both derived results."""
+
+    facts = [{"position": position, "status": status, "observations": observations}
+             for position, status, observations in rows]
+    result = {"cookie_posture": {"cookies": []}, "form_posture": None}
+
+    if kind == "cookies":
+        result["cookie_posture"] = {"cookies": facts}
+
+    else:
+        result["form_posture"] = {"status": document_status, "forms": facts}
+
+    with pytest.raises(ValueError, match="response posture comparison received unsupported facts"):
+        ComparePostureFacts("session", result, result)
+
+    review = {"schema_version": 1, "state": "completed", "review": "session",
+              "source_kind": "operator-supplied", "input_sha256": "a" * 64, "result": result}
+
+    with pytest.raises(ValueError, match="saved web scan requires valid reviews"):
+        BuildSavedWebScan((review,))
+
+
+def test_SavedSessionReducersPreserveIndependentPartialFormObservations():
+    """Accept sparse form positions and the supported facts from partially known markup."""
+
+    source = {
+        "schema_version": 1, "profile": "session", "cookie_facts": [],
+        "document_url": "http://example.invalid/account",
+        "html": (
+            '<form><input name="search"></form>'
+            '<form method="post"><input name="sample" type="password"></form>'
+            '<form method="dialog"><input name="sample" type="password"></form>'
+        ),
+    }
+    review = ReviewResponseObservationBytes(json.dumps(source).encode())
+    result = review["result"]
+    forms = result["form_posture"]["forms"]
+    assert [row["position"] for row in forms] == [2, 3], (
+        "A decoy may leave a gap in the supported source positions"
+    )
+
+    comparison = ComparePostureFacts("session", result, result)
+    assert comparison["checks"]["forms"]["outcome"] == "unassessed", (
+        "One unknown form keeps the document comparison unassessed"
+    )
+
+    scan = BuildSavedWebScan((review,))
+    assert scan["inputs"][0]["status"] == "unknown" and scan["inputs"][0]["observations"] == {
+        "http-document": 2, "http-submit": 1,
+    }, "The original document scheme and the one known submission must stay observable"
 
 
 def test_SelectedCookieReviewComparisonAndScanStayOffline(tmp_path, capsys, monkeypatch):

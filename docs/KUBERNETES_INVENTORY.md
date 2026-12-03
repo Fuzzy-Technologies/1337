@@ -90,6 +90,13 @@ namespace. Missing references remain unresolved. User/Group subject counts are
 retained without copying their names. Aggregation, effective permissions and
 authorization decisions remain unknown.
 
+A nominal RBAC resource can name a hyphenated custom resource plural or its
+subresource, for example `inventory-records` or `inventory-records/status`.
+Hyphenated plurals use the Kubernetes DNS label grammar. The saved rule preserves
+the original resource strings and makes no lookup of any resource definition.
+See the Kubernetes [RBAC resource syntax](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#referring-to-resources)
+and [custom resource name validation](https://github.com/kubernetes/apiextensions-apiserver/blob/master/pkg/apis/apiextensions/validation/validation.go).
+
 Ingress retains Service backend/port associations. NetworkPolicy retains selected
 Pods, explicit policy types and ingress/egress rule counts. Resource backends,
 policy peer evaluation, CNI enforcement, route execution and TLS secret material
