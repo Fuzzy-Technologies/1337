@@ -10,7 +10,7 @@ import json
 import math
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
 
@@ -56,6 +56,7 @@ _UID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,252}$")
 _LABEL_NAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$")
 _DNS = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+_RBAC_RESOURCE = re.compile(r"(?:[a-z0-9*]+|[a-z][a-z0-9-]{0,61}[a-z0-9])(?:/[a-z0-9*]+)?")
 
 
 def Integer(value: object, maximum: int) -> int:
@@ -77,20 +78,22 @@ def Integer(value: object, maximum: int) -> int:
 
 @dataclass(frozen=True, slots=True)
 class KubernetesInventoryLimits:
-    """Bound original bytes, resources, containers, selected collections and associations."""
+    """Bound original bytes, resources, containers, collections, EndpointSlices and associations."""
 
     max_bytes: int = 1024 * 1024
     max_resources: int = 128
     max_containers: int = 16
     max_entries: int = 32
     max_relations: int = 2048
+    max_endpoints_per_slice: int = field(default=_MAX_ENDPOINTS_PER_SLICE, kw_only=True)
 
     def __post_init__(self) -> None:
         """Reject relaxed or malformed ceilings even for explicitly caller-owned input."""
 
         for name, maximum in (("max_bytes", 1024 * 1024), ("max_resources", 128),
                               ("max_containers", 16), ("max_entries", 32),
-                              ("max_relations", 2048)):
+                              ("max_relations", 2048),
+                              ("max_endpoints_per_slice", _MAX_ENDPOINTS_PER_SLICE)):
             Integer(getattr(self, name), maximum)
 
 
@@ -734,8 +737,8 @@ def Rules(record: dict[str, object], limits: KubernetesInventoryLimits) -> list[
         if bool(resources) == bool(urls) or (resources is not None and groups is None) or (
             urls is not None and (record["kind"] != "ClusterRole" or groups is not None
                                  or names is not None)
-        ) or (resources is not None and any(not re.fullmatch(
-            r"[a-z0-9*]+(?:/[a-z0-9*]+)?", token) for token in resources)
+        ) or (resources is not None and any(
+            not _RBAC_RESOURCE.fullmatch(token) for token in resources)
         ) or (groups is not None and any(not re.fullmatch(r"[a-z0-9.-]*|\*", token)
                                         for token in groups)) or (
             urls is not None and any(not token.startswith("/") or "?" in token
@@ -801,8 +804,17 @@ def ServicePorts(value: object, limits: KubernetesInventoryLimits
     return sorted(ports, key=CanonicalModelJson)
 
 
-def _EndpointSliceFacts(record: dict[str, object]) -> dict[str, object]:
-    """Count explicitly reported readiness flags without projecting backend endpoint details."""
+def EndpointSliceFacts(record: dict[str, object], limits: KubernetesInventoryLimits
+                       ) -> dict[str, object]:
+    """Count explicitly reported readiness flags within the caller's EndpointSlice budget.
+
+    Args:
+        record: Original EndpointSlice from the selected export.
+        limits: Validated collection ceilings for the import.
+
+    Returns:
+        Address family, reported readiness counts and unknown physical reachability.
+    """
 
     addressType = record.get("addressType")
 
@@ -814,7 +826,7 @@ def _EndpointSliceFacts(record: dict[str, object]) -> dict[str, object]:
     counts = None
 
     if endpoints is not None:
-        entries = Items(endpoints, _MAX_ENDPOINTS_PER_SLICE)
+        entries = Items(endpoints, limits.max_endpoints_per_slice)
         endpointCount = len(entries)
         counts = {"ready": 0, "not_ready": 0, "unspecified": 0}
         buckets = {True: "ready", False: "not_ready", None: "unspecified"}
@@ -873,7 +885,7 @@ def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
             "physical_reachability": None})
 
     if kind == "EndpointSlice":
-        attributes.update(_EndpointSliceFacts(record))
+        attributes.update(EndpointSliceFacts(record, batch.limits))
 
     if kind in {"Role", "ClusterRole"}:
         rules = None if record.get("rules") is None else Rules(record, batch.limits)
@@ -1266,7 +1278,8 @@ def ApplyVerifiedKubernetesList(
         raise ValueError("Kubernetes inventory requires exact typed canonical input contracts")
 
     limits = KubernetesInventoryLimits(limits.max_bytes, limits.max_resources,
-        limits.max_containers, limits.max_entries, limits.max_relations)
+        limits.max_containers, limits.max_entries, limits.max_relations,
+        max_endpoints_per_slice=limits.max_endpoints_per_slice)
     provenance = ModelProvenance(provenance.source_id, provenance.run_reference,
         provenance.observed_at, provenance.scope_reference, provenance.target_reference,
         provenance.provider_version, provenance.evidence_references, provenance.execution)

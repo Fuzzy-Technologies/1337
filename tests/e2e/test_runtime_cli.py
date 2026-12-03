@@ -93,11 +93,21 @@ def Import(parent, context, *, evidence_id=None, arguments=None, profile="docker
     return Console(parent, ["runtime", *selected, "--json"])
 
 
-def test_InstalledRuntimeConsolePreservesOwnedOracleRelocationReplayTriageAndReports(tmp_path):
+@pytest.mark.parametrize("multilineHealth", [False, True], ids=["original", "multiline-health"])
+def test_InstalledRuntimeConsolePreservesOwnedOracleRelocationReplayTriageAndReports(
+    tmp_path, multilineHealth,
+):
     """Actual public setup/import/export paths retain source custody and canonical SDK meanings."""
 
     context = ConsoleContext(tmp_path)
     root, basis, host, evidence, source = context
+
+    if multilineHealth:
+        payload = json.loads(source.read_bytes())
+        payload[0]["State"]["Health"]["Log"] = [{"ExitCode": 0,
+            "Output": "SYNTHETIC_MULTILINE_HEALTH_MARKER\n\tordinary diagnostics\n"}]
+        source.write_bytes(json.dumps(payload).encode("utf-8"))
+
     original = source.read_bytes()
     status, outcome = Import(tmp_path, context)
     assert status == 0 and outcome["status"] == "succeeded", "Registered owned import failed"
@@ -112,6 +122,9 @@ def test_InstalledRuntimeConsolePreservesOwnedOracleRelocationReplayTriageAndRep
         record.provenance.invocation_sha256 is None
     ), "Actual offline console fabricated provider detection or native execution"
     saved = LocalModelStore(root).Open()
+    assert b"SYNTHETIC_MULTILINE_HEALTH_MARKER" not in CanonicalModelJson(saved.ToDict()) and (
+        "SYNTHETIC_MULTILINE_HEALTH_MARKER" not in json.dumps(outcome)
+    ), "Ignored health output entered the saved model or terminal summary"
     oracle = json.loads((FIXTURES / "docker-inspect.oracle.v1.json").read_bytes())
     assert {"objects": len(saved.objects), "relations": len(saved.relations),
             "observations": len(saved.observations), "findings": len(Findings(saved))} == {
@@ -216,6 +229,9 @@ def test_InstalledRuntimeConsolePreservesOwnedOracleRelocationReplayTriageAndRep
             )
 
         assert b"SYNTHETIC_PRIVATE_MARKER" not in destination.read_bytes(), "Raw source leaked"
+        assert b"SYNTHETIC_MULTILINE_HEALTH_MARKER" not in destination.read_bytes(), (
+            "Raw health output entered the exported report"
+        )
 
 
 @pytest.mark.parametrize("mode,expected,failure", [
@@ -504,6 +520,44 @@ def test_InstalledKubernetesRuntimePreservesOracleTriagePortableReplayAndUnknown
             )
 
         assert b"owned-operator" not in destination.read_bytes(), "Raw Kubernetes identity leaked"
+
+
+def test_InstalledKubernetesRuntimeRetainsHyphenatedCustomResourceRules(tmp_path):
+    """The offline console imports nominal custom resource rules with exact original custody."""
+
+    context = ConsoleContext(tmp_path, profile="kubernetes-list")
+    root, _, cluster, evidence, source = context
+    payload = json.loads(source.read_bytes())
+    role = KubernetesResource(payload, "Role", "reader", "blue")
+    role["rules"].append({"apiGroups": ["inventory.example.invalid"], "verbs": ["get"],
+                          "resources": ["inventory-records/status", "inventory-records"]})
+    raw = json.dumps(payload).encode("utf-8")
+    source.write_bytes(raw)
+    status, imported = Import(tmp_path, context, profile="kubernetes-list")
+    assert status == 0 and all(imported[name] == "confirmed" for name in (
+        "acquisition_commit", "model_commit", "workspace_commit",
+    )), "A valid custom resource plural prevented the saved List import"
+    record = evidence.Get(imported["evidence_id"])
+    saved = LocalModelStore(root).Open()
+    retained = next(item for item in saved.objects if item.attributes.get("resource_kind") == "Role"
+                    and item.attributes["name"] == "reader")
+    assert {tuple(rule["resources"]) for rule in retained.attributes["nominal_rules"]} == {
+        ("inventory-records", "inventory-records/status"), ("pods",),
+    }, "The saved model lost nominal custom resource or core resource strings"
+    assert retained.attributes["effective_permissions"] is None and all(
+        part.evidence_references == (record.reference,) for part in retained.provenance
+    ), "The nominal Role lost its source or became an effective permission claim"
+    assert evidence.Read(record.reference) == raw, "Custom resource terms changed the source bytes"
+    moved = tmp_path / "Moved Custom Resource Workspace"
+    root.rename(moved)
+    source.unlink()
+    movedEvidence = RuntimeEvidenceStore(moved / "evidence", profile="kubernetes-list")
+    relocated = (moved, saved, cluster, movedEvidence, source)
+    status, replay = Import(tmp_path, relocated, evidence_id=record.evidence_id,
+                            profile="kubernetes-list")
+    assert status == 0 and replay["created"] == replay["updated"] == 0 and (
+        LocalModelStore(moved).Open() == saved and movedEvidence.Get(record.evidence_id) == record
+    ), "Relocated custom resource evidence must replay without importing new facts"
 
 
 def test_InstalledKubernetesIpv6RegistryImagesPreserveLiteralInventoryAndPortableReplay(tmp_path):

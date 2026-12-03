@@ -40,7 +40,7 @@ and strings above the byte ceiling continue to refuse the complete import.
 | `v1`                           | Namespace, Pod, Service, ServiceAccount            |
 | `apps/v1`                      | Deployment, StatefulSet, DaemonSet, ReplicaSet     |
 | `batch/v1`                     | Job, CronJob                                       |
-| `discovery.k8s.io/v1`          | EndpointSlice                                     |
+| `discovery.k8s.io/v1`          | EndpointSlice                                      |
 | `networking.k8s.io/v1`         | Ingress, NetworkPolicy                             |
 | `rbac.authorization.k8s.io/v1` | Role, ClusterRole, RoleBinding, ClusterRoleBinding |
 
@@ -103,6 +103,13 @@ namespace. Missing references remain unresolved. User/Group subject counts are
 retained without copying their names. Aggregation, effective permissions and
 authorization decisions remain unknown.
 
+A nominal RBAC resource can name a hyphenated custom resource plural or its
+subresource, for example `inventory-records` or `inventory-records/status`.
+Hyphenated plurals use the Kubernetes DNS label grammar. The saved rule preserves
+the original resource strings and makes no lookup of any resource definition.
+See the Kubernetes [RBAC resource syntax](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#referring-to-resources)
+and [custom resource name validation](https://github.com/kubernetes/apiextensions-apiserver/blob/master/pkg/apis/apiextensions/validation/validation.go).
+
 Ingress retains Service backend/port associations. NetworkPolicy retains selected
 Pods, explicit policy types and ingress/egress rule counts. Resource backends,
 policy peer evaluation, CNI enforcement, route execution and TLS secret material
@@ -151,9 +158,11 @@ saved = model_store.Save(proposed, expected_revision=basis.revision)
 This code is a library call pattern, not an executable acquisition recipe.
 `KubernetesInventoryLimits` has fixed maxima of 1 MiB original bytes, 128 exported
 resources, 16 total containers per Pod/template, 32 selected collection entries
-and 2,048 canonical relationships. The decoder also caps depth at 24, nodes at
-20,000 and original strings at 4,096 UTF-8 bytes. Callers can tighten these limits;
-zero, booleans, larger limits, subclass overrides and forged frozen fields fail.
+and 2,048 canonical relationships. The keyword-only `max_endpoints_per_slice`
+defaults to 1,000 and can tighten the separate EndpointSlice record ceiling.
+The decoder also caps depth at 24, nodes at 20,000 and original strings at 4,096
+UTF-8 bytes. Zero, booleans, larger limits, subclass overrides and forged frozen
+fields fail.
 Excess or invalid input produces no partial saved graph. Existing model/evidence
 owners enforce their additional canonical integrity and persistence limits.
 

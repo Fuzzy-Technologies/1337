@@ -8,6 +8,28 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 102 — v0.4.102 — 2026-12-02
+
+#### Digest
+
+- Preserve valid source facts in saved Docker and Kubernetes inventory.
+
+#### Fixed
+
+- Retain bounded multiline Docker healthcheck output in the original evidence. Inventory and reports expose the selected health status.
+- Accept hyphenated Kubernetes custom resource names and their subresources in saved Role and ClusterRole rules. Preserve original bytes and nominal attribution.
+
+### Patch 101 — v0.4.101 — 2026-12-02
+
+#### Digest
+
+- Correct per-check applicability in offline 1337Scope coverage reports.
+
+#### Fixed
+
+- Keep observations on non-applicable checks in the saved observation and anomaly lists.
+  Their per-check detection field stays `null`.
+
 ### Patch 100 — v0.4.100 — 2026-12-02
 
 #### Digest

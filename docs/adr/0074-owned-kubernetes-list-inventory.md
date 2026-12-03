@@ -83,9 +83,11 @@ and [owners](https://kubernetes.io/docs/concepts/overview/working-with-objects/o
 Extend the owned v1 `List` with `discovery.k8s.io/v1` EndpointSlice resources.
 Slices use the existing cluster-scoped UID identity, ASSET attributes, export
 provenance and model persistence. Select only the reported address type, record
-count and explicit readiness counts. Bound slice records to 1,000 within the
-existing byte, depth and node limits. Unspecified readiness stays unspecified
-in the inventory. Individual endpoint details stay in the original evidence.
+count and explicit readiness counts. Bound each slice by a caller-tightenable
+ceiling of 1,000 records within the existing byte, depth and node limits.
+The existing general collection budget stays separate. Readiness remains
+unspecified when omitted from the export. Individual endpoint details stay in
+the original evidence.
 
 Resolve the standard Service label to an exported Service in the same
 namespace. Record a descriptive association through the existing relation
