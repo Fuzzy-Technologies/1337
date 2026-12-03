@@ -8,6 +8,17 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 103 — v0.4.103 — 2026-12-03
+
+#### Digest
+
+- Verify retained OpenAPI and GraphQL declaration provenance before import.
+
+#### Security
+
+- Refuse duplicate operation records before reopening a saved OpenAPI source.
+- Require consistent original array coordinates for saved GraphQL operations and input fields.
+
 ### Patch 102 — v0.4.102 — 2026-12-02
 
 #### Digest
