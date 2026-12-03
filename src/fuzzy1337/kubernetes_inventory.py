@@ -10,7 +10,7 @@ import json
 import math
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
 
@@ -38,8 +38,11 @@ __all__ = ["KubernetesInventoryLimits", "ApplyVerifiedKubernetesList"]
 
 _SOURCE_ID = "inventory.kubernetes-list"
 _SOURCE_VERSION = "owned-kubernetes-list-v1"
+_ENDPOINT_SLICE_SERVICE_LABEL = "kubernetes.io/service-name"
+_MAX_ENDPOINTS_PER_SLICE = 1000
 _VERSIONS = {
     "Namespace": "v1", "Pod": "v1", "Service": "v1", "ServiceAccount": "v1",
+    "EndpointSlice": "discovery.k8s.io/v1",
     "Deployment": "apps/v1", "StatefulSet": "apps/v1", "DaemonSet": "apps/v1",
     "ReplicaSet": "apps/v1", "Job": "batch/v1", "CronJob": "batch/v1",
     "Ingress": "networking.k8s.io/v1", "NetworkPolicy": "networking.k8s.io/v1",
@@ -53,6 +56,7 @@ _UID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,252}$")
 _LABEL_NAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$")
 _DNS = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+_RBAC_RESOURCE = re.compile(r"(?:[a-z0-9*]+|[a-z][a-z0-9-]{0,61}[a-z0-9])(?:/[a-z0-9*]+)?")
 
 
 def Integer(value: object, maximum: int) -> int:
@@ -74,20 +78,22 @@ def Integer(value: object, maximum: int) -> int:
 
 @dataclass(frozen=True, slots=True)
 class KubernetesInventoryLimits:
-    """Bound original bytes, resources, containers, selected collections and associations."""
+    """Bound original bytes, resources, containers, collections, EndpointSlices and associations."""
 
     max_bytes: int = 1024 * 1024
     max_resources: int = 128
     max_containers: int = 16
     max_entries: int = 32
     max_relations: int = 2048
+    max_endpoints_per_slice: int = field(default=_MAX_ENDPOINTS_PER_SLICE, kw_only=True)
 
     def __post_init__(self) -> None:
         """Reject relaxed or malformed ceilings even for explicitly caller-owned input."""
 
         for name, maximum in (("max_bytes", 1024 * 1024), ("max_resources", 128),
                               ("max_containers", 16), ("max_entries", 32),
-                              ("max_relations", 2048)):
+                              ("max_relations", 2048),
+                              ("max_endpoints_per_slice", _MAX_ENDPOINTS_PER_SLICE)):
             Integer(getattr(self, name), maximum)
 
 
@@ -731,8 +737,8 @@ def Rules(record: dict[str, object], limits: KubernetesInventoryLimits) -> list[
         if bool(resources) == bool(urls) or (resources is not None and groups is None) or (
             urls is not None and (record["kind"] != "ClusterRole" or groups is not None
                                  or names is not None)
-        ) or (resources is not None and any(not re.fullmatch(
-            r"[a-z0-9*]+(?:/[a-z0-9*]+)?", token) for token in resources)
+        ) or (resources is not None and any(
+            not _RBAC_RESOURCE.fullmatch(token) for token in resources)
         ) or (groups is not None and any(not re.fullmatch(r"[a-z0-9.-]*|\*", token)
                                         for token in groups)) or (
             urls is not None and any(not token.startswith("/") or "?" in token
@@ -798,6 +804,42 @@ def ServicePorts(value: object, limits: KubernetesInventoryLimits
     return sorted(ports, key=CanonicalModelJson)
 
 
+def EndpointSliceFacts(record: dict[str, object], limits: KubernetesInventoryLimits
+                       ) -> dict[str, object]:
+    """Count explicitly reported readiness flags within the caller's EndpointSlice budget.
+
+    Args:
+        record: Original EndpointSlice from the selected export.
+        limits: Validated collection ceilings for the import.
+
+    Returns:
+        Address family, reported readiness counts and unknown physical reachability.
+    """
+
+    addressType = record.get("addressType")
+
+    if type(addressType) is not str or addressType not in {"IPv4", "IPv6", "FQDN"}:
+        raise ValueError("Kubernetes inventory EndpointSlice address type is unsupported")
+
+    endpoints = record.get("endpoints")
+    endpointCount = None
+    counts = None
+
+    if endpoints is not None:
+        entries = Items(endpoints, limits.max_endpoints_per_slice)
+        endpointCount = len(entries)
+        counts = {"ready": 0, "not_ready": 0, "unspecified": 0}
+        buckets = {True: "ready", False: "not_ready", None: "unspecified"}
+
+        for item in entries:
+            conditions = OptionalFields(Fields(item).get("conditions"))
+            ready = OptionalBool(conditions.get("ready"))
+            counts[buckets[ready]] += 1
+
+    return {"reported_address_type": addressType, "reported_endpoint_count": endpointCount,
+            "reported_readiness_counts": counts, "physical_reachability": None}
+
+
 def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
     """Normalize one supported exported resource's selected facts and direct advisory checks.
 
@@ -841,6 +883,9 @@ def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
             "configured_cluster_ip": address,
             "ports": ServicePorts(spec.get("ports"), batch.limits),
             "physical_reachability": None})
+
+    if kind == "EndpointSlice":
+        attributes.update(EndpointSliceFacts(record, batch.limits))
 
     if kind in {"Role", "ClusterRole"}:
         rules = None if record.get("rules") is None else Rules(record, batch.limits)
@@ -1109,8 +1154,9 @@ def Associations(batch: InventoryBatch, record: dict[str, object]) -> None:
         ownerKind = owner.get("kind")
         name = Name(owner.get("name"))
 
-        if type(ownerKind) is not str or ownerKind not in _VERSIONS or (
-            owner.get("apiVersion") != _VERSIONS[ownerKind]
+        # EndpointSlices add descriptive inventory and keep the existing owner profile.
+        if type(ownerKind) is not str or ownerKind == "EndpointSlice" or (
+            ownerKind not in _VERSIONS or owner.get("apiVersion") != _VERSIONS[ownerKind]
         ):
             continue
 
@@ -1148,6 +1194,19 @@ def Associations(batch: InventoryBatch, record: dict[str, object]) -> None:
     if kind == "Ingress":
         Ingress(batch, record, entity)
 
+    if kind == "EndpointSlice":
+        labels = OptionalFields(metadata.get("labels"))
+
+        if _ENDPOINT_SLICE_SERVICE_LABEL in labels:
+            serviceName = Name(labels[_ENDPOINT_SLICE_SERVICE_LABEL], namespace=True)
+            service = batch.resources.get(("Service", serviceName, namespace))
+
+            if service is not None:
+                batch.Edge(
+                    service.Reference(), entity.Reference(), "declared-service-endpoint-slice",
+                    {"physical_reachability": None},
+                )
+
 
 class BoundedListStore(LocalEvidenceStore):
     """Check the actual parsed owner reference before an eager immutable-blob read."""
@@ -1181,6 +1240,35 @@ class BoundedListStore(LocalEvidenceStore):
         Integer(reference.size_bytes, self.maximum)
 
         return super().Read(reference)
+
+
+def BuildInventoryCandidates(
+    state: ModelState, provenance: ModelProvenance, cluster: str, raw: bytes,
+    limits: KubernetesInventoryLimits,
+) -> InventoryBatch:
+    """Build the same attributed declarations for import and read-only source verification.
+
+    Args:
+        state: Saved model with the selected declared cluster anchor.
+        provenance: Exact selected original acquisition attribution.
+        cluster: Validated canonical cluster reference.
+        raw: Verified original Kubernetes List bytes.
+        limits: Revalidated selected source budgets.
+
+    Returns:
+        Fully attributed in-memory candidate with source facts and associations.
+    """
+
+    records = Decode(raw, limits)
+    batch = InventoryBatch(state, provenance, cluster, limits, records)
+
+    for resource in records:
+        Resource(batch, resource)
+
+    for resource in records:
+        Associations(batch, resource)
+
+    return batch
 
 
 def ApplyVerifiedKubernetesList(
@@ -1219,7 +1307,8 @@ def ApplyVerifiedKubernetesList(
         raise ValueError("Kubernetes inventory requires exact typed canonical input contracts")
 
     limits = KubernetesInventoryLimits(limits.max_bytes, limits.max_resources,
-        limits.max_containers, limits.max_entries, limits.max_relations)
+        limits.max_containers, limits.max_entries, limits.max_relations,
+        max_endpoints_per_slice=limits.max_endpoints_per_slice)
     provenance = ModelProvenance(provenance.source_id, provenance.run_reference,
         provenance.observed_at, provenance.scope_reference, provenance.target_reference,
         provenance.provider_version, provenance.evidence_references, provenance.execution)
@@ -1275,14 +1364,7 @@ def ApplyVerifiedKubernetesList(
     if store.Get(record.evidence_id) != record:
         raise ValueError("Kubernetes inventory differs from its immutable owning manifest")
 
-    records = Decode(store.Read(reference), limits)
-    batch = InventoryBatch(state, provenance, cluster, limits, records)
-
-    for resource in records:
-        Resource(batch, resource)
-
-    for resource in records:
-        Associations(batch, resource)
+    batch = BuildInventoryCandidates(state, provenance, cluster, store.Read(reference), limits)
 
     if LocalModelStore(workspace.root).Open() != state:
         raise ValueError("Kubernetes inventory model basis changed before batch application")

@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import fuzzy1337.graphql_import as graphql
-from fuzzy1337.model import ModelProvenance
+from fuzzy1337.model import CanonicalModelJson, ModelProvenance
 from fuzzy1337.requests import BodyKind, InjectionLocation, RequestsFromObject, RequestTemplate
 from fuzzy1337.scope import (
     AuthorizationState,
@@ -491,6 +491,110 @@ def test_ReplacedArgumentAndNamedDefinitionCannotContradictActualProducerTypes()
 
     with pytest.raises(ValueError, match="named definitions"):
         graphql.ProjectGraphQl(replace(imported, types=definitions), provenance=(provenance,))
+
+
+@pytest.mark.parametrize("direct", [False, True])
+def test_ProjectionKeepsOriginalCoordinatesInBothSourceEnvelopes(direct: bool) -> None:
+    """Keep distinct source order and sorted descriptor order in stored metadata."""
+
+    source = json.dumps(json.loads(Source())["data"]).encode() if direct else Source()
+    imported = Imported(source)
+    provenance = ModelProvenance("graphql-import", "run:owned", "2026-10-13T00:00:01Z",
+                                "scope:owned", imported.operations[0].target.Reference(), "1", ())
+    projected = graphql.ProjectGraphQl(imported, provenance=(provenance,))
+    metadata = json.loads(CanonicalModelJson(projected.attributes["graphql_import"]))
+    scope = "#/__schema" if direct else "#/data/__schema"
+    lookup = next(item for item in metadata["operations"] if item["field_name"] == "lookup")
+    ticks = next(item for item in metadata["operations"] if item["field_name"] == "ticks")
+
+    assert metadata == imported.ToDict(), "Valid offline projection changed stored metadata"
+    assert [item["source_pointer"] for item in lookup["arguments"]] == [
+        f"{scope}/types/10/fields/0/args/1", f"{scope}/types/10/fields/0/args/0",
+    ], "Sorting argument names changed their original captured positions"
+    assert ticks["source_pointer"] == f"{scope}/types/12/fields/0", (
+        "The descriptive subscription operation lost its original coordinate"
+    )
+
+
+@pytest.mark.parametrize("pointer", [
+    "#/data/__schema/types/10/fields/0/args/0",
+    "#/data/__schema/types/10/fields/0/args/2",
+    "#/data/__schema/types/10/fields/1/args/1",
+])
+def test_ProjectionRequiresArgumentsWithinTheirOriginalField(pointer: str) -> None:
+    """Require the captured field's distinct argument positions in the typed projection."""
+
+    imported = Imported()
+    operation = next(item for item in imported.operations if item.field_name == "lookup")
+    argument = replace(operation.arguments[0], source_pointer=pointer)
+    changed = replace(operation, arguments=(argument, *operation.arguments[1:]))
+    operations = tuple(changed if item is operation else item for item in imported.operations)
+    provenance = ModelProvenance("graphql-import", "run:owned", "2026-10-13T00:00:01Z",
+                                "scope:owned", operation.target.Reference(), "1", ())
+
+    with pytest.raises(ValueError, match="each member of its original array"):
+        graphql.ProjectGraphQl(replace(imported, operations=operations), provenance=(provenance,))
+
+
+@pytest.mark.parametrize(("pointer", "diagnostic"), [
+    ("#/data/__schema/types/7/fields/0", "requires a named type coordinate"),
+    ("#/data/__schema/types/7/inputFields/1", "each member of its original array"),
+    ("#/data/__schema/types/8/inputFields/0", "distinct named types in one schema"),
+    ("#/__schema/types/7/inputFields/0", "distinct named types in one schema"),
+])
+def test_ProjectionRequiresInputFieldsWithinTheirOriginalType(
+    pointer: str, diagnostic: str,
+) -> None:
+    """Require captured input fields to use one unique named type coordinate."""
+
+    imported = Imported()
+    original = next(item for item in imported.types if item.name == "Window")
+    changed = replace(original, input_fields=(replace(original.input_fields[0],
+        source_pointer=pointer),))
+    types = tuple(changed if item is original else item for item in imported.types)
+    provenance = ModelProvenance("graphql-import", "run:owned", "2026-10-13T00:00:01Z",
+                                "scope:owned", imported.operations[0].target.Reference(), "1", ())
+
+    with pytest.raises(ValueError, match=diagnostic):
+        graphql.ProjectGraphQl(replace(imported, types=types), provenance=(provenance,))
+
+
+@pytest.mark.parametrize(("fieldName", "pointer", "diagnostic"), [
+    ("opaque", "#/data/__schema/types/10/fields/0", "each member of its original array"),
+    ("opaque", "#/data/__schema/types/9/fields/2", "each member of its original array"),
+    ("ticks", "#/data/__schema/types/10/fields/0", "distinct named types in one schema"),
+    ("ticks", "#/__schema/types/12/fields/0", "distinct named types in one schema"),
+    ("ticks", "#/data/__schema/types/128/fields/0", "original type collection bound"),
+])
+def test_ProjectionRequiresBoundedCoordinatesForEachRoot(
+    fieldName: str, pointer: str, diagnostic: str,
+) -> None:
+    """Require captured root fields to retain their distinct coordinates in one schema."""
+
+    imported = Imported()
+    original = next(item for item in imported.operations if item.field_name == fieldName)
+    changed = replace(original, source_pointer=pointer, arguments=tuple(
+        replace(argument, source_pointer=f"{pointer}/args/{index}")
+        for index, argument in enumerate(original.arguments)
+    ))
+    operations = tuple(changed if item is original else item for item in imported.operations)
+    provenance = ModelProvenance("graphql-import", "run:owned", "2026-10-13T00:00:01Z",
+                                "scope:owned", original.target.Reference(), "1", ())
+
+    with pytest.raises(ValueError, match=diagnostic):
+        graphql.ProjectGraphQl(replace(imported, operations=operations), provenance=(provenance,))
+
+
+def test_ProjectionRequiresTheOriginalQueryRoot() -> None:
+    """Keep the original schema's mandatory query root in the stored inventory."""
+
+    imported = Imported()
+    operations = tuple(item for item in imported.operations if item.operation_kind != "query")
+    provenance = ModelProvenance("graphql-import", "run:owned", "2026-10-13T00:00:01Z",
+                                "scope:owned", imported.operations[0].target.Reference(), "1", ())
+
+    with pytest.raises(ValueError, match="requires a query root"):
+        graphql.ProjectGraphQl(replace(imported, operations=operations), provenance=(provenance,))
 
 
 class UntrustedGraphQlImport(graphql.GraphQlImport):

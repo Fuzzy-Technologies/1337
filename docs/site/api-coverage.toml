@@ -1,6 +1,20 @@
 schemaVersion = 1
 
 [[surfaces]]
+# Internal review of selected nominal WebSocket session metadata.
+module = "fuzzy1337.websocket_inventory"
+source = "src/fuzzy1337/websocket_inventory.py"
+mode = "authored"
+page = "api/fuzzy1337.websocket_inventory.md"
+
+[[surfaces]]
+# Internal verified read-only inventory of nominal gRPC declarations.
+module = "fuzzy1337.grpc_inventory"
+source = "src/fuzzy1337/grpc_inventory.py"
+mode = "authored"
+page = "api/fuzzy1337.grpc_inventory.md"
+
+[[surfaces]]
 # Internal selected original-byte transfer; no general custody or Python SDK contract.
 module = "fuzzy1337.ioc_bundle"
 source = "src/fuzzy1337/ioc_bundle.py"
@@ -516,6 +530,25 @@ symbol = "fuzzy1337.docker_runtime_view.RetainedContainerOccurrences"
 reason = "Internal occurrence helper behind ViewRetainedDockerImageUse."
 
 [[surfaces]]
+# Internal correlation of original Kubernetes List and native completion evidence.
+module = "fuzzy1337.kubernetes_runtime_view"
+source = "src/fuzzy1337/kubernetes_runtime_view.py"
+mode = "authored"
+page = "api/fuzzy1337.kubernetes_runtime_view.md"
+
+[[exclusions]]
+symbol = "fuzzy1337.kubernetes_runtime_view.MatchDeclarations"
+reason = "Internal saved membership check behind ViewRetainedKubernetesImageUse."
+
+[[exclusions]]
+symbol = "fuzzy1337.kubernetes_inventory.BuildInventoryCandidates"
+reason = "Internal candidate builder shared by the Kubernetes List import and retained view."
+
+[[exclusions]]
+symbol = "fuzzy1337.runtime_commands.ReadAcknowledgedRuntimeSource"
+reason = "Internal source verification shared between retained runtime views."
+
+[[surfaces]]
 module = "fuzzy1337.image_evidence"
 source = "src/fuzzy1337/image_evidence.py"
 mode = "authored"
@@ -905,6 +938,12 @@ module = "fuzzy1337.report_commands"
 source = "src/fuzzy1337/report_commands.py"
 mode = "authored"
 page = "api/fuzzy1337.report_commands.md"
+
+[[surfaces]]
+module = "fuzzy1337.jmeter_report"
+source = "src/fuzzy1337/jmeter_report.py"
+mode = "authored"
+page = "api/fuzzy1337.jmeter_report.md"
 
 [[surfaces]]
 module = "fuzzy1337.scope"
@@ -1732,6 +1771,14 @@ reason = "Internal implementation detail of the saved response review."
 [[exclusions]]
 symbol = "fuzzy1337.web_session_posture.CollectCredentialForms"
 reason = "Internal implementation detail of the saved response review."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.SessionNamePresent"
+reason = "Internal validation of pre-redacted session parameter names."
+
+[[exclusions]]
+symbol = "fuzzy1337.web_session_posture.AssessSessionUrlPosture"
+reason = "Internal implementation of the saved response review CLI."
 
 [[exclusions]]
 symbol = "fuzzy1337.web_posture_comparison.PostureCheck"

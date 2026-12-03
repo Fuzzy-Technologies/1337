@@ -90,18 +90,21 @@ class DockerInventoryLimits:
             Integer(getattr(self, name), maximum)
 
 
-def Text(value: object, maximum: int = 4096) -> str:
-    """Validate selected non-secret single-line UTF-8 text without echoing rejected values.
+def Text(value: object, maximum: int = 4096, *, singleLine: bool = True) -> str:
+    """Bound UTF-8 source text and retain single-line restrictions for selected facts.
 
     Args:
-        value: Explicit selected text, never arbitrary labels or environment fields.
+        value: Source string. Ignored strings are validated without projection.
         maximum: Inclusive UTF-8 byte ceiling.
+        singleLine: Require control-free selected text. False only for the JSON tree scan.
 
     Returns:
-        Original selected text.
+        Original bounded text without value-derived diagnostics.
     """
 
-    if not isinstance(value, str) or any(ord(character) < 32 for character in value):
+    if not isinstance(value, str) or (singleLine and any(
+        ord(character) < 32 for character in value
+    )):
         raise ValueError("Docker inventory selected text must be single-line text")
 
     try:
@@ -429,7 +432,7 @@ def Decode(raw: bytes, limits: DockerInventoryLimits, *,
             pending.extend((entry, depth + 1) for entry in item)
 
         elif isinstance(item, str):
-            Text(item)
+            Text(item, singleLine=False)
 
     records = [Fields(item) for item in Items(value, limits.max_containers)]
     identifiers = [FullId(item.get("Id")) for item in records]

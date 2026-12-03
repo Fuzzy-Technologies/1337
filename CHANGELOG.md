@@ -8,6 +8,92 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 108 — v0.4.108 — 2026-12-03
+
+#### Digest
+
+- Link saved relationship provenance to its original evidence.
+
+#### Added
+
+- Add precise links from relationship provenance to numbered retained evidence rows in offline HTML reports. Preserve distinct roles and show when a relationship has no retained evidence.
+
+### Patch 107 — v0.4.107 — 2026-12-03
+
+#### Digest
+
+- Inspect retained gRPC and WebSocket declarations offline.
+
+#### Added
+
+- Review a bounded saved gRPC descriptor with exact original attribution, stable service and method identities and four declared streaming modes.
+- Review retained WebSocket metadata with stable session identity, declared completeness and original frame coordinates.
+
+### Patch 106 — v0.4.106 — 2026-12-03
+
+#### Digest
+
+- Summarize pinned saved JMeter sample metadata offline.
+
+#### Added
+
+- Add deterministic no-clobber JSON reporting for bounded three-column saved JMeter CSV inputs. Keep observed samples separate from operator declarations and leave run completeness unassessed.
+
+### Patch 105 — v0.4.105 — 2026-12-03
+
+#### Digest
+
+- Extend the saved Kubernetes inventory with EndpointSlices and image evidence.
+
+#### Added
+
+- Record declared EndpointSlice address families and readiness under an explicit per-slice budget, with links to Services in the same namespace and export.
+- Correlate retained workload declarations with literal repository digest aliases from verified image scan evidence, preserving unknown actual runtime identity.
+
+### Patch 104 — v0.4.104 — 2026-12-03
+
+#### Digest
+
+- Validate and review redacted saved session observations.
+
+#### Security
+
+- Refuse contradictory saved cookie and form source facts before reduction.
+- Review bounded pre-redacted session parameter names while preserving unknown states and the original source digest.
+
+### Patch 103 — v0.4.103 — 2026-12-03
+
+#### Digest
+
+- Verify retained OpenAPI and GraphQL declaration provenance before import.
+
+#### Security
+
+- Refuse duplicate operation records before reopening a saved OpenAPI source.
+- Require consistent original array coordinates for saved GraphQL operations and input fields.
+
+### Patch 102 — v0.4.102 — 2026-12-02
+
+#### Digest
+
+- Preserve valid source facts in saved Docker and Kubernetes inventory.
+
+#### Fixed
+
+- Retain bounded multiline Docker healthcheck output in the original evidence. Inventory and reports expose the selected health status.
+- Accept hyphenated Kubernetes custom resource names and their subresources in saved Role and ClusterRole rules. Preserve original bytes and nominal attribution.
+
+### Patch 101 — v0.4.101 — 2026-12-02
+
+#### Digest
+
+- Correct per-check applicability in offline 1337Scope coverage reports.
+
+#### Fixed
+
+- Keep observations on non-applicable checks in the saved observation and anomaly lists.
+  Their per-check detection field stays `null`.
+
 ### Patch 100 — v0.4.100 — 2026-12-02
 
 #### Digest
