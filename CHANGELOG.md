@@ -8,6 +8,16 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 106 — v0.4.106 — 2026-12-03
+
+#### Digest
+
+- Summarize pinned saved JMeter sample metadata offline.
+
+#### Added
+
+- Add deterministic no-clobber JSON reporting for bounded three-column saved JMeter CSV inputs. Keep observed samples separate from operator declarations and leave run completeness unassessed.
+
 ### Patch 105 — v0.4.105 — 2026-12-03
 
 #### Digest
