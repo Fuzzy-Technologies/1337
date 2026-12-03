@@ -168,6 +168,9 @@ def test_NetworkNodeDepthAndStringBudgetsAreActuallyEnforced(context):
     payload = Payload()
     payload[0]["ignored"] = "x" * 4097
     documents.append((payload, DockerInventoryLimits()))
+    payload = Payload()
+    payload[0]["State"]["Health"]["Log"] = [{"Output": "line\n" + "x" * 4092}]
+    documents.append((payload, DockerInventoryLimits()))
 
     for payload, limits in documents:
         record, provenance = Acquire(context, payload)

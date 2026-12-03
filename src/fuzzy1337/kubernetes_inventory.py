@@ -53,6 +53,7 @@ _UID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,252}$")
 _LABEL_NAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$")
 _DNS = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+_RBAC_RESOURCE = re.compile(r"(?:[a-z0-9*]+|[a-z][a-z0-9-]{0,61}[a-z0-9])(?:/[a-z0-9*]+)?")
 
 
 def Integer(value: object, maximum: int) -> int:
@@ -731,8 +732,8 @@ def Rules(record: dict[str, object], limits: KubernetesInventoryLimits) -> list[
         if bool(resources) == bool(urls) or (resources is not None and groups is None) or (
             urls is not None and (record["kind"] != "ClusterRole" or groups is not None
                                  or names is not None)
-        ) or (resources is not None and any(not re.fullmatch(
-            r"[a-z0-9*]+(?:/[a-z0-9*]+)?", token) for token in resources)
+        ) or (resources is not None and any(
+            not _RBAC_RESOURCE.fullmatch(token) for token in resources)
         ) or (groups is not None and any(not re.fullmatch(r"[a-z0-9.-]*|\*", token)
                                         for token in groups)) or (
             urls is not None and any(not token.startswith("/") or "?" in token
