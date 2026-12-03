@@ -27,6 +27,7 @@ from fuzzy1337.evidence import (
     EvidenceIntegrityError,
     LocalEvidenceStore,
 )
+from fuzzy1337.jmeter_plan import MAX_JMETER_PLAN_BYTES, ParseSavedJMeterPlan
 from fuzzy1337.jmeter_report import MAX_JMETER_SOURCE_BYTES, ParseSavedJMeter
 from fuzzy1337.model import (
     CanonicalModelJson,
@@ -457,7 +458,8 @@ def ReportParser() -> argparse.ArgumentParser:
 
     parser = ReportArgumentParser(
         prog="1337 report", add_help=False,
-        epilog="For saved JMeter samples, see 1337 report jmeter-summary --help.",
+        epilog=("For saved JMeter data, see 1337 report jmeter-summary --help or "
+                "1337 report jmeter-plan --help."),
     )
     parser.add_argument("action", choices=("export",))
     parser.add_argument("workspace", type=Path)
@@ -467,27 +469,32 @@ def ReportParser() -> argparse.ArgumentParser:
     return parser
 
 
-def RunJMeterReport(arguments: Sequence[str], output: TextIO, *, jsonOutput: bool) -> int:
-    """Publish an offline summary of exactly one digest-pinned saved JMeter CSV.
+def RunJMeterReport(arguments: Sequence[str], output: TextIO, *, jsonOutput: bool,
+                    reviewPlan: bool = False) -> int:
+    """Publish an offline review of exactly one digest-pinned saved JMeter source.
 
     Args:
         arguments: Explicit local source, content pin, declared provenance and new output path.
         output: Caller-owned terminal stream for fixed outcomes and safe digests.
         jsonOutput: Emit a machine-readable command outcome instead of terminal prose.
+        reviewPlan: Review a saved JMX plan instead of summarizing a saved samples export.
 
     Returns:
         Product exit status for completed publication, configuration, failure or interruption.
     """
 
-    parser = ReportArgumentParser(prog="1337 report jmeter-summary", add_help=False)
-    parser.add_argument("samples", type=Path)
-    parser.add_argument("--sha256", required=True, help="SHA-256 of the supplied CSV bytes.")
-    parser.add_argument("--jmeter-version", required=True)
-    parser.add_argument("--plan-sha256", required=True)
-    parser.add_argument("--declared-outcome", required=True,
-                        choices=("completed", "partial", "cancelled", "failed", "unknown"))
-    parser.add_argument("--request-limit", required=True, type=int)
+    action = "jmeter-plan" if reviewPlan else "jmeter-summary"
+    parser = ReportArgumentParser(prog=f"1337 report {action}", add_help=False)
+    parser.add_argument("source", metavar="plan" if reviewPlan else "samples", type=Path)
+    parser.add_argument("--sha256", required=True, help="SHA-256 of the supplied bytes.")
     parser.add_argument("--output", required=True, type=Path)
+
+    if not reviewPlan:
+        parser.add_argument("--jmeter-version", required=True)
+        parser.add_argument("--plan-sha256", required=True)
+        parser.add_argument("--declared-outcome", required=True,
+                            choices=("completed", "partial", "cancelled", "failed", "unknown"))
+        parser.add_argument("--request-limit", required=True, type=int)
 
     if "--help" in arguments or "-h" in arguments:
         parser.print_help(file=output)
@@ -495,7 +502,7 @@ def RunJMeterReport(arguments: Sequence[str], output: TextIO, *, jsonOutput: boo
         return 0
 
     outcome: dict[str, object] = {
-        "schema_version": 1, "command": "report.jmeter-summary", "status": "failed",
+        "schema_version": 1, "command": "report." + action, "status": "failed",
         "source_sha256": None, "report_sha256": None, "size_bytes": None,
         "output_published": False, "run_completeness": "not-assessed", "failure": None,
     }
@@ -505,36 +512,46 @@ def RunJMeterReport(arguments: Sequence[str], output: TextIO, *, jsonOutput: boo
     try:
         options = parser.parse_args(arguments)
 
-        if _SHA256.fullmatch(options.sha256) is None or (
+        if _SHA256.fullmatch(options.sha256) is None or (not reviewPlan and (
             _SHA256.fullmatch(options.plan_sha256) is None
             or _JMETER_VERSION.fullmatch(options.jmeter_version) is None
             or not 1 <= options.request_limit <= _MAX_DECLARED_REQUESTS
-        ):
+        )):
             raise ReportFailure("configuration", 2)
 
-        source = RequireReportPath(options.samples)
+        source = RequireReportPath(options.source)
         destination = ReportOutputPath(options.output)
         phase = "integrity"
 
         with BytesIO() as buffer:
-            original = ReadArtifactFile(source, "saved-jmeter.csv", buffer,
-                                        max_bytes=MAX_JMETER_SOURCE_BYTES)
+            original = ReadArtifactFile(
+                source, "saved-jmeter.jmx" if reviewPlan else "saved-jmeter.csv", buffer,
+                max_bytes=MAX_JMETER_PLAN_BYTES if reviewPlan else MAX_JMETER_SOURCE_BYTES,
+            )
 
             if original.sha256 != options.sha256:
                 raise ReportFailure("integrity")
 
-            facts = ParseSavedJMeter(buffer.getvalue())
+            raw = buffer.getvalue()
+            facts = ParseSavedJMeterPlan(raw) if reviewPlan else ParseSavedJMeter(raw)
 
         outcome["source_sha256"] = original.sha256
-        payload = json.dumps({
-            "schema_version": 1, "kind": "jmeter-sample-summary",
+        report: dict[str, object] = {
+            "schema_version": 1, "run_completeness": "not-assessed",
             "source": {"sha256": original.sha256, "size_bytes": original.size_bytes},
-            "operator_declaration": {
+        }
+
+        if reviewPlan:
+            report.update(kind="jmeter-plan-review", plan_facts=facts)
+
+        else:
+            report.update(kind="jmeter-sample-summary", sample_facts=facts, operator_declaration={
                 "provider_version": options.jmeter_version, "plan_sha256": options.plan_sha256,
                 "run_outcome": options.declared_outcome, "request_limit": options.request_limit,
-            },
-            "sample_facts": facts, "run_completeness": "not-assessed",
-        }, sort_keys=True, allow_nan=False, separators=(",", ":")).encode("utf-8") + b"\n"
+            })
+
+        payload = json.dumps(report, sort_keys=True, allow_nan=False,
+                             separators=(",", ":")).encode("utf-8") + b"\n"
         outcome.update({"report_sha256": hashlib.sha256(payload).hexdigest(),
                         "size_bytes": len(payload)})
         phase = "publication"
@@ -558,7 +575,11 @@ def RunJMeterReport(arguments: Sequence[str], output: TextIO, *, jsonOutput: boo
         output.write(json.dumps(outcome, sort_keys=True, allow_nan=False) + "\n")
 
     elif status:
-        output.write(f"Saved JMeter summary failed: {outcome['failure']}.\n")
+        label = "plan review" if reviewPlan else "summary"
+        output.write(f"Saved JMeter {label} failed: {outcome['failure']}.\n")
+
+    elif reviewPlan:
+        output.write("Exported saved JMeter plan facts. Run completeness was not assessed.\n")
 
     else:
         output.write("Exported saved JMeter sample facts. Run completeness was not assessed.\n")
@@ -583,8 +604,9 @@ def RunReportCommands(
         failure, or 130 for interruption. Source outcomes never control publication status.
     """
 
-    if arguments and arguments[0] == "jmeter-summary":
-        return RunJMeterReport(arguments[1:], output, jsonOutput=json_output)
+    if arguments and arguments[0] in {"jmeter-summary", "jmeter-plan"}:
+        return RunJMeterReport(arguments[1:], output, jsonOutput=json_output,
+                               reviewPlan=arguments[0] == "jmeter-plan")
 
     parser = ReportParser()
 

@@ -220,7 +220,8 @@ COMMAND_REGISTRY = CommandRegistry(
         ),
         CommandDescriptor(
             identifier="report",
-            summary="Export a verified saved model or summarize pinned saved JMeter samples.",
+            summary=("Export a verified saved model or summarize pinned saved JMeter samples. "
+                     "Review a saved JMeter plan."),
             usage=(
                 "1337 report export <workspace> --format <json|sarif|html|junit> "
                 "--output <new-file>"

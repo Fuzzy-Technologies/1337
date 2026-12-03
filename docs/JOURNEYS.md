@@ -143,6 +143,30 @@ and session credentials need separate runtime handling. Prepared records cannot
 be treated as persistent permission to send traffic. This library introduces no
 workspace or Security Object Model schema, relations, or persisted truth store.
 
+## Review a saved JMeter plan
+
+`1337 report jmeter-plan` reads one explicit digest-pinned UTF-8 JMX original
+with the JMeter 5.6.3 save format. The profile admits one enabled test plan and
+thread group, up to 10 threads, 20 iterations, eight HTTP GET/HEAD samplers and
+200 configured samples. It requires one constant timer, a one-to-30-second
+ramp-up, bounded connection and response timeouts and one literal loopback
+HTTP destination. Only the closed property and component vocabulary in
+[ADR 0175](adr/0175-saved-jmeter-plan-review.md) is supported.
+
+```bash
+1337 report jmeter-plan saved-plan.jmx \
+  --sha256 "${PLAN_SHA256}" --output saved-jmeter-plan-review.json
+```
+
+The report records the selected content digest, declared format version and
+aggregate plan facts. Configured samples are threads × iterations × samplers.
+That count describes the saved plan. A runtime may send a different number of
+requests based on provider behavior and execution outcomes. The JSON omits raw
+plan text, request paths and destinations. `run_completeness` remains
+`not-assessed`. The repository's
+[ten-thread fixture](../tests/contract/fixtures/jmeter_plan.owned.jmx) declares
+40 samples and can be reviewed without installing JMeter.
+
 ## Review saved JMeter sample metadata
 
 `1337 report jmeter-summary` accepts one explicitly selected, pre-redacted
