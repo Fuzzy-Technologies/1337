@@ -43,9 +43,11 @@ summaries omit physical source paths and rejected argument values.
 Replay selects `--evidence sha256:ORIGINAL_MANIFEST_DIGEST` instead of the file,
 owner and read-consent options. Keep the original run, scope and exact base option,
 including whether it was absent. Supply the current model/workspace revisions.
-Replay verifies known original per-endpoint custody and the complete operation
-collection; a matching blob digest or an otherwise valid unknown manifest does
-not establish custody. The original file can be absent after workspace relocation.
+Before replay reads any original bytes, it verifies known per-endpoint custody
+and requires each operation from that original to appear once in the saved
+projection. It then compares the full operation collection with the reparsed
+original. A matching blob digest alone cannot establish custody. The original
+file can be absent after workspace relocation.
 
 The route preserves unrelated endpoint/operator attributes and attribution.
 Occupied complete `request_templates`/`openapi_operations` collections must match

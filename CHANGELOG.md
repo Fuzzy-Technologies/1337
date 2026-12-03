@@ -8,6 +8,28 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 104 — v0.4.104 — 2026-12-03
+
+#### Digest
+
+- Validate and review redacted saved session observations.
+
+#### Security
+
+- Refuse contradictory saved cookie and form source facts before reduction.
+- Review bounded pre-redacted session parameter names while preserving unknown states and the original source digest.
+
+### Patch 103 — v0.4.103 — 2026-12-03
+
+#### Digest
+
+- Verify retained OpenAPI and GraphQL declaration provenance before import.
+
+#### Security
+
+- Refuse duplicate operation records before reopening a saved OpenAPI source.
+- Require consistent original array coordinates for saved GraphQL operations and input fields.
+
 ### Patch 102 — v0.4.102 — 2026-12-02
 
 #### Digest
