@@ -18,4 +18,7 @@ declared plan, provider version, request ceiling and outcome to the operator.
 `jmeter-plan` uses the same original pin and publication writer to review
 configured sample counts from a saved plan.
 
+`jmeter-run` runs a reviewed JMX plan on its own finite loopback QA fixture and
+stores the original JMeter results with the exact launch and outcome evidence.
+
 ::: fuzzy1337.report_commands

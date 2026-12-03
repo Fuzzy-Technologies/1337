@@ -167,6 +167,43 @@ plan text, request paths and destinations. `run_completeness` remains
 [ten-thread fixture](../tests/contract/fixtures/jmeter_plan.owned.jmx) declares
 40 samples and can be reviewed without installing JMeter.
 
+## Run a JMeter workload against the owned fixture
+
+`1337 report jmeter-run` runs the subset of reviewed JMX plans that select the
+built-in catalog and status fixtures. The route requires the exact original
+SHA-256, an explicit fixture confirmation, the unmodified official Apache
+JMeter 5.6.3 binary `.tgz` archive, and a Java runtime on PATH. The adapter binds
+an available local port for each run. Its effective JMX contains the selected
+sample counts and that private fixture port. A run label and thread ordinal
+identify which test session a fixture request belongs to.
+
+```bash
+1337 --json report jmeter-run saved-plan.jmx \\
+  --sha256 "${PLAN_SHA256}" --provider-archive apache-jmeter-5.6.3.tgz \\
+  --evidence-dir owned-results --output jmeter-run.json --confirm-owned-fixture
+```
+
+Provide an existing directory for content-addressed evidence and a new receipt
+path outside that directory. The receipt binds the input and effective plan
+digests, verified provider, request limit, actual executor termination and
+fixture session counts. It identifies the original native CSV manifest when
+JMeter produces one. Separate local evidence records preserve the exact
+invocation and fixture scope using the same execution provenance. The native
+output has four columns, including the fixture thread name. The separate
+saved-summary route below retains its three-column contract.
+
+The optional timeout accepts one through sixty seconds and defaults to thirty.
+A partial, failed, timed-out or output-limited run exits with status 4.
+Cancellation exits with status 130 and retains original results after stopping Java. The example
+[ten-thread plan](../tests/contract/fixtures/jmeter_plan.owned.jmx) produces 40
+observed samples across ten independent completed fixture sessions. See
+[ADR 0176](adr/0176-owned-jmeter-qa.md) for the execution and evidence boundaries.
+
+Run the opt-in native acceptance with the path to the exact official archive
+in `FUZZY1337_JMETER_563_ARCHIVE`. Use the test environment's installed
+`1337` entry point and run
+`python -m pytest --no-cov tests/integration/test_jmeter_owned_qa_acceptance.py`.
+
 ## Review saved JMeter sample metadata
 
 `1337 report jmeter-summary` accepts one explicitly selected, pre-redacted

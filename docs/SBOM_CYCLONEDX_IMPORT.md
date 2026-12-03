@@ -2,9 +2,10 @@
 
 `1337 sbom import cyclonedx` exposes the existing verified CycloneDX 1.6 JSON
 inventory SDK through an Experimental offline operator command.
+Select `1337 sbom import cyclonedx-1.7` for the separate bounded 1.7 profile.
 [ADR 0154](adr/0154-owned-offline-cyclonedx-import.md) reuses the established
 [SPDX operator ownership and persistence flow](SBOM_IMPORT.md). The accepted SDK
-format, canonical identities and inert license-declaration behavior are unchanged.
+default, canonical identities and 1.6 license-declaration behavior are unchanged.
 
 ## Original file operation
 
@@ -95,3 +96,41 @@ Inspect accepted saved packages through the existing `sbom image` view.
 
 No network, scanner/engine, archive decoding, layer attribution, license policy,
 vulnerability verdict or new model schema is added. #377 remains open.
+
+## Supported original formats and fields
+
+| Source JSON   | Exact import selection           | Supported inventory and original evidence        |
+| ------------- | -------------------------------- | ------------------------------------------------ |
+| SPDX 2.3      | `1337 sbom import spdx-graph`    | [Owned SPDX graph profile](SBOM_GRAPH.md)        |
+| CycloneDX 1.6 | `1337 sbom import cyclonedx`     | Existing image, flat package and license profile |
+| CycloneDX 1.7 | `1337 sbom import cyclonedx-1.7` | Explicit closed image and flat package profile   |
+
+For 1.7, use the same arguments as in the two examples with `cyclonedx-1.7`.
+An original acquired through one profile always replays through that profile,
+including after relocation. The image inventory retains `spec_version="1.7"`
+and the product custody retains `profile="cyclonedx-1.7"`.
+
+| 1.7 position       | Accepted fields and interpretation                                                                                                                        |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Document           | `bomFormat`, `specVersion`, positive integer `version`, `metadata`, optional `components` array, official `$schema` marker and `serialNumber` UUID URN    |
+| `metadata`         | Exactly `component`                                                                                                                                       |
+| Container root     | `type=container`, bounded `name`, one `hashes` SHA-256 entry matching the selected digest, optional `bom-ref`, `version` and empty `components`           |
+| Top-level packages | `type` library/application/framework, unique `bom-ref`, `name`, `version`, matching versioned `purl`, optional `group`, `licenses` and empty `components` |
+| License occurrence | `expression` or `license.id` with optional exact `acknowledgement` at its original source coordinate                                                      |
+
+Fields and shapes outside the selected 1.7 inventory are refused. This includes
+other component types, nested packages, dependency graphs, services, vulnerability
+entries, arbitrary metadata, named-only licenses and expression attachments. An
+accepted document retains exact original bytes and uses digest-kind binding and
+the existing model/workspace ownership checks. A normalization refusal can leave
+independently confirmed raw custody and leaves the interpreted owners untouched.
+[CycloneDX 1.7 JSON schema](https://cyclonedx.org/schema/bom-1.7.schema.json)
+
+Only a 1.7 occurrence explicitly marked `declared` creates a declaration asset.
+Concluded and unclassified occurrences stay available through the independent
+[original license policy projection](CYCLONEDX_LICENSE_POLICY.md). The
+[handwritten 1.7 example](../tests/contract/fixtures/cyclonedx.inventory.v1.7.json)
+is exercised through the installed console with an independent inventory and
+license oracle. The tests verify exact original bytes, profile and image binding,
+portable replay and refusal of unsupported versions, shapes and selected digests.
+[ADR 0179](adr/0179-owned-cyclonedx-17-inventory.md)

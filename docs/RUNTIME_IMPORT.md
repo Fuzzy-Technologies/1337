@@ -152,6 +152,25 @@ deletes evidence, removes someone else's writer lock or rolls back another
 owner's state. Separate model/workspace CAS does not promise one atomic global
 transaction.
 
+## Review retained Docker isolation declarations
+
+Select the exact Docker inspect acquisition returned by a successful workspace
+import. The review verifies the acknowledged manifest, raw bytes and current
+saved container memberships.
+
+```bash
+1337 runtime review-docker-isolation WORKSPACE --evidence sha256:MANIFEST --json
+```
+
+Rows retain the inspect array index and existing container, host containment
+and image-use references. A selected no-new-privileges, AppArmor or Seccomp
+option retains its original `SecurityOpt` list index. The recorded
+`AppArmorProfile` category stays separate from the requested option.
+Custom names, paths and profile contents stay in the original evidence.
+A missing list has `security_opt_recorded: false`. An empty recorded list
+has `security_opt_recorded: true` and null declarations. Effective isolation
+is reported as `not-assessed`. See [ADR 0178](adr/0178-retained-docker-isolation.md).
+
 ## Correlate a retained Docker inspect with a native scan
 
 Use the Internal SDK view with the exact original Docker inspect evidence

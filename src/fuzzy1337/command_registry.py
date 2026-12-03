@@ -221,7 +221,7 @@ COMMAND_REGISTRY = CommandRegistry(
         CommandDescriptor(
             identifier="report",
             summary=("Export a verified saved model or summarize pinned saved JMeter samples. "
-                     "Review a saved JMeter plan."),
+                     "Review a saved JMeter plan or run it against the owned QA fixture."),
             usage=(
                 "1337 report export <workspace> --format <json|sarif|html|junit> "
                 "--output <new-file>"
@@ -271,7 +271,7 @@ COMMAND_REGISTRY = CommandRegistry(
         CommandDescriptor(
             identifier="sbom",
             summary=("Inspect verified saved image inventory or import an owned SPDX graph "
-                     "or CycloneDX inventory."),
+                     "or CycloneDX inventory. Use cyclonedx-1.7 for the 1.7 profile."),
             usage="1337 sbom <image|import spdx-graph|import cyclonedx> <workspace>",
             capabilities=("image.owned-spdx-graph-import",),
         ),
@@ -293,7 +293,8 @@ COMMAND_REGISTRY = CommandRegistry(
         ),
         CommandDescriptor(
             identifier="runtime",
-            summary="Import explicit owned offline Docker inspect or Kubernetes List evidence.",
+            summary=("Import explicit owned offline Docker inspect or Kubernetes List evidence. "
+                     "Review retained Docker isolation declarations."),
             usage="1337 runtime import <docker-inspect|kubernetes-list> <workspace>",
             capabilities=("runtime.owned-offline-import",),
         ),

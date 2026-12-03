@@ -42,6 +42,7 @@ and strings above the byte ceiling continue to refuse the complete import.
 | `batch/v1`                     | Job, CronJob                                       |
 | `discovery.k8s.io/v1`          | EndpointSlice                                      |
 | `networking.k8s.io/v1`         | Ingress, NetworkPolicy                             |
+| `policy/v1`                    | PodDisruptionBudget                                |
 | `rbac.authorization.k8s.io/v1` | Role, ClusterRole, RoleBinding, ClusterRoleBinding |
 
 Secret, ConfigMap, Node, Endpoints, custom resources, alternate List shapes
@@ -95,6 +96,17 @@ unknown. See the [EndpointSlice API](https://kubernetes.io/docs/reference/kubern
 A `kubernetes.io/service-name` label can link the slice to a Service in the
 same namespace and the same export. Endpoint addresses, ports, topology and
 target references stay in the original evidence. See [EndpointSlice ownership](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/#ownership).
+
+PodDisruptionBudgets retain the configured `minAvailable` or `maxUnavailable`
+as an original nonnegative 32-bit count or percentage from 0% to 100%, plus the
+explicit `IfHealthyBudget` or `AlwaysAllow` unhealthy-Pod eviction policy.
+Omitted values stay unknown. A null or omitted selector contributes no Pod
+associations. An empty `policy/v1` selector matches all exported Pods in the
+same namespace, including Pods with missing label data. A nonempty selector
+uses the existing LabelSelector profile on known labels within that namespace.
+The associated Pods describe configuration. Current availability and effective
+enforcement stay unknown. Status fields and raw label values stay in the
+original evidence. See the [PodDisruptionBudget API](https://kubernetes.io/docs/reference/kubernetes-api/policy/pod-disruption-budget-v1/).
 
 RBAC objects retain supplied nominal rules, role references and exported
 ServiceAccount subject associations. A RoleBinding can reference a ClusterRole

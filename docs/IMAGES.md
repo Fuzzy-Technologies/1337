@@ -98,20 +98,22 @@ operation; inventory import does not make that decision.
 ## CycloneDX inventory
 
 `ApplyVerifiedCycloneDx(state, record, provenance, image_identity, workspace_root)`
-supports flat CycloneDX 1.6 JSON package/license inventory. The source must have
-role `sbom`, matching immutable attribution and no invented scan outcome. Model
-observation time must match verified document collection completion. The container
-root needs exactly one SHA-256 hash matching the supplied ImageIdentity.
-The caller declares whether that root hash denotes a config or manifest; the
-reader cannot infer OCI hash semantics from a generic SBOM component hash.
+defaults to the flat CycloneDX 1.6 JSON package and license inventory. Select
+`specVersion="1.7"` for the closed 1.7 field profile. Both profiles require
+independent `sbom` evidence with immutable attribution and observation time
+matching document collection completion. The container root needs exactly one
+SHA-256 hash matching the supplied `ImageIdentity`. The caller selects the root
+digest domain explicitly. Profile 1.7 requires model provenance to name that
+exact image identity before reading the original evidence.
 
 Library/application/framework components need unique bom-ref values and matching
 name/version/versioned PURLs. Namespace-qualified npm/Maven/Go names and explicit
 CycloneDX groups must agree with their PURL identities.
-Nested component profiles fail explicitly; dependency-graph semantics and SBOM
-vulnerability interpretation are deferred. An inventory is not a successful
-vulnerability scan or a claim that all packages/vulnerabilities were covered.
-SPDX and other CycloneDX versions remain unsupported.
+Each profile describes attributed inventory within its supported fields. The
+1.7 profile records explicitly declared licenses as declaration assets. Its
+separate original license projection reports concluded and unclassified
+occurrences. See the [exact CycloneDX field matrix](SBOM_CYCLONEDX_IMPORT.md)
+and the separate [owned SPDX graph import](SBOM_IMPORT.md).
 
 ## State, bounds and trust
 
