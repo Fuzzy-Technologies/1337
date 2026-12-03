@@ -8,6 +8,49 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 106 — v0.4.106 — 2026-12-03
+
+#### Digest
+
+- Summarize pinned saved JMeter sample metadata offline.
+
+#### Added
+
+- Add deterministic no-clobber JSON reporting for bounded three-column saved JMeter CSV inputs. Keep observed samples separate from operator declarations and leave run completeness unassessed.
+
+### Patch 105 — v0.4.105 — 2026-12-03
+
+#### Digest
+
+- Extend the saved Kubernetes inventory with EndpointSlices and image evidence.
+
+#### Added
+
+- Record declared EndpointSlice address families and readiness under an explicit per-slice budget, with links to Services in the same namespace and export.
+- Correlate retained workload declarations with literal repository digest aliases from verified image scan evidence, preserving unknown actual runtime identity.
+
+### Patch 104 — v0.4.104 — 2026-12-03
+
+#### Digest
+
+- Validate and review redacted saved session observations.
+
+#### Security
+
+- Refuse contradictory saved cookie and form source facts before reduction.
+- Review bounded pre-redacted session parameter names while preserving unknown states and the original source digest.
+
+### Patch 103 — v0.4.103 — 2026-12-03
+
+#### Digest
+
+- Verify retained OpenAPI and GraphQL declaration provenance before import.
+
+#### Security
+
+- Refuse duplicate operation records before reopening a saved OpenAPI source.
+- Require consistent original array coordinates for saved GraphQL operations and input fields.
+
 ### Patch 102 — v0.4.102 — 2026-12-02
 
 #### Digest

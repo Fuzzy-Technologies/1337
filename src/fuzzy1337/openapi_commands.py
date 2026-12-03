@@ -232,8 +232,9 @@ def KnownOpenApiFacts(state: ModelState, record: EvidenceRecord) -> tuple[Observ
                 "source_digest", "source_pointer", "request_reference", "media_type",
             )})
 
-            if identity != operation.get("operation_reference") or (
-                operation.get("request_reference") not in requestReferences
+            if (
+                identity in available or identity != operation.get("operation_reference")
+                or operation.get("request_reference") not in requestReferences
             ):
                 raise RuntimeFailure("source-context")
 
