@@ -294,7 +294,7 @@ def ReadOwnedApiFile(
 
 
 def ApiParser() -> argparse.ArgumentParser:
-    """Declare only explicit original file acquisition or known original GraphQL custody replay.
+    """Declare explicit original API imports and retained gRPC declaration review.
 
     Returns:
         Internal parser with no transport, preview, authentication or discovery options.
@@ -316,7 +316,9 @@ Refresh and source composition are not supplied.
     (--file FILE --owner ACTOR --read-consent-reference REF | --evidence sha256:MANIFEST)
     --scope SCOPE --run RUN_REF [--base-url CANONICAL_URL]
     --expected-revision MODEL_REV --expected-workspace-revision WS_REV
-OpenAPI JSON imports every operation and requires concrete endpoint paths.""",
+OpenAPI JSON imports every operation and requires concrete endpoint paths.
+  review-grpc WORKSPACE --evidence sha256:MANIFEST
+Review service and method declarations in one acknowledged descriptor set.""",
     )
     actions = parser.add_subparsers(
         dest="action", required=True, parser_class=RuntimeArgumentParser
@@ -335,6 +337,9 @@ OpenAPI JSON imports every operation and requires concrete endpoint paths.""",
     importer.add_argument("--expected-workspace-revision", type=int, required=True)
     importer.add_argument("--owner")
     importer.add_argument("--read-consent-reference")
+    reviewer = actions.add_parser("review-grpc", add_help=False)
+    reviewer.add_argument("workspace", type=Path)
+    reviewer.add_argument("--evidence", required=True)
 
     return parser
 
@@ -554,10 +559,10 @@ def RunApiCommands(
     json_output: bool = False,
     clock: Callable[[], datetime] = UtcNow,
 ) -> int:
-    """Import original structural metadata with truthful acquisition/model/workspace outcomes.
+    """Dispatch offline API review or import with verified evidence and owner outcomes.
 
     Args:
-        arguments: Explicit closed profile, current owner bases, endpoint and original selection.
+        arguments: Explicit import context or retained descriptor selection.
         output: Caller-owned summary stream; source values and filenames are never rendered.
         json_output: Emit one bounded Internal schema-v1 outcome.
         clock: Current aware scope-decision and actual original file observation clock.
@@ -578,6 +583,11 @@ def RunApiCommands(
         parser.print_help(file=output)
 
         return 0
+
+    if arguments and arguments[0] == "review-grpc":
+        from fuzzy1337.grpc_inventory import RunGrpcReview
+
+        return RunGrpcReview(parser, arguments, output, jsonOutput=json_output)
 
     outcome: dict[str, object] = {
         "schema_version": 1,

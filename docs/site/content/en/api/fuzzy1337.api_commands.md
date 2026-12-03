@@ -5,6 +5,11 @@ Internal `fuzzy1337.openapi_commands`. Both routes share bounded original-file
 acquisition and preflight each other's retained custody before generic evidence
 reads. Existing GraphQL defaults and original-custody bindings remain unchanged.
 
+The installed `api review-grpc` command projects declarations from one
+registered descriptor acquisition. It reopens existing owners in read-only
+mode and returns an independent declaration inventory. See
+[gRPC declaration inventory](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/GRPC_INVENTORY.md).
+
 The installed CLI and foreground shell expose Experimental contract-version-one
 `api import graphql-introspection`. This module is their Internal implementation:
 all classes, methods, functions and helpers, including `ApiParser`,
