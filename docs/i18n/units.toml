@@ -9326,7 +9326,7 @@ state = "missing"
 id = "symbol:fuzzy1337.kubernetes_inventory.KubernetesInventoryLimits"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/kubernetes_inventory.py"
-sourceHash = "sha256:5b9498478e5e4e89db326eae4c4cef46f087baf7ba0c587089ddf5b0ffaf8f26"
+sourceHash = "sha256:f4d57838a6e0875e8b534960b248a3ba1031199cba673cb012fb7618108e00d2"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -11579,7 +11579,7 @@ state = "missing"
 id = "page:api.fuzzy1337.report-commands"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.report_commands.md"
-sourceHash = "sha256:95a95b023efc83eb106f2aa5d52d41573bc528a3d5c1f8579f2ab04f127ec032"
+sourceHash = "sha256:461d9782da5616a1dfcbe35edb66a709924b9b443db43fc2e241d9b74c3a71f2"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -11920,7 +11920,7 @@ state = "missing"
 id = "symbol:fuzzy1337.report_commands.RunReportCommands"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/report_commands.py"
-sourceHash = "sha256:bde0735a38e9141e5a0edffee3c107f8d4b5a82711b203958ec87354dbb795d4"
+sourceHash = "sha256:a1f921ea785b2416a1c41cb43eef8731eca1c00883cf0a8d001124dd16eed345"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -37592,6 +37592,105 @@ id = "symbol:fuzzy1337.graphql_import.RequireGraphQlArrayPositions"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/graphql_import.py"
 sourceHash = "sha256:81c36f439fb8f3986ea9ffa3ed70d06f31638c3b0c415c19f4ae1305eaaea5e6"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_inventory.EndpointSliceFacts"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_inventory.py"
+sourceHash = "sha256:b19864cad5f3e1cf4ac0db255be92e2701d58da2da6387a8ec766c472f4f6d11"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.kubernetes-runtime-view"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.kubernetes_runtime_view.md"
+sourceHash = "sha256:7153f58d08869cd744bd66add5f32aaf98bb6c8b5d342d584675c7a80ec2fa2a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_runtime_view.ViewRetainedKubernetesImageUse"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_runtime_view.py"
+sourceHash = "sha256:6b4794a2b832e31477dcd4a5ce9a7c03d9c13937d8cdfc565084558a4ca38ae2"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_runtime_view.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_runtime_view.py"
+sourceHash = "sha256:f25524415a3c3fbd207d7af29ad495152984de7d7a3604009777ad4a1078fdb3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "page:api.fuzzy1337.jmeter-report"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.jmeter_report.md"
+sourceHash = "sha256:8cd53a61c41ab18f1afb7c5eab85073a673913fdc53f02017a9566c8bcf53228"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_report.BoundedDecimal"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_report.py"
+sourceHash = "sha256:26703b083503014e8ad3f1711a753b36a8faaf602a201b37dc2f7638652745c0"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_report.ParseSavedJMeter"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_report.py"
+sourceHash = "sha256:f99622a941e08b15cc8ae0966c123d13fd58e171808add965c7dc998f88f5251"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.jmeter_report.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/jmeter_report.py"
+sourceHash = "sha256:2806757c17a65a294c64821cf6bc8ab7cf954e663bef75856eb5126b6c491f71"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+[units.translations.zh-cn]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.report_commands.RunJMeterReport"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/report_commands.py"
+sourceHash = "sha256:1e6d6de3524d634a6dbbdcb68d4336bf6ca8ee7408d53f7f2ba0c09c0776c100"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"

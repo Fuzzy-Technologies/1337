@@ -143,6 +143,38 @@ and session credentials need separate runtime handling. Prepared records cannot
 be treated as persistent permission to send traffic. This library introduces no
 workspace or Security Object Model schema, relations, or persisted truth store.
 
+## Review saved JMeter sample metadata
+
+`1337 report jmeter-summary` accepts one explicitly selected, pre-redacted
+JMeter CSV or JTL file. Select comma-separated ASCII data, include the header
+`timeStamp,elapsed,success` in that order, and omit all other columns. The
+profile accepts up to 1 MiB and 10,000 sample rows. A header-only file describes
+zero recorded samples. Timestamp and elapsed fields are nonnegative decimal
+milliseconds. They are bounded at 253402300799999 and 2147483647 respectively.
+The success field is lowercase `true` or `false`. [JMeter field reference](https://jmeter.apache.org/usermanual/listeners.html#csvlogformat)
+
+```bash
+1337 report jmeter-summary saved-results.jtl \
+  --sha256 "${CSV_SHA256}" --jmeter-version 5.6.3 \
+  --plan-sha256 "${PLAN_SHA256}" --declared-outcome partial \
+  --request-limit 100 --output saved-jmeter-summary.json
+```
+
+Supply lowercase SHA-256 digests of the exact selected CSV and original plan.
+The command verifies the selected CSV pin and records its digest and byte size.
+It retains the plan digest, JMeter version, request limit and declared outcome
+as separate operator metadata. The version uses two or three dot-separated
+decimal components of one to five digits. Outcome choices are `completed`, `partial`,
+`cancelled`, `failed` and `unknown`. A publication succeeds with any of these
+declarations. The request limit accepts integers from 1 through 100000.
+
+The derived JSON report preserves source row order, success/failure counts and
+timestamp and elapsed ranges. The sum of sample elapsed times can include
+overlapping samples. Sample counts and timings do not establish HTTP request
+counts, run duration or completion. `run_completeness` remains `not-assessed`.
+The command reads the selected file offline and publishes to a new file without
+clobbering. It accepts no request, session or credential data.
+
 ## Reproducible offline example
 
 [`synthetic-journey.v1.json`](../tests/contract/fixtures/synthetic-journey.v1.json)

@@ -530,6 +530,25 @@ symbol = "fuzzy1337.docker_runtime_view.RetainedContainerOccurrences"
 reason = "Internal occurrence helper behind ViewRetainedDockerImageUse."
 
 [[surfaces]]
+# Internal correlation of original Kubernetes List and native completion evidence.
+module = "fuzzy1337.kubernetes_runtime_view"
+source = "src/fuzzy1337/kubernetes_runtime_view.py"
+mode = "authored"
+page = "api/fuzzy1337.kubernetes_runtime_view.md"
+
+[[exclusions]]
+symbol = "fuzzy1337.kubernetes_runtime_view.MatchDeclarations"
+reason = "Internal saved membership check behind ViewRetainedKubernetesImageUse."
+
+[[exclusions]]
+symbol = "fuzzy1337.kubernetes_inventory.BuildInventoryCandidates"
+reason = "Internal candidate builder shared by the Kubernetes List import and retained view."
+
+[[exclusions]]
+symbol = "fuzzy1337.runtime_commands.ReadAcknowledgedRuntimeSource"
+reason = "Internal source verification shared between retained runtime views."
+
+[[surfaces]]
 module = "fuzzy1337.image_evidence"
 source = "src/fuzzy1337/image_evidence.py"
 mode = "authored"
@@ -919,6 +938,12 @@ module = "fuzzy1337.report_commands"
 source = "src/fuzzy1337/report_commands.py"
 mode = "authored"
 page = "api/fuzzy1337.report_commands.md"
+
+[[surfaces]]
+module = "fuzzy1337.jmeter_report"
+source = "src/fuzzy1337/jmeter_report.py"
+mode = "authored"
+page = "api/fuzzy1337.jmeter_report.md"
 
 [[surfaces]]
 module = "fuzzy1337.scope"
