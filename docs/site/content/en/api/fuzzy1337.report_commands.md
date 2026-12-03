@@ -12,4 +12,8 @@ when the JUnit artifact contains retained failing Finding cases. Original triage
 failed-source facts, quotas and no-clobber/post-link acknowledgement truth remain
 unchanged. Export neither reads current authority as permission nor acquires data.
 
+`jmeter-summary` fingerprints an explicitly selected saved CSV and publishes a
+JSON summary through the same no-clobber writer. The summary attributes the
+declared plan, provider version, request ceiling and outcome to the operator.
+
 ::: fuzzy1337.report_commands
