@@ -40,10 +40,12 @@ and strings above the byte ceiling continue to refuse the complete import.
 | `v1`                           | Namespace, Pod, Service, ServiceAccount            |
 | `apps/v1`                      | Deployment, StatefulSet, DaemonSet, ReplicaSet     |
 | `batch/v1`                     | Job, CronJob                                       |
+| `discovery.k8s.io/v1`          | EndpointSlice                                      |
 | `networking.k8s.io/v1`         | Ingress, NetworkPolicy                             |
+| `policy/v1`                    | PodDisruptionBudget                                |
 | `rbac.authorization.k8s.io/v1` | Role, ClusterRole, RoleBinding, ClusterRoleBinding |
 
-Secret, ConfigMap, Node, EndpointSlice, custom resources, alternate List shapes
+Secret, ConfigMap, Node, Endpoints, custom resources, alternate List shapes
 and other versions are outside this profile. No Secret value is normalized or
 acquired by the importer. Original evidence is preserved exactly and is **not
 redacted**: the caller must provide an owned, non-sensitive export. Unsupported
@@ -83,12 +85,42 @@ export and namespace. Workload and NetworkPolicy LabelSelectors support
 Empty Service selectors select no automatic backend. Label keys/values and
 selector requirements are used transiently and are never projected.
 
+EndpointSlices retain their reported address type, endpoint record count and
+counts of explicit ready, explicit not-ready and unspecified readiness flags.
+An empty endpoint array has zero counts. An omitted or null array has unknown
+counts. The profile admits the API's IPv4, IPv6 and deprecated FQDN address
+types and up to 1,000 records per slice within the original document limits.
+These are facts reported in the supplied export, with physical reachability
+unknown. See the [EndpointSlice API](https://kubernetes.io/docs/reference/kubernetes-api/discovery/endpoint-slice-v1/).
+
+A `kubernetes.io/service-name` label can link the slice to a Service in the
+same namespace and the same export. Endpoint addresses, ports, topology and
+target references stay in the original evidence. See [EndpointSlice ownership](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/#ownership).
+
+PodDisruptionBudgets retain the configured `minAvailable` or `maxUnavailable`
+as an original nonnegative 32-bit count or percentage from 0% to 100%, plus the
+explicit `IfHealthyBudget` or `AlwaysAllow` unhealthy-Pod eviction policy.
+Omitted values stay unknown. A null or omitted selector contributes no Pod
+associations. An empty `policy/v1` selector matches all exported Pods in the
+same namespace, including Pods with missing label data. A nonempty selector
+uses the existing LabelSelector profile on known labels within that namespace.
+The associated Pods describe configuration. Current availability and effective
+enforcement stay unknown. Status fields and raw label values stay in the
+original evidence. See the [PodDisruptionBudget API](https://kubernetes.io/docs/reference/kubernetes-api/policy/pod-disruption-budget-v1/).
+
 RBAC objects retain supplied nominal rules, role references and exported
 ServiceAccount subject associations. A RoleBinding can reference a ClusterRole
 while retaining its namespace fact, and can name a ServiceAccount from another
 namespace. Missing references remain unresolved. User/Group subject counts are
 retained without copying their names. Aggregation, effective permissions and
 authorization decisions remain unknown.
+
+A nominal RBAC resource can name a hyphenated custom resource plural or its
+subresource, for example `inventory-records` or `inventory-records/status`.
+Hyphenated plurals use the Kubernetes DNS label grammar. The saved rule preserves
+the original resource strings and makes no lookup of any resource definition.
+See the Kubernetes [RBAC resource syntax](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#referring-to-resources)
+and [custom resource name validation](https://github.com/kubernetes/apiextensions-apiserver/blob/master/pkg/apis/apiextensions/validation/validation.go).
 
 Ingress retains Service backend/port associations. NetworkPolicy retains selected
 Pods, explicit policy types and ingress/egress rule counts. Resource backends,
@@ -138,9 +170,11 @@ saved = model_store.Save(proposed, expected_revision=basis.revision)
 This code is a library call pattern, not an executable acquisition recipe.
 `KubernetesInventoryLimits` has fixed maxima of 1 MiB original bytes, 128 exported
 resources, 16 total containers per Pod/template, 32 selected collection entries
-and 2,048 canonical relationships. The decoder also caps depth at 24, nodes at
-20,000 and original strings at 4,096 UTF-8 bytes. Callers can tighten these limits;
-zero, booleans, larger limits, subclass overrides and forged frozen fields fail.
+and 2,048 canonical relationships. The keyword-only `max_endpoints_per_slice`
+defaults to 1,000 and can tighten the separate EndpointSlice record ceiling.
+The decoder also caps depth at 24, nodes at 20,000 and original strings at 4,096
+UTF-8 bytes. Zero, booleans, larger limits, subclass overrides and forged frozen
+fields fail.
 Excess or invalid input produces no partial saved graph. Existing model/evidence
 owners enforce their additional canonical integrity and persistence limits.
 

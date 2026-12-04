@@ -80,9 +80,12 @@ static contract or a failing gate, not runtime inspection.
 
 ## Localization and provenance
 
-English source and API signatures are canonical. API locale identifiers are
-`en`, `ru`, and `zh-cn`; the existing product-site locale routes remain unchanged.
-Canonical machine interfaces and source docstrings stay English.
+English (`en`) is canonical and the default for 1337. Write documentation,
+ADRs, comments, docstrings, API signatures, and machine interfaces in English.
+Russian (`ru`) adapts the English source for readers. The active UI, product
+site, README, API reference, and new release documentation use these two locales.
+Previously published editions retain their original locale inventories and bytes.
+Retired current site routes redirect to the corresponding English pages.
 
 A locale manifest binds each page/segment to its canonical source path and
 digest, translation content digest, locale, state, and review provenance where
@@ -212,7 +215,7 @@ dependencies of the base product wheel.
 ## Pages composition and publication
 
 Keep Jekyll product output at the site root. Compose API outputs beneath
-`api/latest/en/`, `api/latest/ru/`, and `api/latest/zh-cn/`. Configure URLs with
+`api/latest/en/` and `api/latest/ru/`. Configure URLs with
 the existing `/1337` base path; validate cross-site links against the final
 artifact, not against either component alone. Reject output collisions and path
 escapes rather than silently overwriting product pages.

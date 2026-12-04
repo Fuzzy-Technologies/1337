@@ -124,3 +124,26 @@ unit and firmware alongside ordinary host and software inventory. The
 [profile fixture](../tests/contract/fixtures/robotics.inventory.v1.json)
 exercises every family and wire value in the mixed-workspace integration test.
 Its identifiers and source records are synthetic.
+
+## Review a simulated approval change
+
+The [remediation example](examples/robotics_remediation.py) compares a fixed
+maintenance indication before and after the virtual controller requires approval.
+It also runs an approved indication as a health check. Every case starts with
+an unlit indicator. The simulator runs entirely in process and the resulting
+states describe a virtual indicator. Choose a new workspace for each run.
+
+```bash
+mkdir -p artifacts
+python docs/examples/robotics_remediation.py artifacts/indicator-review --authorize-synthetic
+1337 report export artifacts/indicator-review --format json --output artifacts/indicator-review.json
+```
+
+The saved scope names the exact synthetic manifest. The ordinary workspace
+keeps that manifest, the original trace and the original firmware inventory.
+The report includes the build and deployment declarations, the modeled
+control edge, and its three `synthetic-indicator-case` observations. Each
+observation names the measured controller outcome and virtual indicator state.
+An explicit Asset query selects the same model and observations through the
+four workflow lenses. The [comparison oracle](../tests/contract/fixtures/robotics.remediation.v1.json)
+defines the three expected outcomes for the integration test.

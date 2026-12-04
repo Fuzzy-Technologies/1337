@@ -32,6 +32,7 @@ from fuzzy1337.workspace import LocalWorkspaceStore
 __all__: tuple[str, ...] = ()
 CYCLONEDX_LICENSE_POLICY_PROFILE = "cyclonedx-1.6-original-license-policy-v1"
 OWNED_CYCLONEDX_LICENSE_POLICY_PROFILE = "cyclonedx-1.6-owned-license-policy-v2"
+OWNED_CYCLONEDX_17_LICENSE_POLICY_PROFILE = "cyclonedx-1.7-owned-license-policy-v1"
 MAX_CYCLONEDX_LICENSE_ROWS = 4096
 MAX_CYCLONEDX_LICENSE_POLICY_BYTES = 1024 * 1024
 
@@ -104,8 +105,8 @@ def LicenseChoice(choice: dict[str, object], policy: LicensePolicy, *,
 
 
 def VerifyOwnedSource(state: ModelState, record: EvidenceRecord, provenance: ModelProvenance,
-                      image: ImageIdentity, root: Path) -> None:
-    """Require the saved product source mapping before a v2 policy reads original bytes.
+                      image: ImageIdentity, root: Path, sourceProfile: str) -> None:
+    """Require the saved source mapping before an owned policy reads original bytes.
 
     Args:
         state: Exact current saved model snapshot containing original product custody.
@@ -113,6 +114,7 @@ def VerifyOwnedSource(state: ModelState, record: EvidenceRecord, provenance: Mod
         provenance: Exact saved attribution for that original acquisition and image.
         image: Selected explicit image digest and digest kind.
         root: Physical owning workspace root containing model, workspace and evidence.
+        sourceProfile: Exact product source profile that originally retained the bytes.
 
     Raises:
         ValueError: Saved state, source custody or selected image mapping differs.
@@ -134,7 +136,7 @@ def VerifyOwnedSource(state: ModelState, record: EvidenceRecord, provenance: Mod
         if retained != record:
             raise ValueError("cyclonedx-license-policy-source-context")
 
-        SourceFact(state, retained, provenance, image, None, profile="cyclonedx")
+        SourceFact(state, retained, provenance, image, None, profile=sourceProfile)
 
     except SbomFailure as error:
         raise ValueError("cyclonedx-license-policy-source-context") from error
@@ -145,7 +147,7 @@ def EvaluateVerifiedCycloneDxLicenses(
     image_identity: ImageIdentity, workspace_root: Path, policy: LicensePolicy, *,
     profile: str = CYCLONEDX_LICENSE_POLICY_PROFILE,
 ) -> dict[str, object]:
-    """Verify a complete original CycloneDX 1.6 inventory and project its independent assertions.
+    """Verify one original CycloneDX inventory and project its independent license assertions.
 
     Args:
         state: Existing owning immutable model snapshot; no returned candidate is persisted.
@@ -154,7 +156,7 @@ def EvaluateVerifiedCycloneDxLicenses(
         image_identity: Explicit config or manifest identity bound to the source container root.
         workspace_root: Existing owning workspace, including a relocated evidence/model store.
         policy: Explicit exact LicensePolicy; its normalized rules and digest accompany the result.
-        profile: Default original SDK projection v1, or explicit product-custody role projection v2.
+        profile: Default 1.6 SDK projection, or an exact owned 1.6 or 1.7 projection.
 
     Returns:
         Bounded detached source/component/occurrence coordinates and separate policy results.
@@ -167,25 +169,30 @@ def EvaluateVerifiedCycloneDxLicenses(
 
     This function reads local evidence, reuses the original inventory owner's full validation,
     and discards its in-memory candidate. It performs no network, collection or storage writes.
-    V2 reports only source-supplied acknowledgements. A concluded role makes no independent
-    confirmation. Both profiles use the existing expression matcher and durable schemas.
+    The owned profiles report source-supplied acknowledgements using the existing expression
+    matcher. The 1.7 profile evaluates identifier and expression occurrences independently
+    when they coexist in one array.
     """
 
     if type(state) is not ModelState or type(record) is not EvidenceRecord or (
         type(provenance) is not ModelProvenance or type(image_identity) is not ImageIdentity
         or type(policy) is not LicensePolicy or type(profile) is not str
-        or profile not in (CYCLONEDX_LICENSE_POLICY_PROFILE, OWNED_CYCLONEDX_LICENSE_POLICY_PROFILE)
+        or profile not in (CYCLONEDX_LICENSE_POLICY_PROFILE, OWNED_CYCLONEDX_LICENSE_POLICY_PROFILE,
+                           OWNED_CYCLONEDX_17_LICENSE_POLICY_PROFILE)
     ):
         raise ValueError("invalid-cyclonedx-license-policy-input")
 
-    ownedProfile = profile == OWNED_CYCLONEDX_LICENSE_POLICY_PROFILE
+    ownedProfile = profile != CYCLONEDX_LICENSE_POLICY_PROFILE
+    version17 = profile == OWNED_CYCLONEDX_17_LICENSE_POLICY_PROFILE
 
     if ownedProfile:
-        VerifyOwnedSource(state, record, provenance, image_identity, workspace_root)
+        sourceProfile = "cyclonedx-1.7" if version17 else "cyclonedx"
+        VerifyOwnedSource(state, record, provenance, image_identity, workspace_root, sourceProfile)
 
     raw = VerifyRecords(state, provenance, (record,), workspace_root)["sbom"]
     # Reuse complete original admission; normalized license assets are not assertion truth.
-    ApplyVerifiedCycloneDx(state, record, provenance, image_identity, workspace_root)
+    ApplyVerifiedCycloneDx(state, record, provenance, image_identity, workspace_root,
+                           specVersion="1.7" if version17 else "1.6")
     payload = ParseJson(raw, IMAGE_IMPORT_MAX_BYTES)
     components = Items(payload.get("components", []))
     rows = 0
@@ -202,8 +209,8 @@ def EvaluateVerifiedCycloneDxLicenses(
         component = Record(value)
         identity = PackageIdentity.FromPurl(component["purl"])
         choices = Items(component.get("licenses", []))
-        supportedArray = not ownedProfile or len(choices) <= 1 or all(
-            "expression" not in Record(choice) for choice in choices
+        supportedArray = profile != OWNED_CYCLONEDX_LICENSE_POLICY_PROFILE or (
+            len(choices) <= 1 or all("expression" not in Record(choice) for choice in choices)
         )
         assertions = []
 

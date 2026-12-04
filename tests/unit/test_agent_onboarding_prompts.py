@@ -29,8 +29,8 @@ def test_OnboardingPromptProvenanceAndMachineInterfaceParity() -> None:
     )), (
         'The prompt source digest must bind the exact canonical English content and unit identity'
     )
-    assert set(unit["translations"]) == {"ru", "zh-cn"}, (
-        'Both Russian and Simplified Chinese prompt drafts must remain explicitly inventoried'
+    assert set(unit["translations"]) == {"ru"}, (
+        'The Russian prompt draft must remain explicitly inventoried'
     )
     paths = [source]
 

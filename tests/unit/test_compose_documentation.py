@@ -47,7 +47,7 @@ def Artifacts(tmp_path: Path) -> tuple[Path, Path, Path]:
         '<a href="https://example.invalid/path">External</a>', encoding="utf-8",
     )
 
-    for locale in ("en", "ru", "zh-cn"):
+    for locale in ("en", "ru"):
         localeRoot = api / locale
         localeRoot.mkdir(parents=True)
         (localeRoot / "index.html").write_text(
@@ -86,6 +86,68 @@ def test_DeterministicCompositionPreservesProductAndRecordsIdentity(tmp_path: Pa
     )
 
 
+def test_RetiredCurrentPagesRedirectToTheCorrespondingEnglishPage(tmp_path: Path) -> None:
+    """Keep retired site and API bookmarks usable under the project mount."""
+
+    module = Composer()
+    product, api, output = Artifacts(tmp_path)
+    routes = {
+        "zh-cn/index.html": "index.html",
+        "guide/zh-cn/index.html": "guide/en/index.html",
+        "guide/zh-cn/saved-responses/index.html": "guide/en/saved-responses/index.html",
+        "versions/zh-cn/index.html": "versions/en/index.html",
+        "api/latest/zh-cn/index.html": "api/latest/en/index.html",
+        "api/latest/zh-cn/api/fixture/index.html": "api/latest/en/api/fixture/index.html",
+    }
+
+    for relative in ("guide/en/index.html", "guide/en/saved-responses/index.html",
+                     "versions/en/index.html"):
+        page = product / relative
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text("<h1>English documentation</h1>", encoding="utf-8")
+
+    modulePage = api / "en/api/fixture/index.html"
+    modulePage.parent.mkdir(parents=True)
+    modulePage.write_text('<h1 id="fixture.Symbol">English API module</h1>', encoding="utf-8")
+    manifest = module.ComposeDocumentation(product, api, output, "a" * 40)
+
+    assert manifest["locales"] == ["en", "ru"], "Redirects must stay out of current locale coverage"
+
+    for old, target in routes.items():
+        redirect = output / old
+        html = redirect.read_text(encoding="utf-8")
+        references = module.HtmlReferences()
+        references.feed(html)
+        destinations = {
+            module.LinkTarget(output, redirect, link, "/1337") for link in references.references
+        }
+        assert destinations == {(output / target, "")}, f"{old} must redirect to {target}"
+        assert 'http-equiv="refresh" content="0;' in html, f"{old} needs a non-script fallback"
+        forwarded = [f"destination.{part} = location.{part}" for part in ("hash", "search")]
+        assert all(expression in html for expression in forwarded), (
+            f"{old} must forward bookmarked section anchors and query parameters"
+        )
+        assert manifest["files"][old] == hashlib.sha256(redirect.read_bytes()).hexdigest(), (
+            f"The deterministic file inventory is missing {old}"
+        )
+
+
+def test_RetiredRedirectWillNotOverwriteStagedPage(tmp_path: Path) -> None:
+    """Refuse unexpected content at a retired current route before publishing."""
+
+    module = Composer()
+    product, api, output = Artifacts(tmp_path)
+    old = product / "zh-cn/index.html"
+    old.parent.mkdir()
+    old.write_text("Preserve me", encoding="utf-8")
+
+    with pytest.raises(module.DocumentationError, match="collides with retired locale route"):
+        module.ComposeDocumentation(product, api, output, "a" * 40)
+
+    assert not output.exists(), "A retired route collision must withhold the artifact"
+    assert old.read_text(encoding="utf-8") == "Preserve me", "The source page must remain unchanged"
+
+
 @pytest.mark.parametrize("collision", ["api/latest", "api", "documentation-provenance.json",
                                      "api/latest/index.html"])
 def test_ReservedPathsRejectCollisionsWithoutPartialOutput(tmp_path: Path, collision: str):
@@ -105,7 +167,7 @@ def test_ReservedPathsRejectCollisionsWithoutPartialOutput(tmp_path: Path, colli
     assert target.read_text() == "Preserve me", "Collision validation must preserve source bytes"
 
 
-@pytest.mark.parametrize("missing", ["product", "en", "ru", "zh-cn"])
+@pytest.mark.parametrize("missing", ["product", "en", "ru"])
 def test_MissingEntryPointsFailClosed(tmp_path: Path, missing: str):
     """Every locale and the product site must supply a real entry point."""
 
@@ -392,14 +454,18 @@ def test_AllowedArtifactAssetsAndPagesMarkersRemainIntact(tmp_path: Path):
     assert (output / "search.json").exists(), "Composition must preserve public search indexes"
 
 
-def VersionArtifact(parent: Path, version: str = "0.3.0", revision: str = "a" * 40) -> Path:
+def VersionArtifact(
+    parent: Path, version: str = "0.3.0", revision: str = "a" * 40, *, archived: bool = False,
+) -> Path:
     """Create a closed independently inventoried immutable artifact with ordinary local links."""
 
     module = Composer()
     root = parent / version
     root.mkdir(parents=True)
 
-    for locale in module.LOCALES:
+    locales = module.ARCHIVED_LOCALES if archived else module.LOCALES
+
+    for locale in locales:
         destination = root / locale
         destination.mkdir()
         (destination / "index.html").write_text(
@@ -411,10 +477,26 @@ def VersionArtifact(parent: Path, version: str = "0.3.0", revision: str = "a" * 
     files = module.Inventory(root)
     identity = json.dumps(files, sort_keys=True, separators=(",", ":")).encode()
     record = {"schema_version": 1, "version": version, "revision": revision, "tree": "b" * 40,
-              "base_path": "/1337", "locales": list(module.LOCALES), "source_date_epoch": 123,
+              "base_path": "/1337", "locales": list(locales), "source_date_epoch": 123,
               "files": files, "artifact_sha256": hashlib.sha256(identity).hexdigest()}
     (root / module.VERSION_PROVENANCE).write_text(json.dumps(record, sort_keys=True))
     return root
+
+
+@pytest.mark.parametrize("version", ("0.4.0", "0.5.0"))
+def test_RetiredLocaleInventoryIsAcceptedOnlyForRetainedEditions(
+    tmp_path: Path, version: str,
+) -> None:
+    """Keep the original published locale set outside the current render contract."""
+
+    module = Composer()
+    product, api, output = Artifacts(tmp_path)
+    legacy = VersionArtifact(tmp_path / "version", version, archived=True)
+
+    with pytest.raises(module.DocumentationError, match="locale inventory"):
+        module.ComposeDocumentation(product, api, output, "a" * 40, version_root=legacy)
+
+    assert not output.exists(), "A current render with a retired locale must withhold the artifact"
 
 
 def VersionArchive(
@@ -611,7 +693,7 @@ def test_CompositionInventoriesArchiveGuideAndPreservesExistingRoutes(tmp_path: 
             encoding="utf-8",
         )
 
-    retained = VersionArtifact(tmp_path / "retained", "0.4.0", "c" * 40)
+    retained = VersionArtifact(tmp_path / "retained", "0.4.0", "c" * 40, archived=True)
     archive = tmp_path / "retained-api.tar.gz"
     digest = VersionArchive(retained, archive)
     manifest = module.ComposeDocumentation(
@@ -633,10 +715,14 @@ def test_CompositionInventoriesArchiveGuideAndPreservesExistingRoutes(tmp_path: 
     assert module.Inventory(output / "api/0.4.0") == module.Inventory(retained), (
         "The guide must not change any original API archive byte"
     )
-    assert module.Inventory(output / "api/latest") == {
-        **module.Inventory(api), "index.html": module.LATEST_INDEX_SHA256,
-    }, (
-        "The archive must preserve current API locales alongside the released picker"
+    assert module.Inventory(output / "api/latest/en") == module.Inventory(api / "en"), (
+        "The archive must preserve the current canonical English API files"
+    )
+    assert module.Inventory(output / "api/latest/ru") == module.Inventory(api / "ru"), (
+        "The archive must preserve the current Russian API files"
+    )
+    assert manifest["api_versions"]["0.4.0"]["locales"] == list(module.ARCHIVED_LOCALES), (
+        "The retained archive must preserve its original locale inventory"
     )
 
 
@@ -704,7 +790,7 @@ def test_ArchiveQuotaIntegrityAndMetadataFailuresWithholdDestination(
     root = VersionArtifact(tmp_path / "original")
 
     if mode == "missing-locale":
-        (root / "zh-cn/index.html").unlink()
+        (root / "ru/index.html").unlink()
     elif mode == "corrupt-source":
         (root / "en/index.html").write_text("changed")
     elif mode == "bad-metadata":
@@ -977,7 +1063,7 @@ def test_OwnedHttpChildRefusesDeadlineOverflowAndUnselectedRedirect(monkeypatch,
 def RetainedFixture(tmp_path, module, version="0.3.0", revision="a" * 40, tagObject="e" * 40):
     """Provide real closed archive bytes and independently declared fixed GitHub observations."""
 
-    original = VersionArtifact(tmp_path / "original", version, revision)
+    original = VersionArtifact(tmp_path / "original", version, revision, archived=True)
     archive = tmp_path / f"1337-{version}-api-docs.tar.gz"
     VersionArchive(original, archive)
     transfer = tmp_path / f"1337-{version}-api-docs.manifest.json"
@@ -1206,7 +1292,7 @@ def test_OriginalPublishedVersionsRetainedBesideLatest(
 
     with (product / "index.html").open("a", encoding="utf-8") as page:
         for version in ("0.3.0", "0.4.0"):
-            for locale in module.LOCALES:
+            for locale in module.ARCHIVED_LOCALES:
                 page.write(f'<a href="https://fuzzy-technologies.com/1337/api/{version}/{locale}/">'
                            f'{version} {locale}</a>')
 
@@ -1232,26 +1318,20 @@ def test_OriginalPublishedVersionsRetainedBesideLatest(
         assert module.Inventory(output / "api" / version) == module.Inventory(
             tmp_path / "original" / version), "Every published locale must retain its exact bytes"
 
-    expectedLatest = module.Inventory(latest)
-
     picker = (output / "api/latest/index.html").read_bytes()
-    expectedDigest = "1e837a867181553a6ee8741901e9fd84a400dfdfd28fcead3030db53c46cc853"
-    assert len(picker) == 360 and hashlib.sha256(picker).hexdigest() == expectedDigest, (
-        "The language picker must preserve its exact released bytes in every composed mode"
-    )
-    assert manifest["files"]["api/latest/index.html"] == expectedDigest, (
-        "The released picker must be included in the composed artifact inventory"
+    assert manifest["files"]["api/latest/index.html"] == hashlib.sha256(picker).hexdigest(), (
+        "The current picker must be included in the composed artifact inventory"
     )
     references = module.HtmlReferences()
     references.feed(picker.decode("utf-8"))
     assert references.references == [f"{locale}/" for locale in module.LOCALES], (
-        "The picker must use all three relative locale routes"
+        "The picker must offer only the current locale routes"
     )
-    expectedLatest["index.html"] = expectedDigest
 
-    assert module.Inventory(output / "api/latest") == expectedLatest, (
-        "The latest reference must retain the current checkout's render"
-    )
+    for locale in module.LOCALES:
+        assert module.Inventory(output / "api/latest" / locale) == module.Inventory(
+            latest / locale,
+        ), "The latest reference must retain the current checkout's render"
 
 
 @pytest.mark.parametrize("archiveCount,digestCount", [(2, 1), (1, 2), (3, 3)])

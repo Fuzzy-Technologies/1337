@@ -220,7 +220,8 @@ COMMAND_REGISTRY = CommandRegistry(
         ),
         CommandDescriptor(
             identifier="report",
-            summary="Export a verified saved model to bounded JSON, SARIF, HTML or JUnit.",
+            summary=("Export a verified saved model or summarize pinned saved JMeter samples. "
+                     "Review a saved JMeter plan or run it against the owned QA fixture."),
             usage=(
                 "1337 report export <workspace> --format <json|sarif|html|junit> "
                 "--output <new-file>"
@@ -270,14 +271,16 @@ COMMAND_REGISTRY = CommandRegistry(
         CommandDescriptor(
             identifier="sbom",
             summary=("Inspect verified saved image inventory or import an owned SPDX graph "
-                     "or CycloneDX inventory."),
+                     "or CycloneDX inventory. Use cyclonedx-1.7 for the 1.7 profile."),
             usage="1337 sbom <image|import spdx-graph|import cyclonedx> <workspace>",
             capabilities=("image.owned-spdx-graph-import",),
         ),
         CommandDescriptor(
             identifier="api",
-            summary="Import an owned offline GraphQL introspection or OpenAPI JSON source.",
-            usage="1337 api import <graphql-introspection|openapi-json> <workspace>",
+            summary=("Import an owned offline GraphQL introspection or OpenAPI JSON source. "
+                     "Review retained gRPC, WebSocket or GraphQL SDL declarations."),
+            usage=("1337 api <import graphql-introspection|import openapi-json|review-grpc|"
+                   "review-websocket|review-graphql-sdl> <workspace>"),
             capabilities=("api.owned-offline-import",),
         ),
         CommandDescriptor(
@@ -290,7 +293,8 @@ COMMAND_REGISTRY = CommandRegistry(
         ),
         CommandDescriptor(
             identifier="runtime",
-            summary="Import explicit owned offline Docker inspect or Kubernetes List evidence.",
+            summary=("Import explicit owned offline Docker inspect or Kubernetes List evidence. "
+                     "Review retained Docker isolation declarations."),
             usage="1337 runtime import <docker-inspect|kubernetes-list> <workspace>",
             capabilities=("runtime.owned-offline-import",),
         ),

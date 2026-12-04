@@ -121,7 +121,7 @@ def test_ShellHelpAndUsageErrorsRemainCompact():
 
 
 @pytest.mark.parametrize("topic", ["", "sbom"], ids=["help", "help-sbom"])
-def test_ShellSbomContextualHelpListsBothProfilesWithoutDispatch(topic, monkeypatch):
+def test_ShellSbomContextualHelpListsAllProfilesWithoutDispatch(topic, monkeypatch):
     """Both contextual help entries expose accepted imports without dispatch or context actions."""
 
     output = StringIO()
@@ -136,17 +136,19 @@ def test_ShellSbomContextualHelpListsBothProfilesWithoutDispatch(topic, monkeypa
     monkeypatch.setattr(shell, "RunLocalCommand", Forbidden)
     shell.onecmd("help" + (" " + topic if topic else ""))
     text = output.getvalue()
-    assert "spdx-graph" in text and "cyclonedx" in text, (
-        "Both contextual help entries must expose both implemented SBOM import profiles"
+    assert all(profile in text for profile in ("spdx-graph", "cyclonedx", "cyclonedx-1.7")), (
+        "Both contextual help entries must expose every implemented SBOM import profile"
     )
 
     if topic:
-        assert "sbom import <spdx-graph|cyclonedx>" in text and "--expected-sha256" in text, (
+        assert "sbom import <spdx-graph|cyclonedx|cyclonedx-1.7>" in text and (
+            "--expected-sha256" in text
+        ), (
             "SBOM help must expose original custody replay and the required CycloneDX file pin"
         )
 
     else:
-        assert "sbom <image|import spdx-graph|import cyclonedx>" in text, (
+        assert "sbom <image|import spdx-graph|import cyclonedx|import cyclonedx-1.7>" in text, (
             "General shell help must expose the same complete SBOM namespace as CLI discovery"
         )
 
@@ -169,6 +171,8 @@ def test_ShellPaletteSearchesLocalCommandsAndCachedContextActions():
     shell.onecmd("select asset:demo")
     shell.onecmd("palette ct")
     shell.onecmd("palette evidence")
+    shell.onecmd("palette grpc")
+    shell.onecmd("palette websocket")
     shell.onecmd("palette missing")
 
     assert output.getvalue().splitlines() == [
@@ -195,6 +199,8 @@ def test_ShellPaletteSearchesLocalCommandsAndCachedContextActions():
         "cli: workspace",
         "cli: runtime",
         "action: show-evidence — Show evidence for this object.",
+        "cli: api",
+        "cli: api",
         "No palette matches.",
     ], "shell palette searches local commands and cached context actions invariant failed."
 

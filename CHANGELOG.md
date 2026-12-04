@@ -8,6 +8,168 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 114 — v0.4.114 — 2026-12-04
+
+#### Digest
+
+- Make English canonical and default, with Russian as the supported adaptation.
+
+#### Changed
+
+- Limit current site and API language navigation, translation inventories, and
+  new release documentation checks to English and Russian.
+- Redirect retired current Chinese pages to English and retain the original
+  locales and bytes of previously published API archives.
+
+### Patch 113 — v0.4.113 — 2026-12-03
+
+#### Digest
+
+- Run a pinned JMeter plan against an owned local QA fixture.
+
+#### Added
+
+- Execute the bounded saved-plan profile using Apache JMeter 5.6.3, retaining
+  exact launch and scope evidence, native JTL and honest terminal outcomes.
+- Verify ten independent fixture sessions and preserve partial samples after
+  operator cancellation.
+
+### Patch 112 — v0.4.112 — 2026-12-03
+
+#### Digest
+
+- Extend retained container, Kubernetes and SBOM evidence reviews.
+
+#### Added
+
+- Review Docker isolation declarations against their exact acknowledged
+  originals and report the original option positions.
+- Import configured `policy/v1` PodDisruptionBudget records and associate them
+  with selected Pods from the same namespace and export.
+- Add a separately selected CycloneDX 1.7 profile with exact original image
+  attribution and per-declaration license policy results.
+
+### Patch 111 — v0.4.111 — 2026-12-03
+
+#### Digest
+
+- Make saved showcase evidence easier to inspect and reproduce.
+
+#### Added
+
+- Show original typed relation endpoints, claims and evidence in path HTML.
+  Group selected nodes by their saved object kinds.
+- Record virtual maintenance approval outcomes with a verified scenario,
+  declared firmware inventory and trace in the shared robotics model.
+
+### Patch 110 — v0.4.110 — 2026-12-03
+
+#### Digest
+
+- Review the configuration and sample budget of a saved JMeter plan.
+
+#### Added
+
+- Publish a digest-pinned JSON review of one bounded JMeter JMX plan. Report
+  declared pacing and sample counts separately from observed run results.
+
+### Patch 109 — v0.4.109 — 2026-12-03
+
+#### Digest
+
+- Review retained GraphQL schema declarations offline.
+
+#### Added
+
+- Add typed root operation and argument metadata from one registered SDL original.
+  Preserve exact acquisition and source coordinates while omitting literal defaults.
+
+### Patch 108 — v0.4.108 — 2026-12-03
+
+#### Digest
+
+- Link saved relationship provenance to its original evidence.
+
+#### Added
+
+- Add precise links from relationship provenance to numbered retained evidence rows in offline HTML reports. Preserve distinct roles and show when a relationship has no retained evidence.
+
+### Patch 107 — v0.4.107 — 2026-12-03
+
+#### Digest
+
+- Inspect retained gRPC and WebSocket declarations offline.
+
+#### Added
+
+- Review a bounded saved gRPC descriptor with exact original attribution, stable service and method identities and four declared streaming modes.
+- Review retained WebSocket metadata with stable session identity, declared completeness and original frame coordinates.
+
+### Patch 106 — v0.4.106 — 2026-12-03
+
+#### Digest
+
+- Summarize pinned saved JMeter sample metadata offline.
+
+#### Added
+
+- Add deterministic no-clobber JSON reporting for bounded three-column saved JMeter CSV inputs. Keep observed samples separate from operator declarations and leave run completeness unassessed.
+
+### Patch 105 — v0.4.105 — 2026-12-03
+
+#### Digest
+
+- Extend the saved Kubernetes inventory with EndpointSlices and image evidence.
+
+#### Added
+
+- Record declared EndpointSlice address families and readiness under an explicit per-slice budget, with links to Services in the same namespace and export.
+- Correlate retained workload declarations with literal repository digest aliases from verified image scan evidence, preserving unknown actual runtime identity.
+
+### Patch 104 — v0.4.104 — 2026-12-03
+
+#### Digest
+
+- Validate and review redacted saved session observations.
+
+#### Security
+
+- Refuse contradictory saved cookie and form source facts before reduction.
+- Review bounded pre-redacted session parameter names while preserving unknown states and the original source digest.
+
+### Patch 103 — v0.4.103 — 2026-12-03
+
+#### Digest
+
+- Verify retained OpenAPI and GraphQL declaration provenance before import.
+
+#### Security
+
+- Refuse duplicate operation records before reopening a saved OpenAPI source.
+- Require consistent original array coordinates for saved GraphQL operations and input fields.
+
+### Patch 102 — v0.4.102 — 2026-12-02
+
+#### Digest
+
+- Preserve valid source facts in saved Docker and Kubernetes inventory.
+
+#### Fixed
+
+- Retain bounded multiline Docker healthcheck output in the original evidence. Inventory and reports expose the selected health status.
+- Accept hyphenated Kubernetes custom resource names and their subresources in saved Role and ClusterRole rules. Preserve original bytes and nominal attribution.
+
+### Patch 101 — v0.4.101 — 2026-12-02
+
+#### Digest
+
+- Correct per-check applicability in offline 1337Scope coverage reports.
+
+#### Fixed
+
+- Keep observations on non-applicable checks in the saved observation and anomaly lists.
+  Their per-check detection field stays `null`.
+
 ### Patch 100 — v0.4.100 — 2026-12-02
 
 #### Digest

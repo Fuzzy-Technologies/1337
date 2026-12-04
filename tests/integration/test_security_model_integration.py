@@ -15,6 +15,8 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from datetime import datetime
+from io import StringIO
 from itertools import product
 from pathlib import Path
 from threading import Barrier
@@ -57,11 +59,13 @@ from fuzzy1337.reachability import (
     ReachabilityState,
     ReadReachabilityClaims,
 )
+from fuzzy1337.report_commands import RunReportCommands
 from fuzzy1337.robotics_inventory import (
     BuildRoboticsInventoryObject,
     BuildRoboticsInventoryRelation,
     RoboticsInventoryKind,
 )
+from fuzzy1337.scope import LocalScopeStore, TargetKind
 from fuzzy1337.workspace import (
     LocalWorkspaceStore,
     WorkspaceBusyError,
@@ -72,6 +76,9 @@ from tests.contract.test_attack_path_scenario import IndexById, LoadJson
 from tests.contract.test_lenses_contract import SCHEMA
 
 ROBOTICS_EXAMPLE = Path(__file__).resolve().parents[2] / "docs/examples/robotics_inventory.py"
+ROBOTICS_REMEDIATION = ROBOTICS_EXAMPLE.with_name("robotics_remediation.py")
+REMEDIATION_ORACLE = (Path(__file__).parents[1] / "contract" / "fixtures"
+                      / "robotics.remediation.v1.json")
 FIRMWARE_WORKSPACE_ID = "synthetic-firmware"
 FIRMWARE_OBSERVED_AT = "2026-01-01T00:00:00Z"
 FIRMWARE_SCOPE_REFERENCE = "scope:synthetic-inventory"
@@ -442,6 +449,7 @@ def test_ProviderReferenceChangesNeverCreateAnotherAuthoritativeObjectModel(tmp_
 
 def RunRoboticsExample(
     workspace: Path, monkeypatch: pytest.MonkeyPatch, *, expectedExit: int = 0,
+    script: Path = ROBOTICS_EXAMPLE, flags: tuple[str, ...] = (),
 ) -> None:
     """Use the documented script entry point with live transport and process tripwires."""
 
@@ -451,7 +459,7 @@ def RunRoboticsExample(
         raise AssertionError("Synthetic inventory example attempted live execution or transport")
 
     with monkeypatch.context() as guard:
-        guard.setattr(sys, "argv", [str(ROBOTICS_EXAMPLE), str(workspace)])
+        guard.setattr(sys, "argv", [str(script), str(workspace), *flags])
         guard.setattr(socket, "socket", Refuse)
         guard.setattr(socket, "create_connection", Refuse)
         guard.setattr(socket, "getaddrinfo", Refuse)
@@ -459,9 +467,132 @@ def RunRoboticsExample(
         guard.setattr(os, "system", Refuse)
 
         with pytest.raises(SystemExit) as result:
-            runpy.run_path(str(ROBOTICS_EXAMPLE), run_name="__main__")
+            runpy.run_path(str(script), run_name="__main__")
 
     assert result.value.code == expectedExit, "The example entry point returned the wrong status"
+
+
+def test_RoboticsRemediationExampleRetainsResettableComparison(tmp_path, monkeypatch, capsys):
+    """Export measured indicator cases and their originals from the shared reopened model."""
+
+    workspace = tmp_path / "simulation"
+    reset = tmp_path / "reset"
+    receipts = []
+
+    for selected in (workspace, reset):
+        RunRoboticsExample(selected, monkeypatch, script=ROBOTICS_REMEDIATION,
+                           flags=("--authorize-synthetic",))
+        receipts.append(json.loads(capsys.readouterr().out))
+
+    receipt, resetReceipt = receipts
+    assert receipt == resetReceipt, "Fresh runs must retain the same canonical comparison"
+
+    evidence = LocalEvidenceStore(workspace / "evidence")
+    definition = evidence.Get(receipt["evidence"]["synthetic-manifest"])
+    trace = evidence.Get(receipt["evidence"]["synthetic-indicator-trace"])
+    sourceDocument = json.loads(evidence.Read(trace.reference))
+    oracle = json.loads(REMEDIATION_ORACLE.read_bytes())
+    assert sourceDocument["manifest_sha256"] == definition.reference.sha256, (
+        "The simulator trace must name its exact original scenario manifest"
+    )
+    assert sourceDocument["schema_version"] == oracle["schema_version"], (
+        "The source evidence must retain a versioned simulator comparison"
+    )
+    assert sourceDocument["approved_control_health"] == "passed", (
+        "The approved indication must remain healthy after enabling the review condition"
+    )
+    assert sourceDocument["cases"] == oracle["cases"], (
+        "The simulated transition must match the independent before/after and control oracle"
+    )
+
+    scope = LocalScopeStore(workspace).Open("indicator-simulation")
+    assert scope.Reference() == receipt["scope_reference"] and len(scope.targets) == 1, (
+        "The report must name the saved scope for exactly one synthetic target"
+    )
+    target = scope.targets[0]
+    assert target.kind is TargetKind.ARTIFACT and target.value == (
+        "manifest-sha256:" + definition.reference.sha256
+    ), "Only the retained synthetic manifest is authorized by the scenario scope"
+    assert scope.Check(target, at=datetime.fromisoformat(trace.provenance.finished_at)).Allowed(), (
+        "The recorded local scope must permit the exact original fixture"
+    )
+
+    state = LocalModelStore(workspace).Open()
+    assert state == LocalModelStore(reset).Open(), "Fresh runs changed the saved model"
+    assets = {item.Reference(): item.identity.key for item in state.objects}
+    relations = {(edge.kind.value, assets[edge.source_reference], assets[edge.target_reference])
+                 for edge in state.relations}
+    assert relations >= {tuple(item) for item in oracle["expected_relations"]}, (
+        "Software build, deployment, communication, control or virtual effect evidence was lost"
+    )
+    assert all(edge.provenance[0].evidence_references for edge in state.relations), (
+        "Each saved link must retain original source evidence"
+    )
+    assert all(asset.identity.kind is not ObjectKind.FINDING for asset in state.objects), (
+        "Virtual indication must not be reported as a security finding"
+    )
+
+    observations = {item.Reference(): item for item in state.observations}
+    for case in oracle["cases"]:
+        observed = observations[receipt["observations"][case["case"]]]
+        assert observed.kind == "synthetic-indicator-case", "Expected a simulator observation"
+        assert observed.subject_reference == receipt["control_reference"], (
+            "All measured cases must retain the same declared model relationship"
+        )
+        assert observed.attributes == {
+            **case, "physical_component_reference": receipt["physical_component_reference"],
+        }, "The model must retain the original measured outcome and virtual effect"
+        assert set(observed.provenance.evidence_references) == {
+            definition.reference, trace.reference,
+        }, "The observation must retain both its definition and original trace"
+
+    query = LensQuery(object_kinds=(ObjectKind.ASSET,), require_provenance=True)
+    for lens in LENS_CATALOG:
+        view = lens.Project(state, query)
+        assert receipt["control_reference"] in view["relation_references"], (
+            f"{lens.identifier} lost the shared control edge"
+        )
+        assert set(receipt["observations"].values()) <= set(view["observation_references"]), (
+            f"{lens.identifier} lost measured cases from the shared observation history"
+        )
+
+    for selected in (workspace, reset):
+        destination = tmp_path / (selected.name + ".json")
+        output = StringIO()
+        assert RunReportCommands(("export", str(selected), "--format", "json", "--output",
+                                  str(destination)), output, json_output=True) == 0, (
+            "The ordinary report command must publish the verified snapshot"
+        )
+        assert json.loads(output.getvalue())["verified_retained_acquisitions"] == 3, (
+            "The report must verify all three retained originals"
+        )
+
+    assert (tmp_path / "simulation.json").read_bytes() == (tmp_path / "reset.json").read_bytes(), (
+        "Exporting the same fixed scenario from a fresh workspace must be deterministic"
+    )
+
+
+def test_RoboticsRemediationExampleRequiresSelectionAndNewWorkspace(tmp_path, monkeypatch, capsys):
+    """The simulator must require explicit selection and preserve existing directories."""
+
+    selected = tmp_path / "workspace"
+
+    for flags in ((), ("--authorize-syn",)):
+        RunRoboticsExample(selected, monkeypatch, script=ROBOTICS_REMEDIATION,
+                           flags=flags, expectedExit=2)
+        unselected = capsys.readouterr()
+        assert not selected.exists() and not unselected.out, "An unselected example must not start"
+
+    selected.mkdir()
+    sentinel = selected / "existing.txt"
+    sentinel.write_bytes(b"existing workspace marker")
+    RunRoboticsExample(selected, monkeypatch, script=ROBOTICS_REMEDIATION,
+                       flags=("--authorize-synthetic",), expectedExit=2)
+    refusal = capsys.readouterr()
+    assert not refusal.out and tuple(selected.iterdir()) == (sentinel,), (
+        "An occupied path must retain its original contents and publish no success receipt"
+    )
+    assert sentinel.read_bytes() == b"existing workspace marker", "Existing bytes must not change"
 
 
 def test_RoboticsExamplePreservesOrdinaryInventoryAndEvidenceAcrossRelocation(

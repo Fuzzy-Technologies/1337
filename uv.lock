@@ -32,6 +32,7 @@ browser = [
 dev = [
     { name = "build" },
     { name = "coverage" },
+    { name = "graphql-core" },
     { name = "hatchling" },
     { name = "jsonschema" },
     { name = "mypy" },
@@ -41,6 +42,9 @@ dev = [
     { name = "pytest-xdist" },
     { name = "pyyaml" },
     { name = "ruff" },
+]
+graphql-sdl = [
+    { name = "graphql-core" },
 ]
 openapi-yaml = [
     { name = "pyyaml" },
@@ -54,6 +58,8 @@ requires-dist = [
     { name = "build", marker = "extra == 'dev'", specifier = "==1.6.1" },
     { name = "coverage", marker = "extra == 'dev'", specifier = "==7.17.5" },
     { name = "fuzzyroutines", specifier = "==2.1.0" },
+    { name = "graphql-core", marker = "extra == 'dev'", specifier = "==3.2.14" },
+    { name = "graphql-core", marker = "extra == 'graphql-sdl'", specifier = "==3.2.14" },
     { name = "hatchling", marker = "extra == 'dev'", specifier = "==1.33.0" },
     { name = "jsonschema", marker = "extra == 'dev'", specifier = "==4.26.0" },
     { name = "jsonschema", marker = "extra == 'validate'", specifier = "==4.26.0" },
@@ -67,7 +73,7 @@ requires-dist = [
     { name = "pyyaml", marker = "extra == 'openapi-yaml'", specifier = "==6.0.3" },
     { name = "ruff", marker = "extra == 'dev'", specifier = "==0.17.6" },
 ]
-provides-extras = ["validate", "openapi-yaml", "dev", "browser"]
+provides-extras = ["validate", "openapi-yaml", "graphql-sdl", "dev", "browser"]
 
 [[package]]
 name = "ast-serialize"
@@ -277,6 +283,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/3d/e2/e71b3724e7b9cb694835daf5a59bde676f9a2124b873c9fa746ac6db0f7e/fuzzyroutines-2.1.0.tar.gz", hash = "sha256:fe38abd9b1f0274780527badd1d3882fe9a35866383c0f6461315d0cebef61ec", size = 249202, upload-time = "2026-10-19T11:05:39.341Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4f/1b/c944fa82bf7f250225c06775a9cb5eb57f3250ce112aeba5071113f6a5ce/fuzzyroutines-2.1.0-py3-none-any.whl", hash = "sha256:5bc23a6c873cb74ee97217cc62ed1f8d55d3d1fe0160de1510ae6a9d3cacc72f", size = 85278, upload-time = "2026-10-19T11:05:37.981Z" },
+]
+
+[[package]]
+name = "graphql-core"
+version = "3.2.14"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/9f/55/3f86cc857125e0a9d4ddf7a85a54c69d8c6436cd3c4e360ab6c4686140b8/graphql_core-3.2.14.tar.gz", hash = "sha256:efec124d951f2997e8f28bb9f056d0a3b4b11dce720e2225723ec20fac570af5", size = 610310, upload-time = "2026-11-06T21:41:59.878Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5d/b8/c45a999940326178a32cc3ba7c88f7c661d0cff9399e78cb3898f9e96387/graphql_core-3.2.14-py3-none-any.whl", hash = "sha256:fb0eaaad81c558325f037a79dab7c6dd568cd17196030fb5c46fc4996948cc42", size = 279946, upload-time = "2026-11-06T21:41:58.085Z" },
 ]
 
 [[package]]

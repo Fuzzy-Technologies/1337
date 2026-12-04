@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGES = (ROOT / "index.md", ROOT / "ru/index.md", ROOT / "zh-cn/index.md")
+PAGES = (ROOT / "index.md", ROOT / "ru/index.md")
 CSS = ROOT / "static/style.css"
 CONFIG = ROOT / "_config.yml"
 SITEMAP = ROOT / "sitemap.xml"
@@ -43,19 +43,6 @@ SITE_SOURCE_FILES = {
     "guide/ru/standards/index.md",
     "guide/ru/vision/index.md",
     "guide/ru/workspaces/index.md",
-    "guide/zh-cn/agents/index.md",
-    "guide/zh-cn/ci/index.md",
-    "guide/zh-cn/findings/index.md",
-    "guide/zh-cn/guided-assessment/index.md",
-    "guide/zh-cn/index.md",
-    "guide/zh-cn/intelligence/index.md",
-    "guide/zh-cn/quickstart/index.md",
-    "guide/zh-cn/reports/index.md",
-    "guide/zh-cn/saved-responses/index.md",
-    "guide/zh-cn/saved-web/index.md",
-    "guide/zh-cn/standards/index.md",
-    "guide/zh-cn/vision/index.md",
-    "guide/zh-cn/workspaces/index.md",
     "index.md",
     "llms.txt",
     "ru/index.md",
@@ -66,8 +53,6 @@ SITE_SOURCE_FILES = {
     "static/style.css",
     "versions/en/index.md",
     "versions/ru/index.md",
-    "versions/zh-cn/index.md",
-    "zh-cn/index.md",
 }
 SITE_SOURCE_ROOTS = {Path(path).parts[0] for path in SITE_SOURCE_FILES}
 EXPECTED_EXCLUDED_ROOTS = {
@@ -218,32 +203,12 @@ def test_SiteCssCoversAllPageClasses() -> None:
     assert not missing, f"Page classes without CSS selectors: {', '.join(missing)}"
 
 
-def test_SimplifiedChinesePageHasNativeFontFallbacks() -> None:
-    """Verify simplified chinese page has native font fallbacks."""
-
-    css = Read(CSS)
-
-    assert 'html[lang="zh-CN"] body' in css, (
-        "simplified chinese page has native font fallbacks invariant failed."
-    )
-    assert '"PingFang SC"' in css, (
-        "simplified chinese page has native font fallbacks invariant failed."
-    )
-    assert '"Microsoft YaHei"' in css, (
-        "simplified chinese page has native font fallbacks invariant failed."
-    )
-    assert '"Noto Sans SC"' in css, (
-        "simplified chinese page has native font fallbacks invariant failed."
-    )
-
-
 def test_LanguageRoutesArePresentOnAllPages() -> None:
     """Verify language routes are present on all pages."""
 
     routes = (
         "{{ '/' | relative_url }}",
         "{{ '/ru/' | relative_url }}",
-        "{{ '/zh-cn/' | relative_url }}",
     )
 
     for page in PAGES:
@@ -259,8 +224,7 @@ def test_LanguageRoutesArePresentOnAllPages() -> None:
 @pytest.mark.parametrize(("page", "locale"), (
     (PAGES[0], "en"),
     (PAGES[1], "ru"),
-    (PAGES[2], "zh-cn"),
-), ids=("en", "ru", "zh-cn"))
+), ids=("en", "ru"))
 def test_ProductLandingLinksToCurrentDocumentation(page: Path, locale: str) -> None:
     """Keep the first demo and documentation links available in the landing page's locale."""
 
@@ -298,13 +262,13 @@ def test_ProductLandingLinksToCurrentDocumentation(page: Path, locale: str) -> N
     )
 
 
-@pytest.mark.parametrize("page", PAGES, ids=("en", "ru", "zh-cn"))
+@pytest.mark.parametrize("page", PAGES, ids=("en", "ru"))
 def test_DevelopmentDemoLinksReachTheWalkthrough(page: Path) -> None:
     """Keep the shared-model example and its developer guide reachable in every locale."""
 
     content = Read(page)
-    guide = "docs/SAVED_WEB_SCAN_DEMO.md"
-    url = f"https://github.com/Fuzzy-Technologies/1337/blob/develop/{guide}"
+    locale = "en" if page == PAGES[0] else "ru"
+    route = f"{{{{ '/guide/{locale}/saved-web/' | relative_url }}}}"
     comparison = "show-how-ci-can-compare-two-observations"
     section = content.split('<h2 id="development">')[1].split("</section>")[0]
     model = content.split('<h2 id="ai-agents">')[1].split("</section>")[0]
@@ -312,13 +276,22 @@ def test_DevelopmentDemoLinksReachTheWalkthrough(page: Path) -> None:
     assert content.count('id="saved-web-demo"') == 1 and 'id="saved-web-demo"' in section, (
         "The demo must have one destination inside the development-build section"
     )
-    assert f'href="{url}"' in section and f'href="{url}#{comparison}"' in section, (
+    assert f'href="{route}"' in section and f'href="{route}#{comparison}"' in section, (
         "The development demo must link to the run instructions and the comparison example"
     )
-    headings = re.findall(r"^## (.+)$", Read(ROOT / guide), re.MULTILINE)
-    assert comparison in {title.lower().replace(" ", "-") for title in headings}, (
-        "The GitHub comparison link no longer resolves to a guide heading"
-    )
+
+    if locale == "en":
+        guide = Read(ROOT / "docs/SAVED_WEB_SCAN_DEMO.md")
+        headings = re.findall(r"^## (.+)$", guide, re.MULTILINE)
+        assert comparison in {title.lower().replace(" ", "-") for title in headings}, (
+            "The English comparison link must resolve to the generated chapter heading"
+        )
+
+    else:
+        guide = Read(ROOT / "guide/ru/saved-web/index.md")
+        assert f'id="{comparison}"' in guide, (
+            "The Russian comparison link must resolve to the preserved chapter anchor"
+        )
 
 
 def test_ProductThemePreference() -> None:
@@ -379,7 +352,6 @@ def test_SitemapContainsOnlyPublicLocalizedRoutes() -> None:
     routes = (
         "{{ '/' | absolute_url }}",
         "{{ '/ru/' | absolute_url }}",
-        "{{ '/zh-cn/' | absolute_url }}",
     )
 
     guideTemplate = "{% assign published_pages = site.pages | sort: 'url' %}"
@@ -400,13 +372,13 @@ def test_SitemapContainsOnlyPublicLocalizedRoutes() -> None:
         "Guide sitemap entries must expose the absolute chapter URL"
     )
 
-    for language in ("en", "ru", "zh-CN", "x-default"):
+    for language in ("en", "ru", "x-default"):
         assert f'hreflang="{language}"' in sitemap, (
             "sitemap contains only public localized routes invariant failed."
         )
 
 
-@pytest.mark.parametrize("language", ("en", "ru", "zh-CN"))
+@pytest.mark.parametrize("language", ("en", "ru"))
 def test_VersionsArchivePreservesLocaleAndVersion(language: str) -> None:
     """Keep the versions menu and release destinations correct for each locale."""
 

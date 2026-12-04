@@ -949,11 +949,12 @@ def test_HtmlReusesEvidenceFragmentsByCompleteReference(monkeypatch):
             'distinct roles and labels'
         )
         label = f'<a href="#{fragment}">Evidence {index}: {item.role}</a>'
-        assert rendered.count(label) == findingLinks, (
+        assert findingsHtml.count(label) == findingLinks, (
             "Each finding link must use the display number for its complete evidence reference"
         )
-        assert dom.links.count(f"#{fragment}") == findingLinks + 1, (
-            "Finding and operation links must target the evidence row for their retained role"
+        relationshipLinks = 1 if item == reference else 0
+        assert dom.links.count(f"#{fragment}") == findingLinks + 1 + relationshipLinks, (
+            "All citations must target the evidence row for their exact retained role"
         )
         referring = {
             f"#{article.get('id')}" for article in findings.findall("article")
@@ -967,6 +968,66 @@ def test_HtmlReusesEvidenceFragmentsByCompleteReference(monkeypatch):
 
     assert len(calls) == 4 and all(calls.count(item) == 2 for item in fragments), (
         "Each full evidence reference must have one identity calculation per render"
+    )
+
+
+def test_HtmlRelationshipProvenanceLinksOnlyItsSavedEvidence():
+    """Expose each stored relation's evidence without borrowing from either endpoint."""
+
+    report = Fixture()
+    relation, = report.state.relations
+    provenance, = relation.provenance
+    original, = provenance.evidence_references
+    alternate = replace(original, role="stderr")
+    unrelated = replace(original, role="metadata")
+    repeated = replace(
+        provenance, run_reference="run:second", evidence_references=(original, alternate),
+    )
+    attributed = replace(relation, provenance=(provenance, repeated))
+    empty = replace(
+        relation, source_reference=relation.target_reference,
+        target_reference=relation.source_reference,
+        provenance=(replace(provenance, evidence_references=()),),
+    )
+    observation = Observation(
+        "synthetic.retained-note", relation.source_reference, {},
+        replace(provenance, run_reference="run:observation", evidence_references=(unrelated,)),
+    )
+    state, _ = report.state.Apply(
+        relations=(attributed, empty), observations=(observation,),
+    )
+    rendered = RenderHtml(replace(report, state=state)).decode("utf-8")
+    relationSection = rendered.split('<section id="relations">', 1)[1].split("</section>", 1)[0]
+    evidenceSection = rendered.split('<section id="evidence">', 1)[1].split("</section>", 1)[0]
+    relations = ElementTree.fromstring(f"<section>{relationSection}</section>")
+    evidence = ElementTree.fromstring(f"<section>{evidenceSection}</section>")
+    assert "metadata" in [item.findtext("td") for item in evidence.findall(".//tbody/tr")], (
+        "The endpoint's unrelated observation must remain visible as separate retained evidence"
+    )
+    disclosures = {
+        json.loads(item.findtext("pre", ""))["source_reference"]: item
+        for item in relations.findall(".//tbody/tr/td/details")
+    }
+    links = disclosures[relation.source_reference].findall("ul/li/a")
+    retainedRoles = []
+
+    for link in links:
+        target = link.get("href", "").removeprefix("#")
+        row = evidence.find(f'.//tbody/tr[@id="{target}"]')
+        assert row is not None, "A relationship citation must resolve to a retained evidence row"
+        role = row.findtext("td")
+        assert link.text == f"{row.findtext('th')}: {role}", (
+            "Relationship citations must identify the exact retained row number and role"
+        )
+        retainedRoles.append(role)
+
+    assert retainedRoles == ["stderr", "stdout"], (
+        "The stored relation must cite each of its roles once in evidence-table order"
+    )
+    emptyDisclosure = disclosures[empty.source_reference]
+    assert not emptyDisclosure.findall(".//a"), "A relation without evidence must have no link"
+    assert emptyDisclosure.findtext("p") == "No evidence references were retained.", (
+        "A relation without evidence must say that it has no retained evidence"
     )
 
 

@@ -765,9 +765,10 @@ def LocalizeOverviewProductLinks(page: Path, publicationPath: str, locale: str) 
         start, end = quickstart.span(1)
         html = html[:start] + paragraph.replace(source, target, 1) + html[end:]
 
-    demoGuide = f'<a href="{publicationPath}/guide/en/saved-web/">'
-    localizedGuide = f'<a href="{publicationPath}/guide/{locale}/saved-web/">'
-    html = html.replace(demoGuide, localizedGuide)
+    demoId = 'id="saved-web-demo-guide"'
+    demoSource = f'href="{publicationPath}/guide/en/saved-web/" {demoId}'
+    demoTarget = f'href="{publicationPath}/guide/{locale}/saved-web/" {demoId}'
+    html = html.replace(demoSource, demoTarget, 1)
     page.write_bytes(html.encode("utf-8"))
 
 
@@ -823,7 +824,7 @@ def VersionProvenance(root: Path, version: str, locales: dict) -> dict:
     Args:
         root: Reviewed Git checkout used for this generated artifact.
         version: Validated package version, without a moving alias.
-        locales: Three checked renderer inventories for the immutable route.
+        locales: Checked renderer inventories for the immutable route.
 
     Returns:
         Schema-one deterministic source identity and complete locale file inventory.
@@ -853,7 +854,7 @@ def VersionProvenance(root: Path, version: str, locales: dict) -> dict:
     ).strip()
 
     return {"schema_version": 1, "version": version, "revision": revision, "tree": tree,
-            "base_path": "/1337", "locales": ["en", "ru", "zh-cn"],
+            "base_path": "/1337", "locales": list(locales),
             "source_date_epoch": int(epoch), "files": files,
             "artifact_sha256": hashlib.sha256(identity).hexdigest()}
 
@@ -1032,12 +1033,7 @@ def Render(
                 rendered = editionRoot / locale
                 config["site_dir"] = str(rendered)
                 config["site_url"] = "https://fuzzy-technologies.github.io" + baseUrl
-                config["theme"]["language"] = "zh" if locale == "zh-cn" else locale
-
-                if locale == "zh-cn":
-                    # Wildcard queries bypass stemming, so index identifiers as written.
-                    # Keep Material's Chinese punctuation and segmentation behavior.
-                    config["plugins"][0]["search"]["pipeline"] = []
+                config["theme"]["language"] = locale
 
                 config["extra"]["alternate"] = [
                     {
@@ -1202,7 +1198,7 @@ def Build(root: Path, release_version: str | None = None, *, releaseLocales: boo
 
     if releaseLocales:
         versionArguments.append("--release-locales")
-    # Each pass renders and verifies the complete output of all three locales.
+    # Each pass renders and verifies the complete output of both current locales.
     renderTimeout = 240 if release_version is None else 360
     subprocess.run([sys.executable, str(root / "tools/locale_documentation.py"), "validate"],
                    cwd=root, check=True, timeout=300)

@@ -113,8 +113,8 @@ def test_ReferenceBrandingRetainsApprovedArtworkAndThemeControls() -> None:
     assert all("toggle" in palette for palette in theme["palette"]), (
         'Each documentation palette must retain its interactive theme toggle'
     )
-    assert {item["lang"] for item in config["extra"]["alternate"]} == {"en", "ru", "zh-CN"}, (
-        'Documentation language navigation must retain English, Russian and Chinese routes'
+    assert {item["lang"] for item in config["extra"]["alternate"]} == {"en", "ru"}, (
+        'Documentation language navigation must offer English and Russian'
     )
 
 
@@ -196,11 +196,12 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
         "# Static fixture\n\n$value$\n\n"
         "[Illustrative product route](/1337/) and "
         "[Illustrative versions route](/1337/versions/en/) and "
-        "[Illustrative quickstart](https://fuzzy-technologies.com/1337/guide/en/quickstart/).\n\n"
+        "[Illustrative quickstart](https://fuzzy-technologies.com/1337/guide/en/quickstart/) and "
+        "[Illustrative demo](/1337/guide/en/saved-web/).\n\n"
         "## Open your first offline report { #try-the-release }\n\n"
         "See the [operator quickstart]"
         "(https://fuzzy-technologies.com/1337/guide/en/quickstart/).\n\n"
-        "See the [saved web demo guide](/1337/guide/en/saved-web/).\n\n"
+        "See the [saved web demo guide](/1337/guide/en/saved-web/){ #saved-web-demo-guide }.\n\n"
         f"```\n{navigation}```\n\n{navigation}",
         encoding="utf-8",
     )
@@ -210,7 +211,7 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
         'packageNames = ["docfixture"]\ncontentRoot = "docs/site/content"\n'
         'unitManifest = "docs/i18n/units.toml"\nbuildRoot = "_build/docs"\n'
         'apiCoverageManifest = "docs/site/api-coverage.toml"\n'
-        'publicationPath = "/1337"\nlocales = ["en", "ru", "zh-cn"]\n'
+        'publicationPath = "/1337"\nlocales = ["en", "ru"]\n'
     )
     (docs / "site/api-coverage.toml").write_text(
         '[[surfaces]]\nmodule = "docfixture"\nsource = "src/docfixture/__init__.py"\n'
@@ -220,7 +221,6 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
         '[[units]]\nid = "symbol:docfixture.Execute"\nkind = "symbol"\n'
         'sourcePath = "src/docfixture/__init__.py"\n'
         '[units.translations.ru]\nstate = "missing"\n'
-        '[units.translations.zh-cn]\nstate = "missing"\n'
     )
     shutil.copyfile(ROOT / "docs/site/content/en/assets/locale-links.js",
                     content / "assets/locale-links.js")
@@ -241,14 +241,11 @@ def ReviewFixturePages(
         'schemaVersion = 1\nprojectId = "fixture"\nprojectName = "Fixture"\nsourceLocale = "en"\n'
         'requireReviewedPageTranslationHashes = true\n'
         '[branding]\norganization = "Fixture"\nassetRoot = "docs/site/content/en/assets"\n'
-        '[glossaries]\nru = "docs/i18n/ru.toml"\nzh-cn = "docs/i18n/zh-cn.toml"\n'
+        '[glossaries]\nru = "docs/i18n/ru.toml"\n'
     ), encoding="utf-8")
-    targetLocales = ("ru", "zh-cn")
-
-    for locale in targetLocales:
-        (root / f"docs/i18n/{locale}.toml").write_text(
-            f'schemaVersion = 1\nlocale = "{locale}"\nterms = []\n', encoding="utf-8",
-        )
+    (root / "docs/i18n/ru.toml").write_text(
+        'schemaVersion = 1\nlocale = "ru"\nterms = []\n', encoding="utf-8",
+    )
 
     pageRoot = root / "docs/site/content/ru"
     pageRoot.mkdir()
@@ -256,7 +253,7 @@ def ReviewFixturePages(
 
     for unit in LOCALE.DiscoverCanonicalUnits(root, API.ReadManifest(root)):
         sourceHash = LOCALE.CanonicalHash(unit)
-        translations = {locale: {"state": "missing"} for locale in targetLocales}
+        translations = {"ru": {"state": "missing"}}
         page = Path(unit.source_path).name
 
         if unit.kind == "page" and page in pages:
@@ -693,11 +690,11 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
     evidence = json.loads((root / "_build/docs/api-build.json").read_text())
 
     assert evidence["runtimeImported"] is False, "Import-raising fixture must remain unexecuted"
-    assert set(evidence["locales"]) == {"en", "ru", "zh-cn"}, "All locale routes must be generated"
+    assert set(evidence["locales"]) == {"en", "ru"}, "All locale routes must be generated"
     extra = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(encoding="utf-8"))["extra"]
     fallbackMessages = extra["fallback_notice"]
 
-    for locale in ("en", "ru", "zh-cn"):
+    for locale in ("en", "ru"):
         output = root / f"_build/api-reference/{locale}"
         rendered = (output / "index.html").read_text(encoding="utf-8")
         AssertOverviewLinks(rendered, locale)
@@ -756,12 +753,10 @@ def test_StaticRenderNeverImportsAndKeepsFallbackExplicit(
             ROOT / "docs/site/content/en" / REFERENCE_STYLESHEET
         ).read_bytes(), "Each rendered locale must contain the approved stylesheet"
 
-    for locale in ("ru", "zh-cn"):
-        rendered = (root / f"_build/api-reference/{locale}/api/index.html").read_text(
-            encoding="utf-8")
-        assert "English fallback" in rendered, "Missing translations must expose fallback visibly"
-        assert fallbackMessages[locale] in rendered, "Readers must receive a localized explanation"
-        assert "docfixture.Execute" in rendered, "Static renderer must expose public symbol anchors"
+    rendered = (root / "_build/api-reference/ru/api/index.html").read_text(encoding="utf-8")
+    assert "English fallback" in rendered, "Missing translations must expose fallback visibly"
+    assert fallbackMessages["ru"] in rendered, "Readers must receive a localized explanation"
+    assert "docfixture.Execute" in rendered, "Static renderer must expose public symbol anchors"
 
     AssertRenderedSearch(root / "_build/api-reference", fallbackMessages)
 
@@ -782,8 +777,11 @@ def AssertOverviewLinks(rendered: str, locale: str) -> None:
     assert f'<a href="{englishQuickstart}">Illustrative quickstart</a>' in rendered, (
         "The illustrative quickstart must preserve its original destination"
     )
-    assert f'<a href="/1337/guide/{locale}/saved-web/">saved web demo guide</a>' in rendered, (
+    assert f'href="/1337/guide/{locale}/saved-web/" id="saved-web-demo-guide"' in rendered, (
         "The saved web demo must resolve to the expected guide locale"
+    )
+    assert '<a href="/1337/guide/en/saved-web/">Illustrative demo</a>' in rendered, (
+        "The illustrative demo link must preserve its English destination"
     )
     productPath = "/1337/" if locale == "en" else f"/1337/{locale}/"
     assert re.findall(r'<a href="([^"]+)">Product overview</a>', rendered) == [productPath], (
@@ -799,7 +797,7 @@ def AssertRenderedSearch(output: Path, fallbackMessages: dict[str, str]) -> None
 
     Args:
         output: Rendered locale roots from the strict installed-source fixture.
-        fallbackMessages: Visible text in the Russian and Chinese fixture pages.
+        fallbackMessages: Visible fallback notice for the Russian fixture pages.
     """
 
     node = shutil.which("node")
@@ -807,7 +805,6 @@ def AssertRenderedSearch(output: Path, fallbackMessages: dict[str, str]) -> None
     nativeQueries = {
         "en": "Static fixture",
         "ru": fallbackMessages["ru"].split()[0],
-        "zh-cn": fallbackMessages["zh-cn"].partition("\u3002")[0],
     }
     canonical = "docfixture.Execute"
     symbolLocation = f"api/#{canonical}"
@@ -1015,17 +1012,7 @@ def AssertIsolatedReviewedTranslationRender(parent: Path) -> None:
         "index.md": reviewedOverview.replace("\n", "\r\n").encode(),
         "api.md": f"# {description}\n\n::: docfixture\n".encode(),
     })
-    candidateTitle = "\u5019\u9009\u53c2\u8003\u6587\u6863"
-    candidate = root / "docs/site/content/zh-cn/index.md"
-    candidate.parent.mkdir()
-    candidate.write_text(f"# {candidateTitle}\n", encoding="utf-8")
     ledger = root / "docs/i18n/units.toml"
-    records = tomlkit.parse(ledger.read_text(encoding="utf-8"))
-    overview = next(unit for unit in records["units"] if unit["id"] == "page:index")
-    overview["translations"]["zh-cn"] = {
-        "state": "review", "path": candidate.relative_to(root).as_posix(),
-    }
-    ledger.write_text(tomlkit.dumps(records), encoding="utf-8")
     ledgerBytes = ledger.read_bytes()
     execution = subprocess.run([
         sys.executable, "-I", str(ROOT / "tools/build_api_reference.py"), "render",
@@ -1036,7 +1023,6 @@ def AssertIsolatedReviewedTranslationRender(parent: Path) -> None:
     )
     output = root / "_build/api-reference"
     russianOverview = (output / "ru/index.html").read_text(encoding="utf-8")
-    chineseOverview = (output / "zh-cn/index.html").read_text(encoding="utf-8")
     russianApi = (output / "ru/api/index.html").read_text(encoding="utf-8")
     englishApi = (output / "en/api/index.html").read_text(encoding="utf-8")
     search = json.loads((output / "ru/search/search_index.json").read_bytes())
@@ -1050,19 +1036,11 @@ def AssertIsolatedReviewedTranslationRender(parent: Path) -> None:
         "Rendering must preserve the canonical source and its review ledger bytes"
     )
     assert not review.diagnostics and review.states["page:index"] == {
-        "ru": "approved", "zh-cn": "review",
+        "ru": "approved",
     }, "Rendering must leave the canonically hashed source and locale review states valid"
     AssertOverviewLinks(russianOverview, "en")
-    AssertOverviewLinks(chineseOverview, "zh-cn")
     assert title in russianOverview and "English fallback" not in russianOverview, (
         "Reviewed authored-only prose must render without a page-wide fallback"
-    )
-    assert "Static fixture" in chineseOverview and "English fallback" in chineseOverview, (
-        "An authored candidate in review must retain the canonical English fallback"
-    )
-    assert candidateTitle not in chineseOverview, "The renderer must keep candidate prose in review"
-    assert "This translation is missing" not in chineseOverview, (
-        "The fallback must describe review availability when a candidate exists"
     )
     assert description in russianApi, "The module page must render its reviewed authored prose"
     assert "English fallback for generated API descriptions" in russianApi, (
@@ -1081,6 +1059,19 @@ def AssertIsolatedReviewedTranslationRender(parent: Path) -> None:
         "The generated locale search index must contain the reviewed module heading"
     )
 
+    records = tomlkit.parse(ledgerBytes.decode())
+    overview = next(unit for unit in records["units"] if unit["id"] == "page:index")
+    overview["translations"]["ru"]["state"] = "review"
+    ledger.write_text(tomlkit.dumps(records), encoding="utf-8")
+    API.Render(root, installed)
+    unapproved = (output / "ru/index.html").read_text(encoding="utf-8")
+    assert "Static fixture" in unapproved and "English fallback" in unapproved, (
+        "A candidate in review must retain the canonical English fallback"
+    )
+    assert title not in unapproved and "This translation is missing" not in unapproved, (
+        "The fallback must describe review availability without rendering candidate prose"
+    )
+    ledger.write_bytes(ledgerBytes)
     selectPages = API.ReadApprovedTranslations
 
     def SelectThenEditSource(
@@ -1422,7 +1413,6 @@ def test_ReviewedGeneratedDescriptionsRenderByLocaleAndCanonicalIdentity(tmp_pat
         "\u043e\u0431\u044a\u0435\u043a\u0442 "
         "\u043f\u0440\u0438\u043c\u0435\u0440\u0430."
     )
-    chineseMethod = "返回已审核的标题。"
     staleMethod = (
         "\u0423\u0441\u0442\u0430\u0440\u0435\u0432\u0448\u0435\u0435 "
         "\u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 "
@@ -1435,7 +1425,6 @@ def test_ReviewedGeneratedDescriptionsRenderByLocaleAndCanonicalIdentity(tmp_pat
         ("ru", "symbol:docfixture.details.Describe"): russianAlias.encode(),
         ("ru", "symbol:docfixture.Entry.__init__"): russianConstructor.encode(),
         ("ru", "symbol:docfixture.Entry.Title"): staleMethod.encode(),
-        ("zh-cn", "symbol:docfixture.Entry.Title"): chineseMethod.encode(),
     })
     ledger = root / "docs/i18n/units.toml"
     records = tomlkit.parse(ledger.read_text(encoding="utf-8"))
@@ -1456,7 +1445,6 @@ def test_ReviewedGeneratedDescriptionsRenderByLocaleAndCanonicalIdentity(tmp_pat
     assert result.returncode == 0, f"The isolated description renderer failed: {result.stderr}"
     output = root / "_build/api-reference"
     russian = (output / "ru/api/index.html").read_text(encoding="utf-8")
-    chinese = (output / "zh-cn/api/index.html").read_text(encoding="utf-8")
     english = (output / "en/api/index.html").read_text(encoding="utf-8")
     evidence = json.loads((root / "_build/docs/api-build.json").read_bytes())
     signature = re.compile(
@@ -1479,22 +1467,16 @@ def test_ReviewedGeneratedDescriptionsRenderByLocaleAndCanonicalIdentity(tmp_pat
     ), (
         "The re-export must render the approved description of its canonical definition"
     )
-    assert "Provide an English description." in chinese and russianAlias not in chinese, (
-        "The Chinese alias must retain its English fallback independently of the Russian review"
-    )
-    assert chineseMethod in chinese and chineseMethod not in russian, (
-        "A Chinese method approval must render exclusively in the Chinese locale"
-    )
     assert staleMethod not in russian and "Return the English fixture title." in russian, (
         "The stale Russian method must display its canonical English description"
     )
     assert "Fixture entry with an English description." in russian, (
         "The unapproved class description must remain visible in English"
     )
-    assert russianModule not in chinese and russianFunction not in english, (
+    assert russianModule not in english and russianFunction not in english, (
         "Reviews must stay within the locale and unit they cover"
     )
-    assert signature.findall(russian) == signature.findall(chinese) == signature.findall(english), (
+    assert signature.findall(russian) == signature.findall(english), (
         "Localizing descriptions must preserve the rendered Python signatures"
     )
     assert len(signature.findall(english)) == 2, "Both canonical signatures must remain visible"
@@ -1513,9 +1495,6 @@ def test_ReviewedGeneratedDescriptionsRenderByLocaleAndCanonicalIdentity(tmp_pat
     ], (
         "Russian build evidence must list each approved canonical description once"
     )
-    assert evidence["locales"]["zh-cn"]["translatedSymbols"] == ["symbol:docfixture.Entry.Title"], (
-        "Chinese build evidence must list only the approved method description"
-    )
     assert 'data-api-docstring-status="untracked" lang="en"' in russian, (
         "Supplementary prose must expose its unmapped status and English language"
     )
@@ -1528,7 +1507,7 @@ def test_ReviewedGeneratedDescriptionsRenderByLocaleAndCanonicalIdentity(tmp_pat
     )
     assert release.returncode == 0, f"Publication renderer failed: {release.stderr}"
 
-    for locale in ("en", "ru", "zh-cn"):
+    for locale in ("en", "ru"):
         rendered = (output / locale / "api/index.html").read_text(encoding="utf-8")
         assert supplemental.search(rendered), "Unmapped descriptions must remain visible for review"
         assert 'id="docfixture.CATEGORY"' in rendered, (
@@ -1644,7 +1623,7 @@ def test_UnapprovedPagesKeepEnglishFallback(tmp_path: Path, state: str) -> None:
 
     ledger.write_text(tomlkit.dumps(records), encoding="utf-8")
     selected = API.ReadApprovedTranslations(root, API.ReadManifest(root))
-    assert selected.pages == {"ru": {}, "zh-cn": {}}, (
+    assert selected.pages == {"ru": {}}, (
         "Unapproved locales must use the marked canonical fallback"
     )
 
@@ -1832,14 +1811,14 @@ def AssertTopicLanguageLinks(output: Path, edition: str) -> None:
         "The selector must announce the current language exactly once"
     )
 
-    for locale, language in (("en", "en"), ("ru", "ru"), ("zh-cn", "zh-CN")):
+    for locale in ("en", "ru"):
         localeRoot = f"https://fuzzy-technologies.github.io/1337/api/{edition}/{locale}/"
-        assert f'<link rel="alternate" href="{localeRoot}" hreflang="{language}">' in rendered, (
+        assert f'<link rel="alternate" href="{localeRoot}" hreflang="{locale}">' in rendered, (
             "Material discovers alternate sitemaps relative to the locale roots"
         )
         destination = f"../../{locale}/api/" if edition == "latest" else f"{localeRoot}api/"
         languageLink = (f'<a class="md-select__link" href="{destination}" '
-                        f'lang="{language}" hreflang="{language}" target="_self"')
+                        f'lang="{locale}" hreflang="{locale}" target="_self"')
         assert languageLink in selector, (
             "The native language link must keep the topic and announce each link language"
         )
@@ -1872,7 +1851,6 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
     operatorQueries = {
         "ru": ("\u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 "
                "\u0434\u043e\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432"),
-        "zh-cn": "\u9a8c\u8bc1\u5de5\u4f5c\u533a",
     }
     with (root / "docs/i18n/project.toml").open("a", encoding="utf-8") as manifest:
         manifest.write("\n" + tomlkit.dumps({"latestApiSearchTerms": {
@@ -1904,11 +1882,11 @@ def test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive(
     ).strip(), (
         'Versioned API provenance must identify the exact original source tree'
     )
-    assert provenance["version"] == "0.3.0" and provenance["locales"] == ["en", "ru", "zh-cn"], (
-        'Versioned provenance must bind release 0.3.0 and all three canonical API locales'
+    assert provenance["version"] == "0.3.0" and provenance["locales"] == ["en", "ru"], (
+        'Versioned provenance must bind release 0.3.0 and both current API locales'
     )
 
-    for locale in ("en", "ru", "zh-cn"):
+    for locale in ("en", "ru"):
         latestRoot = root / f"_build/api-reference/{locale}"
         latest = (latestRoot / "index.html").read_text(encoding="utf-8")
         immutable = (versionRoot / locale / "index.html").read_text(encoding="utf-8")

@@ -1,6 +1,6 @@
 # Product and API artifact composition
 
-The existing EN/RU/ZH Jekyll product site remains the product, architecture, and
+The EN/RU Jekyll product site remains the product, architecture, and
 vision entry point. API documentation is built separately, without importing the
 security runtime, then mounted into the same Pages artifact. This standalone
 composition tool implements the artifact and validation portion of Task #222;
@@ -26,7 +26,7 @@ not exist. Stdout is a deterministic JSON provenance object. A validation or
 filesystem error returns exit status 1 and an actionable stderr diagnostic.
 Incorrect CLI argument combinations return argparse's exit status 2.
 
-API input must contain exactly the locale trees `en/`, `ru/`, and `zh-cn/`, each
+API input must contain exactly the locale trees `en/` and `ru/`, each
 with `index.html`. The product input must contain `index.html`.
 
 | Input subtree | Composed artifact location |
@@ -34,7 +34,6 @@ with `index.html`. The product input must contain `index.html`.
 | Product site  | `/`                        |
 | `en/`         | `/api/latest/en/`          |
 | `ru/`         | `/api/latest/ru/`          |
-| `zh-cn/`      | `/api/latest/zh-cn/`       |
 
 The tool preserves every existing product file byte for byte. API renderers
 must generate relative links or links rooted at their final `/1337/api/latest/`
@@ -47,12 +46,14 @@ archive and SHA-256 as a paired `--retained-api-archive` and
 The artifact includes the original versioned locale trees and their provenance
 beside the latest build. Product staging builds the current operator guide from
 the allowlisted authored sources, including English handbook chapters drawn
-from the repository documentation. Its three locale routes share topic
-destinations. It stages the 0.4.0 guide separately from the verified guide
+from the repository documentation. Its two locales share topic destinations.
+It stages the 0.4.0 guide separately from the verified guide
 receipt. Preview compatibility aliases fill historical guide paths that have
 no current page.
-Composition with the 0.4.0 API preserves the released `/api/latest/` language
-picker and its three relative locale destinations.
+The `/api/latest/` language picker offers English and Russian. Composition
+generates redirects from the retired Chinese product, operator guide, Versions,
+and latest API routes to their current English counterparts. The published API
+archives keep their original three-locale manifests and bytes.
 
 ## Safety and failure contract
 
@@ -125,8 +126,8 @@ This tool never overwrites the previous artifact or changes repository state.
 
 ## Release locale coverage
 
-Starting with 0.5.0, Documentation CI requires current locale approvals on PRs
-to `master` and on its publication runs. The source check fails for missing,
+Starting with 0.5.0, Documentation CI requires the current EN/RU locale coverage on PRs
+to `master` and on its publication runs. The Russian source check fails for missing,
 unapproved, or stale page and public API units. Ordinary `develop` previews
 continue to show the marked fallback while translations are under review.
 

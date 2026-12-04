@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
@@ -27,6 +28,7 @@ from fuzzy1337.evidence import (
     EVIDENCE_MANIFEST_MAX_BYTES,
     CheckStorageEntry,
     EvidenceError,
+    EvidenceIntegrityError,
     EvidenceProvenance,
     EvidenceRecord,
     LocalEvidenceStore,
@@ -76,6 +78,7 @@ _ORIGINAL_PROFILES = MappingProxyType({
     _PROFILE: (_SOURCE_ID, MAX_GRAPHQL_BYTES),
     "openapi-json": ("openapi-import", MAX_OPENAPI_BYTES),
 })
+_RETAINED_MANIFEST_ID = re.compile(r"sha256:[0-9a-f]{64}")
 
 
 def RequireApiRecord(record: EvidenceRecord, workspace_id: str, scope_reference: str,
@@ -294,7 +297,7 @@ def ReadOwnedApiFile(
 
 
 def ApiParser() -> argparse.ArgumentParser:
-    """Declare only explicit original file acquisition or known original GraphQL custody replay.
+    """Declare explicit API imports and retained protocol evidence reviews.
 
     Returns:
         Internal parser with no transport, preview, authentication or discovery options.
@@ -316,7 +319,11 @@ Refresh and source composition are not supplied.
     (--file FILE --owner ACTOR --read-consent-reference REF | --evidence sha256:MANIFEST)
     --scope SCOPE --run RUN_REF [--base-url CANONICAL_URL]
     --expected-revision MODEL_REV --expected-workspace-revision WS_REV
-OpenAPI JSON imports every operation and requires concrete endpoint paths.""",
+OpenAPI JSON imports every operation and requires concrete endpoint paths.
+  review-grpc WORKSPACE --evidence sha256:MANIFEST
+  review-websocket WORKSPACE --evidence sha256:MANIFEST
+  review-graphql-sdl WORKSPACE --evidence sha256:MANIFEST
+Review protocol or schema metadata in one acknowledged acquisition.""",
     )
     actions = parser.add_subparsers(
         dest="action", required=True, parser_class=RuntimeArgumentParser
@@ -335,8 +342,159 @@ OpenAPI JSON imports every operation and requires concrete endpoint paths.""",
     importer.add_argument("--expected-workspace-revision", type=int, required=True)
     importer.add_argument("--owner")
     importer.add_argument("--read-consent-reference")
+    for action in ("review-grpc", "review-websocket", "review-graphql-sdl"):
+        reviewer = actions.add_parser(action, add_help=False)
+        reviewer.add_argument("workspace", type=Path)
+        reviewer.add_argument("--evidence", required=True)
 
     return parser
+
+
+def ReviewRetainedApiEvidence(
+    workspaceRoot: Path, evidenceId: str, *, role: str, sourceId: str, maximum: int,
+    describe: Callable[[bytes, EvidenceProvenance], dict[str, object]],
+    mediaType: str = "application/json",
+) -> dict[str, object]:
+    """Verify one registered original and project read-only protocol metadata.
+
+    Args:
+        workspaceRoot: Existing explicit workspace retaining the selected original.
+        evidenceId: Exact acknowledged manifest identity in sha256:<lowercase digest> form.
+        role: The review route's fixed original evidence role.
+        sourceId: The review route's fixed acquisition source identity.
+        maximum: The review route's original-byte limit before any raw read.
+        describe: Pure projection of the verified original and its recorded provenance.
+        mediaType: Fixed media type of the original evidence role.
+
+    Returns:
+        Schema-one inventory with original bytes identified by digest.
+
+    Raises:
+        EvidenceError: The selected evidence is missing, unregistered, or inconsistent.
+        ValueError: A workspace, scope, or original violates the supported profile.
+        OSError: An existing owner or source cannot be read.
+    """
+
+    root = RuntimePath(workspaceRoot)
+    workspaceStore = LocalWorkspaceStore(root)
+    workspace = workspaceStore.Open()
+
+    if type(evidenceId) is not str or evidenceId not in workspace.evidence_record_references:
+        raise EvidenceIntegrityError("original manifest is not registered in the workspace")
+
+    store = LocalEvidenceStore(root / "evidence")
+    record = store.ReadManifest(evidenceId)
+    reference, source = record.reference, record.provenance
+
+    if (
+        reference not in workspace.evidence_references or reference.role != role
+        or reference.media_type != mediaType or not 1 <= reference.size_bytes <= maximum
+        or source.workspace_id != workspace.workspace_id
+        or source.scope_reference not in workspace.scope_references
+        or not source.scope_reference.startswith("scope:")
+        or source.source_id != sourceId
+        or source.invocation_sha256 is not None or source.execution is not None
+    ):
+        raise EvidenceIntegrityError("original acquisition context does not match the workspace")
+
+    scopeId = source.scope_reference.removeprefix("scope:")
+    scopeStore = LocalScopeStore(root)
+    scope = scopeStore.Open(scopeId)
+    path = store.StoragePath(("blobs", "sha256", reference.sha256))
+    metadata = CheckStorageEntry(path, directory=False)
+
+    if metadata.st_nlink != 1 or metadata.st_size != reference.size_bytes:
+        raise EvidenceIntegrityError("original bytes do not match the recorded physical source")
+
+    inventory = describe(store.Read(reference), source)
+
+    if workspaceStore.Open() != workspace or scopeStore.Open(scopeId) != scope:
+        raise EvidenceIntegrityError("original registration changed during the review")
+
+    return {
+        "schema_version": 1,
+        "workspace_id": workspace.workspace_id,
+        "workspace_revision": workspace.revision,
+        "source": {
+            "evidence_id": record.evidence_id,
+            "sha256": reference.sha256,
+            "size_bytes": reference.size_bytes,
+            "scope_reference": source.scope_reference,
+            "source_id": source.source_id,
+            "source_version": source.source_version,
+            "tool_version": source.tool_version,
+            "started_at": source.started_at,
+            "finished_at": source.finished_at,
+        },
+        **inventory,
+    }
+
+
+def RunRetainedApiReview(
+    parser: argparse.ArgumentParser, arguments: Sequence[str], output: TextIO, *,
+    command: str, failureCategory: str, jsonOutput: bool,
+    view: Callable[[Path, str], dict[str, object]], summary: tuple[tuple[str, str], ...],
+) -> int:
+    """Render one retained API review with fixed refusal categories.
+
+    Args:
+        parser: Existing offline API grammar with value-free diagnostics.
+        arguments: Explicit local workspace and registered evidence selection.
+        output: Caller-owned CLI or shell summary stream.
+        command: Fixed public command label.
+        failureCategory: Fixed category for unsupported or unavailable input.
+        jsonOutput: Emit the complete schema-one result in JSON.
+        view: Selected read-only projection of registered original bytes.
+        summary: Human labels and corresponding safe projection fields.
+
+    Returns:
+        Zero on success, two on syntax refusal, four on local failure, or 130 on interruption.
+    """
+
+    outcome: dict[str, object] = {
+        "schema_version": 1, "command": command, "status": "failed",
+        "inventory": None, "failure": None,
+    }
+    status = 4
+    inventory = None
+
+    try:
+        options = parser.parse_args(arguments)
+
+        if _RETAINED_MANIFEST_ID.fullmatch(options.evidence) is None:
+            raise RuntimeFailure("configuration", 2)
+
+        inventory = view(options.workspace, options.evidence)
+
+    except RuntimeFailure as error:
+        outcome["failure"], status = error.category, error.status
+
+    except KeyboardInterrupt:
+        outcome["failure"], status = "interrupted", 130
+
+    except EvidenceError:
+        outcome["failure"] = "integrity"
+
+    except (OSError, ValueError):
+        outcome["failure"] = failureCategory
+
+    else:
+        outcome.update(status="succeeded", inventory=inventory)
+        status = 0
+
+    if jsonOutput:
+        output.write(CanonicalModelJson(outcome).decode("utf-8") + "\n")
+
+    elif inventory is None:
+        output.write(f"{command}: failed\nfailure: {outcome['failure']}\n")
+
+    else:
+        output.write(f"{command}: succeeded\n")
+
+        for label, field in summary:
+            output.write(f"{label}: {inventory[field]}\n")
+
+    return status
 
 
 def ApiSourceFact(
@@ -554,10 +712,10 @@ def RunApiCommands(
     json_output: bool = False,
     clock: Callable[[], datetime] = UtcNow,
 ) -> int:
-    """Import original structural metadata with truthful acquisition/model/workspace outcomes.
+    """Dispatch offline API review or import with verified evidence and owner outcomes.
 
     Args:
-        arguments: Explicit closed profile, current owner bases, endpoint and original selection.
+        arguments: Explicit import context or retained descriptor selection.
         output: Caller-owned summary stream; source values and filenames are never rendered.
         json_output: Emit one bounded Internal schema-v1 outcome.
         clock: Current aware scope-decision and actual original file observation clock.
@@ -578,6 +736,33 @@ def RunApiCommands(
         parser.print_help(file=output)
 
         return 0
+
+    if arguments and arguments[0] == "review-grpc":
+        from fuzzy1337.grpc_inventory import ViewRetainedGrpcInventory
+
+        return RunRetainedApiReview(
+            parser, arguments, output, command="api.review-grpc", failureCategory="descriptor",
+            jsonOutput=json_output, view=ViewRetainedGrpcInventory,
+            summary=(("services", "service_count"), ("methods", "method_count")),
+        )
+
+    if arguments and arguments[0] == "review-websocket":
+        from fuzzy1337.websocket_inventory import ViewRetainedWebSocketInventory
+
+        return RunRetainedApiReview(
+            parser, arguments, output, command="api.review-websocket", failureCategory="session",
+            jsonOutput=json_output, view=ViewRetainedWebSocketInventory,
+            summary=(("frames", "frame_count"), ("capture_state", "capture_state")),
+        )
+
+    if arguments and arguments[0] == "review-graphql-sdl":
+        from fuzzy1337.graphql_sdl import ViewRetainedGraphQlSdl
+
+        return RunRetainedApiReview(
+            parser, arguments, output, command="api.review-graphql-sdl", failureCategory="schema",
+            jsonOutput=json_output, view=ViewRetainedGraphQlSdl,
+            summary=(("operations", "operation_count"),),
+        )
 
     outcome: dict[str, object] = {
         "schema_version": 1,

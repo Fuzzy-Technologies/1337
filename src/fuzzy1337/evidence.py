@@ -603,10 +603,29 @@ class LocalEvidenceStore:
                 unreadable; unsupported schema versions are integrity failures.
         """
 
-        if not isinstance(evidence_id, str) or not evidence_id.startswith("sha256:"):
+        record = self.ReadManifest(evidence_id)
+        self.Read(record.reference)
+
+        return record
+
+    def ReadManifest(self, evidenceId: str) -> EvidenceRecord:
+        """Verify a canonical manifest identity before a profile's original-byte admission.
+
+        Args:
+            evidenceId: Exact acquisition identity in sha256:<lowercase digest> form.
+
+        Returns:
+            The verified manifest. The referenced blob remains unread.
+
+        Raises:
+            ValueError: The supplied identity is invalid.
+            EvidenceError: The stored manifest is missing, unsafe, invalid, or unreadable.
+        """
+
+        if not isinstance(evidenceId, str) or not evidenceId.startswith("sha256:"):
             raise ValueError("evidence_id must be a SHA-256 manifest identity")
 
-        digest = evidence_id[7:]
+        digest = evidenceId[7:]
         RequireEvidenceDigest(digest)
 
         try:
@@ -622,9 +641,7 @@ class LocalEvidenceStore:
         except ValueError as error:
             raise EvidenceIntegrityError("stored evidence manifest violates its schema") from error
 
-        if record.evidence_id != evidence_id:
+        if record.evidence_id != evidenceId:
             raise EvidenceIntegrityError("manifest digest does not match the evidence identity")
-
-        self.Read(record.reference)
 
         return record

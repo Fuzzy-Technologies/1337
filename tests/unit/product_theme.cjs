@@ -10,13 +10,13 @@ const layout = fs.readFileSync('_layouts/default.html', 'utf8');
 const media = '(prefers-color-scheme: light)';
 assert.match(layout, /<link id="light-palette"[^>]+static\/light\.css[^>]+media="\(prefers-color-scheme: light\)"/);
 assert.match(layout, /<input id="light-theme" type="checkbox" aria-label="{{ page.light_label }}"/);
-const pages = ['index.md', 'ru/index.md', 'zh-cn/index.md'];
+const pages = ['index.md', 'ru/index.md'];
 for (const label of ['light_label', 'utility_label']) {
   const labels = pages.map(page => {
     const frontMatter = fs.readFileSync(page, 'utf8').split('---')[1];
     return frontMatter.match(new RegExp('^' + label + ': (.+)$', 'm'))[1];
   });
-  assert.equal(new Set(labels).size, 3, label + ' must be localized on every route');
+  assert.equal(new Set(labels).size, pages.length, label + ' must be localized on every route');
 }
 
 function openPage(lightSystem, storage) {

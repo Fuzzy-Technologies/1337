@@ -44,6 +44,11 @@ _SYNTHETIC_IMAGE_PREFIX = "synthetic.trivy:owned-synthetic-image-wire-v1:"
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 _TYPE = re.compile(r"[a-z][a-z0-9.+-]*\Z")
 _BAD_PERCENT = re.compile(r"%(?![0-9a-fA-F]{2})")
+_CYCLONEDX_17_SCHEMAS = (
+    "http://cyclonedx.org/schema/bom-1.7.schema.json",
+    "https://cyclonedx.org/schema/bom-1.7.schema.json",
+)
+_CYCLONEDX_SERIAL = re.compile(r"urn:uuid:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z")
 _NATIVE_PURL_TYPES = {
     "python-pkg": "pypi", "pip": "pypi", "pipenv": "pypi", "poetry": "pypi",
     "uv": "pypi", "pylock": "pypi", "node-pkg": "npm", "yarn": "npm",
@@ -778,17 +783,91 @@ def ApplyVerifiedTrivyImages(state: ModelState, report: AdapterReport,
     return ApplyBatch(state, objects, relations, observations, findings, workspace_root)
 
 
+def CycloneDx17Root(payload: dict[str, object], root: dict[str, object]) -> None:
+    """Require the selected CycloneDX 1.7 envelope and explicit root field profile.
+
+    Args:
+        payload: Original decoded JSON document with its format/version already checked.
+        root: Selected original metadata component before image identity validation.
+
+    Raises:
+        ValueError: A source field, optional schema marker, serial or root is unsupported.
+    """
+
+    fields = {"$schema", "bomFormat", "specVersion", "serialNumber", "version", "metadata",
+              "components"}
+
+    if set(payload) - fields or set(Record(payload["metadata"])) != {"component"}:
+        raise ValueError("unsupported CycloneDX 1.7 inventory envelope")
+
+    if "$schema" in payload and payload["$schema"] not in _CYCLONEDX_17_SCHEMAS:
+        raise ValueError("unsupported CycloneDX 1.7 schema marker")
+
+    if "serialNumber" in payload and not _CYCLONEDX_SERIAL.fullmatch(Text(payload["serialNumber"])):
+        raise ValueError("unsupported CycloneDX 1.7 serial number")
+
+    if set(root) - {"type", "bom-ref", "name", "version", "hashes", "components"} or (
+        root.get("components", []) != []
+    ):
+        raise ValueError("unsupported CycloneDX 1.7 inventory root field")
+
+    Text(root.get("name"))
+
+    if "version" in root:
+        Text(root["version"])
+
+    hashes = [Record(value) for value in Items(root.get("hashes"))]
+
+    if len(hashes) != 1 or set(hashes[0]) != {"alg", "content"}:
+        raise ValueError("CycloneDX 1.7 inventory root requires exactly one supported hash")
+
+
+def CycloneDx17License(choice: dict[str, object]) -> tuple[str, bool]:
+    """Validate one closed 1.7 choice and identify an explicitly declared license asset.
+
+    Args:
+        choice: Original occurrence with either expression or a single SPDX ID.
+
+    Returns:
+        Exact source text and whether the source explicitly marks it as declared.
+
+    Raises:
+        ValueError: Unsupported choice fields, role, or source text.
+    """
+
+    if "expression" in choice:
+        fields = choice
+        key = "expression"
+
+    elif set(choice) == {"license"}:
+        fields = Record(choice["license"])
+        key = "id"
+
+    else:
+        raise ValueError("unsupported CycloneDX 1.7 license choice")
+
+    if set(fields) - {key, "acknowledgement"} or (
+        "acknowledgement" in fields and fields["acknowledgement"] not in ("declared", "concluded")
+    ):
+        raise ValueError("unsupported CycloneDX 1.7 license fields")
+
+    return Text(fields.get(key)), fields.get("acknowledgement") == "declared"
+
+
 def ApplyVerifiedCycloneDx(state: ModelState, record: EvidenceRecord,
                            provenance: ModelProvenance, image_identity: ImageIdentity,
-                           workspace_root: Path) -> tuple[ModelState, ModelDelta]:
-    """Import bounded CycloneDX 1.6 package/license inventory with an explicit root-hash binding.
+                           workspace_root: Path, *,
+                           specVersion: str = "1.6") -> tuple[ModelState, ModelDelta]:
+    """Import bounded CycloneDX package and license inventory with an exact root-hash binding.
 
     Args:
         state: Canonical workspace snapshot; this function creates no separate store.
         record: Explicit independently attributed SBOM evidence manifest.
-        provenance: Matching offline-document context, with no invented scan execution.
+        provenance: Matching offline-document context. Profile 1.7 requires its target to be
+            the exact selected image identity in the owning workspace.
         image_identity: Caller-declared config/manifest hash semantics for the container root.
         workspace_root: Workspace owning both model and original evidence bytes.
+        specVersion: Exact selected inventory profile, default 1.6 or explicitly selected 1.7.
 
     Returns:
         Updated in-memory inventory and delta, without vulnerability/coverage verdicts.
@@ -798,18 +877,30 @@ def ApplyVerifiedCycloneDx(state: ModelState, record: EvidenceRecord,
         EvidenceError: Source record or bytes fail immutable integrity verification.
     """
 
+    if specVersion not in ("1.6", "1.7"):
+        raise ValueError("unsupported CycloneDX inventory profile")
+
     if record.reference.role != "sbom" or provenance.execution is not None:
         raise ValueError("CycloneDX inventory requires offline sbom evidence")
+
+    if specVersion == "1.7" and provenance.target_reference != (
+        image_identity.Object(state.workspace_id).Reference()
+    ):
+        raise ValueError("CycloneDX 1.7 provenance target differs from the selected image identity")
 
     raw = VerifyRecords(state, provenance, (record,), workspace_root)["sbom"]
     payload = ParseJson(raw, IMAGE_IMPORT_MAX_BYTES)
 
-    if payload.get("bomFormat") != "CycloneDX" or payload.get("specVersion") != "1.6" or (
+    if payload.get("bomFormat") != "CycloneDX" or payload.get("specVersion") != specVersion or (
         type(payload.get("version")) is not int or cast(int, payload["version"]) < 1
     ):
-        raise ValueError("SBOM import supports only CycloneDX 1.6 JSON documents")
+        raise ValueError(f"SBOM import supports only CycloneDX {specVersion} JSON documents")
 
     root = Record(Record(payload.get("metadata")).get("component"))
+
+    if specVersion == "1.7":
+        CycloneDx17Root(payload, root)
+
     hashes = [Record(value) for value in Items(root.get("hashes", []))]
     roots = [Digest("sha256:" + Text(value.get("content"))) for value in hashes
              if value.get("alg") == "SHA-256"]
@@ -830,6 +921,11 @@ def ApplyVerifiedCycloneDx(state: ModelState, record: EvidenceRecord,
     for value in Items(payload.get("components", [])):
         component = Record(value)
         reference = Text(component.get("bom-ref"))
+
+        if specVersion == "1.7" and (set(component) - {
+            "type", "bom-ref", "group", "name", "version", "purl", "licenses", "components",
+        } or component.get("components", []) != []):
+            raise ValueError("unsupported CycloneDX 1.7 inventory component field")
 
         if component.get("type") not in {"library", "application", "framework"}:
             raise ValueError("CycloneDX package inventory supports library/application/framework")
@@ -859,11 +955,18 @@ def ApplyVerifiedCycloneDx(state: ModelState, record: EvidenceRecord,
         for value in Items(component.get("licenses", [])):
             licenseRecord = Record(value)
 
-            if {"license", "expression"}.issubset(licenseRecord):
-                raise ValueError("CycloneDX license choices must not combine ID and expression")
+            if specVersion == "1.7":
+                text, isDeclared = CycloneDx17License(licenseRecord)
 
-            declared.append(Text(licenseRecord["expression"] if "expression" in licenseRecord
-                else Record(licenseRecord.get("license")).get("id")))
+                if isDeclared:
+                    declared.append(text)
+
+            else:
+                if {"license", "expression"}.issubset(licenseRecord):
+                    raise ValueError("CycloneDX license choices must not combine ID and expression")
+
+                declared.append(Text(licenseRecord["expression"] if "expression" in licenseRecord
+                    else Record(licenseRecord.get("license")).get("id")))
 
         licenses, licenseRelations = LicenseObjects(
             state.workspace_id, entity, declared, provenance,
@@ -872,6 +975,6 @@ def ApplyVerifiedCycloneDx(state: ModelState, record: EvidenceRecord,
         relations.extend(licenseRelations)
 
     observation = Observation("image-sbom-inventory", image.Reference(),
-                              {"format": "CycloneDX", "spec_version": "1.6"}, provenance)
+                              {"format": "CycloneDX", "spec_version": specVersion}, provenance)
 
     return ApplyBatch(state, objects, relations, [observation], [], workspace_root)

@@ -1,6 +1,6 @@
 # 1337 Security Workbench
 
-**English** · [Русский](docs/README.ru.md) · [简体中文](docs/README.zh-cn.md)
+**English** · [Русский](docs/README.ru.md)
 
 ![1337 Security Workbench by Fuzzy Technologies](docs/site/content/en/assets/images/1337-logo.png)
 
@@ -101,7 +101,7 @@ Every output must be new: an existing destination is refused, preserving its byt
 ## Choose your operator path
 
 - **Human:** [Quickstart](docs/QUICKSTART.md) — installation, first result, shell inspection and next recipes.
-- **AI agent:** [Agent quickstart](docs/AGENT_QUICKSTART.md) — copyable EN prompt, RU/zh-cn draft prompts, explicit operator approval and evidence-linked JSON.
+- **AI agent:** [Agent quickstart](docs/AGENT_QUICKSTART.md) — copyable EN prompt, RU draft prompt, explicit operator approval and evidence-linked JSON.
 - **CI:** [CI quickstart](docs/CI_QUICKSTART.md) — Docker wheel install, GitHub Actions/GitLab templates, predeclared local-demo approval and retained diagnostics.
 
 Built-in checks and connected tools enrich the same Security Object Model with
@@ -148,8 +148,8 @@ broader SBOM semantics and live runtime correlation continue in M4.
 For development builds, use the `docs/` directory from the same source revision.
 The [v0.2.1 documentation](https://github.com/Fuzzy-Technologies/1337/tree/v0.2.1/docs)
 remains available for [the v0.2.1 release](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.2.1).
-English is canonical. The Russian and Simplified Chinese API routes identify
-pages that use English fallback.
+English is canonical and the default. The Russian API reference identifies pages
+that use English fallback.
 
 ## Direction
 

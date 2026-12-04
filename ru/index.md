@@ -13,7 +13,6 @@ description: Открытая рабочая среда для задач инф
 <div class="language-switch" aria-label="Язык">
 <a class="lang-button" href="{{ '/' | relative_url }}">EN</a>
 <a class="lang-button active" href="{{ '/ru/' | relative_url }}" aria-current="page">RU</a>
-<a class="lang-button" href="{{ '/zh-cn/' | relative_url }}">简中</a>
 </div>
 <a class="brand-button" href="https://fuzzy-technologies.com/ru/">Fuzzy Technologies ↗</a>
 </nav>

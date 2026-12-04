@@ -1,7 +1,7 @@
 # fuzzy1337.sbom_commands
 
 The installed CLI and interactive shell expose Experimental contract-version-one
-`sbom import spdx-graph`, `sbom import cyclonedx` and the verified read-only
+`sbom import spdx-graph`, `sbom import cyclonedx`, `sbom import cyclonedx-1.7` and the read-only
 `sbom image` view. This module
 is their Internal implementation. All classes,
 functions, methods and helpers, including `SbomParser`, `RunSbomCommands`,
@@ -31,9 +31,8 @@ exports suitable for retention.
 
 CycloneDX file mode additionally requires a lowercase `--expected-sha256` of
 the complete original file. Its pin grammar validates before source reads, and
-its digest must match before evidence publication. The unchanged finite SDK
-admits only its existing CycloneDX 1.6 inventory; no wider schema, license policy
-or file/layer attribution is inferred. Its profile-tagged original read fact is
+its digest must match before evidence publication. The finite SDK admits the
+exact chosen CycloneDX 1.6 or 1.7 inventory profile. Its profile-tagged original read fact is
 created only by that actual product operation. Repeated scalar flags and option
 abbreviations are refused in this new profile.
 

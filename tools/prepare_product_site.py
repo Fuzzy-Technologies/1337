@@ -22,8 +22,8 @@ PRODUCT_SOURCES = (
     "_config.yml", "_includes/archive-api-url.html", "_layouts/default.html", "_layouts/guide.html",
     "index.md", "llms.txt",
     "ru/index.md", "sitemap.xml", "static/style.css", "static/light.css", "static/main.js",
-    "static/images/1337-logo.png", "zh-cn/index.md", "_layouts/versions.html",
-    "versions/en/index.md", "versions/ru/index.md", "versions/zh-cn/index.md",
+    "static/images/1337-logo.png", "_layouts/versions.html",
+    "versions/en/index.md", "versions/ru/index.md",
     "guide/en/agents/index.md", "guide/en/ci/index.md", "guide/en/guided-assessment/index.md",
     "guide/en/index.md", "guide/en/quickstart/index.md", "guide/en/reports/index.md",
     "guide/en/vision/index.md", "guide/en/workspaces/index.md",
@@ -32,12 +32,6 @@ PRODUCT_SOURCES = (
     "guide/ru/quickstart/index.md", "guide/ru/reports/index.md",
     "guide/ru/saved-responses/index.md", "guide/ru/saved-web/index.md",
     "guide/ru/standards/index.md", "guide/ru/vision/index.md", "guide/ru/workspaces/index.md",
-    "guide/zh-cn/agents/index.md", "guide/zh-cn/ci/index.md", "guide/zh-cn/findings/index.md",
-    "guide/zh-cn/guided-assessment/index.md", "guide/zh-cn/index.md",
-    "guide/zh-cn/intelligence/index.md", "guide/zh-cn/quickstart/index.md",
-    "guide/zh-cn/reports/index.md", "guide/zh-cn/saved-responses/index.md",
-    "guide/zh-cn/saved-web/index.md", "guide/zh-cn/standards/index.md",
-    "guide/zh-cn/vision/index.md", "guide/zh-cn/workspaces/index.md",
 )
 HANDBOOK_CHAPTERS = {
     "FINDINGS.md": "findings",
@@ -319,7 +313,8 @@ def ReadArchivedGuide(root: Path, destination: Path, *,
             content = parser.Render().encode("utf-8")
 
             if (
-                guideCompatibility and name.startswith("guide/") and name.endswith("/index.html")
+                guideCompatibility and name.startswith(("guide/en/", "guide/ru/"))
+                and name.endswith("/index.html")
                 and name not in generatedGuide and name not in PRODUCT_SOURCES
                 and Path(name).with_suffix(".md").as_posix() not in PRODUCT_SOURCES
             ):

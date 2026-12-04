@@ -23,6 +23,7 @@ from fuzzy1337.kubernetes_inventory import (
 )
 from fuzzy1337.model import CanonicalModelJson, LocalModelStore, ModelProvenance
 from tests.kubernetes_helpers import (
+    FIXTURES,
     AcquireKubernetes,
     KubernetesPayload,
     KubernetesResource,
@@ -83,6 +84,8 @@ def SetKubernetesField(payload, path, value):
     ("max_bytes", 0), ("max_bytes", 1048577), ("max_bytes", True),
     ("max_resources", 0), ("max_resources", 129), ("max_containers", 17),
     ("max_entries", 33), ("max_relations", 2049), ("max_relations", 1.0),
+    ("max_endpoints_per_slice", 0), ("max_endpoints_per_slice", 1001),
+    ("max_endpoints_per_slice", True),
 ])
 def test_KubernetesLimitConstructorRejectsRelaxedOrNonintegerBudgets(field, value):
     """The caller cannot relax fixed quotas or substitute booleans/fractions."""
@@ -145,6 +148,10 @@ def test_KubernetesBoundedOriginalJsonDecoderRefusesMalformedAndExcessiveInput(r
     (("items", 11, "rules", 0, "verbs"), ["get", "get"]),
     (("items", 11, "rules", 0, "verbs"), ["Invalid"]),
     (("items", 11, "rules", 0, "resources"), ["pods//log"]),
+    (("items", 11, "rules", 0, "resources"), ["-inventory-records/status"]),
+    (("items", 11, "rules", 0, "resources"), ["inventory-records-/status"]),
+    (("items", 11, "rules", 0, "resources"), ["Inventory-records/status"]),
+    (("items", 11, "rules", 0, "resources"), ["i-" + "x" * 62]),
     (("items", 11, "rules", 0, "apiGroups"), ["invalid/group"]),
     (("items", 14, "roleRef", "apiGroup"), "wrong"),
     (("items", 14, "roleRef", "kind"), []),
@@ -171,7 +178,7 @@ def test_KubernetesSelectedMalformedSourceFailsWithoutPersistedMutation(context,
     assert LocalModelStore(context[0]).Open() == context[1], "Invalid source changed saved state"
 
 
-@pytest.mark.parametrize("kind", ["Secret", "ConfigMap", "Node", "EndpointSlice", [], None])
+@pytest.mark.parametrize("kind", ["Secret", "ConfigMap", "Node", "Endpoints", [], None])
 def test_KubernetesUnsupportedKindFailsBeforeAnyResourceNormalization(context, monkeypatch, kind):
     """Unsupported/Secret resources fail before normalization of any preceding valid items."""
 
@@ -187,6 +194,66 @@ def test_KubernetesUnsupportedKindFailsBeforeAnyResourceNormalization(context, m
 
     with pytest.raises(ValueError):
         ApplyKubernetes(context, payload)
+
+
+@pytest.mark.parametrize(("path", "value"), [
+    (("apiVersion",), "discovery.k8s.io/v1beta1"),
+    (("addressType",), "unknown"),
+    (("addressType",), None),
+    (("endpoints",), {}),
+    (("endpoints",), [{}] * 1001),
+    (("endpoints", 0), "not-an-object"),
+    (("endpoints", 0, "conditions"), []),
+    (("endpoints", 0, "conditions", "ready"), 1),
+    (("metadata", "labels", "kubernetes.io/service-name"), "not-a/literal-name"),
+], ids=["api-version", "address-type", "missing-address-type", "collection-type",
+        "collection-limit", "endpoint-type", "conditions-type", "readiness-type", "service-label"])
+def test_KubernetesMalformedEndpointSliceFactsRefuseWholeCandidate(context, path, value):
+    """Invalid selected fields and excessive slices refuse without persisting any model facts."""
+
+    payload = json.loads((FIXTURES / "kubernetes-endpoint-slices.owned.v1.json").read_bytes())
+    sliceRecord = KubernetesResource(payload, "EndpointSlice", "reviews-v4", "blue")
+    SetKubernetesField(sliceRecord, path, value)
+
+    with pytest.raises(ValueError):
+        ApplyKubernetes(context, payload)
+
+    assert LocalModelStore(context[0]).Open() == context[1], "Invalid slice changed saved state"
+
+
+def test_KubernetesEndpointSliceSupportsTheSpecifiedThousandEntryBound(context):
+    """Accept the API limit without treating an omitted readiness flag as a positive report."""
+
+    payload = json.loads((FIXTURES / "kubernetes-endpoint-slices.owned.v1.json").read_bytes())
+    sliceRecord = KubernetesResource(payload, "EndpointSlice", "reviews-v6", "blue")
+    sliceRecord["endpoints"] = [{"addresses": [f"2001:db8::{index:x}"]}
+                               for index in range(1, 1001)]
+    proposed, _ = ApplyKubernetes(context, payload)
+    entity = next(item for item in proposed.objects if item.attributes.get("name") == "reviews-v6")
+    assert entity.attributes["reported_endpoint_count"] == 1000 and (
+        entity.attributes["reported_readiness_counts"] == {
+            "ready": 0, "not_ready": 0, "unspecified": 1000,
+        }
+    ), "Bounded slice omitted declared entries or inferred readiness"
+
+
+def test_KubernetesEndpointSliceCallerBudgetRejectsTheSameOriginalAtLowerLimit(context):
+    """An explicit per-slice budget reaches the public import without changing general quotas."""
+
+    payload = json.loads((FIXTURES / "kubernetes-endpoint-slices.owned.v1.json").read_bytes())
+    sliceRecord = KubernetesResource(payload, "EndpointSlice", "reviews-v4", "blue")
+    sliceRecord["endpoints"] = sliceRecord["endpoints"][:2]
+    record, provenance = AcquireKubernetes(context, payload)
+    limits = KubernetesInventoryLimits(1024 * 1024, 128, 16, 32, 2048, max_endpoints_per_slice=2)
+
+    with pytest.raises(ValueError, match="selected collection exceeds its array budget"):
+        ApplyKubernetes(context, record=record, provenance=provenance,
+                        limits=replace(limits, max_endpoints_per_slice=1))
+
+    assert LocalModelStore(context[0]).Open() == context[1], "Excess slice changed saved state"
+    proposed, _ = ApplyKubernetes(context, record=record, provenance=provenance, limits=limits)
+    entity = next(item for item in proposed.objects if item.attributes.get("name") == "reviews-v4")
+    assert entity.attributes["reported_endpoint_count"] == 2, "Equal permitted slice size was lost"
 
 
 @pytest.mark.parametrize("collection", ["resource", "uid", "container", "owner", "subject",
@@ -341,6 +408,8 @@ def test_KubernetesFrozenMutationsAndSubclassOverridesFailBeforeOwningReads(cont
     record, provenance = AcquireKubernetes(context)
     limits = KubernetesInventoryLimits()
     object.__setattr__(limits, "max_entries", 33)
+    forgedSliceLimits = KubernetesInventoryLimits()
+    object.__setattr__(forgedSliceLimits, "max_endpoints_per_slice", 1001)
     forgedProvenance = replace(provenance)
     object.__setattr__(forgedProvenance, "run_reference", "")
     forgedRecord = replace(record)
@@ -354,7 +423,8 @@ def test_KubernetesFrozenMutationsAndSubclassOverridesFailBeforeOwningReads(cont
         raise AssertionError("Forged frozen contract reached owning reads")
 
     monkeypatch.setattr("fuzzy1337.kubernetes_inventory.LocalWorkspaceStore.Open", Refuse)
-    variants = [{"limits": limits}, {"limits": RelaxedLimits(max_entries=33)},
+    variants = [{"limits": limits}, {"limits": forgedSliceLimits},
+        {"limits": RelaxedLimits(max_entries=33)},
         {"provenance": forgedProvenance}, {"record": forgedRecord}, {"state": forgedState},
         {"provenance": RelaxedProvenance("inventory.kubernetes-list", "", provenance.observed_at,
             provenance.scope_reference, provenance.target_reference)}]
@@ -534,6 +604,38 @@ def test_KubernetesAbsentLabelsAndServiceSelectorsStayUnknownOrUnselected(contex
                    for edge in selected), "Empty Service selector selected Pods"
 
 
+@pytest.mark.parametrize(("field", "value"), [
+    ("apiVersion", "policy/v1beta1"),
+    ("spec", False),
+    ("minAvailable", -1),
+    ("minAvailable", 2_147_483_648),
+    ("minAvailable", True),
+    ("minAvailable", 1.0),
+    ("minAvailable", "1"),
+    ("minAvailable", "5.0%"),
+    ("minAvailable", "101%"),
+    ("minAvailable", "1000%"),
+    ("maxUnavailable", 0),
+    ("unhealthyPodEvictionPolicy", []),
+    ("unhealthyPodEvictionPolicy", "unknown-policy"),
+    ("selector", []),
+])
+def test_KubernetesInvalidDisruptionBudgetRefusesTheWholeCandidate(context, field, value):
+    """Malformed selected policy facts must not leave a partially saved model."""
+
+    payload = json.loads((FIXTURES / "kubernetes-disruption-budgets.owned.v1.json").read_bytes())
+    budget = KubernetesResource(payload, "PodDisruptionBudget", "filtered", "blue")
+    fields = budget if field in {"apiVersion", "spec"} else budget["spec"]
+    fields[field] = value
+
+    with pytest.raises(ValueError):
+        ApplyKubernetes(context, payload)
+
+    assert LocalModelStore(context[0]).Open() == context[1], (
+        "Malformed disruption budget changed the saved model"
+    )
+
+
 @pytest.mark.parametrize(("kind", "version"), [("StatefulSet", "apps/v1"),
     ("DaemonSet", "apps/v1"), ("ReplicaSet", "apps/v1"), ("Job", "batch/v1"),
     ("CronJob", "batch/v1")])
@@ -640,7 +742,12 @@ def test_KubernetesRoleBindingCanNominallyReferenceExportedClusterRole(context):
     assert edge.attributes["effective_permissions"] is None, "Nominal ClusterRole became a grant"
 
 
-def test_KubernetesUnknownSpecsEmptyRulesAndUnresolvedBackendsPreserveUnknown(context):
+@pytest.mark.parametrize(("ownerKind", "ownerVersion"), [
+    ("UnknownOwner", "apps/v1"), ("EndpointSlice", "discovery.k8s.io/v1"),
+])
+def test_KubernetesUnknownSpecsEmptyRulesAndUnresolvedBackendsPreserveUnknown(
+    context, ownerKind, ownerVersion,
+):
     """Missing sections stay unknown and no backend/owner/default ServiceAccount is synthesized."""
 
     payload = KubernetesPayload()
@@ -649,7 +756,7 @@ def test_KubernetesUnknownSpecsEmptyRulesAndUnresolvedBackendsPreserveUnknown(co
     KubernetesResource(payload, "Ingress", "web", "blue")["spec"] = {
         "defaultBackend": {"service": {"name": "missing", "port": {"number": 80}}}}
     pod = KubernetesResource(payload, "Pod", "web-one", "blue")
-    pod["metadata"]["ownerReferences"][0]["kind"] = "UnknownOwner"
+    pod["metadata"]["ownerReferences"][0].update({"kind": ownerKind, "apiVersion": ownerVersion})
     state, _ = ApplyKubernetes(context, payload)
     deployment = next(item for item in state.objects
                       if item.attributes.get("resource_kind") == "Deployment")

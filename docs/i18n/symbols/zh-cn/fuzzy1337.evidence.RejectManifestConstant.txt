@@ -1,7 +1,0 @@
-内部解析钩子在验证架构前拒绝 NaN 和无穷大。
-
-Args:
-    value: JSON 解析器遇到的非标准数值常量。
-
-Raises:
-    ValueError: 每次调用均抛出，因为此类常量不是有效的 JSON 数值。

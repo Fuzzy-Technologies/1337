@@ -50,11 +50,9 @@ outside that origin. The check covers the landing page and the
 and mobile viewports. It follows native keyboard language links between the
 reporting topics and verifies the destination locale, section anchor, and
 English fallback notice where applicable. It also checks keyboard controls and
-real search results.
-The checkpoint installs Ubuntu's CJK system fonts and verifies the platform font
-Chrome uses for the visible Chinese notice. The existing documentation evidence
-artifact includes the 24 screenshots, Chrome version, JUnit results, font proof,
-and bounded browser diagnostics for any failing cases.
+real search results. The documentation evidence artifact includes screenshots
+for both locales, the Chrome version, JUnit results, and bounded browser
+diagnostics for any failing cases.
 
 Build staged product sources with the official pinned `actions/jekyll-build-pages`
 action as the workflow does, or an equivalent installed GitHub Pages Jekyll stack:
@@ -91,9 +89,9 @@ full publication commit SHA.
 Source manifests are validated before reads: traversal, symlink components and
 paths outside the selected project are rejected. Canonical unit hashes, review
 accountability and locale states retain the upstream `fuzzy-doc-unit-v1`
-semantics. RU/zh-cn content currently uses visible English fallback; no approval
-is generated. Non-missing translation states are rejected by the initial renderer
-until reviewed translation selection is implemented.
+semantics. The Russian reference displays reviewed translations and labels
+English fallback where a translation awaits approval. Release locale validation
+requires current Russian coverage for each required English unit.
 
 PRs and `develop` build and validate without deployment permissions. Only a push
 to protected `master` can enter the `github-pages` deployment job, which depends

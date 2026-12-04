@@ -152,6 +152,25 @@ deletes evidence, removes someone else's writer lock or rolls back another
 owner's state. Separate model/workspace CAS does not promise one atomic global
 transaction.
 
+## Review retained Docker isolation declarations
+
+Select the exact Docker inspect acquisition returned by a successful workspace
+import. The review verifies the acknowledged manifest, raw bytes and current
+saved container memberships.
+
+```bash
+1337 runtime review-docker-isolation WORKSPACE --evidence sha256:MANIFEST --json
+```
+
+Rows retain the inspect array index and existing container, host containment
+and image-use references. A selected no-new-privileges, AppArmor or Seccomp
+option retains its original `SecurityOpt` list index. The recorded
+`AppArmorProfile` category stays separate from the requested option.
+Custom names, paths and profile contents stay in the original evidence.
+A missing list has `security_opt_recorded: false`. An empty recorded list
+has `security_opt_recorded: true` and null declarations. Effective isolation
+is reported as `not-assessed`. See [ADR 0178](adr/0178-retained-docker-isolation.md).
+
 ## Correlate a retained Docker inspect with a native scan
 
 Use the Internal SDK view with the exact original Docker inspect evidence
@@ -176,6 +195,30 @@ positions, containment and image-use references, and the original reported
 running, status and health fields. These fields describe the selected inspect
 acquisition. The same view supports the retained originals after workspace
 relocation. See [ADR 0165](adr/0165-retained-docker-image-use.md).
+
+## Correlate retained Kubernetes declarations with a native scan
+
+Select one acknowledged Kubernetes List, one successful native image scan
+completion and one literal `repository@sha256:…` declaration. Both originals
+must belong to the same saved workspace. Their original scopes may differ.
+
+```python
+from fuzzy1337.kubernetes_runtime_view import ViewRetainedKubernetesImageUse
+
+view = ViewRetainedKubernetesImageUse(
+    workspace_root, list_record_reference, scan_completion_record_reference,
+    repository_digest,
+)
+```
+
+The Internal SDK requires the exact repository and digest text in the original
+Kubernetes declaration and the scan stdout's `Metadata.RepoDigests`. It also
+requires the selected declarations, containment relations and original
+observations to remain attributable in the saved workspace. The view relates a
+Pod or workload template declaration to a provider-reported alias. The registry
+descriptor kind and running image remain unknown. The native receipt separately
+identifies its admitted config image. The result is bounded, read-only and
+portable after workspace relocation. See [ADR 0172](adr/0172-retained-kubernetes-image-declarations.md).
 
 ## Functional proof and remaining scope
 

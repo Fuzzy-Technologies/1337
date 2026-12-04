@@ -1,11 +1,12 @@
 # Original CycloneDX license-policy projection
 
 `fuzzy1337.cyclonedx_license_policy.EvaluateVerifiedCycloneDxLicenses` is an
-Internal opt-in SDK function for one retained CycloneDX 1.6 JSON inventory. It
+Internal opt-in SDK function for one retained CycloneDX JSON inventory. It
 evaluates original component license occurrences against an explicit
 caller-authored `LicensePolicy`. The default v1 profile accepts direct SDK
 originals. The explicitly selected owned v2 profile adds source acknowledgement
-roles for saved product imports. Both profiles are read-only SDK projections.
+roles for saved 1.6 product imports. A separate owned 1.7 profile reads the
+version-pinned 1.7 acquisition. All profiles are read-only SDK projections.
 
 Supply the existing owning `ModelState`, exact original `EvidenceRecord`,
 matching `ModelProvenance`, explicit `ImageIdentity`, workspace root and policy.
@@ -118,6 +119,26 @@ and installed CLI/SDK workflow exercise conflicting roles under aliases of the
 same package, exact original bytes, two explicit digest domains, relocated
 replay, unsupported choices and corrupted original refusal.
 
+## Owned CycloneDX 1.7 source profile
+
+Select `profile="cyclonedx-1.7-owned-license-policy-v1"` on the same SDK
+function. It requires the exact original product acquisition from
+`sbom import cyclonedx-1.7` and revalidates the complete
+[closed 1.7 inventory](SBOM_CYCLONEDX_IMPORT.md#supported-original-formats-and-fields).
+The 1.7 schema supports a license array containing both identifiers and
+expressions. They remain independent occurrences with
+original coordinates and optional source acknowledgement roles.
+[CycloneDX 1.7 JSON schema](https://cyclonedx.org/schema/bom-1.7.schema.json)
+
+The saved model retains only explicitly declared 1.7 occurrences as declaration
+assets. The independent policy projection also covers concluded and unclassified
+occurrences from the verified original. Omitted and empty arrays retain their
+distinct information states. A valid selected source can contain an unconfigured
+license atom or unsupported expression syntax. Those decisions stay unknown.
+The versioned inventory rejects unsupported choice fields, role values, or
+source shapes before returning any projection. Each owned version requires its
+own original product profile and acquisition identity.
+
 The original source ceiling is four MiB, with the existing finite JSON and
 4096-item array checks. The projection additionally permits at most 4096 rows:
 each license occurrence counts once, and each omitted/empty component counts
@@ -133,7 +154,7 @@ provenance, resource limits and read-only relocation with handwritten owned
 fixtures. Installed-package verification uses the same synthetic evidence
 workflow; it does not establish acceptance of an external publisher's SBOM.
 
-See [ADR 0129](adr/0129-verified-cyclonedx-license-policy.md) and
-[ADR 0171](adr/0171-owned-cyclonedx-license-acknowledgements.md) for the two
-source profiles, and
+See [ADR 0129](adr/0129-verified-cyclonedx-license-policy.md),
+[ADR 0171](adr/0171-owned-cyclonedx-license-acknowledgements.md) and
+[ADR 0179](adr/0179-owned-cyclonedx-17-inventory.md) for source profiles, and
 [ADR 0125](adr/0125-sbom-license-expression-policy.md) for the shared matcher.

@@ -12,6 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from fuzzy1337.path_rendering import Anchor
 from tests.contract.reachability_fixture import Fixture
 from tests.integration.test_path_command_workflow import Selected
 from tests.path_command_helpers import Files
@@ -49,6 +50,41 @@ def test_InstalledHtmlRetainsActualOriginalBarrierAndExactMachineOutput(tmp_path
         "synthetic-private-source-value" not in rendered.stdout
     ), (
         "Installed rendered graph lost its original barrier or exposed raw witnesses"
+    )
+    relation = fixture.relations["portal-identity"]
+    detail = re.search(f'<details id="{Anchor(relation.Reference())}" open>(.*?)</details>',
+                       rendered.stdout, re.DOTALL)
+    assert detail is not None, "The exact selected barrier lacks an inspectable proof panel"
+    panel = detail.group(1)
+    assert "<summary>BLOCKED · related-to</summary>" in panel and (
+        f'href="#{Anchor(relation.source_reference)}"' in panel
+        and f'href="#{Anchor(relation.target_reference)}"' in panel
+    ), "The original relation type, state or endpoint links were lost"
+    for label, identity in (
+        ("Assessment manifest", records[0].evidence_id),
+        ("Retained observation", fixture.observations["portal-identity"].Reference()),
+        ("Support manifest", fixture.records["portal-identity"].evidence_id),
+        ("Blocking control", fixture.objects["identity-control"].Reference()),
+        ("Retained observation", fixture.observations["identity-control"].Reference()),
+        ("Support manifest", fixture.records["identity-control"].evidence_id),
+    ):
+        assert f"{label} <code>{identity}</code>" in panel, (
+            "The barrier panel detached an original claim or control proof reference"
+        )
+
+    assert fixture.records["key-control"].evidence_id not in panel, (
+        "Proof from another selected barrier was incorrectly associated with this relation"
+    )
+    grouped = re.search(r'<nav id="selected-objects"[^>]*>(.*?)</nav>', rendered.stdout,
+                        re.DOTALL)
+    assert grouped is not None, "The installed artifact omitted native navigation by object kind"
+    nodeReferences = {fixture.objects[name].Reference() for name in (
+        "source", "portal", "identity", "billing", "event", "key", "detour",
+    )}
+    assert "<details><summary>asset (7)</summary>" in grouped.group(1) and set(re.findall(
+        r'<a href="#(detail-[0-9a-f]{64})">', grouped.group(1)
+    )) == {Anchor(reference) for reference in nodeReferences}, (
+        "Collapsible navigation changed the exact selected node set"
     )
     refused = Console([*arguments, "--html", "--json"])
     assert refused.returncode == 2 and "<!doctype" not in refused.stdout, (

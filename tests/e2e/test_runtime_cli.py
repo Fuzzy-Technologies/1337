@@ -93,11 +93,21 @@ def Import(parent, context, *, evidence_id=None, arguments=None, profile="docker
     return Console(parent, ["runtime", *selected, "--json"])
 
 
-def test_InstalledRuntimeConsolePreservesOwnedOracleRelocationReplayTriageAndReports(tmp_path):
+@pytest.mark.parametrize("multilineHealth", [False, True], ids=["original", "multiline-health"])
+def test_InstalledRuntimeConsolePreservesOwnedOracleRelocationReplayTriageAndReports(
+    tmp_path, multilineHealth,
+):
     """Actual public setup/import/export paths retain source custody and canonical SDK meanings."""
 
     context = ConsoleContext(tmp_path)
     root, basis, host, evidence, source = context
+
+    if multilineHealth:
+        payload = json.loads(source.read_bytes())
+        payload[0]["State"]["Health"]["Log"] = [{"ExitCode": 0,
+            "Output": "SYNTHETIC_MULTILINE_HEALTH_MARKER\n\tordinary diagnostics\n"}]
+        source.write_bytes(json.dumps(payload).encode("utf-8"))
+
     original = source.read_bytes()
     status, outcome = Import(tmp_path, context)
     assert status == 0 and outcome["status"] == "succeeded", "Registered owned import failed"
@@ -112,6 +122,9 @@ def test_InstalledRuntimeConsolePreservesOwnedOracleRelocationReplayTriageAndRep
         record.provenance.invocation_sha256 is None
     ), "Actual offline console fabricated provider detection or native execution"
     saved = LocalModelStore(root).Open()
+    assert b"SYNTHETIC_MULTILINE_HEALTH_MARKER" not in CanonicalModelJson(saved.ToDict()) and (
+        "SYNTHETIC_MULTILINE_HEALTH_MARKER" not in json.dumps(outcome)
+    ), "Ignored health output entered the saved model or terminal summary"
     oracle = json.loads((FIXTURES / "docker-inspect.oracle.v1.json").read_bytes())
     assert {"objects": len(saved.objects), "relations": len(saved.relations),
             "observations": len(saved.observations), "findings": len(Findings(saved))} == {
@@ -216,6 +229,81 @@ def test_InstalledRuntimeConsolePreservesOwnedOracleRelocationReplayTriageAndRep
             )
 
         assert b"SYNTHETIC_PRIVATE_MARKER" not in destination.read_bytes(), "Raw source leaked"
+        assert b"SYNTHETIC_MULTILINE_HEALTH_MARKER" not in destination.read_bytes(), (
+            "Raw health output entered the exported report"
+        )
+
+
+def test_InstalledDockerIsolationReviewsPortableAcknowledgedDeclarations(tmp_path):
+    """The actual console reviews exact retained bytes without exposing original values."""
+
+    context = ConsoleContext(tmp_path)
+    root, _, _, evidence, source = context
+    payload = json.loads(source.read_bytes())
+    primary = payload[0]
+    primary["AppArmorProfile"] = "SYNTHETIC_REPORTED_PROFILE"
+    primary["HostConfig"]["SecurityOpt"] = [
+        "label=SYNTHETIC_UNRELATED_OPTION",
+        "no-new-privileges",
+        "apparmor=docker-default",
+        'seccomp={"description":"SYNTHETIC_ORIGINAL_SELECTOR"}',
+    ]
+    payload.reverse()
+    original = json.dumps(payload).encode("utf-8")
+    source.write_bytes(original)
+    status, imported = Import(tmp_path, context)
+    assert status == 0 and imported["workspace_commit"] == "confirmed", (
+        "The Docker source must be acknowledged by the workspace before review"
+    )
+    record = evidence.Get(imported["evidence_id"])
+    assert evidence.Read(record.reference) == original, "The acknowledged original must stay exact"
+    before = {path.relative_to(root): path.read_bytes()
+              for path in root.rglob("*") if path.is_file()}
+    arguments = ["runtime", "review-docker-isolation", str(root), "--evidence",
+                 record.evidence_id, "--json"]
+    status, reviewed = Console(tmp_path, arguments)
+    assert status == 0 and reviewed["status"] == "succeeded", (
+        "The installed review command must accept the acknowledged Docker source"
+    )
+    view = reviewed["inventory"]
+    rows = view["containers"]
+    assert view["inspect_record_reference"] == record.evidence_id, (
+        "The review must identify the selected acquisition"
+    )
+    assert view["inspect_source_sha256"] == hashlib.sha256(original).hexdigest(), (
+        "The review must identify the original bytes"
+    )
+    assert view["container_count"] == 2 and view["effective_isolation"] == "not-assessed", (
+        "An inventory review must preserve both original rows without inferring isolation"
+    )
+    saved = LocalModelStore(root).Open()
+    containers = {item.attributes["container_id"]: item.Reference() for item in saved.objects
+                  if item.attributes.get("asset_type") == "container"}
+    assert [(row["source_index"], row["container_reference"]) for row in rows] == [
+        (0, containers["b" * 64]), (1, containers["a" * 64]),
+    ], "Presentation uses the saved source array order rather than sorted model order"
+    assert rows[0]["isolation"] == {
+        "security_opt_recorded": False, "no_new_privileges": None, "apparmor": None,
+        "seccomp": None, "reported_apparmor": None,
+    }, "An absent security option list must remain unknown"
+    assert rows[1]["isolation"] == {
+        "security_opt_recorded": True,
+        "no_new_privileges": {"source_index": 1, "value": True},
+        "apparmor": {"source_index": 2, "value": "docker-default"},
+        "seccomp": {"source_index": 3, "value": "custom"},
+        "reported_apparmor": "custom",
+    }, "Configured and reported categories must remain separate and retain original positions"
+    assert "SYNTHETIC_" not in json.dumps(reviewed), "Original option or profile text leaked"
+    moved = tmp_path / "Relocated Inspect Workspace"
+    root.rename(moved)
+    source.unlink()
+    arguments[2] = str(moved)
+    status, relocated = Console(tmp_path, arguments)
+    assert status == 0 and relocated == reviewed, "Relocation changed verified review facts"
+    assert before == {path.relative_to(moved): path.read_bytes()
+                      for path in moved.rglob("*") if path.is_file()}, (
+        "Read-only review changed acknowledged workspace, model or evidence bytes"
+    )
 
 
 @pytest.mark.parametrize("mode,expected,failure", [
@@ -506,6 +594,44 @@ def test_InstalledKubernetesRuntimePreservesOracleTriagePortableReplayAndUnknown
         assert b"owned-operator" not in destination.read_bytes(), "Raw Kubernetes identity leaked"
 
 
+def test_InstalledKubernetesRuntimeRetainsHyphenatedCustomResourceRules(tmp_path):
+    """The offline console imports nominal custom resource rules with exact original custody."""
+
+    context = ConsoleContext(tmp_path, profile="kubernetes-list")
+    root, _, cluster, evidence, source = context
+    payload = json.loads(source.read_bytes())
+    role = KubernetesResource(payload, "Role", "reader", "blue")
+    role["rules"].append({"apiGroups": ["inventory.example.invalid"], "verbs": ["get"],
+                          "resources": ["inventory-records/status", "inventory-records"]})
+    raw = json.dumps(payload).encode("utf-8")
+    source.write_bytes(raw)
+    status, imported = Import(tmp_path, context, profile="kubernetes-list")
+    assert status == 0 and all(imported[name] == "confirmed" for name in (
+        "acquisition_commit", "model_commit", "workspace_commit",
+    )), "A valid custom resource plural prevented the saved List import"
+    record = evidence.Get(imported["evidence_id"])
+    saved = LocalModelStore(root).Open()
+    retained = next(item for item in saved.objects if item.attributes.get("resource_kind") == "Role"
+                    and item.attributes["name"] == "reader")
+    assert {tuple(rule["resources"]) for rule in retained.attributes["nominal_rules"]} == {
+        ("inventory-records", "inventory-records/status"), ("pods",),
+    }, "The saved model lost nominal custom resource or core resource strings"
+    assert retained.attributes["effective_permissions"] is None and all(
+        part.evidence_references == (record.reference,) for part in retained.provenance
+    ), "The nominal Role lost its source or became an effective permission claim"
+    assert evidence.Read(record.reference) == raw, "Custom resource terms changed the source bytes"
+    moved = tmp_path / "Moved Custom Resource Workspace"
+    root.rename(moved)
+    source.unlink()
+    movedEvidence = RuntimeEvidenceStore(moved / "evidence", profile="kubernetes-list")
+    relocated = (moved, saved, cluster, movedEvidence, source)
+    status, replay = Import(tmp_path, relocated, evidence_id=record.evidence_id,
+                            profile="kubernetes-list")
+    assert status == 0 and replay["created"] == replay["updated"] == 0 and (
+        LocalModelStore(moved).Open() == saved and movedEvidence.Get(record.evidence_id) == record
+    ), "Relocated custom resource evidence must replay without importing new facts"
+
+
 def test_InstalledKubernetesIpv6RegistryImagesPreserveLiteralInventoryAndPortableReplay(tmp_path):
     """Two saved workloads keep exact IPv6/ordinary image text without registry or runtime facts."""
 
@@ -573,3 +699,159 @@ def test_InstalledKubernetesIpv6RegistryImagesPreserveLiteralInventoryAndPortabl
     assert LocalModelStore(moved).Open() == saved and relocated[3].Get(
         record.evidence_id
     ) == record, "Saved model and original manifest must survive portable rereading"
+
+
+def test_InstalledKubernetesDisruptionBudgetsRetainConfiguredFactsAndPortableReplay(tmp_path):
+    """The offline console preserves disruption budget facts and the policy/v1 selector oracle."""
+
+    context = ConsoleContext(tmp_path, profile="kubernetes-list")
+    root, _, cluster, evidence, source = context
+    raw = (FIXTURES / "kubernetes-disruption-budgets.owned.v1.json").read_bytes()
+    source.write_bytes(raw)
+    status, imported = Import(tmp_path, context, profile="kubernetes-list")
+    assert status == 0 and all(imported[name] == "confirmed" for name in (
+        "acquisition_commit", "model_commit", "workspace_commit",
+    )), f"Owned disruption budgets did not reach all storage owners: {imported}"
+    record = evidence.Get(imported["evidence_id"])
+    assert evidence.Read(record.reference) == raw and (
+        imported["source_sha256"] == hashlib.sha256(raw).hexdigest()
+        and record.provenance.source_version == "owned-kubernetes-list-v1"
+        and record.provenance.execution is None
+    ), "Offline import must preserve the original bytes and source identity"
+    saved = LocalModelStore(root).Open()
+    resources = {item.Reference(): item for item in saved.objects
+                 if item.attributes.get("asset_type") == "kubernetes-resource"}
+    budgets = {key: item for key, item in resources.items()
+               if item.attributes["resource_kind"] == "PodDisruptionBudget"}
+    assert {item.attributes["name"]: (
+        item.attributes["configured_min_available"], item.attributes["configured_max_unavailable"],
+        item.attributes["configured_unhealthy_pod_eviction_policy"],
+    ) for item in budgets.values()} == {
+        "filtered": ("0075%", None, "AlwaysAllow"),
+        "namespace-wide": (None, 0, "IfHealthyBudget"),
+        "explicit-null": (1, None, None), "unset-selector": (None, "100%", None),
+    }, "Configuration must preserve literal percentages, explicit zero and omitted values"
+    assert len(budgets) == 4 and all(item.identity.kind is ObjectKind.ASSET and (
+        item.attributes["effective_enforcement"] is None
+        and tuple(part.evidence_references for part in item.provenance) == ((record.reference,),)
+    ) for item in budgets.values()), "Budget facts must remain original and descriptive"
+    matches = [edge for edge in saved.relations if edge.source_reference in budgets
+               and edge.attributes["association"] == "configured-pod-selector-match"]
+    assert len(matches) == 4 and {
+        (budgets[edge.source_reference].attributes["name"],
+         resources[edge.target_reference].attributes["namespace"],
+         resources[edge.target_reference].attributes["name"]) for edge in matches
+    } == {
+        ("filtered", "blue", "reviews"), ("namespace-wide", "blue", "reviews"),
+        ("namespace-wide", "blue", "worker"), ("namespace-wide", "blue", "no-labels"),
+    }, "Policy/v1 selector behavior must follow the independent same-namespace oracle"
+    assert all(edge.attributes["effective_enforcement"] is None and (
+        tuple(part.evidence_references for part in edge.provenance) == ((record.reference,),)
+    ) for edge in matches) and not Findings(saved), (
+        "Selector matches must remain original configured associations"
+    )
+
+    moved = tmp_path / "Moved Disruption Budget Workspace"
+    root.rename(moved)
+    source.unlink()
+    movedEvidence = RuntimeEvidenceStore(moved / "evidence", profile="kubernetes-list")
+    relocated = (moved, saved, cluster, movedEvidence, source)
+    before = {path.relative_to(moved): path.read_bytes()
+              for path in moved.rglob("*") if path.is_file()}
+    status, replay = Import(tmp_path, relocated, evidence_id=record.evidence_id,
+                            profile="kubernetes-list")
+    assert status == 0 and replay["created"] == replay["updated"] == 0 and before == {
+        path.relative_to(moved): path.read_bytes() for path in moved.rglob("*") if path.is_file()
+    }, "Retained replay must preserve the exact relocated model and evidence owners"
+    assert LocalModelStore(moved).Open() == saved and movedEvidence.Get(record.evidence_id) == (
+        record
+    ), "Relocated model and evidence must be readable under the same source identity"
+    version = ReachabilityModelVersion.FromModel(saved)
+    claims = ReadReachabilityClaims(saved, (), workspace_root=moved,
+        expected_model_version=version, context_reference="owned-disruption-budget-console",
+        scope_reference="scope:owned", at="2026-10-14T23:59:59Z")
+    reachability = ProjectReachability(saved, tuple(edge.Reference() for edge in matches), claims,
+                                       expected_model_version=version)
+    assert len(reachability.transitions) == 4 and all(
+        item.state is ReachabilityState.UNKNOWN for item in reachability.transitions
+    ), "Saved configuration alone cannot assess physical reachability"
+
+    destination = tmp_path / "disruption-budget-report.json"
+    status, exported = Console(tmp_path, ["report", "export", str(moved), "--format", "json",
+        "--output", str(destination), "--json"])
+    assert status == 0 and exported["output_published"] is True, "Offline export failed"
+    report = destination.read_bytes()
+    assert json.loads(report)["model"] == saved.ToDict(), "The report must include the budgets"
+    assert all(marker in raw and marker not in report for marker in (
+        b"fixture-only-app", b"fixture-only-note", b"disruptionsAllowed",
+    )), "Raw labels, annotations or budget status entered the report"
+
+
+def test_InstalledKubernetesEndpointSlicesRetainCountsServiceLinksAndPortableReplay(tmp_path):
+    """The offline console keeps declared readiness, service links and original custody."""
+
+    context = ConsoleContext(tmp_path, profile="kubernetes-list")
+    root, _, cluster, evidence, source = context
+    raw = (FIXTURES / "kubernetes-endpoint-slices.owned.v1.json").read_bytes()
+    source.write_bytes(raw)
+    status, imported = Import(tmp_path, context, profile="kubernetes-list")
+    assert status == 0 and all(imported[name] == "confirmed" for name in (
+        "acquisition_commit", "model_commit", "workspace_commit",
+    )), f"Owned EndpointSlice List must reach every storage acknowledgement: {imported}"
+    record = evidence.Get(imported["evidence_id"])
+    assert record.provenance.source_version == "owned-kubernetes-list-v1" and (
+        evidence.Read(record.reference) == raw
+    ), "EndpointSlice records must retain original bytes and the existing profile identity"
+    saved = LocalModelStore(root).Open()
+    resources = {item.Reference(): item for item in saved.objects
+                 if item.attributes.get("asset_type") == "kubernetes-resource"}
+    slices = {key: item for key, item in resources.items()
+              if item.attributes["resource_kind"] == "EndpointSlice"}
+    reported = {item.attributes["name"]: (
+        item.attributes["reported_address_type"], item.attributes["reported_endpoint_count"],
+        item.attributes["reported_readiness_counts"],
+    ) for item in slices.values()}
+    assert reported == {
+        "reviews-v4": ("IPv4", 4, {"ready": 1, "not_ready": 1, "unspecified": 2}),
+        "reviews-v6": ("IPv6", 0, {"ready": 0, "not_ready": 0, "unspecified": 0}),
+        "unresolved-v6": ("IPv6", None, None),
+        "unlabelled": ("FQDN", 1, {"ready": 0, "not_ready": 1, "unspecified": 0}),
+    }, "Readiness counts must distinguish explicit flags, empty collections and unknowns"
+    assert len(resources) == 9 and all(item.attributes["physical_reachability"] is None and (
+        item.identity.kind is ObjectKind.ASSET
+        and tuple(part.evidence_references for part in item.provenance) == ((record.reference,),)
+    ) for item in slices.values()), "Slice inventory must keep canonical original attribution"
+    links = [edge for edge in saved.relations
+             if edge.attributes["association"] == "declared-service-endpoint-slice"]
+    assert {(resources[edge.source_reference].attributes["namespace"],
+             resources[edge.source_reference].attributes["name"],
+             slices[edge.target_reference].attributes["name"]) for edge in links} == {
+        ("blue", "reviews", "reviews-v4"), ("blue", "reviews", "reviews-v6"),
+    }, "Slice Service links must resolve only complete same-namespace source coordinates"
+    assert len(links) == 2 and all(edge.attributes["physical_reachability"] is None and (
+        tuple(part.evidence_references for part in edge.provenance) == ((record.reference,),)
+    ) for edge in links), "Service links must retain source provenance and unknown reachability"
+    assert not Findings(saved), "Declared readiness must not become a finding"
+
+    moved = tmp_path / "Moved Slice Workspace"
+    root.rename(moved)
+    source.unlink()
+    movedEvidence = RuntimeEvidenceStore(moved / "evidence", profile="kubernetes-list")
+    relocated = (moved, saved, cluster, movedEvidence, source)
+    before = {path.relative_to(moved): path.read_bytes()
+              for path in moved.rglob("*") if path.is_file()}
+    status, replay = Import(tmp_path, relocated, evidence_id=record.evidence_id,
+                            profile="kubernetes-list")
+    assert status == 0 and replay["created"] == replay["updated"] == 0 and before == {
+        path.relative_to(moved): path.read_bytes() for path in moved.rglob("*") if path.is_file()
+    }, "Relocated replay must preserve the evidence, workspace and model bytes"
+
+    destination = tmp_path / "slice-report.json"
+    status, exported = Console(tmp_path, ["report", "export", str(moved), "--format", "json",
+        "--output", str(destination), "--json"])
+    assert status == 0 and exported["output_published"] is True, "Offline export failed"
+    report = destination.read_bytes()
+    assert json.loads(report)["model"] == saved.ToDict(), "The report must include the saved slices"
+    assert all(marker in raw and marker not in report for marker in (
+        b"private-slice-", b"192.0.2.61",
+    )), "Raw endpoint addressing or topology entered the report"

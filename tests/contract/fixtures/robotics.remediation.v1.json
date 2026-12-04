@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "case": "baseline",
+      "requires_approval": false,
+      "approved": false,
+      "controller_outcome": "applied",
+      "indicator_initially_lit": false,
+      "indicator_finally_lit": true
+    },
+    {
+      "case": "approval-required",
+      "requires_approval": true,
+      "approved": false,
+      "controller_outcome": "approval-required",
+      "indicator_initially_lit": false,
+      "indicator_finally_lit": false
+    },
+    {
+      "case": "approved-control",
+      "requires_approval": true,
+      "approved": true,
+      "controller_outcome": "applied",
+      "indicator_initially_lit": false,
+      "indicator_finally_lit": true
+    }
+  ],
+  "expected_relations": [
+    ["related-to", "build-artifact/indicator-build", "robotics/firmware/indicator-firmware"],
+    ["deployed-on", "robotics/firmware/indicator-firmware", "robotics/compute-unit/indicator-compute"],
+    ["deployed-on", "robotics/middleware-node/maintenance-observer", "robotics/compute-unit/indicator-compute"],
+    ["declared-trust", "robotics/compute-unit/indicator-compute", "robotics/trust-identity/bench-identity"],
+    ["publishes-to", "robotics/middleware-node/maintenance-observer", "robotics/topic/maintenance-topic"],
+    ["declared-communication", "robotics/middleware-node/maintenance-observer", "robotics/control-channel/maintenance-channel"],
+    ["declared-control", "robotics/control-channel/maintenance-channel", "robotics/controller/indicator-controller"],
+    ["declared-control", "robotics/safety-control/approval-condition", "robotics/controller/indicator-controller"],
+    ["declared-control", "robotics/controller/indicator-controller", "robotics/actuator/virtual-actuator"],
+    ["declared-physical-influence", "robotics/actuator/virtual-actuator", "robotics/physical-component/virtual-indicator"]
+  ]
+}

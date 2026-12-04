@@ -79,9 +79,11 @@ rule.
 Projection and preflight consume closed immutable producer records and check
 their internal consistency. Changing an operation target without changing its
 concrete template, or changing global workspace/source annotations while leaving
-operations unchanged, fails explicitly. These checks preserve attribution;
-they do not authenticate supplied source bytes or turn descriptive records into
-execution authority.
+operations unchanged, fails explicitly. Projection requires the retained
+operation, argument and input-field positions to match their declared arrays
+inside one schema envelope. Reopen and replay the retained source to check
+those coordinates against the original bytes. Execution authority remains
+with the existing scope and runtime owners.
 
 Limits are 512 KiB source, 10000 JSON nodes, depth 24, 128 named types, 32 root
 operations, 32 argument/input/enum members, wrapper and generated depth 8,
@@ -165,3 +167,24 @@ after an earlier model commit. No cross-store atomic transaction is claimed.
 
 See [ADR 0081](adr/0081-owned-offline-graphql-product-import.md). Python command
 helpers are Internal; SDK parsing/projection and request schemas are unchanged.
+
+## Review a retained SDL schema
+
+When introspection is unavailable, use an owned schema in SDL format. Install the
+`graphql-sdl` extra to enable the optional GraphQL-core parser. An acquisition in
+the existing evidence store must use role `graphql-sdl`, media type `text/plain`
+and source ID `inventory.graphql-sdl`. Register both its evidence reference and
+manifest ID in the workspace with the original scope reference, as described in
+[ADR 0174](adr/0174-retained-graphql-sdl.md).
+
+```text
+1337 --json api review-graphql-sdl OWNED_WORKSPACE --evidence sha256:ORIGINAL_MANIFEST_DIGEST
+```
+
+The view reports query, mutation and subscription root fields with their named
+types, list and nullability wrappers, argument names, default presence and
+one-based coordinates in the original UTF-8 schema. The original acquisition
+ID and content SHA-256 support verification after workspace relocation. The
+view omits descriptions, directive values, default literals and request bodies.
+The command reads the registered source and scope, and leaves the saved owners
+untouched. It reports `dependency` when the parser extra is unavailable.
