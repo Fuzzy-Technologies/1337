@@ -34,7 +34,6 @@ WORKSPACE_ROUTE = "api/fuzzy1337.workspace/"
 REPORTING_ROUTE = "api/fuzzy1337.reporting/"
 REPORTING_SOURCE = Path("api/fuzzy1337.reporting.md")
 SYMBOL = "fuzzy1337.workspace.LocalWorkspaceStore.Open"
-CHINESE_FONT = "Noto Sans CJK SC"
 PALETTES = {
     "slate": {"page": "rgb(7, 9, 13)", "highlight": "rgb(32, 51, 63)"},
     "default": {"page": "rgb(244, 248, 250)", "highlight": "rgb(211, 234, 241)"},
@@ -261,34 +260,30 @@ def CheckReportLanguageSwitch(
 
     from playwright.sync_api import expect
 
-    destinations = {"en": ("ru", "zh-cn"), "ru": ("zh-cn", "en"), "zh-cn": ("en", "ru")}
+    targetLocale = "ru" if locale == "en" else "en"
 
     if width == 360:
-        targetLocale = destinations[locale][0]
         fragment = "inspect-a-saved-model-revision"
 
     else:
-        targetLocale = destinations[locale][1]
         fragment = "verify-linked-evidence"
 
     canonical, localized = reportSources
     source = localized.get(targetLocale, canonical)
     heading = re.search(rf"^## (.+?) +\{{ *#{fragment} *\}} *$", source, re.MULTILINE)
     assert heading, f"The {targetLocale} source must keep the stable {fragment} section"
-    language = "zh-CN" if targetLocale == "zh-cn" else targetLocale
-    targetLanguage = "zh" if targetLocale == "zh-cn" else targetLocale
     destination = f"{latest}{targetLocale}/{REPORTING_ROUTE}#{fragment}"
     page.goto(f"{latest}{locale}/{REPORTING_ROUTE}#{fragment}")
     # A deep link starts the browser's tab order at the anchored content.
     page.locator(".md-select button").focus()
-    alternate = page.locator(f'.md-select__link[hreflang="{language}"]')
+    alternate = page.locator(f'.md-select__link[hreflang="{targetLocale}"]')
     FocusReferenceControl(page, alternate)
     expect(alternate).to_have_css("background-color", PALETTES[scheme]["highlight"])
     page.keyboard.press("Enter")
     expect(page).to_have_url(destination)
-    expect(page.locator("html")).to_have_attribute("lang", targetLanguage)
+    expect(page.locator("html")).to_have_attribute("lang", targetLocale)
     expect(page.locator('.md-select__link[aria-current="page"]')).to_have_attribute(
-        "hreflang", language,
+        "hreflang", targetLocale,
     )
     CheckViewport(page, width)
     target = page.locator(f'.md-content h2:target[id="{fragment}"]')
@@ -318,38 +313,6 @@ def CheckMobileDrawer(page: Page, highlight: str) -> None:
     title = nested.locator(":scope > nav > label.md-nav__title")
     expect(title).to_be_in_viewport()
     expect(title).to_have_css("background-color", highlight)
-
-
-def CheckChineseGlyphs(page: Page, prefix: str) -> None:
-    """Prove that the visible Chinese notice uses a real system font for its Han glyphs."""
-
-    from playwright.sync_api import expect
-
-    selector = ".md-content .admonition.note > p:not(.admonition-title)"
-    notice = page.locator(selector).first
-    expect(notice).to_be_in_viewport()
-    characters = len(re.findall(r"[\u4e00-\u9fff]", notice.inner_text()))
-    assert characters, "The visible fallback notice must contain Chinese text"
-    client = page.context.new_cdp_session(page)
-
-    try:
-        client.send("DOM.enable")
-        client.send("CSS.enable")
-        document = client.send("DOM.getDocument")["root"]["nodeId"]
-        match = client.send("DOM.querySelector", {"nodeId": document, "selector": selector})
-        node = match["nodeId"]
-        fonts = client.send("CSS.getPlatformFontsForNode", {"nodeId": node})["fonts"]
-
-    finally:
-        client.detach()
-
-    (OUTPUT / f"{prefix}-fonts.json").write_text(json.dumps({
-        "chineseCharacters": characters, "platformFonts": fonts,
-    }, indent=2) + "\n", encoding="utf-8")
-    glyphs = sum(font["glyphCount"] for font in fonts if (
-        font["familyName"] == CHINESE_FONT and not font["isCustomFont"]
-    ))
-    assert glyphs >= characters, f"The visible notice's Han glyphs must use {CHINESE_FONT}"
 
 
 def WriteBrowserDiagnostics(page: Page, prefix: str, phase: str) -> None:
@@ -388,7 +351,7 @@ def WriteBrowserDiagnostics(page: Page, prefix: str, phase: str) -> None:
 
 
 @pytest.mark.timeout(50)
-@pytest.mark.parametrize("locale", ("en", "ru", "zh-cn"))
+@pytest.mark.parametrize("locale", ("en", "ru"))
 @pytest.mark.parametrize("scheme", ("slate", "default"), ids=("dark", "light"))
 @pytest.mark.parametrize(("width", "height"), ((1440, 900), (360, 800)), ids=("desktop", "mobile"))
 def test_ApiReferenceBrowserEvidence(
@@ -451,11 +414,6 @@ def test_ApiReferenceBrowserEvidence(
             phase = "skip link keyboard navigation"
             page.goto(home)
             expect(page.locator("body")).to_have_attribute("data-md-color-scheme", scheme)
-
-            if locale == "zh-cn":
-                phase = "Chinese system font coverage"
-                CheckChineseGlyphs(page, prefix)
-                phase = "skip link keyboard navigation"
 
             CheckKeyboardSkipLink(page)
 

@@ -28,7 +28,6 @@ TRANSLATED_PROSE = {
         "\u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0441\u043e\u0445\u0440\u0430\u043d"
         "\u0451\u043d\u043d\u044b\u0439 \u043e\u0442\u0447\u0451\u0442."
     ),
-    "zh-cn": "读者可以打开保存的报告。",
 }
 RUSSIAN_REFERENCE = "\u0421\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a"
 
@@ -176,14 +175,9 @@ def test_ReleaseRejectsMissingWrongLanguageAndExplicitFallback(tmp_path: Path) -
     """Emit the route and reason for missing, incorrectly labelled, and fallback content."""
 
     PublishedLocaleFixture(tmp_path)
-    (tmp_path / "guide/zh-cn/quickstart/index.html").unlink()
+    (tmp_path / "guide/ru/quickstart/index.html").unlink()
     (tmp_path / "ru/index.html").write_text(
         '<html lang="en"><main><p>English without any translated text.</p></main></html>',
-        encoding="utf-8",
-    )
-    (tmp_path / "api/0.5.0/zh-cn/index.html").write_text(
-        '<html lang="zh-CN"><main><p>读者可以打开保存的报告。</p>'
-        '<div data-api-docstring-status="fallback"><p>Visible fallback.</p></div></main></html>',
         encoding="utf-8",
     )
     (tmp_path / "api/latest/ru/index.html").write_text(
@@ -202,10 +196,9 @@ def test_ReleaseRejectsMissingWrongLanguageAndExplicitFallback(tmp_path: Path) -
 
     diagnostics = str(error.value)
     expected = (
-        "guide/zh-cn/quickstart/index.html: missing zh-cn",
+        "guide/ru/quickstart/index.html: missing ru",
         "ru/index.html: expected ru language metadata",
         "ru/index.html: no ru script in main content",
-        "api/0.5.0/zh-cn/index.html: visible English fallback",
         "api/0.5.0/ru/index.html: visible English fallback",
         "api/latest/ru/index.html: visible English fallback",
     )
@@ -266,7 +259,7 @@ def test_AllLocalesUseBoundedOfflineBrowser(
     monkeypatch.setattr(subprocess, "run", Run)
     evidence = VerifyDocumentationRender(tmp_path, "reviewed-chromium")
     assert set(evidence) == set(LOCALES), "A locale lacked real rendering proof"
-    assert len(calls) == 3, "Every locale must pass the external renderer"
+    assert len(calls) == len(LOCALES), "Every locale must pass the external renderer"
 
     for command, options in calls:
         assert command[0] == "reviewed-chromium", "Renderer executable was silently changed"

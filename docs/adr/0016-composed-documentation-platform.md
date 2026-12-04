@@ -6,7 +6,7 @@ Accepted design; implementation and publication require their own validated PRs.
 
 ## Context
 
-1337 already has a Jekyll product site with English, Russian, and Chinese pages.
+1337 already has a Jekyll product site for its product documentation.
 Those pages communicate product identity, vision, and maturity. Replacing them
 with an API theme would discard a useful presentation boundary. Python source
 needs a separate reference that can be checked against the packaged contracts
@@ -23,19 +23,18 @@ reference built with MkDocs, Material, and mkdocstrings/Griffe. Compose both bui
 outputs into one GitHub Pages artifact. The site base path remains `/1337`; the
 API routes below are relative to that base path:
 
-| Locale  | API route            | Content authority                        |
-| ------- | -------------------- | ---------------------------------------- |
-| `en`    | `/api/latest/en/`    | Canonical English source                 |
-| `ru`    | `/api/latest/ru/`    | Approved translation or English fallback |
-| `zh-cn` | `/api/latest/zh-cn/` | Approved translation or English fallback |
+| Locale | API route         | Content authority                        |
+| ------ | ----------------- | ---------------------------------------- |
+| `en`   | `/api/latest/en/` | Canonical English source                 |
+| `ru`   | `/api/latest/ru/` | Approved translation or English fallback |
 
 `latest` refers to documentation built from the accepted publication commit;
 it must not claim that unreleased `develop` capabilities are already released.
 Locale slugs in the API do not rename existing product-site URLs.
-1337 selects `zh-cn` as its explicit project locale key, matching the existing
-site route; this is a declared project input rather than a silent alias of
-FuzzyRoutines' `zh-CN` key. Stable unit identities, canonical hash serialization,
-approval model, and fallback semantics retain the blueprint contracts.
+English is the default. Russian adapts the canonical content. Retired current
+locale routes redirect to English. Stable unit identities, canonical hash
+serialization, the approval model, and fallback semantics retain the blueprint
+contracts.
 
 The source and build requirements are normative in
 [Source Documentation Contract](../SOURCE_DOCUMENTATION.md):

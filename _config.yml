@@ -47,8 +47,3 @@ defaults:
     values:
       utility_label: "Справочник API и оформление"
       light_label: "Светлая тема"
-  - scope:
-      path: "guide/zh-cn"
-    values:
-      utility_label: "API 参考与外观"
-      light_label: "浅色主题"

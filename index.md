@@ -13,7 +13,6 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <div class="language-switch" aria-label="Language">
 <a class="lang-button active" href="{{ '/' | relative_url }}" aria-current="page">EN</a>
 <a class="lang-button" href="{{ '/ru/' | relative_url }}">RU</a>
-<a class="lang-button" href="{{ '/zh-cn/' | relative_url }}">简中</a>
 </div>
 <a class="brand-button" href="https://fuzzy-technologies.com/">Fuzzy Technologies ↗</a>
 </nav>

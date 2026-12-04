@@ -20,13 +20,15 @@ The requested stable numeric version must match package metadata. Every route
 gets its own site URL, language navigation, relative assets, search and sitemap.
 The existing 180-second renderer allowance remains for latest alone; two
 independent channels receive a finite 360-second allowance.
-Release source links select the exact `v0.3.0` tag. English remains canonical;
-RU/zh-cn remain visibly marked English fallback where translation is missing.
+Release source links select the exact `v0.3.0` tag. English remains canonical.
+The Russian edition visibly labels English fallback where translation is missing.
 
 An immutable artifact requires committed reviewed source inputs. Embedded
 `api-version-provenance.json` schema 1 binds version, commit, tree, commit-derived
-source epoch, `/1337` mount, three locales and the complete generated file digest
-inventory. A reproducible regular-files-only USTAR/gzip archive retains those
+source epoch, `/1337` mount, the edition's locale set and the complete generated
+file digest inventory. New renders use EN/RU. The published 0.3.0 and 0.4.0
+manifests and archive bytes retain their original three locales.
+A reproducible regular-files-only USTAR/gzip archive retains those
 original bytes, with fixed metadata and no host paths. Its separate transfer
 manifest binds archive filename, SHA-256, size and embedded provenance digest.
 
@@ -103,8 +105,8 @@ and declare the frozen guide as canonical. Current reviewed pages take precedenc
   creation and verified archive attachment. If interrupted there, restore the
   assets from the exact accepted master run, then retry the publication; do not
   rebuild different source or replace the immutable route.
-- Source-only tests use small static fixtures, including both channels and all
-  three locales. They prove route, archive and refusal contracts without claiming
+- Source-only tests use small static fixtures for EN/RU renders and retained
+  three-locale archives. They prove route, archive and refusal contracts without claiming
   an actual release, deployment or full-reference acceptance.
 - Full exact-release builds, final rendered branding checks, accepted master CI,
   tag/asset transfer and public URL verification remain release gates.

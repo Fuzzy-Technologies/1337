@@ -24,8 +24,8 @@ disabled. An import tripwire rejects every attempt to import `fuzzy1337`.
 Installed wheel sources are the only configured Python-handler paths; every Python
 source byte must match the reviewed checkout before rendering.
 
-Outputs are `_build/api-reference/en/`, `_build/api-reference/ru/`, and
-`_build/api-reference/zh-cn/`. `_build/docs/api-build.json` records deterministic
+Outputs are `_build/api-reference/en/` and `_build/api-reference/ru/`.
+`_build/docs/api-build.json` records deterministic
 file digests, page counts, and runtime-import evidence. Search output, module
 anchors, statically analyzed source blocks, local resources, cross-page anchors,
 every inventoried public symbol anchor, and formula rendering resources are
@@ -34,9 +34,9 @@ mandatory output gates.
 The reference opens in the dark palette by default, regardless of the operating
 system's appearance. The header includes a light/dark toggle; the browser remembers
 the reader's explicit choice. Its language selector links directly to the current
-page in English, Russian and Simplified Chinese within the selected edition.
+page in English and Russian within the selected edition.
 Latest topic links resolve relative to the displayed page. They work on the
-published site or when the three locales are mounted together for an offline
+published site or when both locales are mounted together for an offline
 preview. With JavaScript enabled, the links also carry the active section or
 symbol fragment. The generated 404 page retains its canonical language-root
 links so recovery is independent of the depth of the missing URL.
@@ -77,8 +77,8 @@ Review English changes before updating the matching unit's `sourceHash` in
 `docs/i18n/units.toml`. The inherited `fuzzy-doc-unit-v1` hash binds identity,
 kind, signature, and source body. Path changes preserve stable page IDs.
 
-The builder selects approved Russian and Simplified Chinese authored pages
-and generated descriptions independently. English fallback markers identify
+The builder selects approved Russian authored pages and generated descriptions
+independently. English fallback markers identify
 individual descriptions awaiting approval, including inside partially
 translated API pages. Canonical signatures, source panels, and anchors are
 preserved. The [source documentation contract](../SOURCE_DOCUMENTATION.md#localization-and-provenance)
@@ -86,7 +86,7 @@ defines the per-symbol translation format and review metadata.
 
 Search accepts canonical Python module and fully qualified symbol names in
 every locale. Results link to the original module page or symbol section.
-The latest Russian and Simplified Chinese indexes also recognize terms from the
+The latest Russian index also recognizes terms from the
 API overview for opening a workspace, verifying evidence, reviewing findings and
 exporting a report. Maintain these phrases in `latestApiSearchTerms` in
 `docs/i18n/project.toml` using the inventoried module or symbol as the key.

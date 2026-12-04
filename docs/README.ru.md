@@ -1,6 +1,6 @@
 # 1337 Security Workbench
 
-[English](../README.md) · **Русский** · [简体中文](README.zh-cn.md)
+[English](../README.md) · **Русский**
 
 ![1337 Security Workbench от Fuzzy Technologies](https://fuzzy-technologies.com/1337/static/images/1337-logo.png)
 

@@ -14,27 +14,34 @@ from tools import release_delivery as delivery
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize(("version", "locales"), [
+    ("0.3.0", ["en", "ru", "zh-cn"]),
+    ("0.5.0", ["en", "ru"]),
+])
 @pytest.mark.parametrize("fault", [None, "source-tree", "archive-bytes"])
-def test_ReleaseConsumesActualSharedVersionTransferWithoutRendering(tmp_path, fault):
+def test_ReleaseConsumesActualSharedVersionTransferWithoutRendering(
+    tmp_path, fault, version, locales,
+):
     """Verify a finite marked archive through both real modules and refuse changed source/bytes."""
 
-    source = {"version": "0.3.0", "commit": "a" * 40, "tree": "b" * 40,
+    source = {"version": version, "commit": "a" * 40, "tree": "b" * 40,
               "source_date_epoch": 1790000000}
     files = {f"{locale}/index.html": b"<!doctype html><html><body>marked fixture</body></html>"
-             for locale in ("en", "ru", "zh-cn")}
+             for locale in locales}
     inventory = {name: hashlib.sha256(raw).hexdigest() for name, raw in files.items()}
     provenance = {"schema_version": 1, "version": source["version"], "revision": source["commit"],
-        "tree": source["tree"], "base_path": "/1337", "locales": ["en", "ru", "zh-cn"],
+        "tree": source["tree"], "base_path": "/1337", "locales": locales,
         "source_date_epoch": source["source_date_epoch"], "files": inventory,
         "artifact_sha256": hashlib.sha256(json.dumps(inventory, sort_keys=True,
             separators=(",", ":")).encode()).hexdigest()}
     original = json.dumps(provenance, sort_keys=True).encode()
     files["api-version-provenance.json"] = original
-    archive = tmp_path / "1337-0.3.0-api-docs.tar.gz"
+    stem = f"1337-{version}-api-docs"
+    archive = tmp_path / (stem + ".tar.gz")
 
     with tarfile.open(archive, "w:gz", format=tarfile.USTAR_FORMAT) as stream:
         for name, raw in sorted(files.items()):
-            member = tarfile.TarInfo("0.3.0/" + name)
+            member = tarfile.TarInfo(f"{version}/{name}")
             member.size = len(raw)
             member.mtime = source["source_date_epoch"]
             stream.addfile(member, io.BytesIO(raw))
@@ -43,7 +50,7 @@ def test_ReleaseConsumesActualSharedVersionTransferWithoutRendering(tmp_path, fa
                 if key not in {"files", "artifact_sha256"}}
     transfer.update(filename=archive.name, sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),
         size_bytes=archive.stat().st_size, provenance_sha256=hashlib.sha256(original).hexdigest())
-    delivery.WriteJson(tmp_path / "1337-0.3.0-api-docs.manifest.json", transfer)
+    delivery.WriteJson(tmp_path / (stem + ".manifest.json"), transfer)
 
     if fault == "source-tree":
         source["tree"] = "c" * 40

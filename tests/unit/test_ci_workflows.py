@@ -229,10 +229,6 @@ def test_InteractiveDocumentationEvidenceRequiresAnInternalDevelopRequest() -> N
     assert '"$UV_PROJECT_ENVIRONMENT/bin/python" -m pytest' in command, (
         "The browser test must use the isolated environment."
     )
-    assert "/etc/apt/sources.list.d/ubuntu.sources" in command and (
-        "--no-install-recommends fonts-noto-cjk" in command
-        and "fc-list :lang=zh family" in command
-    ), "The checkpoint must provision and verify the Ubuntu Chinese system font."
     assert "--no-cov tests/integration/test_api_reference_browser.py" in command, (
         "The checkpoint must execute only the scoped browser test."
     )
