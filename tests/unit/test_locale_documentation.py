@@ -91,7 +91,7 @@ def test_RepositoryPublicationOwnershipMatchesStagedSources() -> None:
 def test_ReleaseCliRequiresCurrentApprovalsForEveryLocaleUnit(tmp_path: Path, stale: bool) -> None:
     """Keep normal fallback valid and require actionable missing or stale release evidence."""
 
-    root = FixtureProject(tmp_path, target_locales=("ru",))
+    root = FixtureProject(tmp_path, targetLocales=("ru",))
     ApprovePage(root)
     output = root / "_build/locales.json"
     arguments = ["--project-root", str(root), "--output", str(output)]
@@ -244,7 +244,7 @@ def ReadToml(path: Path) -> dict[str, Any]:
     return tomllib.loads(path.read_text(encoding="utf-8"))
 
 
-def FixtureProject(root: Path, *, target_locales: tuple[str, ...] = ("ru", "de")) -> Path:
+def FixtureProject(root: Path, *, targetLocales: tuple[str, ...] = ("ru", "de")) -> Path:
     """Create a tiny portable documentation project independent of product prose."""
 
     for directory in ("docs/content/en/guide", "docs/i18n", "package"):
@@ -261,12 +261,12 @@ def FixtureProject(root: Path, *, target_locales: tuple[str, ...] = ("ru", "de")
     )
     project = {
         "schemaVersion": 1, "projectId": "fixture", "projectName": "Fixture documentation",
-        "sourceLocale": "en", "locales": ["en", *target_locales],
+        "sourceLocale": "en", "locales": ["en", *targetLocales],
         "packageNames": ["package"], "contentRoot": "docs/content",
         "unitManifest": "docs/i18n/units.toml", "buildRoot": "_build/docs",
         "apiCoverageManifest": "docs/coverage.toml", "publicationPath": "/fixture",
         "branding": {"organization": "Fixture team", "assetRoot": "docs/content/en/assets"},
-        "glossaries": {locale: f"docs/i18n/{locale}.toml" for locale in target_locales},
+        "glossaries": {locale: f"docs/i18n/{locale}.toml" for locale in targetLocales},
     }
     WriteToml(root / "docs/i18n/project.toml", project)
     WriteToml(root / "docs/coverage.toml", {
@@ -277,7 +277,7 @@ def FixtureProject(root: Path, *, target_locales: tuple[str, ...] = ("ru", "de")
         "exclusions": [{"symbol": "package.api.Fetch", "reason": "Explicit fixture exclusion"}],
     })
 
-    for locale in target_locales:
+    for locale in targetLocales:
         WriteToml(root / f"docs/i18n/{locale}.toml", {
             "schemaVersion": 1, "locale": locale,
             "terms": [{"id": "concept:unit", "english": "unit", "preferred": "approved term",
@@ -289,7 +289,7 @@ def FixtureProject(root: Path, *, target_locales: tuple[str, ...] = ("ru", "de")
         "schemaVersion": 1,
         "units": [{"id": unit.identifier, "kind": unit.kind, "sourcePath": unit.source_path,
                    "sourceHash": LOCALE.CanonicalHash(unit), "reviewClass": "technical",
-                   "translations": {locale: {"state": "missing"} for locale in target_locales}}
+                   "translations": {locale: {"state": "missing"} for locale in targetLocales}}
                   for unit in units],
     })
 
