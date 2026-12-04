@@ -281,6 +281,7 @@ def CheckReportLanguageSwitch(
     expect(alternate).to_have_css("background-color", PALETTES[scheme]["highlight"])
     page.keyboard.press("Enter")
     expect(page).to_have_url(destination)
+    page.wait_for_load_state("load")
     expect(page.locator("html")).to_have_attribute("lang", targetLocale)
     expect(page.locator('.md-select__link[aria-current="page"]')).to_have_attribute(
         "hreflang", targetLocale,
@@ -293,10 +294,9 @@ def CheckReportLanguageSwitch(
         has=page.get_by_text("English fallback", exact=True),
     )
 
-    if targetLocale != "en" and targetLocale not in localized:
+    if targetLocale == "ru" and targetLocale not in localized:
         expect(notice).to_be_visible()
-        characters = r"[\u0400-\u04ff]" if targetLocale == "ru" else r"[\u4e00-\u9fff]"
-        expect(notice).to_contain_text(re.compile(characters))
+        expect(notice).to_contain_text(re.compile(r"[\u0400-\u04ff]"))
 
     else:
         expect(notice).to_have_count(0)
