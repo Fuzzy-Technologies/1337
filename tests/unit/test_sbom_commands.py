@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -120,6 +121,49 @@ def test_CycloneDxSdkOriginalCannotBecomeProductReplayThroughWorkspaceReferences
 
 
 AT = datetime(2026, 10, 14, 10, 0, tzinfo=UTC)
+
+
+@pytest.mark.parametrize("edit", [
+    pytest.param(lambda doc: doc.update(specVersion="1.7"), id="version"),
+    pytest.param(lambda doc: doc.update(version=True), id="boolean-version"),
+    pytest.param(lambda doc: doc.update(**{
+        "$schema": "https://cyclonedx.org/schema/bom-1.7.schema.json"}), id="foreign-schema"),
+    pytest.param(lambda doc: doc.update(serialNumber="not-an-original-serial"), id="serial"),
+    pytest.param(lambda doc: doc["metadata"].update(timestamp="2026-10-14T10:00:00Z"),
+                 id="outside-metadata"),
+    pytest.param(lambda doc: doc["metadata"]["component"]["hashes"][0].update(content="b" * 64),
+                 id="different-image"),
+    pytest.param(lambda doc: doc["metadata"]["component"]["hashes"].append(
+        {"alg": "SHA-256", "content": "a" * 64}), id="ambiguous-image-hash"),
+    pytest.param(lambda doc: doc["components"][0].update(components=[{}]), id="nested-component"),
+    pytest.param(lambda doc: doc["components"][0].update(version="2.5.1"), id="purl-conflict"),
+    pytest.param(lambda doc: doc["components"][0].update(**{"bom-ref": "retained-catalog"}),
+                 id="root-alias-conflict"),
+    pytest.param(lambda doc: doc["components"][0]["licenses"].append({"license": {"id": "MIT"}}),
+                 id="mixed-license-array"),
+    pytest.param(lambda doc: doc["components"][0]["licenses"][0].update(
+        acknowledgement="declared"), id="foreign-role"),
+    pytest.param(lambda doc: doc["components"][0].update(licenses=[{"license": {"name": "Other"}}]),
+                 id="named-license"),
+])
+def test_CycloneDx15RefusesOutsideExactVersionAndFields(tmp_path, edit):
+    """Strict 1.5 intake retains a raw receipt and leaves both interpreted owners intact."""
+
+    owned = CycloneDxContext(tmp_path, version="1.5")
+    document = json.loads(owned.source.read_bytes())
+    edit(document)
+    owned.source.write_text(json.dumps(document), encoding="utf-8")
+    model = LocalModelStore(owned.root).Open()
+    workspace = LocalWorkspaceStore(owned.root).Open()
+    status, outcome = Run(CycloneDxArguments(owned, profile="cyclonedx-1.5"))
+    assert status == 4 and outcome["failure"] == "normalization", (
+        "Unsupported original 1.5 fields cannot silently normalize a partial SBOM"
+    )
+    assert outcome["acquisition_commit"] == "confirmed" and (
+        outcome["model_commit"] == outcome["workspace_commit"] == "not-attempted"
+    ) and LocalModelStore(owned.root).Open() == model and (
+        LocalWorkspaceStore(owned.root).Open() == workspace
+    ), "Exact raw custody is separate from unchanged interpreted state"
 
 
 @pytest.mark.parametrize("flag", ["--owner", "--read-consent-reference", "--source-id",

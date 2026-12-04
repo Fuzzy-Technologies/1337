@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -20,10 +21,11 @@ from fuzzy1337.evidence import LocalEvidenceStore
 from fuzzy1337.findings import Findings
 from fuzzy1337.images import ImageIdentity
 from fuzzy1337.license_policy import LicensePolicy
-from fuzzy1337.model import LocalModelStore
+from fuzzy1337.model import LocalModelStore, RelationKind
 from fuzzy1337.workspace import LocalWorkspaceStore
 from tests.e2e.test_intelligence_cli import Files
 from tests.sbom_helpers import (
+    FIXTURES,
     IMAGE_DIGEST,
     Arguments,
     Context,
@@ -165,6 +167,133 @@ def test_InstalledCycloneDx17RetainsExactOriginalAndProjectsSeparateLicenseRoles
         "not-attempted"
     ), "Changing even a same-length original must prevent saved-owner updates"
     assert Files(moved) == corrupted, "Integrity refusal must preserve all actual saved state"
+
+
+@pytest.mark.parametrize("kind", ["config", "manifest"])
+def test_InstalledCycloneDx15ReplaysExactImageInventory(tmp_path, kind):
+    """Retain an older owned bill and match independent canonical package and source coordinates."""
+
+    owned = CycloneDxContext(tmp_path, version="1.5")
+    raw = owned.source.read_bytes()
+    profile = "cyclonedx-1.5"
+    status, acquisition = Console(CycloneDxArguments(owned, kind=kind, profile=profile), tmp_path)
+    assert status == 0 and acquisition["command"] == "sbom.import.cyclonedx-1.5", (
+        "The installed console must explicitly select the 1.5 inventory contract"
+    )
+    evidence = LocalEvidenceStore(owned.root / "evidence")
+    record = evidence.Get(acquisition["evidence_id"])
+    assert evidence.Read(record.reference) == raw and acquisition["source_sha256"] == (
+        hashlib.sha256(raw).hexdigest()
+    ), "Exact independently hashed original bytes must survive acquisition"
+    state = LocalModelStore(owned.root).Open()
+    workspace = LocalWorkspaceStore(owned.root).Open()
+    reference = ImageIdentity(IMAGE_DIGEST, kind).Object(state.workspace_id).Reference()
+    inventory = next(item for item in state.observations if item.kind == "image-sbom-inventory")
+    source = next(item for item in state.observations if item.kind == "sbom-import-source")
+    assert dict(inventory.attributes) == {"format": "CycloneDX", "spec_version": "1.5"}, (
+        "The inventory observation must name the exact original format"
+    )
+    assert source.subject_reference == inventory.subject_reference == reference and (
+        source.provenance == inventory.provenance
+    ), "The normalized inventory must use the exact original scoped image attribution"
+    assert source.attributes["profile"] == profile and source.attributes["image_digest_kind"] == (
+        kind
+    ) and source.attributes["evidence_id"] == record.evidence_id, (
+        "The saved custody observation must pin its acquisition manifest, version and image kind"
+    )
+    assert record.evidence_id in workspace.evidence_record_references, (
+        "The saved workspace must acknowledge the original acquisition"
+    )
+    packages = {item.Reference(): item for item in state.objects
+                if item.attributes.get("asset_type") == "package"}
+    assert {tuple(item.attributes[key] for key in ("ecosystem", "namespace", "name", "version"))
+            for item in packages.values()} == {
+        ("pypi", "", "catalog-query", "2.5.0"),
+        ("maven", "org.example.catalog", "manifest-codec", "4.1.0"),
+        ("npm", "@inventory", "catalog-ui", "0.7.1"),
+    }, "Canonical package identities must match the independent handwritten inventory oracle"
+    assert {item.target_reference for item in state.relations if item.kind is RelationKind.CONTAINS
+            and item.source_reference == reference and source.provenance in item.provenance} == (
+        set(packages)
+    ), "Direct image membership must retain exact original attribution"
+    assert not Findings(state) and all(item.attributes.get("asset_type") != "license"
+                                      for item in state.objects), (
+        "Historical inventory and unclassified source text must not produce findings or roles"
+    )
+
+    moved = tmp_path / "relocated legacy inventory"
+    owned.root.rename(moved)
+    owned.source.unlink()
+    relocated = OwnedSbom(moved, owned.source)
+    before = Files(moved)
+    arguments = CycloneDxArguments(relocated, evidenceId=record.evidence_id, kind=kind,
+                                  profile=profile)
+    status, replay = Console(arguments, tmp_path)
+    assert status == 0 and replay["created"] == replay["updated"] == 0, (
+        "The supported original must replay without mutating relocated owner state"
+    )
+    status, view = Console(ViewArguments(relocated, kind=kind) + [
+        "--license-policy", "legacy-review", "--allow-license", "MIT"], tmp_path)
+    assert status == 0 and view["image_reference"] == reference and set(
+        view["package_references"]
+    ) == set(packages), "The installed image reader must expose the same verified legacy packages"
+    policy = view["license_policy"]
+    assert "cyclonedx_sources" not in policy and all(
+        row["status"] == "unknown" for row in policy["packages"]
+    ), "An explicit policy must not interpret an unsupported older license source"
+
+    alternateKind = "manifest" if kind == "config" else "config"
+
+    for rejectedProfile, rejectedKind in (
+        ("cyclonedx", kind), ("cyclonedx-1.7", kind), (profile, alternateKind),
+    ):
+        status, refused = Console(CycloneDxArguments(relocated, evidenceId=record.evidence_id,
+            kind=rejectedKind, profile=rejectedProfile), tmp_path)
+        assert status == 4 and refused["failure"] == "source-context", (
+            "Replay must reject another version or an equal-byte image in another digest domain"
+        )
+
+    assert Files(moved) == before, "Verified reads, no-op replay and refusal must preserve bytes"
+    (moved / "evidence" / record.reference.locator).write_bytes(b"!" * len(raw))
+    corrupted = Files(moved)
+    status, refused = Console(arguments, tmp_path)
+    assert status == 4 and refused["model_commit"] == refused["workspace_commit"] == (
+        "not-attempted"
+    ), "Same-size corruption of the retained source must prevent replay persistence"
+    status, withheld = Console(ViewArguments(relocated, kind=kind), tmp_path)
+    assert status == 4 and "package_references" not in withheld and Files(moved) == corrupted, (
+        "A corrupt acquisition must withhold the complete installed image view"
+    )
+
+
+def test_InstalledCycloneDx15RefusesOutOfProfileOriginal(tmp_path):
+    """A separately authored dependency-bearing original stays outside the flat profile."""
+
+    owned = CycloneDxContext(tmp_path, version="1.5")
+    raw = (FIXTURES / "cyclonedx.inventory-dependencies.v1.5.json").read_bytes()
+    owned.source.write_bytes(raw)
+    model = LocalModelStore(owned.root).Open()
+    workspace = LocalWorkspaceStore(owned.root).Open()
+    status, outcome = Console(CycloneDxArguments(owned, profile="cyclonedx-1.5"), tmp_path)
+    assert status == 4 and outcome["failure"] == "normalization", (
+        "An owned original with dependency claims cannot enter the closed 1.5 profile"
+    )
+    assert outcome["acquisition_commit"] == "confirmed" and (
+        outcome["model_commit"] == outcome["workspace_commit"] == "not-attempted"
+    ), "The outcome must disclose the independently retained original and unchanged model basis"
+    evidence = LocalEvidenceStore(owned.root / "evidence")
+    assert evidence.Read(evidence.Get(outcome["evidence_id"]).reference) == raw, (
+        "Refusal must preserve the exact bytes that were read under source consent"
+    )
+    assert LocalModelStore(owned.root).Open() == model and (
+        LocalWorkspaceStore(owned.root).Open() == workspace
+    ), "Refusal cannot create partial inventory or interpreted custody"
+    arguments = CycloneDxArguments(owned, evidenceId=outcome["evidence_id"],
+                                  profile="cyclonedx-1.5")
+    status, replay = Console(arguments, tmp_path)
+    assert status == 4 and replay["failure"] == "source-context", (
+        "A raw receipt without a successful interpretation cannot become a product replay"
+    )
 
 
 def Console(arguments, parent):

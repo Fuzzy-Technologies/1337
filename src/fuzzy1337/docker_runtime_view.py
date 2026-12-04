@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from pathlib import Path
+from typing import Literal
 
 from fuzzy1337.docker_inventory import (
     ContainerFacts,
@@ -14,6 +15,7 @@ from fuzzy1337.docker_inventory import (
     DockerInventoryLimits,
     InventoryBatch,
     Items,
+    OptionalBool,
     OptionalFields,
     Text,
 )
@@ -33,6 +35,8 @@ from fuzzy1337.runtime_commands import ReadAcknowledgedRuntimeSource, RuntimeEvi
 from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceState
 
 _MAX_RESULT_BYTES = 32 * 1024
+# Keep the selected count exact in JSON readers using IEEE 754 numbers.
+_MAX_RESTART_COUNT = 2 ** 53 - 1
 _PROFILE = "docker-inspect"
 _CONTAINER_MEMBERSHIP = ("asset_type", "provider", "container_id", "host_reference",
                          "image_reference")
@@ -329,13 +333,49 @@ def ViewRetainedDockerIsolation(workspaceRoot: Path,
         OSError: Selected original files or required owning state cannot be opened.
     """
 
+    return _ViewRetainedDockerInspect(workspaceRoot, inspectRecordReference,
+                                      reviewKind="isolation")
+
+
+def _LifecycleDiagnostics(record: dict[str, object], sourceIndex: int) -> dict[str, object]:
+    """Project the selected reported diagnostics and their original JSON Pointers."""
+
+    restartCount = record.get("RestartCount")
+
+    if restartCount is not None and (
+        type(restartCount) is not int or not 0 <= restartCount <= _MAX_RESTART_COUNT
+    ):
+        raise ValueError("Docker reported restart count is outside its non-negative integer bound")
+
+    state = OptionalFields(record.get("State"))
+    selected = (
+        ("reported_restart_count", "RestartCount", restartCount),
+        ("reported_restarting", "State/Restarting", OptionalBool(state.get("Restarting"))),
+        ("reported_paused", "State/Paused", OptionalBool(state.get("Paused"))),
+        ("reported_oom_killed", "State/OOMKilled", OptionalBool(state.get("OOMKilled"))),
+    )
+
+    return {
+        name: None if value is None else {
+            "value": value, "source_pointer": f"/{sourceIndex}/{path}",
+        }
+        for name, path, value in selected
+    }
+
+
+def _ViewRetainedDockerInspect(
+    workspaceRoot: Path, inspectRecordReference: str, *,
+    reviewKind: Literal["isolation", "lifecycle"],
+) -> dict[str, object]:
+    """Verify one retained original and project only the chosen Docker review."""
+
     workspaceStore = LocalWorkspaceStore(workspaceRoot)
     workspace = workspaceStore.Open()
     modelStore = LocalModelStore(workspaceStore.root)
     model = modelStore.Open()
 
     if model.workspace_id != workspace.workspace_id:
-        raise ValueError("Docker isolation owners belong to different workspaces")
+        raise ValueError(f"Docker {reviewKind} owners belong to different workspaces")
 
     evidence = RuntimeEvidenceStore(workspaceStore.root / "evidence", profile=_PROFILE)
     record, fact, raw = ReadSelectedInspect(evidence, workspace, model, inspectRecordReference)
@@ -344,8 +384,12 @@ def ViewRetainedDockerIsolation(workspaceRoot: Path,
     containers = RetainedContainerRows(enumerate(records), workspace, model, fact.provenance,
                                        limits)
 
-    for row, item in zip(containers, records, strict=True):
-        row["isolation"] = IsolationDeclarations(item)
+    for sourceIndex, (row, item) in enumerate(zip(containers, records, strict=True)):
+        if reviewKind == "isolation":
+            row["isolation"] = IsolationDeclarations(item)
+
+        else:
+            row["lifecycle"] = _LifecycleDiagnostics(item, sourceIndex)
 
     result: dict[str, object] = {
         "schema_version": 1,
@@ -358,15 +402,17 @@ def ViewRetainedDockerIsolation(workspaceRoot: Path,
         "inspect_source_observation_reference": fact.Reference(),
         "inspect_host_reference": fact.subject_reference,
         "inspect_scope_reference": record.provenance.scope_reference,
-        "effective_isolation": "not-assessed",
         "container_count": len(containers),
         "containers": containers,
     }
 
+    if reviewKind == "isolation":
+        result["effective_isolation"] = "not-assessed"
+
     if len(CanonicalModelJson(result)) > _MAX_RESULT_BYTES:
-        raise ValueError("Docker isolation view exceeds its bounded result size")
+        raise ValueError(f"Docker {reviewKind} view exceeds its bounded result size")
 
     if workspaceStore.Open() != workspace or modelStore.Open() != model:
-        raise ValueError("Docker isolation saved basis changed during verification")
+        raise ValueError(f"Docker {reviewKind} saved basis changed during verification")
 
     return result

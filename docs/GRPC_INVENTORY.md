@@ -26,9 +26,32 @@ Successful JSON includes the exact source SHA-256, byte length, retained
 manifest identity, and original JSON Pointer for each declaration. The
 qualified IDs are independent of descriptor order. The original bytes and
 workspace can be moved together and reviewed again with the same manifest ID.
-Output describes only the selected acquisition. Protobuf types are shown as
-declarations without resolution. Review runs without network access and makes
-no writes to the original, model, or workspace.
+A single-source review describes the selected acquisition. Protobuf types are
+shown as declarations without resolution. Review runs without network access
+and makes no writes to the original, model, or workspace.
+
+## Compare two retained acquisitions
+
+```text
+1337 api review-grpc WORKSPACE --evidence sha256:BASELINE --compare-evidence sha256:COMPARISON --json
+```
+
+Both acquisitions must be acknowledged by the same workspace. The command
+verifies both original manifests and byte references and rechecks the shared
+workspace and each selected scope before publishing the comparison. The JSON
+contains `baseline_source` and `comparison_source` with the exact provenance
+of each original.
+
+The comparison matches qualified method IDs. `added` and `removed` contain
+the corresponding declaration and its original pointer. `changed` includes
+both declarations and their pointers when an input type name, output type name,
+or streaming mode differs. Entries in each list are sorted by method ID.
+Pointer movement by itself yields no difference. Identical declarations yield
+empty lists and zero counts, including when both selections are the same
+manifest. The human output reports the three counts.
+
+The comparison reports method declarations. Wire and schema compatibility
+require inspecting message bodies, field descriptors, and options.
 
 Exit `2` means the selection syntax was refused, `4` means a source or
 owner check failed, and `130` means review was interrupted. The JSON

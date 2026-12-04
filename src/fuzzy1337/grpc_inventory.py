@@ -8,8 +8,9 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import cast
 
-from fuzzy1337.api_commands import ReviewRetainedApiEvidence
+from fuzzy1337.api_commands import ReviewRetainedApiEvidence, ReviewRetainedApiEvidenceSelections
 from fuzzy1337.evidence import RejectManifestConstant, UniqueManifestObject
 
 __all__ = ["ViewRetainedGrpcInventory"]
@@ -33,6 +34,7 @@ _SERVICE_FIELDS = frozenset({"name", "method", "options"})
 _METHOD_FIELDS = frozenset({
     "name", "inputType", "outputType", "clientStreaming", "serverStreaming", "options",
 })
+_COMPARISON_FIELDS = ("input_type", "output_type", "streaming_mode")
 _STREAMING_MODE = {
     (False, False): "unary",
     (True, False): "client-streaming",
@@ -222,4 +224,91 @@ def ViewRetainedGrpcInventory(workspaceRoot: Path, evidenceId: str) -> dict[str,
     return ReviewRetainedApiEvidence(
         workspaceRoot, evidenceId, role=_ROLE, sourceId=_SOURCE_ID, maximum=_MAX_BYTES,
         describe=lambda raw, _: DescribeDeclarations(raw),
+    )
+
+
+def IndexGrpcMethodDeclarations(inventory: dict[str, object]) -> dict[str, dict[str, object]]:
+    """Index already validated method declarations by their qualified identities.
+
+    Args:
+        inventory: An inventory produced by the retained gRPC descriptor review.
+
+    Returns:
+        The original projected declaration records indexed by method identity.
+    """
+
+    methods = {}
+
+    for service in cast(list[dict[str, object]], inventory["services"]):
+        for declaration in cast(list[dict[str, object]], service["methods"]):
+            methods[cast(str, declaration["identity"])] = declaration
+
+    return methods
+
+
+def CompareGrpcMethodDeclarations(
+    inventories: tuple[dict[str, object], ...],
+) -> dict[str, object]:
+    """Compose the declaration comparison of the baseline and comparison inventories.
+
+    Args:
+        inventories: Exactly two verified projections, in baseline and comparison order.
+
+    Returns:
+        Ordered declaration differences and original provenance for both sources.
+    """
+
+    baseline, comparison = inventories
+    oldMethods = IndexGrpcMethodDeclarations(baseline)
+    newMethods = IndexGrpcMethodDeclarations(comparison)
+    added = [newMethods[identity] for identity in sorted(newMethods.keys() - oldMethods.keys())]
+    removed = [oldMethods[identity] for identity in sorted(oldMethods.keys() - newMethods.keys())]
+    changed = []
+
+    for identity in sorted(oldMethods.keys() & newMethods.keys()):
+        old, new = oldMethods[identity], newMethods[identity]
+        fields = [field for field in _COMPARISON_FIELDS if old[field] != new[field]]
+
+        if fields:
+            changed.append({
+                "identity": identity,
+                "changed_fields": fields,
+                "baseline": old,
+                "comparison": new,
+            })
+
+    return {
+        "schema_version": 1,
+        "kind": "grpc-method-comparison",
+        "workspace_id": baseline["workspace_id"],
+        "workspace_revision": baseline["workspace_revision"],
+        "baseline_source": baseline["source"],
+        "comparison_source": comparison["source"],
+        "added_count": len(added),
+        "removed_count": len(removed),
+        "changed_count": len(changed),
+        "added": added,
+        "removed": removed,
+        "changed": changed,
+    }
+
+
+def CompareRetainedGrpcInventory(
+    workspaceRoot: Path, baselineId: str, comparisonId: str,
+) -> dict[str, object]:
+    """Compare method declaration metadata from two acknowledged originals.
+
+    Args:
+        workspaceRoot: Existing workspace that acknowledges both selected sources.
+        baselineId: Manifest identity used as the baseline.
+        comparisonId: Manifest identity compared with the baseline.
+
+    Returns:
+        Ordered declaration differences and original provenance for both sources.
+    """
+
+    return ReviewRetainedApiEvidenceSelections(
+        workspaceRoot, (baselineId, comparisonId), role=_ROLE, sourceId=_SOURCE_ID,
+        maximum=_MAX_BYTES, describe=lambda raw, _: DescribeDeclarations(raw),
+        compose=CompareGrpcMethodDeclarations,
     )

@@ -121,8 +121,9 @@ def test_CoreRegistryDescribesOnlyCurrentlyAvailableCommands():
     assert "CycloneDX inventory" in sbom.summary and COMMAND_REGISTRY.Search("cyclonedx") == (
         sbom,
     ), "The existing command palette must discover the implemented CycloneDX operator profile"
-    assert COMMAND_REGISTRY.Search("cyclonedx-1.7") == (sbom,), (
-        "The command palette must surface the additional explicit profile"
+    assert all(COMMAND_REGISTRY.Search(profile) == (sbom,)
+               for profile in ("cyclonedx-1.5", "cyclonedx-1.7")), (
+        "The command palette must surface the additional explicit profiles"
     )
     assert sbom.capabilities == ("image.owned-spdx-graph-import",), (
         "Discovery must not manufacture a new capability or execution registration"

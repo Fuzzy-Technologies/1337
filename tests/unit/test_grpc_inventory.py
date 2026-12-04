@@ -17,7 +17,7 @@ import pytest
 from fuzzy1337.api_commands import RunApiCommands
 from fuzzy1337.cli import Main
 from fuzzy1337.evidence import EvidenceIntegrityError, EvidenceProvenance, LocalEvidenceStore
-from fuzzy1337.grpc_inventory import ViewRetainedGrpcInventory
+from fuzzy1337.grpc_inventory import CompareGrpcMethodDeclarations, ViewRetainedGrpcInventory
 from fuzzy1337.scope import LocalScopeStore, ScopeSnapshot
 from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
 from tests.api_import_helpers import Files
@@ -57,23 +57,49 @@ def Descriptor():
 
 def Retain(root, raw, *, role="grpc-descriptor-set", mediaType="application/json",
            registerManifest=True, registerReference=True, **provenance):
-    """Publish and register selected test bytes through all existing local owners."""
+    """Create the workspace and acknowledge its first selected original."""
+
+    LocalWorkspaceStore(root).Create(WorkspaceConfiguration("Catalog review"), "catalog-owned")
+
+    return AddRetained(
+        root, raw, role=role, mediaType=mediaType, registerManifest=registerManifest,
+        registerReference=registerReference, **provenance,
+    )
+
+
+def AddRetained(root, raw, *, role="grpc-descriptor-set", mediaType="application/json",
+                scopeId="owned", registerManifest=True, registerReference=True, **provenance):
+    """Publish and register selected bytes without altering prior acknowledgements."""
 
     workspaceStore = LocalWorkspaceStore(root)
-    workspace = workspaceStore.Create(WorkspaceConfiguration("Catalog review"), "catalog-owned")
-    scope = LocalScopeStore(root).Create(ScopeSnapshot("owned", workspace.workspace_id))
+    workspace = workspaceStore.Open()
+    scopeReference = "scope:" + scopeId
+    scopeReferences = workspace.scope_references
+
+    if scopeReference not in scopeReferences:
+        LocalScopeStore(root).Create(ScopeSnapshot(scopeId, workspace.workspace_id))
+        scopeReferences += (scopeReference,)
+
     fields = {
-        "workspace_id": workspace.workspace_id, "scope_reference": scope.Reference(),
+        "workspace_id": workspace.workspace_id, "scope_reference": scopeReference,
         "source_id": "inventory.grpc-descriptor", "source_version": "descriptor-v3",
         "tool_version": "compiler-31", "started_at": STAMP, "finished_at": STAMP,
     }
     record = LocalEvidenceStore(root / "evidence").Put(
         raw, role, mediaType, EvidenceProvenance(**(fields | provenance)),
     )
+    manifestReferences = workspace.evidence_record_references
+    rawReferences = workspace.evidence_references
+
+    if registerManifest and record.evidence_id not in manifestReferences:
+        manifestReferences += (record.evidence_id,)
+
+    if registerReference and record.reference not in rawReferences:
+        rawReferences += (record.reference,)
+
     workspaceStore.Save(replace(
-        workspace, scope_references=(scope.Reference(),),
-        evidence_record_references=(record.evidence_id,) if registerManifest else (),
-        evidence_references=(record.reference,) if registerReference else (),
+        workspace, scope_references=scopeReferences,
+        evidence_record_references=manifestReferences, evidence_references=rawReferences,
     ))
 
     return record
@@ -144,6 +170,223 @@ def test_ReviewUsesOriginalPointersAfterWorkspaceRelocation(tmp_path, capsys):
     assert Main(arguments) == 0, "Human summary failed"
     assert capsys.readouterr().out == "api.review-grpc: succeeded\nservices: 2\nmethods: 4\n", (
         "Human summary must identify the exact review and counts"
+    )
+
+
+def ComparisonArguments(root, baseline, comparison):
+    """Create the exact selected-pair product invocation."""
+
+    return [
+        "api", "review-grpc", str(root), "--evidence", baseline.evidence_id,
+        "--compare-evidence", comparison.evidence_id,
+    ]
+
+
+def test_CompareReportsOrderedMethodChangesWithBothOriginals(tmp_path, capsys, monkeypatch):
+    """Compare only projected fields, retaining independent source pointers and scopes."""
+
+    root = tmp_path / "original"
+    oldRaw = json.dumps(Descriptor()).encode()
+    baseline = Retain(root, oldRaw)
+    newRaw = json.dumps({"file": [
+        {"service": [{"name": "Archive"}]},
+        {"package": "catalog", "service": [{"name": "Products", "method": [
+            Method("Lookup"),
+            Method("Read"),
+            Method("List"),
+            Method("Watch", clientStreaming=True) | {
+                "inputType": ".catalog.Filter", "outputType": ".catalog.Updates",
+                "options": {"note": PRIVATE_MARKER},
+            },
+        ]}]},
+    ]}).encode()
+    comparison = AddRetained(root, newRaw, scopeId="comparison", source_version="descriptor-v4")
+    saved = Files(root)
+
+    def RefuseSocket(*args, **kwargs):
+        """Tripwire any attempt to open a live protocol client."""
+
+        pytest.fail("The descriptor comparison attempted a network operation")
+
+    monkeypatch.setattr(socket, "getaddrinfo", RefuseSocket)
+    monkeypatch.setattr(socket, "socket", RefuseSocket)
+    arguments = ComparisonArguments(root, baseline, comparison)
+    assert Main([*arguments, "--json"]) == 0, "The retained pair failed offline comparison"
+    stdout = capsys.readouterr().out
+    view = json.loads(stdout)["inventory"]
+    assert view["kind"] == "grpc-method-comparison" and (
+        view["added_count"], view["removed_count"], view["changed_count"]
+    ) == (2, 2, 1), "Projected declaration counts were not derived from the exact selected pair"
+    assert [(entry["identity"], entry["source_pointer"]) for entry in view["added"]] == [
+        ("grpc:method:catalog.Products.List", "/file/1/service/0/method/2"),
+        ("grpc:method:catalog.Products.Read", "/file/1/service/0/method/1"),
+    ], "Additions must use stable identity order and candidate source coordinates"
+    assert [(entry["identity"], entry["source_pointer"]) for entry in view["removed"]] == [
+        ("grpc:method:catalog.Products.Dialogue", "/file/0/service/0/method/2"),
+        ("grpc:method:catalog.Products.Upload", "/file/0/service/0/method/3"),
+    ], "Removals must preserve baseline declaration coordinates"
+    change, = view["changed"]
+    assert change["identity"] == "grpc:method:catalog.Products.Watch", (
+        "A moved but unchanged declaration must not count as a change"
+    )
+    fields = ("input_type", "output_type", "streaming_mode", "source_pointer")
+    assert change["changed_fields"] == list(fields[:3]), "The comparison field list drifted"
+    assert tuple(change["baseline"][field] for field in fields) == (
+        ".catalog.Query", ".catalog.Result", "server-streaming", "/file/0/service/0/method/0",
+    ), "The old declaration and its original pointer must remain attributable"
+    assert tuple(change["comparison"][field] for field in fields) == (
+        ".catalog.Filter", ".catalog.Updates", "client-streaming", "/file/1/service/0/method/3",
+    ), "The compared declaration and its original pointer must remain attributable"
+    for field, raw, record in (
+        ("baseline_source", oldRaw, baseline), ("comparison_source", newRaw, comparison),
+    ):
+        source = view[field]
+        assert source["evidence_id"] == record.evidence_id and source["sha256"] == (
+            hashlib.sha256(raw).hexdigest()
+        ) and source["scope_reference"] == record.provenance.scope_reference, (
+            "Each side must carry its own exact manifest, original bytes and scope"
+        )
+
+    assert PRIVATE_MARKER not in stdout and Files(root) == saved, (
+        "A comparison must omit unused source details and preserve workspace bytes"
+    )
+    assert Main([*arguments, "--json"]) == 0 and capsys.readouterr().out == stdout, (
+        "Repeated selection of the same pair must be deterministic"
+    )
+    assert Main(arguments) == 0 and capsys.readouterr().out == (
+        "api.review-grpc: succeeded\nadded: 2\nremoved: 2\nchanged: 1\n"
+    ), "The explicit comparison must have its own human summary"
+
+
+@pytest.mark.parametrize("sameManifest", [False, True])
+def test_CompareIgnoresUnexaminedBodiesAndReadsTheSameManifestOnce(
+    tmp_path, capsys, monkeypatch, sameManifest,
+):
+    """Report only declaration differences, including zero-change pair selections."""
+
+    root = tmp_path / "original"
+    descriptor = Descriptor()
+    baseline = Retain(root, json.dumps(descriptor).encode())
+    descriptor["file"][0]["messageType"] = [{"name": "Query", "field": [{"name": "other"}]}]
+    comparison = baseline if sameManifest else AddRetained(root, json.dumps(descriptor).encode())
+    saved = Files(root)
+    originalRead = LocalEvidenceStore.Read
+    reads = []
+
+    def RecordRead(store, reference):
+        """Count verification reads without replacing the evidence owner."""
+
+        reads.append(reference)
+
+        return originalRead(store, reference)
+
+    monkeypatch.setattr(LocalEvidenceStore, "Read", RecordRead)
+    assert Main([*ComparisonArguments(root, baseline, comparison), "--json"]) == 0, (
+        "An identical selection or a body-only change must be a successful comparison"
+    )
+    view = json.loads(capsys.readouterr().out)["inventory"]
+    assert (view["added"], view["removed"], view["changed"]) == ([], [], []), (
+        "Body changes must not be reported as declaration differences"
+    )
+    expectedReads = [baseline.reference]
+
+    if not sameManifest:
+        expectedReads.append(comparison.reference)
+
+    assert reads == expectedReads, "The original bytes must be verified once per selected manifest"
+    assert Files(root) == saved, "A successful empty comparison must preserve the workspace"
+
+
+@pytest.mark.parametrize("override", [
+    {"registerManifest": False}, {"registerReference": False}, {"role": "descriptor-decoy"},
+])
+def test_ComparePreflightsBothReceiptsBeforeReadingOriginals(
+    tmp_path, capsys, monkeypatch, override,
+):
+    """An invalid second selection must leave both originals unread."""
+
+    root = tmp_path / "owned"
+    baseline = Retain(root, json.dumps(Descriptor()).encode())
+    comparison = AddRetained(root, b'{"file":[{}]}', **override)
+    saved = Files(root)
+
+    def RefuseRead(*args, **kwargs):
+        """Tripwire raw blob access before both selections pass admission."""
+
+        pytest.fail("An inadmissible pair attempted to read original bytes")
+
+    monkeypatch.setattr(LocalEvidenceStore, "Read", RefuseRead)
+    assert Main([*ComparisonArguments(root, baseline, comparison), "--json"]) == 4, (
+        "The comparison accepted an unacknowledged or incompatible second original"
+    )
+    outcome = json.loads(capsys.readouterr().out)
+    assert outcome["failure"] == "integrity" and outcome["inventory"] is None, (
+        "Pair admission must not expose any partial inventory"
+    )
+    assert Files(root) == saved, "Admission refusal must leave the store intact"
+
+
+@pytest.mark.parametrize("owner", ["workspace", "baseline-scope", "comparison-scope"])
+def test_CompareRechecksBothSourceScopesAndCommonWorkspaceAfterReads(
+    tmp_path, capsys, monkeypatch, owner,
+):
+    """A later change must fail even when the earlier descriptor read succeeded."""
+
+    root = tmp_path / "owned"
+    baseline = Retain(root, json.dumps(Descriptor()).encode())
+    comparison = AddRetained(root, b'{"file":[{}]}', scopeId="candidate")
+    originalRead = LocalEvidenceStore.Read
+
+    def ChangeOwner(store, reference):
+        """Advance one real owner while the other original is read."""
+
+        raw = originalRead(store, reference)
+
+        if reference == comparison.reference:
+            if owner == "workspace":
+                workspaceStore = LocalWorkspaceStore(root)
+                workspaceStore.Save(workspaceStore.Open())
+
+            else:
+                scopeStore = LocalScopeStore(root)
+                selected = "owned" if owner == "baseline-scope" else "candidate"
+                scopeStore.Save(scopeStore.Open(selected))
+
+        return raw
+
+    monkeypatch.setattr(LocalEvidenceStore, "Read", ChangeOwner)
+    assert Main([*ComparisonArguments(root, baseline, comparison), "--json"]) == 4, (
+        "The comparison published a result after a selected owner changed"
+    )
+    outcome = json.loads(capsys.readouterr().out)
+    assert outcome["failure"] == "integrity" and outcome["inventory"] is None, (
+        "A changed owner must invalidate the entire comparison"
+    )
+
+
+def test_CompareRechecksOwnersAfterAssemblingDifferences(tmp_path, capsys, monkeypatch):
+    """Reject a completed comparison if its workspace basis advanced while computing it."""
+
+    root = tmp_path / "owned"
+    baseline = Retain(root, json.dumps(Descriptor()).encode())
+    comparison = AddRetained(root, b'{"file":[{}]}', scopeId="candidate")
+
+    def ChangeWorkspace(inventories):
+        """Advance the real workspace after the pure comparison has been composed."""
+
+        result = CompareGrpcMethodDeclarations(inventories)
+        workspaceStore = LocalWorkspaceStore(root)
+        workspaceStore.Save(workspaceStore.Open())
+
+        return result
+
+    monkeypatch.setattr("fuzzy1337.grpc_inventory.CompareGrpcMethodDeclarations", ChangeWorkspace)
+    assert Main([*ComparisonArguments(root, baseline, comparison), "--json"]) == 4, (
+        "The comparison published differences after the workspace advanced"
+    )
+    outcome = json.loads(capsys.readouterr().out)
+    assert outcome["failure"] == "integrity" and outcome["inventory"] is None, (
+        "The terminal owner check must reject a stale projection without partial output"
     )
 
 
@@ -307,3 +550,20 @@ def test_ReviewRejectsGrammarAndInterruptionWithoutEcho(tmp_path, capsys, monkey
     assert status["failure"] == "interrupted" and status["inventory"] is None, (
         "Interruption must never be shown as an inventory"
     )
+
+
+@pytest.mark.parametrize("route", ["review-grpc", "review-websocket"])
+def test_CompareRejectsInvalidOrUnsupportedArguments(tmp_path, capsys, route):
+    """Keep pair syntax explicit and confined to the gRPC command."""
+
+    evidenceId = "sha256:" + "a" * 64
+    otherId = PRIVATE_MARKER if route == "review-grpc" else evidenceId
+    arguments = ["api", route, str(tmp_path), "--evidence", evidenceId,
+                 "--compare-evidence", otherId, "--json"]
+    assert Main(arguments) == 2, "An invalid or unsupported pair syntax must fail immediately"
+    output = capsys.readouterr().out
+    outcome = json.loads(output)
+    assert outcome["failure"] == "configuration" and outcome["inventory"] is None, (
+        "A syntax refusal must report the fixed category without inventory"
+    )
+    assert PRIVATE_MARKER not in output, "A rejected manifest ID must never be echoed"

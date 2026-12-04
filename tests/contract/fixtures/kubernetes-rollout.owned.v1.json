@@ -1,0 +1,70 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "apps/v1",
+      "kind": "StatefulSet",
+      "metadata": {
+        "name": "review",
+        "namespace": "blue",
+        "uid": "11111111-0000-0000-0000-000000000312",
+        "generation": 17
+      },
+      "spec": {"replicas": 6},
+      "status": {
+        "observedGeneration": 17,
+        "replicas": 6,
+        "currentReplicas": 4,
+        "updatedReplicas": 2,
+        "readyReplicas": 0,
+        "availableReplicas": null,
+        "unavailableReplicas": "SYNTHETIC_NOT_A_STATEFULSET_STATUS_FIELD",
+        "currentRevision": "SYNTHETIC_REVISION_NAME"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "ignored",
+        "namespace": "blue",
+        "uid": "11111111-0000-0000-0000-000000000314",
+        "generation": "SYNTHETIC_POD_GENERATION"
+      },
+      "status": "SYNTHETIC_POD_STATUS"
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "review",
+        "namespace": "blue",
+        "uid": "11111111-0000-0000-0000-000000000311",
+        "generation": 8
+      },
+      "spec": {"replicas": 0},
+      "status": {
+        "observedGeneration": 7,
+        "replicas": 4,
+        "updatedReplicas": 3,
+        "readyReplicas": 2,
+        "availableReplicas": 1,
+        "unavailableReplicas": 3,
+        "currentReplicas": "SYNTHETIC_NOT_A_DEPLOYMENT_STATUS_FIELD",
+        "conditions": [{"type": "SYNTHETIC_PRIVATE_ROLLOUT_NOTE"}]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "review",
+        "namespace": "green",
+        "uid": "11111111-0000-0000-0000-000000000313"
+      },
+      "spec": {"replicas": null},
+      "status": null
+    }
+  ]
+}

@@ -67,3 +67,18 @@ preserves exact owner bytes after relocation.
 - No Core/model/SDK schema, score, policy grant, native executor, cluster API,
   kubectl dependency or daemon behavior changes. Tasks #151 and #152 stay open
   for their remaining live, effective-authorization and physical acceptance.
+
+## Retained workload rollout review
+
+Add the opt-in `runtime review-kubernetes-rollout` action for one acknowledged
+Kubernetes List manifest in an existing or relocated workspace. Verify the
+original custody, each selected Deployment or StatefulSet membership and its
+original resource observation. Pin and recheck the saved workspace and model
+before returning a bounded result.
+
+Read explicitly recorded replica counts and generation numbers only in the
+review. The v1 inventory importer and its observations keep their original
+meaning, including for previously retained sources with malformed rollout fields.
+Malformed selected fields refuse the review. Missing values remain unknown.
+Status freshness, current readiness, availability and reachability require
+separate evidence. The projection is read-only across canonical data and findings.

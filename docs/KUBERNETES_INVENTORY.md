@@ -65,6 +65,11 @@ declarations; they never become runtime Pods. Missing flags and ServiceAccount
 names stay unknown. Image tags, manifest-like configuration and opaque CRI
 `imageID` status values never become image config or manifest identities.
 
+An opt-in [retained rollout review](RUNTIME_IMPORT.md#review-a-retained-kubernetes-rollout)
+reads recorded replica counts and generations from an already acknowledged
+Deployment or StatefulSet original. The review alone interprets those fields,
+so historical replay uses the original v1 inventory rules.
+
 A declared image can name a bracketed IPv6 registry, with or without a numeric
 port: for example, `[2001:db8::10]:5000/owned/app:retained` or
 `[2001:0DB8::11]/owned/sidecar@sha256:...`. The address is checked locally as
