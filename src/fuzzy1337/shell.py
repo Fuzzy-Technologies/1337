@@ -590,7 +590,8 @@ class InteractiveShell(cmd.Cmd):
                 "trace ioc <import|inspect|export-bundle|verify-bundle>, "
                 "trace syslog <import|inspect>, "
                 "select <object-id>, "
-                "sbom <image|import spdx-graph|import cyclonedx|import cyclonedx-1.7>, "
+                "sbom <image|import spdx-graph|import cyclonedx-1.5|import cyclonedx|"
+                "import cyclonedx-1.7>, "
                 "scan <quick|crawl|ports|web|nuclei|image|config>, "
                 "scope create, "
                 "workspace <create|open>, "
@@ -653,7 +654,8 @@ class InteractiveShell(cmd.Cmd):
             ),
             "sbom": (
                 "sbom image <workspace>: inspect verified saved inventory by exact digest/kind; "
-                "sbom import <spdx-graph|cyclonedx|cyclonedx-1.7> <workspace>: import an owned "
+                "sbom import <spdx-graph|cyclonedx-1.5|cyclonedx|cyclonedx-1.7> <workspace>: "
+                "import an owned "
                 "file or replay original product custody with explicit image/scope/run and both "
                 "revision bases. "
                 "CycloneDX file mode requires --expected-sha256."

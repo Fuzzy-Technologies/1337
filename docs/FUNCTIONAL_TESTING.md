@@ -142,8 +142,8 @@ uv run --locked --extra dev python -m tools.functional_coverage catalog.json \
 ```
 
 The JSON binds the exact SHA-256 of the catalog, each selected report and both
-oracle identities for every matched scenario. The comparison uses the full
-oracle, including target version, provenance, check definitions and evidence
+oracle identities for every matched scenario. Each match uses the full oracle,
+including target version, provenance, check definitions and evidence
 roles. Scenario IDs keep positive, fixed, decoy and broken cases separate when
 declared separately in the oracle. Extra source declarations are listed outside
 the selected catalog. Each input uses the same bounded file and record limits
@@ -163,11 +163,27 @@ authenticate them. The output always sets `acceptance_verified` to `false`.
 Provider and contract selections carry their own observations and receive no
 native acceptance credit.
 
-Use the [two-report comparison](#comparing-two-saved-1337scope-functional-reports)
-to score paired changes across releases of a selected scanner. Use the original
-CI evidence and its acceptance gates for execution, identity and custody
-verification. WebGoat and crAPI remain deferred. Benchmark is a separate
-evaluation. See [ADR 0021](adr/0021-pinned-optional-external-target-pack.md).
+Use `--compare` with exactly two selections to compare releases within the
+same declared track and scanner. The first selection is the baseline and the
+second is the candidate. Their original reports supply the oracle declarations
+for this mode.
+
+```bash
+uv run --locked --extra dev python -m tools.functional_coverage --compare \
+  --selection baseline/report.json native native.web-check baseline-1 owned.synthetic.v1 \
+  --selection candidate/report.json native native.web-check candidate-2 owned.synthetic.v1
+```
+
+The output includes the declared track, `acceptance_verified: false`, and the
+exact result of the [two-report comparison](#comparing-two-saved-1337scope-functional-reports).
+The comparator decides whether profiles, targets, oracles and runs can be scored.
+Failed and absent runs retain their own execution states. Invalid inputs and
+pairs that cross tracks or scanners leave stdout empty and exit with status 2.
+
+Use the original CI evidence and its acceptance gates for execution, identity
+and custody verification. WebGoat and crAPI remain deferred. Benchmark is a
+separate evaluation. See
+[ADR 0021](adr/0021-pinned-optional-external-target-pack.md).
 
 ## Comparing two saved 1337Scope functional reports
 

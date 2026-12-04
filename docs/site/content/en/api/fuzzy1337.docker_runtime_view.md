@@ -12,4 +12,8 @@ manifest and reviews the requested no-new-privileges, AppArmor and Seccomp
 settings alongside the reported AppArmor category. The bounded result
 preserves original positions and keeps effective isolation unassessed.
 
+`runtime review-docker-lifecycle` reads the explicitly selected retained inspect
+original and reports its restart count and restarting, paused and out-of-memory
+flags. Each supplied value carries its original JSON Pointer.
+
 ::: fuzzy1337.docker_runtime_view

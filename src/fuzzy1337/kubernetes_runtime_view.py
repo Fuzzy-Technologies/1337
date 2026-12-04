@@ -1,19 +1,22 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Internal read-only correlation of saved Kubernetes declarations and image aliases."""
+"""Internal read-only review of verified original Kubernetes List declarations."""
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 from fuzzy1337.adapters.trivy import ParseJson
 from fuzzy1337.images import IMAGE_IMPORT_MAX_BYTES, Items, Record
 from fuzzy1337.kubernetes_inventory import (
     BuildInventoryCandidates,
+    Fields,
     ImageDeclaration,
     InventoryBatch,
     KubernetesInventoryLimits,
+    OptionalFields,
 )
 from fuzzy1337.model import CanonicalModelJson, LocalModelStore, ModelState
 from fuzzy1337.native_image_completion import VerifyNativeImageScanCompletion
@@ -22,13 +25,16 @@ from fuzzy1337.runtime_commands import ReadAcknowledgedRuntimeSource, RuntimeEvi
 from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceState
 
 _MAX_RESULT_BYTES = 32 * 1024
+_MAX_ROLLOUT_RESULT_BYTES = 128 * 1024
+_MAX_ROLLOUT_REPLICAS = (1 << 31) - 1
+_MAX_ROLLOUT_GENERATION = (1 << 63) - 1
 _PROFILE = "kubernetes-list"
 _CONTAINER_MEMBERSHIP = ("asset_type", "provider", "resource_reference", "container_name",
                          "container_category", "configured_image", "image_digest_kind")
 _RESOURCE_MEMBERSHIP = ("asset_type", "provider", "cluster_reference", "api_version",
                         "resource_kind", "resource_uid", "name", "namespace")
 
-__all__ = ["ViewRetainedKubernetesImageUse"]
+__all__ = ["ViewRetainedKubernetesImageUse", "ViewRetainedKubernetesRollout"]
 
 
 def MatchDeclarations(
@@ -185,5 +191,175 @@ def ViewRetainedKubernetesImageUse(
 
     if workspaceStore.Open() != workspace or modelStore.Open() != model:
         raise ValueError("Kubernetes image view saved basis changed during verification")
+
+    return result
+
+
+def OptionalRolloutInteger(value: object, maximum: int) -> int | None:
+    """Keep an explicit nonnegative API integer or an unknown value.
+
+    Args:
+        value: Original selected count or generation, or None for unknown.
+        maximum: Inclusive bound for the selected API integer type.
+
+    Returns:
+        Exact recorded integer or None.
+    """
+
+    if value is not None and (type(value) is not int or not 0 <= value <= maximum):
+        raise ValueError("Kubernetes rollout review requires a bounded nonnegative integer")
+
+    return value
+
+
+def WorkloadRolloutFacts(original: dict[str, object], metadata: dict[str, object],
+                         kind: str) -> dict[str, object]:
+    """Project replica counts and generations from one selected saved workload.
+
+    Args:
+        original: Exact decoded workload record from the acknowledged List.
+        metadata: Original metadata for that workload.
+        kind: Verified Deployment or StatefulSet kind.
+
+    Returns:
+        Selected configured, reported and unknown rollout fields.
+    """
+
+    spec = OptionalFields(original.get("spec"))
+    status = OptionalFields(original.get("status"))
+    current = status.get("currentReplicas") if kind == "StatefulSet" else None
+    unavailable = status.get("unavailableReplicas") if kind == "Deployment" else None
+
+    return {
+        "configured_replicas": OptionalRolloutInteger(spec.get("replicas"), _MAX_ROLLOUT_REPLICAS),
+        "metadata_generation": OptionalRolloutInteger(metadata.get("generation"),
+                                                      _MAX_ROLLOUT_GENERATION),
+        "reported_observed_generation": OptionalRolloutInteger(status.get("observedGeneration"),
+                                                               _MAX_ROLLOUT_GENERATION),
+        "reported_replicas": OptionalRolloutInteger(status.get("replicas"), _MAX_ROLLOUT_REPLICAS),
+        "reported_updated_replicas": OptionalRolloutInteger(status.get("updatedReplicas"),
+                                                            _MAX_ROLLOUT_REPLICAS),
+        "reported_ready_replicas": OptionalRolloutInteger(status.get("readyReplicas"),
+                                                          _MAX_ROLLOUT_REPLICAS),
+        "reported_available_replicas": OptionalRolloutInteger(status.get("availableReplicas"),
+                                                              _MAX_ROLLOUT_REPLICAS),
+        "reported_current_replicas": OptionalRolloutInteger(current, _MAX_ROLLOUT_REPLICAS),
+        "reported_unavailable_replicas": OptionalRolloutInteger(unavailable, _MAX_ROLLOUT_REPLICAS),
+    }
+
+
+def MatchRolloutWorkloads(
+    batch: InventoryBatch, workspace: WorkspaceState, model: ModelState,
+) -> list[dict[str, object]]:
+    """Join selected List records to saved UID identities and their immutable original facts.
+
+    Args:
+        batch: Candidates derived from the exact selected List original.
+        workspace: Saved workspace that owns the workload references.
+        model: Saved model that owns the workload identities and original observations.
+
+    Returns:
+        Verified workload rows ordered by UID.
+    """
+
+    savedObjects = {item.Reference(): item for item in model.objects}
+    workspaceObjects = set(workspace.object_references)
+    savedObservations = {item.Reference() for item in model.observations}
+    originalFacts = {item.subject_reference: item.Reference() for item in batch.observations
+                     if item.kind == "kubernetes-list-fact"}
+    rows: list[dict[str, object]] = []
+
+    for original in batch.records:
+        kind = cast(str, original["kind"])
+
+        if kind not in {"Deployment", "StatefulSet"}:
+            continue
+
+        metadata = Fields(original["metadata"])
+        name, namespace = cast(str, metadata["name"]), cast(str, metadata["namespace"])
+        expected = batch.resources[(kind, name, namespace)]
+        reference = expected.Reference()
+        actual = savedObjects.get(reference)
+
+        if actual is None or reference not in workspaceObjects or (
+            batch.provenance not in actual.provenance
+            or any(key not in actual.attributes or (
+                actual.attributes[key] != expected.attributes[key]
+            ) for key in _RESOURCE_MEMBERSHIP)
+        ):
+            raise ValueError("Kubernetes rollout review lacks exact saved workload membership")
+
+        factReference = originalFacts[reference]
+
+        if factReference not in savedObservations:
+            raise ValueError("Kubernetes rollout review lacks its original saved observation")
+
+        rows.append({
+            "resource_reference": reference,
+            "resource_kind": kind,
+            "resource_uid": metadata["uid"],
+            "name": name,
+            "namespace": namespace,
+            "original_observation_reference": factReference,
+            **WorkloadRolloutFacts(original, metadata, kind),
+        })
+
+    return rows
+
+
+def ViewRetainedKubernetesRollout(
+    workspaceRoot: Path, listRecordReference: str,
+) -> dict[str, object]:
+    """Review captured Deployment and StatefulSet replica and generation fields.
+
+    Args:
+        workspaceRoot: Existing or relocated workspace owning the selected import.
+        listRecordReference: Exact acquisition acknowledged by the Kubernetes List import.
+
+    Returns:
+        Bounded schema-one view with saved owner revisions and source-attributed workload rows.
+        Status freshness, effective rollout and physical reachability remain unknown.
+
+    Raises:
+        ValueError: A selection, rollout value, membership or saved owner basis conflicts.
+        EvidenceError: The selected original fails its integrity checks.
+        OSError: The selected original or saved owners cannot be opened.
+    """
+
+    workspaceStore = LocalWorkspaceStore(workspaceRoot)
+    workspace = workspaceStore.Open()
+    modelStore = LocalModelStore(workspaceStore.root)
+    model = modelStore.Open()
+
+    if workspace.workspace_id != model.workspace_id:
+        raise ValueError("Kubernetes rollout review owners belong to different workspaces")
+
+    store = RuntimeEvidenceStore(workspaceStore.root / "evidence", profile=_PROFILE)
+    record, fact, raw = ReadAcknowledgedRuntimeSource(store, workspace, model, listRecordReference)
+    batch = BuildInventoryCandidates(model, fact.provenance, fact.subject_reference, raw,
+                                      KubernetesInventoryLimits())
+    rows = MatchRolloutWorkloads(batch, workspace, model)
+    result: dict[str, object] = {
+        "schema_version": 1,
+        "workspace_id": workspace.workspace_id,
+        "workspace_revision": workspace.revision,
+        "model_revision": model.revision,
+        "snapshot_sha256": ReportSnapshot(model).SnapshotDigest(),
+        "list_record_reference": record.evidence_id,
+        "list_source_sha256": record.reference.sha256,
+        "list_source_observation_reference": fact.Reference(),
+        "list_cluster_reference": fact.subject_reference,
+        "workload_count": len(rows),
+        "workloads": rows,
+        "status_freshness": None,
+        "effective_rollout": None,
+        "physical_reachability": None,
+    }
+
+    if len(CanonicalModelJson(result)) > _MAX_ROLLOUT_RESULT_BYTES:
+        raise ValueError("Kubernetes rollout review exceeds its bounded result size")
+
+    if workspaceStore.Open() != workspace or modelStore.Open() != model:
+        raise ValueError("Kubernetes rollout review saved basis changed during verification")
 
     return result

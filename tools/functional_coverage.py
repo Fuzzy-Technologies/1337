@@ -17,6 +17,7 @@ from typing import Any
 from fuzzy1337.adapters.contracts import RequireIdentifier
 from fuzzy1337.functional_metrics import FunctionalRun, ScenarioOracle, ScoreRun, SerializeReport
 from tools.compare_functional_reports import (
+    CompareReports,
     DecodeInventory,
     DecodeReport,
     OracleIdentity,
@@ -315,6 +316,37 @@ def BuildCoverage(catalog: bytes, selections: Sequence[CoverageSource]) -> dict[
     }
 
 
+def BuildCoverageComparison(baseline: CoverageSource, candidate: CoverageSource) -> dict[str, Any]:
+    """Compare two saved selections within one declared evidence track.
+
+    Args:
+        baseline: Original saved baseline report and its selection.
+        candidate: Original saved candidate report and its selection.
+
+    Returns:
+        The exact two-report comparison scoped to the shared declared track.
+
+    Raises:
+        ValueError: The selections use different tracks or scanners, or a report is invalid.
+    """
+
+    if (baseline.declaredTrack, baseline.scannerId) != (
+        candidate.declaredTrack, candidate.scannerId,
+    ):
+        raise ValueError("coverage comparison requires a shared track and scanner")
+
+    return {
+        "kind": "functional-coverage-comparison",
+        "schema_version": COVERAGE_VERSION,
+        "declared_track": baseline.declaredTrack,
+        "acceptance_verified": False,
+        "comparison": CompareReports(
+            baseline.raw, candidate.raw, baseline.scannerId, baseline.selection,
+            candidate.selection,
+        ),
+    }
+
+
 def Main(argv: Sequence[str] | None = None) -> int:
     """Emit coverage JSON or report a refusal without displaying input data.
 
@@ -329,7 +361,9 @@ def Main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("catalog", type=Path, nargs="?", help="saved oracle declarations report")
     parser.add_argument("--selection", action="append", nargs=5, default=[],
                         metavar=("REPORT", "TRACK", "SCANNER", "RELEASE", "PROFILE"))
-    parser.add_argument("--inventory", action="store_true", help="show the profile catalog")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--inventory", action="store_true", help="show the profile catalog")
+    mode.add_argument("--compare", action="store_true", help="compare two ordered selections")
     args = parser.parse_args(argv)
 
     if args.inventory:
@@ -346,7 +380,11 @@ def Main(argv: Sequence[str] | None = None) -> int:
 
         return 0
 
-    if args.catalog is None or not args.selection:
+    if args.compare:
+        if args.catalog is not None or len(args.selection) != 2:
+            parser.error("--compare takes exactly two --selection arguments and no catalog")
+
+    elif args.catalog is None or not args.selection:
         parser.error("a catalog and at least one --selection are required")
 
     if len(args.selection) > MAX_SELECTIONS:
@@ -354,14 +392,18 @@ def Main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     try:
-        catalog = ReadReport(args.catalog)
+        catalog = None if args.compare else ReadReport(args.catalog)
         selections = [CoverageSource(track, scannerId, Selection(releaseId, profileId),
                                      ReadReport(Path(path)))
                       for path, track, scannerId, releaseId, profileId in args.selection]
-        serialized = SerializeReport(BuildCoverage(catalog, selections))
+        report = (BuildCoverageComparison(selections[0], selections[1]) if catalog is None
+                  else BuildCoverage(catalog, selections))
+        serialized = SerializeReport(report)
 
     except _INPUT_ERRORS:
-        print("Invalid or unreadable coverage catalog, report or selection.", file=sys.stderr)
+        message = ("Invalid or unreadable coverage comparison selection." if args.compare
+                   else "Invalid or unreadable coverage catalog, report or selection.")
+        print(message, file=sys.stderr)
         return 2
 
     sys.stdout.write(serialized)

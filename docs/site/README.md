@@ -56,8 +56,9 @@ The header logo and PNG favicon reuse the exact approved
 `assets/images/` path. Material bounds the header image height and retains its
 natural width/aspect ratio. The source is the existing illustrated landscape art;
 no separate icon, wordmark, crop or redesign is claimed. Verify legibility at
-narrow widths and both palettes in the final rendered artifact. All three locale
-builds include the same bytes; the theme/language controls remain available.
+narrow widths and both palettes in the final rendered artifact. The English and
+Russian builds use identical artwork bytes and offer the same theme and language
+controls.
 
 ## Extend the reference
 

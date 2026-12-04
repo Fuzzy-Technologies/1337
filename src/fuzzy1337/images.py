@@ -44,10 +44,11 @@ _SYNTHETIC_IMAGE_PREFIX = "synthetic.trivy:owned-synthetic-image-wire-v1:"
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 _TYPE = re.compile(r"[a-z][a-z0-9.+-]*\Z")
 _BAD_PERCENT = re.compile(r"%(?![0-9a-fA-F]{2})")
-_CYCLONEDX_17_SCHEMAS = (
-    "http://cyclonedx.org/schema/bom-1.7.schema.json",
-    "https://cyclonedx.org/schema/bom-1.7.schema.json",
-)
+_CYCLONEDX_CLOSED_SCHEMAS = {
+    "1.5": ("http://cyclonedx.org/schema/bom-1.5.schema.json",),
+    "1.7": ("http://cyclonedx.org/schema/bom-1.7.schema.json",
+            "https://cyclonedx.org/schema/bom-1.7.schema.json"),
+}
 _CYCLONEDX_SERIAL = re.compile(r"urn:uuid:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z")
 _NATIVE_PURL_TYPES = {
     "python-pkg": "pypi", "pip": "pypi", "pipenv": "pypi", "poetry": "pypi",
@@ -794,22 +795,38 @@ def CycloneDx17Root(payload: dict[str, object], root: dict[str, object]) -> None
         ValueError: A source field, optional schema marker, serial or root is unsupported.
     """
 
+    CycloneDxClosedRoot(payload, root, "1.7")
+
+
+def CycloneDxClosedRoot(payload: dict[str, object], root: dict[str, object],
+                        specVersion: str) -> None:
+    """Validate the common bounded JSON envelope and the selected version's schema marker.
+
+    Args:
+        payload: Original decoded JSON document with its format/version already checked.
+        root: Selected original metadata component before image identity validation.
+        specVersion: Exact closed CycloneDX version chosen by the owner.
+
+    Raises:
+        ValueError: A source field, optional schema marker, serial or root is unsupported.
+    """
+
     fields = {"$schema", "bomFormat", "specVersion", "serialNumber", "version", "metadata",
               "components"}
 
     if set(payload) - fields or set(Record(payload["metadata"])) != {"component"}:
-        raise ValueError("unsupported CycloneDX 1.7 inventory envelope")
+        raise ValueError(f"unsupported CycloneDX {specVersion} inventory envelope")
 
-    if "$schema" in payload and payload["$schema"] not in _CYCLONEDX_17_SCHEMAS:
-        raise ValueError("unsupported CycloneDX 1.7 schema marker")
+    if "$schema" in payload and payload["$schema"] not in _CYCLONEDX_CLOSED_SCHEMAS[specVersion]:
+        raise ValueError(f"unsupported CycloneDX {specVersion} schema marker")
 
     if "serialNumber" in payload and not _CYCLONEDX_SERIAL.fullmatch(Text(payload["serialNumber"])):
-        raise ValueError("unsupported CycloneDX 1.7 serial number")
+        raise ValueError(f"unsupported CycloneDX {specVersion} serial number")
 
     if set(root) - {"type", "bom-ref", "name", "version", "hashes", "components"} or (
         root.get("components", []) != []
     ):
-        raise ValueError("unsupported CycloneDX 1.7 inventory root field")
+        raise ValueError(f"unsupported CycloneDX {specVersion} inventory root field")
 
     Text(root.get("name"))
 
@@ -819,7 +836,9 @@ def CycloneDx17Root(payload: dict[str, object], root: dict[str, object]) -> None
     hashes = [Record(value) for value in Items(root.get("hashes"))]
 
     if len(hashes) != 1 or set(hashes[0]) != {"alg", "content"}:
-        raise ValueError("CycloneDX 1.7 inventory root requires exactly one supported hash")
+        raise ValueError(
+            f"CycloneDX {specVersion} inventory root requires exactly one supported hash"
+        )
 
 
 def CycloneDx17License(choice: dict[str, object]) -> tuple[str, bool]:
@@ -854,6 +873,32 @@ def CycloneDx17License(choice: dict[str, object]) -> tuple[str, bool]:
     return Text(fields.get(key)), fields.get("acknowledgement") == "declared"
 
 
+def CheckCycloneDx15Licenses(component: dict[str, object]) -> None:
+    """Admit the selected source license shapes without assigning assertion roles.
+
+    Args:
+        component: One top-level component from the exact selected original document.
+
+    Raises:
+        ValueError: The original combines license choices or contains an unsupported field.
+    """
+
+    choices = [Record(value) for value in Items(component.get("licenses", []))]
+
+    if len(choices) == 1 and set(choices[0]) == {"expression"}:
+        Text(choices[0]["expression"])
+
+        return
+
+    for choice in choices:
+        licenseFields = Record(choice.get("license", {}))
+
+        if set(choice) != {"license"} or set(licenseFields) != {"id"}:
+            raise ValueError("unsupported CycloneDX 1.5 inventory license choice")
+
+        Text(licenseFields["id"])
+
+
 def ApplyVerifiedCycloneDx(state: ModelState, record: EvidenceRecord,
                            provenance: ModelProvenance, image_identity: ImageIdentity,
                            workspace_root: Path, *,
@@ -880,15 +925,44 @@ def ApplyVerifiedCycloneDx(state: ModelState, record: EvidenceRecord,
     if specVersion not in ("1.6", "1.7"):
         raise ValueError("unsupported CycloneDX inventory profile")
 
+    return ApplyCycloneDxInventory(state, record, provenance, image_identity, workspace_root,
+                                   specVersion=specVersion)
+
+
+def ApplyCycloneDxInventory(state: ModelState, record: EvidenceRecord, provenance: ModelProvenance,
+                            imageIdentity: ImageIdentity, workspaceRoot: Path, *,
+                            specVersion: str) -> tuple[ModelState, ModelDelta]:
+    """Build the exact-version proposal used by the SDK and the owned file/replay command.
+
+    Args:
+        state: Canonical workspace snapshot.
+        record: Explicit independently attributed SBOM evidence manifest.
+        provenance: Offline-document context from the original owner.
+        imageIdentity: Explicit selected image digest and kind.
+        workspaceRoot: Workspace owning both model and original evidence bytes.
+        specVersion: Admitted exact inventory version from the selected operation.
+
+    Returns:
+        In-memory inventory and model delta under the same evidence owner.
+
+    Raises:
+        ValueError: Version, root binding, component/PURL, role or provenance is unsupported.
+        EvidenceError: Source record or bytes fail immutable integrity verification.
+    """
+
     if record.reference.role != "sbom" or provenance.execution is not None:
         raise ValueError("CycloneDX inventory requires offline sbom evidence")
 
-    if specVersion == "1.7" and provenance.target_reference != (
-        image_identity.Object(state.workspace_id).Reference()
-    ):
-        raise ValueError("CycloneDX 1.7 provenance target differs from the selected image identity")
+    closed = specVersion in _CYCLONEDX_CLOSED_SCHEMAS
 
-    raw = VerifyRecords(state, provenance, (record,), workspace_root)["sbom"]
+    if closed and provenance.target_reference != (
+        imageIdentity.Object(state.workspace_id).Reference()
+    ):
+        raise ValueError(
+            f"CycloneDX {specVersion} provenance target differs from the selected image identity"
+        )
+
+    raw = VerifyRecords(state, provenance, (record,), workspaceRoot)["sbom"]
     payload = ParseJson(raw, IMAGE_IMPORT_MAX_BYTES)
 
     if payload.get("bomFormat") != "CycloneDX" or payload.get("specVersion") != specVersion or (
@@ -901,19 +975,22 @@ def ApplyVerifiedCycloneDx(state: ModelState, record: EvidenceRecord,
     if specVersion == "1.7":
         CycloneDx17Root(payload, root)
 
+    elif closed:
+        CycloneDxClosedRoot(payload, root, specVersion)
+
     hashes = [Record(value) for value in Items(root.get("hashes", []))]
     roots = [Digest("sha256:" + Text(value.get("content"))) for value in hashes
              if value.get("alg") == "SHA-256"]
 
-    if root.get("type") != "container" or roots != [image_identity.digest]:
+    if root.get("type") != "container" or roots != [imageIdentity.digest]:
         raise ValueError("CycloneDX container root requires exactly the explicitly bound SHA-256")
 
     if root.get("components") not in (None, []):
         raise ValueError("nested CycloneDX components require a separate import profile")
 
-    image = SecurityObject(image_identity.Object(state.workspace_id),
-        {"asset_type": "image", "digest": image_identity.digest,
-         "digest_kind": image_identity.digest_kind}, (provenance,))
+    image = SecurityObject(imageIdentity.Object(state.workspace_id),
+        {"asset_type": "image", "digest": imageIdentity.digest,
+         "digest_kind": imageIdentity.digest_kind}, (provenance,))
     objects = [image]
     relations = []
     references = {Text(root["bom-ref"])} if "bom-ref" in root else set()
@@ -922,10 +999,10 @@ def ApplyVerifiedCycloneDx(state: ModelState, record: EvidenceRecord,
         component = Record(value)
         reference = Text(component.get("bom-ref"))
 
-        if specVersion == "1.7" and (set(component) - {
+        if closed and (set(component) - {
             "type", "bom-ref", "group", "name", "version", "purl", "licenses", "components",
         } or component.get("components", []) != []):
-            raise ValueError("unsupported CycloneDX 1.7 inventory component field")
+            raise ValueError(f"unsupported CycloneDX {specVersion} inventory component field")
 
         if component.get("type") not in {"library", "application", "framework"}:
             raise ValueError("CycloneDX package inventory supports library/application/framework")
@@ -950,6 +1027,11 @@ def ApplyVerifiedCycloneDx(state: ModelState, record: EvidenceRecord,
         objects.append(entity)
         relations.append(Relation(RelationKind.CONTAINS, image.Reference(), entity.Reference(),
                                   provenance=(provenance,)))
+
+        if specVersion == "1.5":
+            CheckCycloneDx15Licenses(component)
+            continue
+
         declared: list[object] = []
 
         for value in Items(component.get("licenses", [])):
@@ -977,4 +1059,4 @@ def ApplyVerifiedCycloneDx(state: ModelState, record: EvidenceRecord,
     observation = Observation("image-sbom-inventory", image.Reference(),
                               {"format": "CycloneDX", "spec_version": specVersion}, provenance)
 
-    return ApplyBatch(state, objects, relations, [observation], [], workspace_root)
+    return ApplyBatch(state, objects, relations, [observation], [], workspaceRoot)

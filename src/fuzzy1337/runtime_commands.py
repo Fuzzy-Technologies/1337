@@ -15,7 +15,7 @@ from datetime import datetime
 from itertools import chain
 from pathlib import Path
 from types import MappingProxyType
-from typing import Never, TextIO
+from typing import Literal, Never, TextIO
 
 from fuzzy1337.adapters import EvidenceReference
 from fuzzy1337.adapters.contracts import RequireIdentifier
@@ -426,7 +426,7 @@ def ReadOwnedInspect(path: Path, consent: ArtifactReadConsent,
 
 
 def RuntimeParser() -> argparse.ArgumentParser:
-    """Declare explicit owned runtime imports and retained Docker isolation review.
+    """Declare explicit owned runtime imports and retained source reviews.
 
     Returns:
         Internal namespace parser without daemon, scanner, discovery or policy-grant options.
@@ -434,7 +434,7 @@ def RuntimeParser() -> argparse.ArgumentParser:
 
     parser = RuntimeArgumentParser(prog="1337 runtime", add_help=False,
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""Explicit import selections:
+        epilog="""Explicit owned runtime selections:
   import docker-inspect WORKSPACE
     (--file FILE --owner ACTOR --read-consent-reference REFERENCE | --evidence sha256:MANIFEST)
     --host OBJECT_REFERENCE --scope SCOPE_ID --run RUN_REFERENCE
@@ -446,8 +446,11 @@ def RuntimeParser() -> argparse.ArgumentParser:
     --expected-revision MODEL_REVISION --expected-workspace-revision WORKSPACE_REVISION
     [--provider-version DECLARED_VERSION]
 Retained evidence preserves original context and accepts no file-read or provider overrides.
+
+Review an acknowledged original.
   review-docker-isolation WORKSPACE --evidence sha256:MANIFEST
-Review recorded isolation declarations from one acknowledged Docker inspect original.""")
+  review-docker-lifecycle WORKSPACE --evidence sha256:MANIFEST
+  review-kubernetes-rollout WORKSPACE --evidence sha256:MANIFEST""")
     actions = parser.add_subparsers(dest="action", required=True,
                                    parser_class=RuntimeArgumentParser)
     importer = actions.add_parser("import", add_help=False)
@@ -470,9 +473,17 @@ Review recorded isolation declarations from one acknowledged Docker inspect orig
     importer.add_argument("--read-consent-reference")
     importer.add_argument("--provider-version")
 
+    rollout = actions.add_parser("review-kubernetes-rollout", add_help=False)
+    rollout.add_argument("workspace", type=Path)
+    rollout.add_argument("--evidence", required=True)
+
     review = actions.add_parser("review-docker-isolation", add_help=False)
     review.add_argument("workspace", type=Path)
     review.add_argument("--evidence", required=True)
+
+    lifecycle = actions.add_parser("review-docker-lifecycle", add_help=False)
+    lifecycle.add_argument("workspace", type=Path)
+    lifecycle.add_argument("--evidence", required=True)
 
     return parser
 
@@ -701,9 +712,30 @@ def RunRetainedDockerIsolation(parser: argparse.ArgumentParser, arguments: Seque
         on interruption.
     """
 
-    from fuzzy1337.docker_runtime_view import ViewRetainedDockerIsolation
+    return RunRetainedDockerReview(parser, arguments, output, jsonOutput=jsonOutput,
+                                   reviewKind="isolation")
 
-    command = "runtime.review-docker-isolation"
+
+def RunRetainedDockerReview(
+    parser: argparse.ArgumentParser, arguments: Sequence[str], output: TextIO, *,
+    jsonOutput: bool, reviewKind: Literal["isolation", "lifecycle"],
+) -> int:
+    """Render a selected read-only Docker inventory review or a fixed failure.
+
+    Args:
+        parser: The existing runtime argument parser.
+        arguments: Literal arguments for the selected Docker review.
+        output: Terminal stream for the selected response.
+        jsonOutput: Whether to emit the schema-one JSON result.
+        reviewKind: The isolation or lifecycle projection to return.
+
+    Returns:
+        The terminal status code for the selected review.
+    """
+
+    from fuzzy1337.docker_runtime_view import ViewRetainedDockerInspect
+
+    command = f"runtime.review-docker-{reviewKind}"
     outcome: dict[str, object] = {
         "schema_version": 1, "command": command, "status": "failed",
         "inventory": None, "failure": None,
@@ -721,7 +753,7 @@ def RunRetainedDockerIsolation(parser: argparse.ArgumentParser, arguments: Seque
         RequireEvidenceDigest(options.evidence[7:])
         root = RuntimePath(options.workspace)
         phase = "integrity"
-        inventory = ViewRetainedDockerIsolation(root, options.evidence)
+        inventory = ViewRetainedDockerInspect(root, options.evidence, reviewKind=reviewKind)
 
     except RuntimeFailure as error:
         outcome["failure"], status = error.category, error.status
@@ -745,6 +777,68 @@ def RunRetainedDockerIsolation(parser: argparse.ArgumentParser, arguments: Seque
 
     else:
         output.write(f"{command}: succeeded\ncontainers: {inventory['container_count']}\n")
+
+    return status
+
+
+def RunRetainedKubernetesRollout(parser: argparse.ArgumentParser, arguments: Sequence[str],
+                                 output: TextIO, *, jsonOutput: bool) -> int:
+    """Report one explicitly selected rollout review with fixed failure categories.
+
+    Args:
+        parser: Existing offline runtime grammar with value-free diagnostics.
+        arguments: Explicit owning workspace and acknowledged Kubernetes List manifest.
+        output: Caller-owned terminal stream.
+        jsonOutput: Emit the schema-one review instead of the short human summary.
+
+    Returns:
+        Zero on success, two for malformed selections, four for invalid evidence, or 130
+        on interruption.
+    """
+
+    from fuzzy1337.kubernetes_runtime_view import ViewRetainedKubernetesRollout
+
+    command = "runtime.review-kubernetes-rollout"
+    outcome: dict[str, object] = {
+        "schema_version": 1, "command": command, "status": "failed",
+        "inventory": None, "failure": None,
+    }
+    phase = "configuration"
+    inventory = None
+
+    try:
+        options = parser.parse_args(arguments)
+
+        if not options.evidence.startswith("sha256:"):
+            raise RuntimeFailure("configuration", 2)
+
+        RequireEvidenceDigest(options.evidence[7:])
+        root = RuntimePath(options.workspace)
+        phase = "integrity"
+        inventory = ViewRetainedKubernetesRollout(root, options.evidence)
+
+    except RuntimeFailure as error:
+        outcome["failure"], status = error.category, error.status
+
+    except (EvidenceError, OSError, ValueError):
+        outcome["failure"] = phase
+        status = 2 if phase == "configuration" else 4
+
+    except KeyboardInterrupt:
+        outcome["failure"], status = "interrupted", 130
+
+    else:
+        outcome.update(status="succeeded", inventory=inventory)
+        status = 0
+
+    if jsonOutput:
+        output.write(CanonicalModelJson(outcome).decode("utf-8") + "\n")
+
+    elif inventory is None:
+        output.write(f"{command}: failed\nfailure: {outcome['failure']}\n")
+
+    else:
+        output.write(f"{command}: succeeded\nworkloads: {inventory['workload_count']}\n")
 
     return status
 
@@ -774,6 +868,13 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
 
     if arguments and arguments[0] == "review-docker-isolation":
         return RunRetainedDockerIsolation(parser, arguments, output, jsonOutput=json_output)
+
+    if arguments and arguments[0] == "review-docker-lifecycle":
+        return RunRetainedDockerReview(parser, arguments, output, jsonOutput=json_output,
+                                       reviewKind="lifecycle")
+
+    if arguments and arguments[0] == "review-kubernetes-rollout":
+        return RunRetainedKubernetesRollout(parser, arguments, output, jsonOutput=json_output)
 
     outcome: dict[str, object] = {
         "schema_version": 1, "command": "runtime.import.docker-inspect", "status": "failed",

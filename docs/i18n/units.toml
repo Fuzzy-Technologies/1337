@@ -7768,7 +7768,7 @@ state = "missing"
 id = "page:api.fuzzy1337.runtime-commands"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.runtime_commands.md"
-sourceHash = "sha256:0f699ac9478b591a8f097a2520d7d738cd02a1e91a38cdfb45630657a3ab56cf"
+sourceHash = "sha256:1e819b4c0bcdbdc3244b0168a8c91a8e53f26b29c8edf4aeaffe89b7cbc93fa2"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -7921,7 +7921,7 @@ state = "missing"
 id = "symbol:fuzzy1337.runtime_commands.RuntimeParser"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/runtime_commands.py"
-sourceHash = "sha256:720520326ac4f2b7e21c1071ffcc94689b931d99086ef8b73a8c0279b206fcd9"
+sourceHash = "sha256:a9ff24a376df44888264b343f1f7e82163f91600d6c8060206b9e0f13dafb276"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -8713,7 +8713,7 @@ state = "missing"
 id = "page:api.fuzzy1337.sbom-commands"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.sbom_commands.md"
-sourceHash = "sha256:1c64c14c4b898113345755ba2b8828183192165432b2f33ee274c72634753977"
+sourceHash = "sha256:6936f1b4e33dbfd42e4fa72edbadfc78e740501889c76cebdc937c18c3127a44"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -13028,7 +13028,7 @@ state = "missing"
 id = "page:api.fuzzy1337.api-commands"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.api_commands.md"
-sourceHash = "sha256:71d9904141f4cfec891a7445d85936fb8e5138f31441e58c6e9444c5b8c861ef"
+sourceHash = "sha256:88762e3c61bd3240e36fcbd5d4c6d524f98f000f12147ee1bebaf33c50773f79"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -13145,7 +13145,7 @@ state = "missing"
 id = "page:api.fuzzy1337.grpc-inventory"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.grpc_inventory.md"
-sourceHash = "sha256:b6fc82cf45f96755a36671973d6c4f2df0bb5332c84e99578b59c4ea0fd07955"
+sourceHash = "sha256:8c32bb6bd4ab673cb582e045ca8be06cebefd38bb9e0cc873808cb74d2c714de"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -13235,7 +13235,7 @@ state = "missing"
 id = "symbol:fuzzy1337.api_commands.RunRetainedApiReview"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/api_commands.py"
-sourceHash = "sha256:2401419014d68e308ef8487b340bd26953f2e3c48816be36f349eef0c860cf30"
+sourceHash = "sha256:363f18fd87c8e3deeba096e178c14ec617039ff90f71bd0474791bcb5f5e1bb0"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -24589,7 +24589,7 @@ state = "missing"
 id = "page:api.fuzzy1337.docker-runtime-view"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.docker_runtime_view.md"
-sourceHash = "sha256:0547bbc249e4957eed98dd3e1b39459134851ddfb38d342c7134877bd1348170"
+sourceHash = "sha256:d811f6b4f862f0869d32760d637a93378d16e47e16a867828a1f91c84c6105f3"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30524,7 +30524,7 @@ state = "missing"
 id = "page:api.fuzzy1337.kubernetes-runtime-view"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.kubernetes_runtime_view.md"
-sourceHash = "sha256:7153f58d08869cd744bd66add5f32aaf98bb6c8b5d342d584675c7a80ec2fa2a"
+sourceHash = "sha256:167cd019ab61638266f7a46177c9d8316f7d5c0ab3017660c463265a7ae26f16"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30542,7 +30542,7 @@ state = "missing"
 id = "symbol:fuzzy1337.kubernetes_runtime_view.__doc__"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/kubernetes_runtime_view.py"
-sourceHash = "sha256:f25524415a3c3fbd207d7af29ad495152984de7d7a3604009777ad4a1078fdb3"
+sourceHash = "sha256:1b1f1c71bbf1eba489c7f2801aa4e85e1cce92d95ac88eea14036ee93f889946"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -31047,6 +31047,141 @@ id = "symbol:fuzzy1337.image_sbom_view.CycloneDxPolicySources"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/image_sbom_view.py"
 sourceHash = "sha256:deb92941f6e6e06b09fa65f3d35aa0107c01c5bad74c0a409611b23eb5904271"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.api_commands.ReviewRetainedApiEvidenceSelections"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/api_commands.py"
+sourceHash = "sha256:168a15b13a77887d032895d950082f8d154f0d1db6e4c748d0c11cd12eb376c1"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.grpc_inventory.CompareGrpcMethodDeclarations"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/grpc_inventory.py"
+sourceHash = "sha256:585d2f609749cd0ee2186b18e7c0a02a2341b81b14190f1b5ab3ee6e14cdb610"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.grpc_inventory.CompareRetainedGrpcInventory"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/grpc_inventory.py"
+sourceHash = "sha256:8d730c7233ad1805350d7b88fa8f1a644707c1d0002b5ebebbf091cffc06c60a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.grpc_inventory.IndexGrpcMethodDeclarations"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/grpc_inventory.py"
+sourceHash = "sha256:f4e4f24bed5943b3e0798a268980fe3b8ced164b60f834dce35632370ccd08db"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_runtime_view.MatchRolloutWorkloads"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_runtime_view.py"
+sourceHash = "sha256:144b620924352bcc6284482ce5f2625cc249775c37480b39c486545696b75c61"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_runtime_view.OptionalRolloutInteger"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_runtime_view.py"
+sourceHash = "sha256:663bb422e2e30f21f895761b23e877b891dabaceac96c57e427ae8350a55d1b2"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_runtime_view.ViewRetainedKubernetesRollout"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_runtime_view.py"
+sourceHash = "sha256:46df2bf0a027199b5c53f7eecf8389faad6ee749bbd827fefb4402ee825cd333"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_runtime_view.WorkloadRolloutFacts"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_runtime_view.py"
+sourceHash = "sha256:875c2c1e70d6a4cba4795f410199230fa9e618bd126f786d0ee3d91c708562c9"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.runtime_commands.RunRetainedKubernetesRollout"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/runtime_commands.py"
+sourceHash = "sha256:abbc78962bc1c7a6e365046d77f0e6eba1fd07e6d643fbb94fb23bec93e1c4c5"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_runtime_view.DockerLifecycleDiagnostics"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_runtime_view.py"
+sourceHash = "sha256:03701e0e5adf104b083a8b948fbc9f7b1d29fb324dbe0f1e5eb5706a7ea8123d"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_runtime_view.ViewRetainedDockerInspect"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_runtime_view.py"
+sourceHash = "sha256:ae5ad9109f3e35fd4f2f5ba05125c8f4e5744afceb9d9cc49804e0820372d457"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.images.ApplyCycloneDxInventory"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/images.py"
+sourceHash = "sha256:1d85079c9ad4f9ad6064f517a431f84e5a94026018fbbacf3f0f230196ca16f5"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.images.CheckCycloneDx15Licenses"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/images.py"
+sourceHash = "sha256:4f412a33fdb7a7ff73f7948adcfd9aa72fac3cd5a515155b91117ef2c42ee3aa"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.images.CycloneDxClosedRoot"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/images.py"
+sourceHash = "sha256:7347aaf4fbf4ce3cb8f180fa51f997681a5b014e81f154b9d831ef7609979e7d"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.runtime_commands.RunRetainedDockerReview"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/runtime_commands.py"
+sourceHash = "sha256:1db338b7bc1ae6f3b2636f4701b96b915ae53f0323577cc4de4659e62236ac93"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"

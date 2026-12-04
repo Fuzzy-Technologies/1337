@@ -31,7 +31,7 @@ from fuzzy1337.evidence import (
     ParseEvidenceManifest,
     RequireEvidenceDigest,
 )
-from fuzzy1337.images import IMAGE_IMPORT_MAX_BYTES, ApplyVerifiedCycloneDx, ImageIdentity
+from fuzzy1337.images import IMAGE_IMPORT_MAX_BYTES, ApplyCycloneDxInventory, ImageIdentity
 from fuzzy1337.model import (
     CanonicalModelJson,
     LocalModelStore,
@@ -58,7 +58,7 @@ from fuzzy1337.workspace import (
 )
 
 __all__ = ["SbomParser", "RunSbomCommands"]
-_CYCLONEDX_PROFILES = {"cyclonedx": "1.6", "cyclonedx-1.7": "1.7"}
+_CYCLONEDX_PROFILES = {"cyclonedx-1.5": "1.5", "cyclonedx": "1.6", "cyclonedx-1.7": "1.7"}
 
 
 class SbomFailure(RuntimeError):
@@ -275,13 +275,14 @@ def SbomParser() -> argparse.ArgumentParser:
     [--license-policy ID [--allow-license ATOM]... [--deny-license ATOM]...]
 Retained replay requires known original product custody.
 It accepts no context or read overrides.
-  import {cyclonedx,cyclonedx-1.7} WORKSPACE
+  import {cyclonedx-1.5,cyclonedx,cyclonedx-1.7} WORKSPACE
     (--file FILE --owner ACTOR --read-consent-reference REFERENCE
       --source-id SOURCE --source-version VERSION --expected-sha256 SHA256
       [--provider-version DECLARED] | --evidence sha256:ORIGINAL_MANIFEST)
     --image-digest sha256:DIGEST --image-digest-kind {config,manifest}
     --scope SCOPE --run RUN --expected-revision MODEL --expected-workspace-revision WORKSPACE
-CycloneDX requires the exact selected version: cyclonedx for 1.6 or cyclonedx-1.7 for 1.7.
+CycloneDX requires the exact selected version: cyclonedx-1.5 for 1.5, cyclonedx for 1.6,
+or cyclonedx-1.7 for 1.7.
 CycloneDX uses the same original-read custody; SDK raw-only records are not product replay.""")
     actions = parser.add_subparsers(dest="action", required=True, parser_class=SbomArgumentParser)
     importer = actions.add_parser("import", add_help=False)
@@ -745,8 +746,8 @@ def RunSbomCommands(arguments: Sequence[str], output: TextIO, *, json_output: bo
             proposed, delta = ApplyVerifiedSpdxGraph(basis, record, provenance, image, root)
 
         else:
-            proposed, delta = ApplyVerifiedCycloneDx(basis, record, provenance, image, root,
-                                                    specVersion=specVersion)
+            proposed, delta = ApplyCycloneDxInventory(basis, record, provenance, image, root,
+                                                      specVersion=specVersion)
 
         proposed, delta = ApplySourceFact(proposed, delta, fact)
         phase = "model-verification"

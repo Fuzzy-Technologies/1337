@@ -136,19 +136,21 @@ def test_ShellSbomContextualHelpListsAllProfilesWithoutDispatch(topic, monkeypat
     monkeypatch.setattr(shell, "RunLocalCommand", Forbidden)
     shell.onecmd("help" + (" " + topic if topic else ""))
     text = output.getvalue()
-    assert all(profile in text for profile in ("spdx-graph", "cyclonedx", "cyclonedx-1.7")), (
+    profiles = ("spdx-graph", "cyclonedx-1.5", "cyclonedx", "cyclonedx-1.7")
+    assert all(profile in text for profile in profiles), (
         "Both contextual help entries must expose every implemented SBOM import profile"
     )
 
     if topic:
-        assert "sbom import <spdx-graph|cyclonedx|cyclonedx-1.7>" in text and (
+        assert "sbom import <spdx-graph|cyclonedx-1.5|cyclonedx|cyclonedx-1.7>" in text and (
             "--expected-sha256" in text
         ), (
             "SBOM help must expose original custody replay and the required CycloneDX file pin"
         )
 
     else:
-        assert "sbom <image|import spdx-graph|import cyclonedx|import cyclonedx-1.7>" in text, (
+        assert ("sbom <image|import spdx-graph|import cyclonedx-1.5|import cyclonedx|"
+                "import cyclonedx-1.7>") in text, (
             "General shell help must expose the same complete SBOM namespace as CLI discovery"
         )
 

@@ -171,6 +171,71 @@ A missing list has `security_opt_recorded: false`. An empty recorded list
 has `security_opt_recorded: true` and null declarations. Effective isolation
 is reported as `not-assessed`. See [ADR 0178](adr/0178-retained-docker-isolation.md).
 
+## Review retained Docker lifecycle diagnostics
+
+Select one exact Docker inspect manifest acknowledged by a successful
+workspace import. The read-only review verifies its saved import observation,
+exact original bytes, scope and current container, host containment and
+image-use membership. It also works after workspace relocation.
+
+```bash
+1337 runtime review-docker-lifecycle WORKSPACE --evidence sha256:MANIFEST --json
+```
+
+The schema-1 result identifies the saved revisions, original manifest, source
+hash, observation, host and scope. Rows retain their original array order,
+canonical membership references and the reported running, status and health
+fields. Each row's `lifecycle` object records these additional observations:
+
+| Result field             | Source field       |
+| ------------------------ | ------------------ |
+| `reported_restart_count` | `RestartCount`     |
+| `reported_restarting`    | `State.Restarting` |
+| `reported_paused`        | `State.Paused`     |
+| `reported_oom_killed`    | `State.OOMKilled`  |
+
+Each provided value has a `source_pointer` into the original JSON, such as
+`/0/State/OOMKilled`. Missing or null fields remain unknown. The count accepts
+integers from zero through 9,007,199,254,740,991, and flags accept JSON booleans.
+Invalid values fail the review with `integrity` and exit code `4`. These are
+reports from the selected acquisition. Raw health logs and state error text
+are available only in the original evidence. The diagnostics are computed
+from the retained bytes at review time.
+
+## Review a retained Kubernetes rollout
+
+Select the exact manifest returned by a successful Kubernetes List import.
+The review uses the verified original and its acknowledged workspace and model
+memberships. An existing or relocated workspace supplies all required input.
+
+```bash
+1337 runtime review-kubernetes-rollout WORKSPACE --evidence sha256:MANIFEST --json
+```
+
+The result is bounded to 128 KiB. It includes the manifest and original byte
+hash, the saved owner pins, and the workload reference and original resource
+observation for each captured `apps/v1` Deployment and StatefulSet, in UID
+order. `configured_replicas`
+comes from `spec.replicas`. `metadata_generation` comes from `metadata.generation`.
+The `reported_*` fields come from the captured `status`. They include
+`observedGeneration`, `replicas`, `updatedReplicas`, `readyReplicas` and
+`availableReplicas`, plus `unavailableReplicas` for Deployments and
+`currentReplicas` for StatefulSets. Kubernetes defines these fields in the
+[Deployment API](https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/)
+and [StatefulSet API](https://kubernetes.io/docs/reference/kubernetes-api/apps/stateful-set-v1/).
+
+Null and omitted values are reported as `null`. Counts and generations require
+nonnegative int32 and int64 values, respectively. Conditions, revision names
+and unrelated status fields stay in the original evidence. Effective rollout,
+status freshness and physical reachability remain unknown. Equal generations
+still describe the retained source only.
+
+Malformed selected fields refuse the review and remain compatible with v1
+List import and replay. Success returns `0`, invalid selection returns `2`,
+invalid evidence or an observed owner conflict returns `4`, and interruption
+returns `130`. Failure includes a fixed category. The review is read-only across
+model, workspace and evidence owners. See [ADR 0079](adr/0079-owned-offline-kubernetes-runtime-import.md#retained-workload-rollout-review).
+
 ## Correlate a retained Docker inspect with a native scan
 
 Use the Internal SDK view with the exact original Docker inspect evidence

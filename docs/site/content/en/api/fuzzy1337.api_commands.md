@@ -5,9 +5,10 @@ Internal `fuzzy1337.openapi_commands`. Both routes share bounded original-file
 acquisition and preflight each other's retained custody before generic evidence
 reads. Existing GraphQL defaults and original-custody bindings remain unchanged.
 
-The installed `api review-grpc` and `api review-websocket` routes each select
-one registered acquisition. Both reopen the existing owners read-only and
-link the returned view to the original evidence. See
+The installed `api review-grpc` and `api review-websocket` routes reopen the
+existing owners read-only and link the returned view to the original evidence.
+Select one registered acquisition for inventory, or supply `--compare-evidence`
+to `api review-grpc` to compare two retained declarations. See
 [gRPC declaration inventory](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/GRPC_INVENTORY.md)
 and [WebSocket session review](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/WEBSOCKET_INVENTORY.md).
 

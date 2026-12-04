@@ -13,6 +13,11 @@ implementation status. `PreflightKnownRuntimeReferences` is also Internal.
 The profile lookup is closed; it is not an extension or
 native discovery interface.
 
+The read-only `runtime review-docker-lifecycle` and
+`runtime review-kubernetes-rollout` routes select an acknowledged original
+with `--evidence`. The output preserves source-reported container state and
+workload rollout fields with their original coordinates.
+
 Import requires an existing workspace/model, explicit profile anchor, existing
 local scope, run reference and exact caller-selected model/workspace revisions.
 New-file mode requires explicit `ArtifactReadConsent` actor and record references.

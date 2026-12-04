@@ -8,6 +8,26 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 116 — v0.4.116 — 2026-12-04
+
+#### Digest
+
+- Review additional original container, API and test evidence offline.
+
+#### Added
+
+- Review saved Docker lifecycle fields and Kubernetes workload rollout fields
+  with their original evidence coordinates.
+- Compare two retained gRPC descriptors by stable method identity, declared
+  types and streaming mode.
+- Import an explicitly selected owned CycloneDX 1.5 container inventory.
+- Compare two saved coverage reports for the same declared track and scanner.
+
+#### Fixed
+
+- Align active site build and release documentation with English and Russian
+  support.
+
 ### Patch 115 — v0.4.115 — 2026-12-04
 
 #### Digest

@@ -1,0 +1,47 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:bb770c9f-b667-4c8f-ab9f-a156255d79b5",
+  "version": 3,
+  "metadata": {
+    "component": {
+      "type": "container",
+      "bom-ref": "retained-catalog",
+      "name": "legacy-catalog",
+      "version": "snapshot-3",
+      "hashes": [
+        {"alg": "SHA-256", "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "catalog-query",
+      "name": "Catalog-Query",
+      "version": "2.5.0",
+      "purl": "pkg:pypi/catalog-query@2.5.0",
+      "licenses": [{"expression": "MIT OR BSD-3-Clause"}]
+    },
+    {
+      "type": "library",
+      "bom-ref": "manifest-codec",
+      "group": "org.example.catalog",
+      "name": "manifest-codec",
+      "version": "4.1.0",
+      "purl": "pkg:maven/org.example.catalog/manifest-codec@4.1.0",
+      "licenses": [{"license": {"id": "Apache-2.0"}}, {"license": {"id": "Zlib"}}]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "catalog-ui",
+      "group": "@inventory",
+      "name": "catalog-ui",
+      "version": "0.7.1",
+      "purl": "pkg:npm/%40inventory/catalog-ui@0.7.1",
+      "components": [],
+      "licenses": []
+    }
+  ]
+}
