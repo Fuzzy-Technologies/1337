@@ -1,0 +1,301 @@
+{
+  "base_commit": "a4d5da6fe28a89af3e33837f33a4de111be39d90",
+  "changes": [
+    {
+      "path": "CHANGELOG.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "3d2ead66863f3f17c30faaac2a0519109f97cb3b",
+      "new_blob": "b4de4996d946ca69a1031959e08f7a88b9013394"
+    },
+    {
+      "path": "docs/COMPATIBILITY.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "935ccfb130c94c3a1a71807f938e5fa549edcb94",
+      "new_blob": "d3e2fcd158220d6b0d3c2601dba4ce2890c7117d"
+    },
+    {
+      "path": "docs/FUNCTIONAL_TESTING.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "7d909bd3f7203efe9ba625a622f61a2bc9c4119e",
+      "new_blob": "af024696cf86024eedbd12a839ac39e7b09031bc"
+    },
+    {
+      "path": "docs/GRPC_INVENTORY.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "38ee62c5fcae7f8d9422f752f463882dc03d7838",
+      "new_blob": "d90fc1c8ac7324cc0f813e3b1befbf448d6f5237"
+    },
+    {
+      "path": "docs/IMAGE_SBOM_VIEW.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "9cd0e19fa51e0490daf0ad049950dc1b5c8de9fa",
+      "new_blob": "cbf4e38600b46cccafca3fc34f9fef687b8dbb93"
+    },
+    {
+      "path": "docs/KUBERNETES_INVENTORY.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "c1ad4d3588c8ba93b4071b697c258bc1e5d09990",
+      "new_blob": "5abb29489512717fd7876c8fe65a73e2a8ec2591"
+    },
+    {
+      "path": "docs/RUNTIME_IMPORT.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "9c449242bb94220de2e3e1c74ecce7a75b8369ca",
+      "new_blob": "f68c0660b7bee99a9574fb0032d570fcf3c64205"
+    },
+    {
+      "path": "docs/SBOM_CYCLONEDX_IMPORT.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "a5f22adfb55a37d609573db5e3c5b705237310af",
+      "new_blob": "e68a738cecacaf4ca6be0965fec6d756ad18c8f1"
+    },
+    {
+      "path": "docs/adr/0079-owned-offline-kubernetes-runtime-import.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "30dc2005953de112636d7e46bac7010eb60eae4c",
+      "new_blob": "a5bbefca25ff3d0d67d4f678ed6e6457a6f3c402"
+    },
+    {
+      "path": "docs/adr/0113-immutable-release-distribution-delivery.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "7e7ed87eeb8d062c7e0d08b31b746fbbf31cfec4",
+      "new_blob": "a35e6b110c28735b2c1e2126a7a0ca71bf35bc7e"
+    },
+    {
+      "path": "docs/adr/0183-owned-cyclonedx-15-inventory.md",
+      "old_mode": "000000",
+      "new_mode": "100644",
+      "old_blob": "0000000000000000000000000000000000000000",
+      "new_blob": "08c8a81433aa418107c6c879105f7ff02fb075a4"
+    },
+    {
+      "path": "docs/i18n/units.toml",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "3e95ef2d71dd3767b82c8ea245221cd58b817b8a",
+      "new_blob": "b0a499b09d057018e8e416f60eb09b50c066cc4a"
+    },
+    {
+      "path": "docs/site/README.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "c4af5397502c5b4ee2ae0edd322e0bddaca20298",
+      "new_blob": "0999b93f4e65f46a83c73d40317d6fca62b743af"
+    },
+    {
+      "path": "docs/site/content/en/api/fuzzy1337.api_commands.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "3a684eaf6ce5910a45d2ca72c644ac9facc22459",
+      "new_blob": "262aff582c87e2917799c831f994d4743e9c869b"
+    },
+    {
+      "path": "docs/site/content/en/api/fuzzy1337.docker_runtime_view.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "1a94c8e4cb05025d8bbdd99e023653a2a784358f",
+      "new_blob": "3ba5e070f04df6e8f8cafc745292c17ba0580520"
+    },
+    {
+      "path": "docs/site/content/en/api/fuzzy1337.grpc_inventory.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "f25146645b5dfe5db59ae66d1f1c2774b24e1b11",
+      "new_blob": "c4ace322b5bee5b839603358b1448c4ed701a489"
+    },
+    {
+      "path": "docs/site/content/en/api/fuzzy1337.kubernetes_runtime_view.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "2392e33a9742847d69c213e6e89ea712c3578fbe",
+      "new_blob": "bae03dfc7917dea7b790ba69f574411a437be99c"
+    },
+    {
+      "path": "docs/site/content/en/api/fuzzy1337.runtime_commands.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "d447d7855b36f8a8adb2afea18e4d36592bec0c4",
+      "new_blob": "a36fd7dda899972e33f069b8ad357a7ca84a8d8e"
+    },
+    {
+      "path": "docs/site/content/en/api/fuzzy1337.sbom_commands.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "6b1fb940243f9b831108fcf701493ae4793088af",
+      "new_blob": "a77efcfeafbb33cf46cc81a66ea8267712c194d7"
+    },
+    {
+      "path": "src/fuzzy1337/api_commands.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "d9397872ef7ae4fc52ed0058bd9744ec59a4d6af",
+      "new_blob": "a3c5526f46ac25d01405af861dfb0633f6565e1c"
+    },
+    {
+      "path": "src/fuzzy1337/command_registry.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "fc1a421edce6a5c08f7b1e37a509d047b8482434",
+      "new_blob": "2509a6a1f00c3708a410ee048b7cd9c6e42d5fea"
+    },
+    {
+      "path": "src/fuzzy1337/docker_runtime_view.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "8a67c8f2ec72ea7294dc53dd6afe966e1ba50dea",
+      "new_blob": "76045be83ae0e8100a64b5ee53a75fac6f0fe653"
+    },
+    {
+      "path": "src/fuzzy1337/grpc_inventory.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "38cf0742b3d5aef53ec8383c177ca8c0faecb218",
+      "new_blob": "592cbdd73474dcb2084f323f4233c35be5b58c4b"
+    },
+    {
+      "path": "src/fuzzy1337/images.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "f223729c8f310a65f3f87c5e39f7df4e4c54b5cc",
+      "new_blob": "2cd2d942e27701328cf069553f0249ce92736d05"
+    },
+    {
+      "path": "src/fuzzy1337/kubernetes_runtime_view.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "8fed47561f5105cd63d8f6a05db90513318f3725",
+      "new_blob": "6e7782df5402c6ff863efcffc2a9a253484b4226"
+    },
+    {
+      "path": "src/fuzzy1337/runtime_commands.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "79777649d94a23c52af020ddcfc7c8f7bd548248",
+      "new_blob": "0829e60b4db11c7efb6c7d8489cfcbb20549180f"
+    },
+    {
+      "path": "src/fuzzy1337/sbom_commands.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "1cc4814f2af8cd17bb06717d88b8fc997c99a6b2",
+      "new_blob": "c82d165bf8025cd70286ac3771d551a1b214b4c5"
+    },
+    {
+      "path": "src/fuzzy1337/shell.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "79d7a1f45753bff3f711c3e680b270529004c572",
+      "new_blob": "521fa954d7470b0f8796eba5332a2570d906ea46"
+    },
+    {
+      "path": "tests/contract/fixtures/cyclonedx.inventory-dependencies.v1.5.json",
+      "old_mode": "000000",
+      "new_mode": "100644",
+      "old_blob": "0000000000000000000000000000000000000000",
+      "new_blob": "c1656f8f4a7897ba892a8ec3b73a02a476f1bd60"
+    },
+    {
+      "path": "tests/contract/fixtures/cyclonedx.inventory.v1.5.json",
+      "old_mode": "000000",
+      "new_mode": "100644",
+      "old_blob": "0000000000000000000000000000000000000000",
+      "new_blob": "14ebc2cbda577549d2f86e56f89e86165c34a4ec"
+    },
+    {
+      "path": "tests/contract/fixtures/kubernetes-rollout.owned.v1.json",
+      "old_mode": "000000",
+      "new_mode": "100644",
+      "old_blob": "0000000000000000000000000000000000000000",
+      "new_blob": "52070ad94194f9468cc675eaa00d4d02a284ecfa"
+    },
+    {
+      "path": "tests/contract/test_functional_report_comparison.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "063d99a26bce5bac7f7e48642217ea69c657cfdb",
+      "new_blob": "e2b29dae2671178a822c319f50449137055ce7ec"
+    },
+    {
+      "path": "tests/e2e/test_docker_lifecycle_cli.py",
+      "old_mode": "000000",
+      "new_mode": "100644",
+      "old_blob": "0000000000000000000000000000000000000000",
+      "new_blob": "d667b36a2acec65b5708ff9ce2742d135c3896ef"
+    },
+    {
+      "path": "tests/e2e/test_kubernetes_rollout_cli.py",
+      "old_mode": "000000",
+      "new_mode": "100644",
+      "old_blob": "0000000000000000000000000000000000000000",
+      "new_blob": "7b72b888819fd61aea59d5e008b6f898d42c9d47"
+    },
+    {
+      "path": "tests/e2e/test_sbom_cli.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "67b3f0fa97e519ca751c54faaf8da571b050878e",
+      "new_blob": "586bc283a6e9088044637d6d682b3e3760f0063b"
+    },
+    {
+      "path": "tests/unit/test_command_registry.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "27773ae2c8e185928cec2c99daf13b6530ab2bc6",
+      "new_blob": "e36d9a3074ec085b12f0f99bde5bedd60f1de673"
+    },
+    {
+      "path": "tests/unit/test_docker_lifecycle_view.py",
+      "old_mode": "000000",
+      "new_mode": "100644",
+      "old_blob": "0000000000000000000000000000000000000000",
+      "new_blob": "c73024a34616c1820d6a2e06d43ef24595dfa16c"
+    },
+    {
+      "path": "tests/unit/test_grpc_inventory.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "31419a777225e017a142c901096190912c9271c6",
+      "new_blob": "8ec57d0e9e33fb9bbd7279a2d9726b0aa5e18d91"
+    },
+    {
+      "path": "tests/unit/test_kubernetes_rollout.py",
+      "old_mode": "000000",
+      "new_mode": "100644",
+      "old_blob": "0000000000000000000000000000000000000000",
+      "new_blob": "e9f9492131a60e3398f643e254db1ecd854c31ff"
+    },
+    {
+      "path": "tests/unit/test_sbom_commands.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "1ae42d36e0d5c37c9029e19ee9b2eccda82563da",
+      "new_blob": "bc6f919276c1df3a82d2ddbe6b6b7a470e2e4b8c"
+    },
+    {
+      "path": "tests/unit/test_shell.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "0f1dfa18bcced76681ba43cec21d2a0903ebd111",
+      "new_blob": "a4f9a7ea599eb9dc3dbc005b4b85561522fccfa4"
+    },
+    {
+      "path": "tools/functional_coverage.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "d72683d0963afb5a52f8028dd4781244d7ea52a0",
+      "new_blob": "d9e2588fb5208e025a67ade0277f12c8b02cf5d9"
+    }
+  ],
+  "head_ref": "feature/passive-batch-m4-retained-reviews-followup",
+  "schema_version": 1
+}
