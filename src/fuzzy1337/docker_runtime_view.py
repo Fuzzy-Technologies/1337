@@ -333,12 +333,19 @@ def ViewRetainedDockerIsolation(workspaceRoot: Path,
         OSError: Selected original files or required owning state cannot be opened.
     """
 
-    return _ViewRetainedDockerInspect(workspaceRoot, inspectRecordReference,
-                                      reviewKind="isolation")
+    return ViewRetainedDockerInspect(workspaceRoot, inspectRecordReference, reviewKind="isolation")
 
 
-def _LifecycleDiagnostics(record: dict[str, object], sourceIndex: int) -> dict[str, object]:
-    """Project the selected reported diagnostics and their original JSON Pointers."""
+def DockerLifecycleDiagnostics(record: dict[str, object], sourceIndex: int) -> dict[str, object]:
+    """Project the selected reported diagnostics and their original JSON Pointers.
+
+    Args:
+        record: One exact original container inspect occurrence.
+        sourceIndex: Original zero-based array position of the occurrence.
+
+    Returns:
+        The selected named fields, each with a literal value and location or unknown.
+    """
 
     restartCount = record.get("RestartCount")
 
@@ -363,11 +370,20 @@ def _LifecycleDiagnostics(record: dict[str, object], sourceIndex: int) -> dict[s
     }
 
 
-def _ViewRetainedDockerInspect(
+def ViewRetainedDockerInspect(
     workspaceRoot: Path, inspectRecordReference: str, *,
     reviewKind: Literal["isolation", "lifecycle"],
 ) -> dict[str, object]:
-    """Verify one retained original and project only the chosen Docker review."""
+    """Verify one retained original and project the chosen Docker review.
+
+    Args:
+        workspaceRoot: Existing workspace that acknowledges the original acquisition.
+        inspectRecordReference: Exact manifest identity of the selected Docker inspect.
+        reviewKind: The isolation or lifecycle projection to return.
+
+    Returns:
+        The selected Docker review with exact source and saved owner attribution.
+    """
 
     workspaceStore = LocalWorkspaceStore(workspaceRoot)
     workspace = workspaceStore.Open()
@@ -389,7 +405,7 @@ def _ViewRetainedDockerInspect(
             row["isolation"] = IsolationDeclarations(item)
 
         else:
-            row["lifecycle"] = _LifecycleDiagnostics(item, sourceIndex)
+            row["lifecycle"] = DockerLifecycleDiagnostics(item, sourceIndex)
 
     result: dict[str, object] = {
         "schema_version": 1,

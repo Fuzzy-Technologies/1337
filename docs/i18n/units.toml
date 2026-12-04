@@ -31131,3 +31131,57 @@ sourceHash = "sha256:abbc78962bc1c7a6e365046d77f0e6eba1fd07e6d643fbb94fb23bec93e
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_runtime_view.DockerLifecycleDiagnostics"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_runtime_view.py"
+sourceHash = "sha256:03701e0e5adf104b083a8b948fbc9f7b1d29fb324dbe0f1e5eb5706a7ea8123d"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_runtime_view.ViewRetainedDockerInspect"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_runtime_view.py"
+sourceHash = "sha256:ae5ad9109f3e35fd4f2f5ba05125c8f4e5744afceb9d9cc49804e0820372d457"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.images.ApplyCycloneDxInventory"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/images.py"
+sourceHash = "sha256:1d85079c9ad4f9ad6064f517a431f84e5a94026018fbbacf3f0f230196ca16f5"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.images.CheckCycloneDx15Licenses"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/images.py"
+sourceHash = "sha256:4f412a33fdb7a7ff73f7948adcfd9aa72fac3cd5a515155b91117ef2c42ee3aa"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.images.CycloneDxClosedRoot"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/images.py"
+sourceHash = "sha256:7347aaf4fbf4ce3cb8f180fa51f997681a5b014e81f154b9d831ef7609979e7d"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.runtime_commands.RunRetainedDockerReview"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/runtime_commands.py"
+sourceHash = "sha256:1db338b7bc1ae6f3b2636f4701b96b915ae53f0323577cc4de4659e62236ac93"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"

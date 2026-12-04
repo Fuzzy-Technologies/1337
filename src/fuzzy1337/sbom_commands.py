@@ -31,7 +31,7 @@ from fuzzy1337.evidence import (
     ParseEvidenceManifest,
     RequireEvidenceDigest,
 )
-from fuzzy1337.images import IMAGE_IMPORT_MAX_BYTES, ImageIdentity, _ApplyCycloneDxInventory
+from fuzzy1337.images import IMAGE_IMPORT_MAX_BYTES, ApplyCycloneDxInventory, ImageIdentity
 from fuzzy1337.model import (
     CanonicalModelJson,
     LocalModelStore,
@@ -746,8 +746,8 @@ def RunSbomCommands(arguments: Sequence[str], output: TextIO, *, json_output: bo
             proposed, delta = ApplyVerifiedSpdxGraph(basis, record, provenance, image, root)
 
         else:
-            proposed, delta = _ApplyCycloneDxInventory(basis, record, provenance, image, root,
-                                                       specVersion=specVersion)
+            proposed, delta = ApplyCycloneDxInventory(basis, record, provenance, image, root,
+                                                      specVersion=specVersion)
 
         proposed, delta = ApplySourceFact(proposed, delta, fact)
         phase = "model-verification"

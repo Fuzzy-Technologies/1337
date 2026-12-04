@@ -795,11 +795,11 @@ def CycloneDx17Root(payload: dict[str, object], root: dict[str, object]) -> None
         ValueError: A source field, optional schema marker, serial or root is unsupported.
     """
 
-    _CycloneDxClosedRoot(payload, root, "1.7")
+    CycloneDxClosedRoot(payload, root, "1.7")
 
 
-def _CycloneDxClosedRoot(payload: dict[str, object], root: dict[str, object],
-                         specVersion: str) -> None:
+def CycloneDxClosedRoot(payload: dict[str, object], root: dict[str, object],
+                        specVersion: str) -> None:
     """Validate the common bounded JSON envelope and the selected version's schema marker.
 
     Args:
@@ -873,7 +873,7 @@ def CycloneDx17License(choice: dict[str, object]) -> tuple[str, bool]:
     return Text(fields.get(key)), fields.get("acknowledgement") == "declared"
 
 
-def _CheckCycloneDx15Licenses(component: dict[str, object]) -> None:
+def CheckCycloneDx15Licenses(component: dict[str, object]) -> None:
     """Admit the selected source license shapes without assigning assertion roles.
 
     Args:
@@ -925,13 +925,13 @@ def ApplyVerifiedCycloneDx(state: ModelState, record: EvidenceRecord,
     if specVersion not in ("1.6", "1.7"):
         raise ValueError("unsupported CycloneDX inventory profile")
 
-    return _ApplyCycloneDxInventory(state, record, provenance, image_identity, workspace_root,
-                                    specVersion=specVersion)
+    return ApplyCycloneDxInventory(state, record, provenance, image_identity, workspace_root,
+                                   specVersion=specVersion)
 
 
-def _ApplyCycloneDxInventory(state: ModelState, record: EvidenceRecord, provenance: ModelProvenance,
-                             imageIdentity: ImageIdentity, workspaceRoot: Path, *,
-                             specVersion: str) -> tuple[ModelState, ModelDelta]:
+def ApplyCycloneDxInventory(state: ModelState, record: EvidenceRecord, provenance: ModelProvenance,
+                            imageIdentity: ImageIdentity, workspaceRoot: Path, *,
+                            specVersion: str) -> tuple[ModelState, ModelDelta]:
     """Build the exact-version proposal used by the SDK and the owned file/replay command.
 
     Args:
@@ -976,7 +976,7 @@ def _ApplyCycloneDxInventory(state: ModelState, record: EvidenceRecord, provenan
         CycloneDx17Root(payload, root)
 
     elif closed:
-        _CycloneDxClosedRoot(payload, root, specVersion)
+        CycloneDxClosedRoot(payload, root, specVersion)
 
     hashes = [Record(value) for value in Items(root.get("hashes", []))]
     roots = [Digest("sha256:" + Text(value.get("content"))) for value in hashes
@@ -1029,7 +1029,7 @@ def _ApplyCycloneDxInventory(state: ModelState, record: EvidenceRecord, provenan
                                   provenance=(provenance,)))
 
         if specVersion == "1.5":
-            _CheckCycloneDx15Licenses(component)
+            CheckCycloneDx15Licenses(component)
             continue
 
         declared: list[object] = []

@@ -87,8 +87,12 @@ def test_InstalledDockerLifecycleProjectsExactPortableDiagnostics(tmp_path):
 
     for row in rows:
         container = row["container_reference"]
-        assert row["host_containment_relation_reference"] == relations[host.Reference(), container]
-        assert row["image_use_relation_reference"] == relations[image.Reference(), container]
+        assert row["host_containment_relation_reference"] == relations[
+            host.Reference(), container
+        ], "The review must retain the saved host containment"
+        assert row["image_use_relation_reference"] == relations[
+            image.Reference(), container
+        ], "The review must retain the saved configured image-use relation"
 
     assert rows[0]["reported_status"] == "paused" and rows[0]["lifecycle"] == {
         "reported_restart_count": {"value": 9007199254740991, "source_pointer": "/0/RestartCount"},

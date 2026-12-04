@@ -712,17 +712,28 @@ def RunRetainedDockerIsolation(parser: argparse.ArgumentParser, arguments: Seque
         on interruption.
     """
 
-    return _RunRetainedDockerReview(parser, arguments, output, jsonOutput=jsonOutput,
-                                    reviewKind="isolation")
+    return RunRetainedDockerReview(parser, arguments, output, jsonOutput=jsonOutput,
+                                   reviewKind="isolation")
 
 
-def _RunRetainedDockerReview(
+def RunRetainedDockerReview(
     parser: argparse.ArgumentParser, arguments: Sequence[str], output: TextIO, *,
     jsonOutput: bool, reviewKind: Literal["isolation", "lifecycle"],
 ) -> int:
-    """Render a selected read-only Docker inventory review or a fixed failure."""
+    """Render a selected read-only Docker inventory review or a fixed failure.
 
-    from fuzzy1337.docker_runtime_view import _ViewRetainedDockerInspect
+    Args:
+        parser: The existing runtime argument parser.
+        arguments: Literal arguments for the selected Docker review.
+        output: Terminal stream for the selected response.
+        jsonOutput: Whether to emit the schema-one JSON result.
+        reviewKind: The isolation or lifecycle projection to return.
+
+    Returns:
+        The terminal status code for the selected review.
+    """
+
+    from fuzzy1337.docker_runtime_view import ViewRetainedDockerInspect
 
     command = f"runtime.review-docker-{reviewKind}"
     outcome: dict[str, object] = {
@@ -742,7 +753,7 @@ def _RunRetainedDockerReview(
         RequireEvidenceDigest(options.evidence[7:])
         root = RuntimePath(options.workspace)
         phase = "integrity"
-        inventory = _ViewRetainedDockerInspect(root, options.evidence, reviewKind=reviewKind)
+        inventory = ViewRetainedDockerInspect(root, options.evidence, reviewKind=reviewKind)
 
     except RuntimeFailure as error:
         outcome["failure"], status = error.category, error.status
@@ -859,8 +870,8 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
         return RunRetainedDockerIsolation(parser, arguments, output, jsonOutput=json_output)
 
     if arguments and arguments[0] == "review-docker-lifecycle":
-        return _RunRetainedDockerReview(parser, arguments, output, jsonOutput=json_output,
-                                        reviewKind="lifecycle")
+        return RunRetainedDockerReview(parser, arguments, output, jsonOutput=json_output,
+                                       reviewKind="lifecycle")
 
     if arguments and arguments[0] == "review-kubernetes-rollout":
         return RunRetainedKubernetesRollout(parser, arguments, output, jsonOutput=json_output)
