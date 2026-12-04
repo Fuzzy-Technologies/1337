@@ -109,6 +109,9 @@ uv run --locked --extra dev pytest tests/contract/test_functional_metrics.py \
 The checkout [profile catalog](../labs/scope-coverage.v1.json) tracks the
 bounded native web check profiles and the separate reviewed provider tracks.
 It selects case identifiers and expectations from versioned oracle files.
+Each declared selector must match at least one case. Inventory generation
+refuses a profile if any selected group or filtered family has no matching
+cases.
 Historical reviews, the applicable profile limits, deferred packs and gaps
 remain visible alongside those declarations.
 

@@ -88,6 +88,10 @@ def InventoryCases(oracle: dict[str, Any], groups: list[dict[str, Any]]) -> list
 
     Returns:
         Separately named expectations and assessment states from the selected groups.
+
+    Raises:
+        ValueError: An expectation is invalid, a selector matches no rows, or case identities
+            are missing or ambiguous.
     """
 
     cases = []
@@ -98,6 +102,7 @@ def InventoryCases(oracle: dict[str, Any], groups: list[dict[str, Any]]) -> list
         identity = selection.get("id_fields", ())
         expectation = selection.get("expectation")
         rows = oracle[group]
+        previousCount = len(cases)
 
         for index, row in enumerate(rows, 1):
             if family is not None and row["family"] != family:
@@ -117,6 +122,9 @@ def InventoryCases(oracle: dict[str, Any], groups: list[dict[str, Any]]) -> list
                 "expected_match": expected if assessed else None,
                 "expected_error": failure,
             })
+
+        if len(cases) == previousCount:
+            raise ValueError("coverage selector must match at least one oracle row")
 
     if not cases or len({case["case_id"] for case in cases}) != len(cases):
         raise ValueError("inventory cases must be nonempty and uniquely identified")

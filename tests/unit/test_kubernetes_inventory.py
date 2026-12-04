@@ -636,6 +636,58 @@ def test_KubernetesInvalidDisruptionBudgetRefusesTheWholeCandidate(context, fiel
     )
 
 
+@pytest.mark.parametrize(("path", "value"), [
+    (("apiVersion",), "autoscaling/v1"),
+    (("spec", "scaleTargetRef"), None),
+    (("spec", "scaleTargetRef", "kind"), []),
+    (("spec", "scaleTargetRef", "name"), "../outside"),
+    (("spec", "scaleTargetRef", "namespace"), "green"),
+    (("spec", "scaleTargetRef", "apiVersion"), False),
+    (("spec", "scaleTargetRef", "apiVersion"), "apps/v1/extra"),
+    (("spec", "minReplicas"), -1),
+    (("spec", "minReplicas"), 13),
+    (("spec", "maxReplicas"), None),
+    (("spec", "maxReplicas"), 0),
+    (("spec", "maxReplicas"), 2_147_483_648),
+    (("status",), []),
+    (("status", "currentReplicas"), True),
+    (("status", "desiredReplicas"), 1.0),
+])
+def test_KubernetesMalformedAutoscalerRefusesWholeCandidate(context, path, value):
+    """Malformed selected counts, scope or target references leave the saved model unchanged."""
+
+    payload = json.loads((FIXTURES / "kubernetes-autoscalers.owned.v1.json").read_bytes())
+    autoscaler = KubernetesResource(payload, "HorizontalPodAutoscaler", "matched", "blue")
+    SetKubernetesField(autoscaler, path, value)
+
+    with pytest.raises(ValueError):
+        ApplyKubernetes(context, payload)
+
+    assert LocalModelStore(context[0]).Open() == context[1], (
+        "Malformed autoscaler changed the saved model"
+    )
+
+
+@pytest.mark.parametrize(("kind", "version", "expected"), [
+    ("StatefulSet", "apps/v1", True),
+    ("ReplicaSet", "apps/v1", True),
+    ("DaemonSet", "apps/v1", False),
+    ("Deployment", "apps/v1beta2", False),
+])
+def test_KubernetesAutoscalerTargetsRequireExactKindAndVersion(context, kind, version, expected):
+    """Only matching supported workload kinds and exact API versions yield an association."""
+
+    payload = json.loads((FIXTURES / "kubernetes-autoscalers.owned.v1.json").read_bytes())
+    workload = KubernetesResource(payload, "Deployment", "reviews", "blue")
+    workload["kind"] = kind
+    autoscaler = KubernetesResource(payload, "HorizontalPodAutoscaler", "matched", "blue")
+    autoscaler["spec"]["scaleTargetRef"].update({"kind": kind, "apiVersion": version})
+    state, _ = ApplyKubernetes(context, payload)
+    links = [edge for edge in state.relations
+             if edge.attributes["association"] == "configured-autoscaler-target"]
+    assert len(links) == int(expected), "Incorrect autoscaler target version or kind resolution"
+
+
 @pytest.mark.parametrize(("kind", "version"), [("StatefulSet", "apps/v1"),
     ("DaemonSet", "apps/v1"), ("ReplicaSet", "apps/v1"), ("Job", "batch/v1"),
     ("CronJob", "batch/v1")])
@@ -744,6 +796,7 @@ def test_KubernetesRoleBindingCanNominallyReferenceExportedClusterRole(context):
 
 @pytest.mark.parametrize(("ownerKind", "ownerVersion"), [
     ("UnknownOwner", "apps/v1"), ("EndpointSlice", "discovery.k8s.io/v1"),
+    ("HorizontalPodAutoscaler", "autoscaling/v2"),
 ])
 def test_KubernetesUnknownSpecsEmptyRulesAndUnresolvedBackendsPreserveUnknown(
     context, ownerKind, ownerVersion,

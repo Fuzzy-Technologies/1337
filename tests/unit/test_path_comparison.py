@@ -104,6 +104,18 @@ def test_PureDetachedPairAndStaticArtifactRetainEveryOriginalWithoutIo(monkeypat
     assert "<script" not in html and "<iframe" not in html and html.count("<img ") == 2, (
         "Static comparison introduced script/frames or omitted an isolated graph."
     )
+    navigation = re.search(r'<nav class="comparison-nav" aria-label="Comparison sections">'
+                           r'(.*?)</nav>', html)
+    assert navigation is not None and re.findall(r'href="#([^"]+)"', navigation.group(1)) == [
+        "before-proof", "after-proof", "comparison-downloads",
+    ], "The comparison lost its native navigation to both original proofs and the downloads."
+    assert all(html.count(f'id="{target}"') == 1 for target in (
+        "before-proof", "after-proof", "comparison-downloads",
+    )), "Every comparison shortcut must resolve to one in-document target."
+    assert '<main><h1>Selected-path state comparison</h1>' in html and (
+        '<pre id="comparison-json" role="region" tabindex="0" aria-labelledby="comparison-proof">'
+        in html
+    ), "The comparison main content and exact JSON need accessible landmarks and focus."
     raw = re.search(r'download="path-comparison.json" href="data:application/json;base64,([^"]+)"',
                     html).group(1)
     assert base64.b64decode(raw) == comparison.CanonicalModelJson(result) + b"\n", (
@@ -237,9 +249,10 @@ def test_ReadableFocusStateAndIndentedProofRetainExactOriginalValues(state, focu
     assert labels == [state, state], "Focus state came from a change summary or another edge."
 
     for side, label in (("before", "Before"), ("after", "After")):
-        rendered = re.search('<details open><summary>' + label
-            + r' original proof, UNKNOWN and bounds</summary><pre>(.*?)</pre>', html, re.DOTALL)
-        assert rendered is not None, "Readable original proof panel disappeared."
+        rendered = re.search(f'<details open><summary id="{side}-proof">{label} original proof, '
+            'UNKNOWN and bounds</summary><pre role="region" tabindex="0" '
+            f'aria-labelledby="{side}-proof">(.*?)</pre>', html, re.DOTALL)
+        assert rendered is not None, "The original proof lost its label, focus or readable text."
         proof = unescape(rendered.group(1))
         assert json.loads(proof) == result[side] and '\n  "analysis": {' in proof, (
             "Pretty printing changed original proof values or lost two-space indentation."

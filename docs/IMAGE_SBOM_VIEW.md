@@ -75,12 +75,13 @@ inventory and correlation meanings.
 
 ## Original SBOM profiles
 
-| Original profile                                                                       | Image and package binding                                                                                | Selected source fields                                                                             | Opt-in license policy                                                                                                                        |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| [SPDX 2.3 JSON flat SDK](SBOM_SPDX.md)                                                 | Caller-selected CONTAINER SHA256 and digest kind, one versioned PURL per package                         | Local SPDXRef aliases, direct root containment, separate declared/concluded fields                 | Image view returns `unknown` for this source profile                                                                                         |
-| [SPDX 2.3 JSON local graph](SBOM_GRAPH.md)                                             | Same identity checks with original manifest-bound aliases                                                | Rooted nested containment, source-indexed dependency claims and separate declared/concluded fields | Image view matches both roles through retained [owned import](SBOM_IMPORT.md) custody                                                        |
-| [CycloneDX 1.6 JSON](SBOM_CYCLONEDX_IMPORT.md)                                         | Single matching container SHA-256, explicit kind, unique component `bom-ref` and matching versioned PURL | Top-level library, application and framework components and original license choices               | [Internal SDK](CYCLONEDX_LICENSE_POLICY.md) v1 evaluates exact unclassified choices. Owned v2 also preserves valid original acknowledgements |
-| [Native Trivy 0.75.x container JSON schema 2](IMAGES.md#verified-native-trivy-reports) | `Metadata.ImageID` identifies the config. `RepoDigests` are separately attributed aliases                | Installed package identity, independent license occurrences and ordered config DiffIDs             | [Internal SDK](TRIVY_LICENSE_POLICY.md) matches original package license strings in retained three-role reports                              |
+| Original profile                                                                       | Image and package binding                                                                                | Selected source fields                                                                             | Opt-in license policy                                                                                           |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [SPDX 2.3 JSON flat SDK](SBOM_SPDX.md)                                                 | Caller-selected CONTAINER SHA256 and digest kind, one versioned PURL per package                         | Local SPDXRef aliases, direct root containment, separate declared/concluded fields                 | Image view returns `unknown` for this source profile                                                            |
+| [SPDX 2.3 JSON local graph](SBOM_GRAPH.md)                                             | Same identity checks with original manifest-bound aliases                                                | Rooted nested containment, source-indexed dependency claims and separate declared/concluded fields | Image view matches both roles through retained [owned import](SBOM_IMPORT.md) custody                           |
+| [CycloneDX 1.6 JSON](SBOM_CYCLONEDX_IMPORT.md)                                         | Single matching container SHA-256, explicit kind, unique component `bom-ref` and matching versioned PURL | Top-level library, application and framework components and original license choices               | Image view exposes owned v2 source occurrences, including eligible source acknowledgements                      |
+| [CycloneDX 1.7 JSON](SBOM_CYCLONEDX_IMPORT.md)                                         | Same explicit image and package binding within the separately selected closed 1.7 source profile         | Top-level components and independently attributed identifier or expression occurrences             | Image view exposes owned 1.7 source occurrences with separate declared, concluded and unclassified roles        |
+| [Native Trivy 0.75.x container JSON schema 2](IMAGES.md#verified-native-trivy-reports) | `Metadata.ImageID` identifies the config. `RepoDigests` are separately attributed aliases                | Installed package identity, independent license occurrences and ordered config DiffIDs             | [Internal SDK](TRIVY_LICENSE_POLICY.md) matches original package license strings in retained three-role reports |
 
 SPDX and CycloneDX imports retain their exact JSON bytes and original acquisition
 manifest. For owned product replay, choose the original manifest ID and its saved
@@ -134,9 +135,9 @@ bytes, 128 tokens and 16 parenthesis levels, using bounded ASCII identifiers and
 spaces. Scoped LicenseRef/DocumentRef, invalid/unsupported syntax or excess
 complexity return `unknown` without a partial decision.
 
-The product route currently supports original owned SPDX 2.3 local-graph sources
-from `sbom import spdx-graph`. It revalidates exact original custody and source
-context, then reparses unchanged raw bytes with the existing graph owner.
+The `packages` field projects SPDX assertions from original owned SPDX 2.3
+local-graph imports. It revalidates exact original custody and source context,
+then reparses unchanged raw bytes with the existing graph owner.
 Assertions retain original observation references, acquisition manifest IDs,
 document hashes and local SPDX aliases. Shared canonical packages do not borrow
 declarations from another image or an equal-byte different digest kind.
@@ -144,22 +145,25 @@ declarations from another image or an equal-byte different digest kind.
 Declared and concluded assertions remain separate; conflicting results are
 visible separately. Omitted, NONE and NOASSERTION source information remains
 unknown. Older unsupported source profiles and packages without a selected
-supported assertion also remain unknown. Native/CycloneDX license assets alone
-cannot supply a policy result. There is no aggregated package/image compliance
-verdict, license obligation analysis or Finding creation. Exit 0 means the
-verified view completed, regardless of an assertion's allow/deny/unknown result.
+supported SPDX assertion also remain unknown. Native and CycloneDX license assets
+represent inventory declarations. Policy evaluation needs the verified original.
+Exit 0 means the view completed, regardless of an assertion's allow/deny/unknown
+result. The result contains independent source-occurrence evaluations for review.
 
-The separate [Internal CycloneDX 1.6 SDK projection](CYCLONEDX_LICENSE_POLICY.md)
-revalidates original inventory custody and evaluates each original component
-license occurrence independently. Its explicit owned v2 profile also preserves
-eligible source-supplied declared/concluded acknowledgements. This command
-continues to expose its original SPDX projection.
+If the exact selected image has an owned CycloneDX 1.6 or 1.7 acquisition,
+`license_policy.cyclonedx_sources` exposes its verified original component and
+license coordinates. Each row identifies the original acquisition and custody
+observation plus the exact selected image and digest kind. Saved inventory
+and package containment must agree with the original's attribution. The
+[Internal CycloneDX policy projection](CYCLONEDX_LICENSE_POLICY.md) retains
+eligible source-supplied roles, independent occurrences, and unknown information
+states. Original CycloneDX sources remain separate from the SPDX package rows.
 
-At most 64 original source contexts and 4096 package/assertion rows may be
-projected, inside the unchanged one-MiB output bound. Exceeded quotas, original
-source mismatch or changed saved bases refuse the complete view. Source facts,
-triage and saved owner bytes remain unchanged. See
-[ADR 0125](adr/0125-sbom-license-expression-policy.md) for the exact contract.
+Each source family allows at most 64 original contexts and 4096 policy rows.
+The complete output has a one-MiB bound. Exceeded quotas, original source
+mismatch or changed saved bases refuse the complete view. See
+[ADR 0125](adr/0125-sbom-license-expression-policy.md) and
+[ADR 0181](adr/0181-image-view-owned-cyclonedx-policy.md).
 
 ## Executed consumer evidence
 

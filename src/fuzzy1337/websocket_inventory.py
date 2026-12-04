@@ -67,6 +67,7 @@ def DescribeWebSocketSession(raw: bytes, source: EvidenceProvenance) -> dict[str
 
     previous = 0
     recorded: list[dict[str, object]] = []
+    sequenceGaps: list[dict[str, object]] = []
 
     for index, frame in enumerate(frames):
         if type(frame) is not dict or frame.keys() != _FRAME_FIELDS:
@@ -84,6 +85,14 @@ def DescribeWebSocketSession(raw: bytes, source: EvidenceProvenance) -> dict[str
         ):
             raise ValueError(_INVALID_METADATA)
 
+        if index > 0 and sequence > previous + 1:
+            sequenceGaps.append({
+                "first_missing_sequence": previous + 1,
+                "last_missing_sequence": sequence - 1,
+                "preceding_frame_pointer": f"/frames/{index - 1}",
+                "following_frame_pointer": f"/frames/{index}",
+            })
+
         previous = sequence
         recorded.append({
             "sequence": sequence, "direction": direction, "frame_class": frameClass,
@@ -100,6 +109,7 @@ def DescribeWebSocketSession(raw: bytes, source: EvidenceProvenance) -> dict[str
         "capture_state": captureState,
         "frame_count": len(recorded),
         "frames": recorded,
+        "sequence_gaps": sequenceGaps,
     }
 
 

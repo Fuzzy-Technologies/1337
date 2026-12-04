@@ -107,3 +107,16 @@ Nonempty requirements use the existing bounded matching for known label data.
 Status, availability and enforcement remain outside the configured association.
 Import and replay reuse the existing owner-reference validation and source profile.
 See the [PodDisruptionBudget API](https://kubernetes.io/docs/reference/kubernetes-api/policy/pod-disruption-budget-v1/).
+
+## HorizontalPodAutoscaler inventory
+
+Admit `autoscaling/v2` HorizontalPodAutoscaler resources in the existing original
+List and preserve their namespaced UID identity. Retain the supplied scale target
+reference, configured replica bounds and separately reported replica counts.
+Omitted optional values remain unknown. Resolve only explicit `apps/v1`
+Deployment, StatefulSet and ReplicaSet targets with the matching kind, name and
+namespace in the same export. Use the existing descriptive relation and original
+provenance. Effective scaling and status freshness remain unknown. Keep metrics,
+scaling behavior and unselected status in the original evidence, and preserve the
+existing owner-reference profile. See the
+[HorizontalPodAutoscaler API](https://kubernetes.io/docs/reference/kubernetes-api/autoscaling/horizontal-pod-autoscaler-v2/).

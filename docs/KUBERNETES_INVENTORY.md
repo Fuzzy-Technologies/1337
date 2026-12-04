@@ -39,6 +39,7 @@ and strings above the byte ceiling continue to refuse the complete import.
 | ------------------------------ | -------------------------------------------------- |
 | `v1`                           | Namespace, Pod, Service, ServiceAccount            |
 | `apps/v1`                      | Deployment, StatefulSet, DaemonSet, ReplicaSet     |
+| `autoscaling/v2`               | HorizontalPodAutoscaler                            |
 | `batch/v1`                     | Job, CronJob                                       |
 | `discovery.k8s.io/v1`          | EndpointSlice                                      |
 | `networking.k8s.io/v1`         | Ingress, NetworkPolicy                             |
@@ -107,6 +108,17 @@ uses the existing LabelSelector profile on known labels within that namespace.
 The associated Pods describe configuration. Current availability and effective
 enforcement stay unknown. Status fields and raw label values stay in the
 original evidence. See the [PodDisruptionBudget API](https://kubernetes.io/docs/reference/kubernetes-api/policy/pod-disruption-budget-v1/).
+
+HorizontalPodAutoscalers retain configured minimum and maximum replica counts
+separately from the current and desired counts reported in the supplied status.
+Missing optional counts stay unknown. Counts fit the nonnegative int32 range,
+with a positive maximum at least as large as any supplied minimum. An explicit
+`apps/v1` scale target can link to an exported Deployment, StatefulSet or
+ReplicaSet with the same kind and name in the autoscaler's namespace. An omitted
+target API version or absent workload leaves the reference unresolved.
+Effective scaling and status freshness stay unknown. Metrics, scaling behavior
+and status conditions stay in the original evidence. See the
+[HorizontalPodAutoscaler API](https://kubernetes.io/docs/reference/kubernetes-api/autoscaling/horizontal-pod-autoscaler-v2/).
 
 RBAC objects retain supplied nominal rules, role references and exported
 ServiceAccount subject associations. A RoleBinding can reference a ClusterRole

@@ -9,10 +9,22 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TextIO, cast
 
+from fuzzy1337.cyclonedx_license_policy import (
+    OWNED_CYCLONEDX_17_LICENSE_POLICY_PROFILE,
+    OWNED_CYCLONEDX_LICENSE_POLICY_PROFILE,
+    EvaluateVerifiedCycloneDxLicenses,
+)
 from fuzzy1337.evidence import EvidenceError
 from fuzzy1337.images import ImageIdentity, VerifyRecords
 from fuzzy1337.license_policy import EvaluateLicenseExpression, LicensePolicy
-from fuzzy1337.model import CanonicalModelJson, LocalModelStore, ModelState, RelationKind
+from fuzzy1337.model import (
+    CanonicalModelJson,
+    LocalModelStore,
+    ModelProvenance,
+    ModelState,
+    Observation,
+    RelationKind,
+)
 from fuzzy1337.report_commands import OpenReportInput, ReportFailure
 from fuzzy1337.sbom_commands import (
     CheckKnownSbomSources,
@@ -28,6 +40,10 @@ from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceState
 MAX_IMAGE_SBOM_VIEW_BYTES = 1024 * 1024
 MAX_IMAGE_LICENSE_SOURCES = 64
 MAX_IMAGE_LICENSE_ASSERTIONS = 4096
+_CYCLONEDX_POLICY_PROFILES = {
+    "cyclonedx": ("1.6", OWNED_CYCLONEDX_LICENSE_POLICY_PROFILE),
+    "cyclonedx-1.7": ("1.7", OWNED_CYCLONEDX_17_LICENSE_POLICY_PROFILE),
+}
 
 
 def ImageSbomView(model: ModelState, image: ImageIdentity) -> dict[str, object]:
@@ -232,6 +248,98 @@ def ImageLicensePolicyView(model: ModelState, image: ImageIdentity, packages: Se
                      for reference, values in results.items()]}
 
 
+def CycloneDxPolicySources(model: ModelState, image: ImageIdentity, workspace: WorkspaceState,
+                           root: Path, policy: LicensePolicy) -> list[dict[str, object]]:
+    """Evaluate original owned CycloneDX sources against the exact saved image inventory.
+
+    Args:
+        model: Existing evidence-verified model basis selected by the image command.
+        image: Exact selected digest and kind from the current image view.
+        workspace: Existing saved workspace acknowledging source and object references.
+        root: Physical owning workspace path, including a relocated workspace.
+        policy: Explicit caller-authored license expression policy.
+
+    Returns:
+        Original source and component occurrences with separate role and policy decisions.
+
+    Raises:
+        SbomFailure: Saved inventory membership, source references or projection quotas differ.
+        ValueError: Original source profile or custody cannot be verified.
+        EvidenceError: The original manifest or content bytes fail integrity verification.
+    """
+
+    imageReference = image.Object(model.workspace_id).Reference()
+    facts = sorted((item for item in model.observations if item.kind == "sbom-import-source"
+        and item.subject_reference == imageReference
+        and item.attributes.get("profile") in tuple(_CYCLONEDX_POLICY_PROFILES)),
+        key=lambda item: item.Reference())
+
+    if not facts:
+        return []
+
+    if len(facts) > MAX_IMAGE_LICENSE_SOURCES:
+        raise SbomFailure("limit")
+
+    objects = {item.Reference(): item for item in model.objects}
+    workspaceObjects = set(workspace.object_references)
+    evidenceIds = set(workspace.evidence_record_references)
+    observations = {item.Reference() for item in model.observations}
+    packages: dict[ModelProvenance, set[str]] = {}
+
+    for relation in model.relations:
+        if (relation.kind is not RelationKind.CONTAINS
+            or relation.source_reference != imageReference):
+            continue
+
+        reference = relation.target_reference
+        package = objects[reference]
+
+        if reference in workspaceObjects and package.attributes.get("asset_type") == "package":
+            for provenance in relation.provenance:
+                if provenance in package.provenance:
+                    packages.setdefault(provenance, set()).add(reference)
+
+    store = SbomEvidenceStore(root / "evidence")
+    sources: list[dict[str, object]] = []
+    rows = 0
+    size = 2
+
+    for fact in facts:
+        evidenceId = fact.attributes.get("evidence_id")
+        specVersion, profile = _CYCLONEDX_POLICY_PROFILES[cast(str, fact.attributes["profile"])]
+        inventory = Observation("image-sbom-inventory", imageReference, {
+            "format": "CycloneDX", "spec_version": specVersion,
+        }, fact.provenance)
+
+        if (type(evidenceId) is not str or evidenceId not in evidenceIds
+            or imageReference not in workspaceObjects
+            or fact.provenance not in objects[imageReference].provenance
+            or inventory.Reference() not in observations):
+            raise SbomFailure("license-source")
+
+        projection = EvaluateVerifiedCycloneDxLicenses(
+            model, store.Manifest(evidenceId), fact.provenance, image, root, policy,
+            profile=profile,
+        )
+        components = cast(list[dict[str, object]], projection["components"])
+        references = {cast(str, component["package_reference"]) for component in components}
+
+        if references != packages.get(fact.provenance, set()):
+            raise SbomFailure("license-source")
+
+        rows += sum(len(cast(list[object], component["assertions"])) for component in components)
+        del projection["policy"]
+        projection["source_observation_reference"] = fact.Reference()
+        size += len(CanonicalModelJson(projection)) + 1
+
+        if rows > MAX_IMAGE_LICENSE_ASSERTIONS or size > MAX_IMAGE_SBOM_VIEW_BYTES:
+            raise SbomFailure("limit")
+
+        sources.append(projection)
+
+    return sources
+
+
 def RunImageSbomView(arguments: Sequence[str], output: TextIO, *, json_output: bool) -> int:
     """Verify the saved owners and original evidence before exposing one bounded image view.
 
@@ -276,8 +384,14 @@ def RunImageSbomView(arguments: Sequence[str], output: TextIO, *, json_output: b
         view = ImageSbomView(basis, image)
 
         if policy is not None:
-            view["license_policy"] = ImageLicensePolicyView(
+            licenseView = ImageLicensePolicyView(
                 basis, image, cast(list[str], view["package_references"]), workspace, root, policy)
+            cycloneDx = CycloneDxPolicySources(basis, image, workspace, root, policy)
+
+            if cycloneDx:
+                licenseView["cyclonedx_sources"] = cycloneDx
+
+            view["license_policy"] = licenseView
 
         if LocalWorkspaceStore(root).Open() != workspace or LocalModelStore(root).Open() != basis:
             raise SbomFailure("basis-changed")

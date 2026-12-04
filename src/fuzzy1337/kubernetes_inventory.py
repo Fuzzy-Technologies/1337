@@ -40,6 +40,7 @@ _SOURCE_ID = "inventory.kubernetes-list"
 _SOURCE_VERSION = "owned-kubernetes-list-v1"
 _ENDPOINT_SLICE_SERVICE_LABEL = "kubernetes.io/service-name"
 _MAX_ENDPOINTS_PER_SLICE = 1000
+_MAX_REPLICA_COUNT = 2_147_483_647
 _VERSIONS = {
     "Namespace": "v1", "Pod": "v1", "Service": "v1", "ServiceAccount": "v1",
     "EndpointSlice": "discovery.k8s.io/v1",
@@ -47,12 +48,15 @@ _VERSIONS = {
     "ReplicaSet": "apps/v1", "Job": "batch/v1", "CronJob": "batch/v1",
     "Ingress": "networking.k8s.io/v1", "NetworkPolicy": "networking.k8s.io/v1",
     "PodDisruptionBudget": "policy/v1",
+    "HorizontalPodAutoscaler": "autoscaling/v2",
     "Role": "rbac.authorization.k8s.io/v1", "ClusterRole": "rbac.authorization.k8s.io/v1",
     "RoleBinding": "rbac.authorization.k8s.io/v1",
     "ClusterRoleBinding": "rbac.authorization.k8s.io/v1",
 }
 _CLUSTER_KINDS = {"Namespace", "ClusterRole", "ClusterRoleBinding"}
 _WORKLOADS = {"Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob"}
+_SCALE_TARGET_KINDS = {"Deployment", "StatefulSet", "ReplicaSet"}
+_SCALE_TARGET_API_VERSION = re.compile(r"(?:[a-z0-9][a-z0-9.-]*/)?[a-z][a-z0-9]*")
 _UID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,252}$")
 _LABEL_NAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$")
@@ -888,6 +892,57 @@ def DisruptionBudgetFacts(spec: dict[str, object]) -> dict[str, object]:
             "configured_unhealthy_pod_eviction_policy": policy, "effective_enforcement": None}
 
 
+def OptionalReplicaCount(value: object) -> int | None:
+    """Require a supplied replica count to fit a nonnegative int32.
+
+    Args:
+        value: Exact supplied count, or None for unknown.
+
+    Returns:
+        Literal count or None.
+    """
+
+    if value is not None and (type(value) is not int or not 0 <= value <= _MAX_REPLICA_COUNT):
+        raise ValueError("Kubernetes inventory HorizontalPodAutoscaler count is unsupported")
+
+    return value
+
+
+def AutoscalerFacts(record: dict[str, object], spec: dict[str, object]) -> dict[str, object]:
+    """Retain explicitly configured replica bounds and separately reported status.
+
+    Args:
+        record: Original autoscaling/v2 HorizontalPodAutoscaler.
+        spec: Explicitly supplied autoscaler specification.
+
+    Returns:
+        Selected target, configuration and saved status facts.
+    """
+
+    target = Fields(spec.get("scaleTargetRef"))
+    version = target.get("apiVersion")
+
+    if "namespace" in target or (version is not None and not _SCALE_TARGET_API_VERSION.fullmatch(
+        Text(version, 253)
+    )):
+        raise ValueError("Kubernetes inventory HorizontalPodAutoscaler target is unsupported")
+
+    minimum = OptionalReplicaCount(spec.get("minReplicas"))
+    maximum = Integer(spec.get("maxReplicas"), _MAX_REPLICA_COUNT)
+
+    if minimum is not None and minimum > maximum:
+        raise ValueError("Kubernetes inventory HorizontalPodAutoscaler replica bounds disagree")
+
+    status = OptionalFields(record.get("status"))
+
+    return {"scale_target_api_version": version, "scale_target_kind": Name(target.get("kind")),
+            "scale_target_name": Name(target.get("name")), "configured_min_replicas": minimum,
+            "configured_max_replicas": maximum,
+            "reported_current_replicas": OptionalReplicaCount(status.get("currentReplicas")),
+            "reported_desired_replicas": OptionalReplicaCount(status.get("desiredReplicas")),
+            "effective_scaling": None}
+
+
 def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
     """Normalize one supported exported resource's selected facts and direct advisory checks.
 
@@ -937,6 +992,9 @@ def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
 
     if kind == "PodDisruptionBudget":
         attributes.update(DisruptionBudgetFacts(spec))
+
+    if kind == "HorizontalPodAutoscaler":
+        attributes.update(AutoscalerFacts(record, spec))
 
     if kind in {"Role", "ClusterRole"}:
         rules = None if record.get("rules") is None else Rules(record, batch.limits)
@@ -1208,8 +1266,11 @@ def Associations(batch: InventoryBatch, record: dict[str, object]) -> None:
         name = Name(owner.get("name"))
 
         # Additional descriptive resources do not widen the supported owner-reference profile.
-        if type(ownerKind) is not str or ownerKind in {"EndpointSlice", "PodDisruptionBudget"} or (
-            ownerKind not in _VERSIONS or owner.get("apiVersion") != _VERSIONS[ownerKind]
+        if (
+            type(ownerKind) is not str
+            or ownerKind in {"EndpointSlice", "PodDisruptionBudget", "HorizontalPodAutoscaler"}
+            or ownerKind not in _VERSIONS
+            or owner.get("apiVersion") != _VERSIONS[ownerKind]
         ):
             continue
 
@@ -1246,6 +1307,19 @@ def Associations(batch: InventoryBatch, record: dict[str, object]) -> None:
 
     if kind == "Ingress":
         Ingress(batch, record, entity)
+
+    if kind == "HorizontalPodAutoscaler":
+        targetKind = cast(str, entity.attributes["scale_target_kind"])
+
+        if targetKind in _SCALE_TARGET_KINDS and entity.attributes["scale_target_api_version"] == (
+            "apps/v1"
+        ):
+            targetName = cast(str, entity.attributes["scale_target_name"])
+            workload = batch.resources.get((targetKind, targetName, namespace))
+
+            if workload is not None:
+                batch.Edge(entity.Reference(), workload.Reference(), "configured-autoscaler-target",
+                           {"effective_scaling": None})
 
     if kind == "EndpointSlice":
         labels = OptionalFields(metadata.get("labels"))
