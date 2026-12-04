@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 114 — v0.4.114 — 2026-12-04
+
+#### Digest
+
+- Make English canonical and default, with Russian as the supported adaptation.
+
+#### Changed
+
+- Limit current site and API language navigation, translation inventories, and
+  new release documentation checks to English and Russian.
+- Redirect retired current Chinese pages to English and retain the original
+  locales and bytes of previously published API archives.
+
 ### Patch 113 — v0.4.113 — 2026-12-03
 
 #### Digest

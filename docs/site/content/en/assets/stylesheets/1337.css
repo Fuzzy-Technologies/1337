@@ -8,11 +8,6 @@ body {
   --md-code-font-family: var(--md-text-font-family);
 }
 
-body:lang(zh) {
-  --md-text-font-family: "Fira Code", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
-    "Noto Sans SC", "Source Han Sans SC", ui-monospace, monospace;
-}
-
 [data-md-color-scheme="slate"] {
   --reference-page: #07090d;
   --reference-panel: #0b1117;

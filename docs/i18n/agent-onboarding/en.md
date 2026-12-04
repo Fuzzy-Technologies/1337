@@ -28,4 +28,4 @@ unsupported capabilities or failures; do not broaden scope or retry side effects
 without a new explicit plan and approval.
 ```
 
-[Russian draft](ru.md) · [Simplified Chinese draft](zh-cn.md)
+[Russian draft](ru.md)

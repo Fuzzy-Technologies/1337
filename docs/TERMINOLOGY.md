@@ -13,9 +13,9 @@ historical wording that must remain unchanged for traceability.
 - Keep product-defined architecture terms explicit when they are intentionally
   project concepts, for example **Security Object Model**, **Capability Fabric**,
   **Executor Runtime**, and **Evidence & Provenance**.
-- Public localization is adaptive, not word-for-word. Write for native security
-  practitioners in each language, preserving meaning rather than English syntax.
-- In Russian and Simplified Chinese public copy, preserve English only for established
+- The Russian adaptation should preserve the meaning of the English source and
+  read naturally to Russian-speaking security practitioners.
+- In Russian public copy, preserve English only for established
   acronyms, product names, protocol/schema names, and intentional architecture labels.
   Generic engineering nouns must be translated naturally.
 - Do not translate terminology in a way that changes its security meaning.
@@ -97,39 +97,6 @@ Canonical architecture labels such as **Security Object Model**, **Capability
 Fabric**, **Evidence & Provenance**, and **Scope & Policy** may appear in parentheses
 on first use. Surrounding prose must remain natural Russian.
 
-## Simplified Chinese security style
-
-Simplified Chinese public copy must use terminology and sentence structure natural to
-Chinese security practitioners rather than transliterating English architecture
-phrases.
-
-Prefer established terms such as:
-
-- **攻击面**;
-- **网络可达性**;
-- **攻击路径**;
-- **横向移动**;
-- **安全控制 / 防护控制**;
-- **取证材料**;
-- **时间线**;
-- **复测**;
-- **工作空间**;
-- **内置扫描与发现**;
-- **可追溯**.
-
-Avoid mixing generic English nouns such as **workspace**, **provider**, **capability**,
-**lens**, **agentless-first**, or **runtime** into running Chinese prose. Preserve
-standard acronyms and product names such as **API**, **SDK**, **MCP**, **SBOM**,
-**DFIR**, **DevSecOps**, **Purple Team**, **Nmap**, **Nuclei**, **Kubernetes**, and
-**Docker**.
-
-For project-defined architecture terms, use a natural Chinese term followed by the
-canonical English name on first use where useful, for example **安全对象模型
-（Security Object Model）** and **证据与来源追踪（Evidence & Provenance）**.
-
-In user-facing copy, prefer **内置扫描与发现** or **内置发现** over the literal
-calque **原生发现** unless quoting an internal architecture identifier.
-
 ## Reference vocabulary used for this review
 
 - NIST CSRC, [Digital Forensics](https://csrc.nist.gov/glossary/term/digital_forensics)
@@ -153,10 +120,6 @@ calque **原生发现** unless quoting an internal architecture identifier.
 - BI.ZONE, [Pentest, AppSec and Red Team](https://bi.zone/expertise/insights/pentest-appsec-i-red-team-iznutri-proekty-uyazvimosti-rekomendatsii/)
   — practitioner-facing Russian use of **пентест**, **тестирование на проникновение**,
   **выявленные уязвимости**, and remediation language.
-- Alibaba Cloud Security Center, [Attack Surface Management](https://www.alibabacloud.com/help/zh/security-center/user-guide/attack-surface-management-overview)
-  and [Attack Path](https://www.alibabacloud.com/help/zh/security-center/user-guide/risk-of-attack)
-  — current Simplified Chinese use of **攻击面**, **网络可达性**, **攻击路径**,
-  **横向移动**, **风险资产**, and **安全控制** vocabulary.
 - IAEA Russian terminology for **chain of custody** uses the formal concept
   **цепочка мер по обеспечению сохранности доказательств**; practitioner material
   also commonly uses **цепочка хранения доказательств**.

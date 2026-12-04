@@ -88,8 +88,8 @@ Multiple development wheels can share a package version.
 ## Coverage rule { #coverage-rule }
 
 The reference derives its generated API entries from static analysis of a
-clean-installed wheel. The Russian and Simplified Chinese pages label English
-fallback wherever a current translation awaits approval.
+clean-installed wheel. The Russian pages label English fallback wherever a
+current translation awaits approval.
 
 The API coverage manifest classifies each first-party module as an authored
 reference surface or a documented exclusion. Search indexes every documented
@@ -108,4 +108,3 @@ $$
 - [Documentation versions](/1337/versions/en/)
 - [English API reference](/1337/api/latest/en/)
 - [Russian API reference](/1337/api/latest/ru/)
-- [Simplified Chinese API reference](/1337/api/latest/zh-cn/)

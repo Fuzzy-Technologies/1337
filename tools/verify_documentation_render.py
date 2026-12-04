@@ -13,9 +13,8 @@ import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
 
-LOCALES = ("en", "ru", "zh-cn")
-HTML_LANGUAGES = {"en": {"en"}, "ru": {"ru"}, "zh-cn": {"zh", "zh-cn"}}
-TARGET_SCRIPT = {"ru": re.compile(r"[А-Яа-яЁё]"), "zh-cn": re.compile(r"[\u3400-\u9fff]")}
+LOCALES = ("en", "ru")
+RUSSIAN_SCRIPT = re.compile(r"[А-Яа-яЁё]")
 VOID_TAGS = frozenset({
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param",
     "source", "track", "wbr",
@@ -163,7 +162,7 @@ def VerifyLocaleRoutes(
         raise ValueError(f"Invalid release locale edition: {releaseVersion}")
 
     families = {
-        "product": (("", "ru", "zh-cn"), {"index.html"}),
+        "product": (("", "ru"), {"index.html"}),
         "versions": (tuple(f"versions/{locale}" for locale in LOCALES), {"index.html"}),
         "guide": (tuple(f"guide/{locale}" for locale in LOCALES),
                   {"index.html", "quickstart/index.html"}),
@@ -201,7 +200,7 @@ def VerifyLocaleRoutes(
 
                 language, prose, fallback = ReadProse(path)
 
-                if language not in HTML_LANGUAGES[locale] or not prose:
+                if language != locale or not prose:
                     diagnostics.append(
                         f"{relative}: expected {locale} language metadata and main content"
                     )
@@ -213,13 +212,13 @@ def VerifyLocaleRoutes(
                 if fallback:
                     diagnostics.append(f"{relative}: visible English fallback")
 
-                if not any(TARGET_SCRIPT[locale].search(block) for block in prose):
+                if not any(RUSSIAN_SCRIPT.search(block) for block in prose):
                     diagnostics.append(f"{relative}: no {locale} script in main content")
 
                 shared = sorted(
                     block for block in prose & englishProse
                     if len(PROSE_WORD.findall(block)) >= 4
-                    and not TARGET_SCRIPT[locale].search(block)
+                    and not RUSSIAN_SCRIPT.search(block)
                 )
 
                 if shared:
@@ -316,7 +315,7 @@ def VerifyDocumentationRender(api_root: Path, browser: str) -> dict[str, dict[st
     """Render all locale overview pages using a bounded offline Chromium invocation.
 
     Args:
-        api_root: Built reference containing en, ru, and zh-cn overview pages.
+        api_root: Built reference containing English and Russian overview pages.
         browser: Explicit installed Chromium/Chrome executable selected by the caller.
 
     Returns:

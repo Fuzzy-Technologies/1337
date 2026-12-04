@@ -116,4 +116,3 @@ $$
 - [Версии документации](/1337/versions/ru/)
 - [English API reference](/1337/api/latest/en/)
 - [Русский](/1337/api/latest/ru/)
-- [简体中文](/1337/api/latest/zh-cn/)

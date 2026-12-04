@@ -132,11 +132,13 @@ def test_PreviewFillsReleasedGuideLinksWithoutReplacingReviewedPages(
     assert not (output / "guide/ru/index.html").exists(), (
         "A compatibility page must leave the current Markdown route for Jekyll"
     )
-    assert stagedPages == publishedPages - {currentMarkdown}, (
-        "Compatibility must fill all missing released guide pages from the receipt"
+    currentPages = {name for name in publishedPages
+                    if name.startswith(("guide/en/", "guide/ru/"))}
+    assert stagedPages == currentPages - {currentMarkdown}, (
+        "Compatibility must fill the missing released English and Russian guide pages"
     )
 
-    for name in publishedPages - {current[0], currentMarkdown}:
+    for name in currentPages - {current[0], currentMarkdown}:
         original = (root / GUIDE_CUSTODY / "pages" / name).read_bytes()
         alias = (output / name).read_bytes()
         assert URL_ATTRIBUTES.sub(rb'\1""', alias) == URL_ATTRIBUTES.sub(rb'\1""', original), (
@@ -162,7 +164,7 @@ def test_CurrentGuideHasAllLocalizedRoutesBesideTheArchive(
         "/vision/", "/workspaces/",
     }
 
-    for locale, language in (("en", "en"), ("ru", "ru"), ("zh-cn", "zh-CN")):
+    for locale in ("en", "ru"):
         localeRoot = output / "guide" / locale
         assert not list(localeRoot.rglob("index.html")), "Current routes must come from Jekyll"
         assert {"/" + page.relative_to(localeRoot).as_posix().removesuffix("index.md")
@@ -173,7 +175,7 @@ def test_CurrentGuideHasAllLocalizedRoutesBesideTheArchive(
         for topic in topics:
             page = localeRoot / topic.strip("/") / "index.md"
             source = page.read_text(encoding="utf-8").split("---", 2)[1]
-            assert f"lang: {language}\n" in source, page
+            assert f"lang: {locale}\n" in source, page
             assert f'translations: "{topic}"\n' in source, page
 
     assert (output / TRAINING_DESTINATION).read_bytes() == (ROOT / TRAINING_FIXTURE).read_bytes(), (
@@ -184,6 +186,9 @@ def test_CurrentGuideHasAllLocalizedRoutesBesideTheArchive(
     )
     assert (output / ARCHIVE / "zh-cn/quickstart/index.html").is_file(), (
         "The archived Chinese quickstart disappeared during staging"
+    )
+    assert not (output / "guide/zh-cn").exists(), (
+        "Staging must leave retired current guide URLs available for English redirects"
     )
 
 

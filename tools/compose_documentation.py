@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -23,14 +24,16 @@ import urllib.error
 import urllib.request
 from collections.abc import Sequence
 from datetime import datetime
+from html import escape
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
-LOCALES = ("en", "ru", "zh-cn")
+LOCALES = ("en", "ru")
+ARCHIVED_LOCALES = (*LOCALES, "zh-cn")
 MANIFEST_NAME = "documentation-provenance.json"
 VERSION_PROVENANCE = "api-version-provenance.json"
-LATEST_INDEX_SHA256 = "1e837a867181553a6ee8741901e9fd84a400dfdfd28fcead3030db53c46cc853"
+LATEST_INDEX_SHA256 = "2f7e79673b86845239745b235e8661a4fbbce1433bb4509b8f570a7bd3a2537e"
 MAX_API_ARCHIVE_BYTES = 128 * 1024 * 1024
 MAX_API_EXPANDED_BYTES = 512 * 1024 * 1024
 MAX_API_ARCHIVE_FILES = 20000
@@ -50,6 +53,12 @@ PUBLISHED_DIGESTS = {
         "manifest": "6372d23dfb729e52a8863a5230a88bfc9ac3d655573a588b4c2c55aeff2a1830",
     },
 }
+RETIRED_GUIDE_PATHS = (
+    "index.html", "agents/index.html", "ci/index.html", "findings/index.html",
+    "guided-assessment/index.html", "intelligence/index.html", "quickstart/index.html",
+    "reports/index.html", "saved-responses/index.html", "saved-web/index.html",
+    "standards/index.html", "vision/index.html", "workspaces/index.html",
+)
 MAX_RELEASE_METADATA_BYTES = 1024 * 1024
 MAX_RELEASE_TRANSFER_BYTES = 16384
 MAX_RELEASE_CONTROL_BYTES = 16384
@@ -886,7 +895,7 @@ def ApiVersion(version: object) -> str:
 
 
 def ValidateVersionArtifact(root: Path) -> dict:
-    """Verify a closed three-locale immutable API tree against its source-bound inventory.
+    """Verify a closed immutable API tree against its source-bound inventory.
 
     Args:
         root: Explicit version directory containing locales and its provenance document.
@@ -918,9 +927,14 @@ def ValidateVersionArtifact(root: Path) -> dict:
     ) is not int or record["schema_version"] != 1:
         raise DocumentationError("Invalid API version provenance schema")
 
-    ApiVersion(record["version"])
+    version = ApiVersion(record["version"])
+    locales = record["locales"]
+    allowedLocales = [list(LOCALES)]
 
-    if record["locales"] != list(LOCALES) or any(
+    if version in PUBLISHED_DIGESTS:
+        allowedLocales.append(list(ARCHIVED_LOCALES))
+
+    if locales not in allowedLocales or any(
         type(record[name]) is not str
         or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", record[name])
         for name in ("revision", "tree")
@@ -932,8 +946,8 @@ def ValidateVersionArtifact(root: Path) -> dict:
 
     files = {name: digest for name, digest in inventory.items() if name != VERSION_PROVENANCE}
 
-    if not all(name.split("/", 1)[0] in LOCALES for name in files) or any(
-        f"{locale}/index.html" not in files for locale in LOCALES
+    if not all(name.split("/", 1)[0] in locales for name in files) or any(
+        f"{locale}/index.html" not in files for locale in locales
     ) or files != record["files"]:
         raise DocumentationError("Immutable API files differ from the declared complete inventory")
 
@@ -1106,7 +1120,6 @@ def VerifyVersionTransfer(
         or archive.name != f"1337-{version}-api-docs.tar.gz"
         or transfer["version"] != version or transfer["revision"] != expected_revision
         or transfer["tree"] != expected_tree or transfer["base_path"] != "/1337"
-        or transfer["locales"] != list(LOCALES)
         or type(transfer["source_date_epoch"]) is not int
         or transfer["source_date_epoch"] != expected_epoch
         or type(transfer["size_bytes"]) is not int
@@ -1150,6 +1163,67 @@ def PublishDirectory(staging: Path, destination: Path) -> None:
         raise
 
 
+def WriteLocaleRedirects(
+    staging: Path, productInventory: dict[str, str], apiInventory: dict[str, str],
+) -> dict[str, str]:
+    """Add redirects from retired current URLs to existing English pages.
+
+    Args:
+        staging: Private combined site directory.
+        productInventory: Original product files keyed by their site-relative paths.
+        apiInventory: Current API files keyed by their locale-relative paths.
+
+    Returns:
+        Site-relative redirect files and their SHA-256 digests.
+
+    Raises:
+        DocumentationError: A redirect would replace a staged file.
+        OSError: A redirect directory or file cannot be written.
+    """
+    productRoutes = {
+        "zh-cn/index.html": "index.html",
+        "versions/zh-cn/index.html": "versions/en/index.html",
+        **{f"guide/zh-cn/{page}": f"guide/en/{page}" for page in RETIRED_GUIDE_PATHS},
+    }
+    routes = {old: target for old, target in productRoutes.items() if target in productInventory}
+    routes.update({
+        f"api/latest/zh-cn/{path.removeprefix('en/')}": f"api/latest/{path}"
+        for path in apiInventory
+        if path.startswith("en/") and PurePosixPath(path).name == "index.html"
+    })
+    files = {}
+
+    for old, target in routes.items():
+        redirect = staging / old
+
+        if redirect.exists():
+            raise DocumentationError(f"Product artifact collides with retired locale route: {old}")
+
+        relative = posixpath.relpath(posixpath.dirname(target) or ".", posixpath.dirname(old))
+        url = escape(quote(relative + "/"), quote=True)
+        html = (
+            '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n'
+            '<title>1337 documentation moved</title>\n'
+            f'<link rel="canonical" href="{url}">\n'
+            '<script>\n'
+            'const destination = new URL(document.querySelector(\'link[rel="canonical"]\').href);\n'
+            'destination.search = location.search;\n'
+            'destination.hash = location.hash;\n'
+            'location.replace(destination.href);\n'
+            '</script>\n'
+            f'<meta http-equiv="refresh" content="0; url={url}">\n'
+            f'</head><body><main><a href="{url}">Continue in English</a></main></body></html>\n'
+        ).encode("utf-8")
+        redirect.parent.mkdir(parents=True, exist_ok=True)
+
+        with redirect.open("xb") as output:
+            output.write(html)
+
+        files[old] = hashlib.sha256(html).hexdigest()
+
+    return files
+
+
 def ComposeDocumentation(
     product_site: Path,
     api_root: Path,
@@ -1166,7 +1240,7 @@ def ComposeDocumentation(
 
     Args:
         product_site: Existing Jekyll artifact with an index.html entry point.
-        api_root: Directory containing en, ru, and zh-cn API artifacts.
+        api_root: Directory containing English and Russian API artifacts.
         output: Absent destination whose parent directory already exists.
         revision: Full Git commit identifier for publication traceability.
         base_path: Absolute GitHub Pages project mount.
@@ -1248,6 +1322,9 @@ def ComposeDocumentation(
     if current and current["revision"] != revision:
         raise DocumentationError("Current API source differs from the publication revision")
 
+    if current and current["locales"] != list(LOCALES):
+        raise DocumentationError("Current API locale inventory must contain English and Russian")
+
     with tempfile.TemporaryDirectory(
         prefix=".documentation-compose-", dir=output.parent
     ) as temporary:
@@ -1303,10 +1380,11 @@ def ComposeDocumentation(
             content = SafePath(picker).read_bytes()
 
             if hashlib.sha256(content).hexdigest() != LATEST_INDEX_SHA256:
-                raise DocumentationError("The latest API language picker differs from its release")
+                raise DocumentationError("The latest API language picker differs from its source")
 
             (staging / "api/latest/index.html").write_bytes(content)
 
+        redirectFiles = WriteLocaleRedirects(staging, productInventory, apiInventory)
         linkCounts = ValidateLinks(staging, base_path or "/", checkProductApi=requirePublished)
 
         if requirePublished and set(versions) != set(API_RELEASES):
@@ -1315,7 +1393,7 @@ def ComposeDocumentation(
         files = Inventory(staging)
         expectedFiles = {**productInventory, **{
             f"api/latest/{path}": digest for path, digest in apiInventory.items()
-        }, **versionFiles}
+        }, **versionFiles, **redirectFiles}
 
         if hasPicker:
             expectedFiles["api/latest/index.html"] = LATEST_INDEX_SHA256

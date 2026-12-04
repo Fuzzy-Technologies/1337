@@ -39,19 +39,10 @@ extra:
       themes:
         slate: Переключиться на светлую тему
         default: Переключиться на тёмную тему
-    zh-cn:
-      overview: 概览
-      modules: 模块
-      title: 1337 Security Workbench API 参考
-      description: 社区版 Python API 参考文档。
-      themes:
-        slate: 切换到浅色主题
-        default: 切换到深色主题
   fallback_notice:
     ru: >-
       Проверенный перевод этой страницы пока недоступен.
       Ниже приведена исходная версия справки на английском.
-    zh-cn: 此页面目前没有经审核的译文。以下为英文参考文档原文。
   alternate:
     - name: English
       link: https://fuzzy-technologies.github.io/1337/api/latest/en/
@@ -59,9 +50,6 @@ extra:
     - name: Русский
       link: https://fuzzy-technologies.github.io/1337/api/latest/ru/
       lang: ru
-    - name: 简体中文
-      link: https://fuzzy-technologies.github.io/1337/api/latest/zh-cn/
-      lang: zh-CN
 plugins:
   - search:
       fields:

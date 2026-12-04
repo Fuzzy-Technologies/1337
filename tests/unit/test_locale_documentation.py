@@ -44,8 +44,8 @@ def test_RepositoryLocaleInventoryIsValid() -> None:
 
     assert not report.diagnostics, f"Canonical locale contracts failed: {report.diagnostics}"
     assert report.states, "Locale validator must inventory canonical documentation units"
-    assert all(set(states) == {"ru", "zh-cn"} for states in report.states.values()), (
-        "Each canonical unit must report the Russian and Simplified Chinese states"
+    assert all(set(states) == {"ru"} for states in report.states.values()), (
+        "Each current 1337 unit must report its Russian translation state"
     )
 
 
@@ -91,7 +91,7 @@ def test_RepositoryPublicationOwnershipMatchesStagedSources() -> None:
 def test_ReleaseCliRequiresCurrentApprovalsForEveryLocaleUnit(tmp_path: Path, stale: bool) -> None:
     """Keep normal fallback valid and require actionable missing or stale release evidence."""
 
-    root = FixtureProject(tmp_path)
+    root = FixtureProject(tmp_path, targetLocales=("ru",))
     ApprovePage(root)
     output = root / "_build/locales.json"
     arguments = ["--project-root", str(root), "--output", str(output)]
@@ -110,10 +110,10 @@ def test_ReleaseCliRequiresCurrentApprovalsForEveryLocaleUnit(tmp_path: Path, st
         "The release report must record failure when approvals are incomplete"
     )
     assert any(
-        "unit=symbol:package.ConvertAlias locale=zh-cn state=missing" in diagnostic
+        "unit=symbol:package.ConvertAlias locale=ru state=missing" in diagnostic
         for diagnostic in result["diagnostics"]
     ), (
-        "Release evidence must identify the missing Chinese translation of the exported symbol"
+        "Release evidence must identify the missing Russian translation of the exported symbol"
     )
 
     if stale:
@@ -244,7 +244,7 @@ def ReadToml(path: Path) -> dict[str, Any]:
     return tomllib.loads(path.read_text(encoding="utf-8"))
 
 
-def FixtureProject(root: Path) -> Path:
+def FixtureProject(root: Path, *, targetLocales: tuple[str, ...] = ("ru", "de")) -> Path:
     """Create a tiny portable documentation project independent of product prose."""
 
     for directory in ("docs/content/en/guide", "docs/i18n", "package"):
@@ -261,12 +261,12 @@ def FixtureProject(root: Path) -> Path:
     )
     project = {
         "schemaVersion": 1, "projectId": "fixture", "projectName": "Fixture documentation",
-        "sourceLocale": "en", "locales": ["en", "ru", "zh-cn"],
+        "sourceLocale": "en", "locales": ["en", *targetLocales],
         "packageNames": ["package"], "contentRoot": "docs/content",
         "unitManifest": "docs/i18n/units.toml", "buildRoot": "_build/docs",
         "apiCoverageManifest": "docs/coverage.toml", "publicationPath": "/fixture",
         "branding": {"organization": "Fixture team", "assetRoot": "docs/content/en/assets"},
-        "glossaries": {"ru": "docs/i18n/ru.toml", "zh-cn": "docs/i18n/zh-cn.toml"},
+        "glossaries": {locale: f"docs/i18n/{locale}.toml" for locale in targetLocales},
     }
     WriteToml(root / "docs/i18n/project.toml", project)
     WriteToml(root / "docs/coverage.toml", {
@@ -277,7 +277,7 @@ def FixtureProject(root: Path) -> Path:
         "exclusions": [{"symbol": "package.api.Fetch", "reason": "Explicit fixture exclusion"}],
     })
 
-    for locale in ("ru", "zh-cn"):
+    for locale in targetLocales:
         WriteToml(root / f"docs/i18n/{locale}.toml", {
             "schemaVersion": 1, "locale": locale,
             "terms": [{"id": "concept:unit", "english": "unit", "preferred": "approved term",
@@ -289,7 +289,7 @@ def FixtureProject(root: Path) -> Path:
         "schemaVersion": 1,
         "units": [{"id": unit.identifier, "kind": unit.kind, "sourcePath": unit.source_path,
                    "sourceHash": LOCALE.CanonicalHash(unit), "reviewClass": "technical",
-                   "translations": {locale: {"state": "missing"} for locale in ("ru", "zh-cn")}}
+                   "translations": {locale: {"state": "missing"} for locale in targetLocales}}
                   for unit in units],
     })
 
@@ -323,7 +323,7 @@ def AddPublicationPage(root: Path) -> dict[str, Any]:
 
     identifier = "page:publication.guide.fixture"
     source = "guide/en/index.md"
-    targets = {"ru": "guide/ru/index.md", "zh-cn": "guide/zh-cn/index.md"}
+    targets = {"ru": "guide/ru/index.md", "de": "guide/de/index.md"}
 
     for path, content in (
         (source, "# Canonical guide\n"),
@@ -331,7 +331,7 @@ def AddPublicationPage(root: Path) -> dict[str, Any]:
             "# \u0420\u0443\u0441\u0441\u043a\u043e\u0435 "
             "\u0440\u0443\u043a\u043e\u0432\u043e\u0434\u0441\u0442\u0432\u043e\n"
         )),
-        (targets["zh-cn"], "# 中文指南\n"),
+        (targets["de"], "# Deutsche Anleitung\n"),
     ):
         page = root / path
         page.parent.mkdir(parents=True, exist_ok=True)
@@ -400,7 +400,7 @@ def test_PublicationPagesRequireReviewEvenWhenTranslated(tmp_path: Path) -> None
     )
     receipt = json.loads((root / "_build/locales.json").read_bytes())
 
-    for locale in ("ru", "zh-cn"):
+    for locale in ("ru", "de"):
         assert any(
             f"unit={identifier} locale={locale} state=review" in item
             for item in receipt["diagnostics"]
@@ -413,14 +413,14 @@ def test_PublicationPagesRequireReviewEvenWhenTranslated(tmp_path: Path) -> None
     assert not report.diagnostics, (
         f"Valid publication reviews produced unexpected diagnostics: {report.diagnostics}"
     )
-    assert report.states[identifier] == {"ru": "approved", "zh-cn": "approved"}, (
+    assert report.states[identifier] == {"ru": "approved", "de": "approved"}, (
         "Both publications must become eligible once their exact bytes have been reviewed"
     )
     assert not HasDiagnostic(LOCALE.RequireCompleteTranslations(report), identifier), (
         "A fully approved publication must satisfy the strict release requirement"
     )
     overlays = API.ReadApprovedTranslations(root, API.ReadManifest(root))
-    assert not overlays.canonicalSources and overlays.pages == {"ru": {}, "zh-cn": {}}, (
+    assert not overlays.canonicalSources and overlays.pages == {"ru": {}, "de": {}}, (
         "Approved publication pages must remain outside the MkDocs overlay"
     )
 
@@ -620,7 +620,7 @@ def test_ApprovedReviewsMatchTheDeclaredContract(tmp_path: Path, review_class: s
     report = LOCALE.ValidateLocales(root)
     assert not report.diagnostics, f"Complete accountable review failed: {report.diagnostics}"
     assert report.states["page:index"]["ru"] == "approved", "Valid approval was not preserved."
-    assert report.states["page:index"]["zh-cn"] == "missing", "Approval leaked across locales."
+    assert report.states["page:index"]["de"] == "missing", "Approval leaked across locales."
 
 
 def test_ReviewedTargetByteEditsInvalidateStandaloneApproval(tmp_path: Path) -> None:
@@ -730,7 +730,7 @@ def test_ApprovalCannotConcealStaleOrUnaccountableEvidence(
 
     if mutation in {"old-hash", "changed-source"}:
         assert report.states["page:index"]["ru"] == "stale", "Old review hash retained approval."
-        assert report.states["page:index"]["zh-cn"] == "missing", (
+        assert report.states["page:index"]["de"] == "missing", (
             "Stale review leaked into missing."
         )
 
