@@ -93,6 +93,15 @@ def test_RetainedWebSocketViewPreservesIncompletenessAndOriginalCoordinates(tmp_
     assert value["frames"] == [
         item | {"source_pointer": f"/frames/{index}"} for index, item in enumerate(frames)
     ], "Declared order, direction, class and original coordinates must survive projection"
+    assert value["sequence_gaps"] == [
+        {
+            "first_missing_sequence": start,
+            "last_missing_sequence": end,
+            "preceding_frame_pointer": f"/frames/{index}",
+            "following_frame_pointer": f"/frames/{index + 1}",
+        }
+        for start, end, index in [(4, 4, 0), (6, 7, 1), (9, 11, 2), (14, 14, 4)]
+    ], "Interior gap ranges must stay in observation order with their exact source coordinates"
     source = value["source"]
     assert source["evidence_id"] == record.evidence_id and (
         source["sha256"] == hashlib.sha256(raw).hexdigest()
@@ -122,6 +131,9 @@ def test_WebSocketIdentityStableForTheSameLocalSession():
     assert first["frames"] == [] and first["capture_state"] == "incomplete", (
         "An empty incomplete source must never imply complete collection"
     )
+    assert first["sequence_gaps"] == second["sequence_gaps"] == [], (
+        "Empty and singleton records establish no interior gaps"
+    )
 
 
 def test_WebSocketReviewAcceptsTheExactDeclaredLimits():
@@ -134,6 +146,35 @@ def test_WebSocketReviewAcceptsTheExactDeclaredLimits():
     last = DescribeWebSocketSession(incomplete, Provenance())
     assert last["frames"][0]["sequence"] == (1 << 31) - 1, (
         "The maximum declared sequence was lost from an incomplete record"
+    )
+    assert view["sequence_gaps"] == last["sequence_gaps"] == [], (
+        "Contiguous or single-frame evidence must not imply unobserved gaps"
+    )
+
+
+def test_WebSocketProductRouteCompactsWideSequenceGap(tmp_path, capsys):
+    """Expose one bounded omission range through the product JSON route."""
+
+    root = tmp_path / "owned"
+    last = (1 << 31) - 1
+    raw = json.dumps(Session([Frame(5), Frame(last)], captureState="incomplete")).encode()
+    original = Retain(root, raw)
+    saved = Files(root)
+    arguments = ["api", "review-websocket", str(root), "--evidence", original.evidence_id, "--json"]
+
+    assert Main(arguments) == 0, "A sparse retained capture failed offline review"
+    inventory = json.loads(capsys.readouterr().out)["inventory"]
+    assert inventory["capture_state"] == "incomplete" and inventory["frame_count"] == 2, (
+        "Reporting a gap must not fill it with observations or imply a complete session"
+    )
+    assert inventory["sequence_gaps"] == [{
+        "first_missing_sequence": 6,
+        "last_missing_sequence": last - 1,
+        "preceding_frame_pointer": "/frames/0",
+        "following_frame_pointer": "/frames/1",
+    }], "A wide sequence gap must require only one bounded record between its source frames"
+    assert inventory["source"]["evidence_id"] == original.evidence_id and Files(root) == saved, (
+        "Reporting a gap must preserve the original evidence and its owner bytes"
     )
 
 

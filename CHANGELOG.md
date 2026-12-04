@@ -8,6 +8,27 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 115 — v0.4.115 — 2026-12-04
+
+#### Digest
+
+- Extend saved evidence review and improve offline acceptance reporting.
+
+#### Added
+
+- Show original CycloneDX 1.6 and 1.7 license occurrences in the opted-in
+  image view, with exact source and image digest attribution.
+- Retain declared and reported Kubernetes autoscaler replica counts and
+  associate each exact scale target in the same original export.
+- Report gaps between observed saved WebSocket frames with their bounding
+  source coordinates.
+- Provide keyboard navigation and readable narrow layouts for saved path
+  comparison proof panels.
+
+#### Fixed
+
+- Refuse a coverage inventory when a declared oracle selector matches no cases.
+
 ### Patch 114 — v0.4.114 — 2026-12-04
 
 #### Digest

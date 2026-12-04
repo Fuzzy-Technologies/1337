@@ -25,6 +25,7 @@ from fuzzy1337.functional_metrics import (
     ScenarioOracle,
     SerializeReport,
 )
+from tools import functional_coverage
 from tools.functional_coverage import BuildCoverage, BuildProfileInventory, CoverageSource
 from tools.functional_coverage import Main as CoverageMain
 
@@ -270,6 +271,54 @@ def test_CoverageInventoryUsesVersionedSourceAndOriginalHistoricalSelection(caps
         "external.webgoat": "not-run", "external.crapi": "not-run",
         "external.owasp-benchmark": "unknown",
     }, "Keep deferred applications and the separate evaluation explicit."
+
+
+@pytest.mark.parametrize("observations", [
+    pytest.param([], id="empty-group"),
+    pytest.param([{"case": "unselected", "family": "other"}], id="empty-filtered-family"),
+])
+def test_CoverageInventoryRefusesPartialOracleSelections(
+    tmp_path, monkeypatch, capsys, observations,
+):
+    """Keep a profile incomplete whenever a declared selector loses all its cases."""
+
+    monkeypatch.setattr(functional_coverage, "__file__",
+                        str(tmp_path / "tools/functional_coverage.py"))
+    labs = tmp_path / "labs"
+    labs.mkdir()
+    oracle = labs / "owned-oracle.json"
+    catalog = {
+        "schema_version": 1,
+        "profiles": [{
+            "profile_id": PROFILE,
+            "track": "contract",
+            "scanner_id": "owned.example",
+            "oracle_source": "labs/owned-oracle.json",
+            "cases": [
+                {"group": "controls", "id_fields": ["case"]},
+                {"group": "observations", "family": "selected", "id_fields": ["case"]},
+            ],
+        }],
+    }
+    (labs / "scope-coverage.v1.json").write_text(json.dumps(catalog), encoding="utf-8")
+    data = {"schema_version": 1, "controls": [{"case": "control"}], "observations": observations}
+    oracle.write_text(json.dumps(data), encoding="utf-8")
+
+    assert CoverageMain(["--inventory"]) == 2, "A matched control cannot hide a missing group."
+    refusal = capsys.readouterr()
+    assert refusal.out == "", "A refused inventory must leave stdout empty."
+    assert refusal.err == "Invalid or unreadable checkout profile catalog.\n", (
+        "A refusal must avoid printing the local oracle contents."
+    )
+
+    data["observations"] = [*observations, {"case": "observed", "family": "selected"}]
+    oracle.write_text(json.dumps(data), encoding="utf-8")
+
+    assert CoverageMain(["--inventory"]) == 0, "Restoring the selected family makes it complete."
+    inventory = json.loads(capsys.readouterr().out)
+    assert [case["case_id"] for case in inventory["profiles"][0]["cases"]] == [
+        "control", "observed",
+    ], "Keep every selected group and exclude unrelated families."
 
 
 def test_FiniteComparisonKeepsMissesAndFalsePositivesSeparateFromAnomalies():

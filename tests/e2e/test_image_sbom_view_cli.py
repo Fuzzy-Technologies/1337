@@ -404,3 +404,92 @@ def test_InstalledCycloneDxRolePolicyUsesItsExactOriginalAcquisitionAfterRelocat
     with pytest.raises(EvidenceError):
         EvaluateVerifiedCycloneDxLicenses(model, record, configSource, configImage,
                                           moved, policy, profile=ROLE_POLICY_PROFILE)
+
+
+def test_InstalledImagePolicyReadsOwnedCycloneDxOccurrencesInBothProfiles(tmp_path):
+    """Expose verified original license decisions without borrowing an equal-byte image domain."""
+
+    owned = CycloneDxContext(tmp_path)
+    declared = (FIXTURES / "cyclonedx.license-acknowledgements.v1.6.json").read_bytes()
+    current = (FIXTURES / "cyclonedx.inventory.v1.7.json").read_bytes()
+    acquisitions = {}
+
+    for kind, profile, raw in (
+        ("config", "cyclonedx", declared),
+        ("config", "cyclonedx-1.7", current),
+        ("manifest", "cyclonedx-1.7", current),
+    ):
+        owned.source.write_bytes(raw)
+        status, outcome = Console(tmp_path, "sbom", CycloneDxArguments(
+            owned, kind=kind, profile=profile))
+        assert status == 0, "Original CycloneDX bytes must reach the exact owned image"
+        acquisitions[kind, profile] = outcome["evidence_id"]
+
+    owned.source.unlink()
+    moved = tmp_path / "relocated CycloneDX console policy"
+    owned.root.rename(moved)
+    owned = OwnedSbom(moved, owned.source)
+    saved = Files(moved)
+    rules = ["--license-policy", "owned-role-review", "--allow-license", "MIT",
+             "--deny-license", "Apache-2.0", "--deny-license", "MPL-2.0"]
+    model = LocalModelStore(moved).Open()
+    observations = {item.Reference(): item for item in model.observations}
+    expectedSources = {
+        "cyclonedx-1.6-owned-license-policy-v2": ("cyclonedx", declared),
+        "cyclonedx-1.7-owned-license-policy-v1": ("cyclonedx-1.7", current),
+    }
+
+    for kind, expectedCount in (("config", 2), ("manifest", 1)):
+        arguments = ViewArguments(owned, kind=kind)
+        status, default = Console(tmp_path, "sbom", arguments)
+        assert status == 0 and "license_policy" not in default, (
+            "The default image inventory must remain independent of license policy"
+        )
+        status, result = Console(tmp_path, "sbom", arguments + rules)
+        assert status == 0 and result["image_digest_kind"] == kind, (
+            "Review must stay on the selected original digest domain"
+        )
+        sources = result["license_policy"]["cyclonedx_sources"]
+        assert len(sources) == expectedCount, "Unrelated image originals must stay out of the view"
+        byProfile = {source["profile"]: source for source in sources}
+
+        for source in sources:
+            profile, raw = expectedSources[source["profile"]]
+            fact = observations[source["source_observation_reference"]]
+            assert source["image_reference"] == result["image_reference"] == (
+                fact.subject_reference
+            ) and source["evidence_id"] == acquisitions[kind, profile], (
+                "Output must retain exact original image, acquisition and observation references"
+            )
+            assert source["source_sha256"] == hashlib.sha256(raw).hexdigest(), (
+                "The policy result must identify the verified original bytes"
+            )
+            assert {row["package_reference"] for row in source["components"]} <= set(
+                result["package_references"]
+            ), "Projected components must have exact saved image membership"
+
+        if kind == "config":
+            components = byProfile["cyclonedx-1.6-owned-license-policy-v2"]["components"]
+            assert components[0]["source_bom_ref"] == "owned-declaration" and (
+                components[0]["assertions"][0]["source_role"],
+                components[0]["assertions"][0]["evaluation"]["status"],
+            ) == ("declared", "allow"), "The 1.6 original declared license must be evaluated"
+
+        currentComponents = byProfile["cyclonedx-1.7-owned-license-policy-v1"]["components"]
+        assert [
+            (row["license_index"], row["source_role"], row["evaluation"]["status"])
+            for row in currentComponents[0]["assertions"]
+        ] == [(0, "declared", "allow"), (1, "concluded", "deny"),
+              (2, "not-classified", "unknown")], "Exact 1.7 roles must stay independent"
+        assert [row["assertions"][0]["information_state"] for row in currentComponents[1:]] == (
+            ["empty", "omitted"]
+        ), "Missing and empty original license arrays must stay distinct"
+
+    assert Files(moved) == saved, "Reading policy decisions must preserve all saved owner bytes"
+
+    record = LocalEvidenceStore(moved / "evidence").Get(acquisitions["config", "cyclonedx"])
+    (moved / "evidence" / record.reference.locator).write_bytes(b"x" * len(declared))
+    status, refusal = Console(tmp_path, "sbom", ViewArguments(owned) + rules)
+    assert status == 4 and "license_policy" not in refusal, (
+        "Any corrupted retained source must withhold the complete policy result"
+    )

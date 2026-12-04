@@ -23,7 +23,16 @@ from fuzzy1337.model import (
 from fuzzy1337.report_commands import ReportFailure
 from fuzzy1337.sbom_spdx import ApplyVerifiedSpdx
 from fuzzy1337.workspace import LocalWorkspaceStore
-from tests.sbom_helpers import FIXTURES, IMAGE_DIGEST, Arguments, Context, Run, ViewArguments
+from tests.sbom_helpers import (
+    FIXTURES,
+    IMAGE_DIGEST,
+    Arguments,
+    Context,
+    CycloneDxArguments,
+    CycloneDxContext,
+    Run,
+    ViewArguments,
+)
 from tests.unit.test_images import SBOM
 
 
@@ -499,4 +508,50 @@ def test_UnsupportedAndAbsentSourceProfilesRemainUnknownWithoutBorrowingLicenseA
     assert all(row["status"] == "unknown" and row["reason"] == "no-selected-source-assertion"
         for row in rows if row is not actual), (
         "Remaining license assets or declarations from other profiles cannot fill missing facts"
+    )
+
+
+@pytest.mark.parametrize("missing", ["inventory", "containment"])
+def test_OwnedCycloneDxPolicyRequiresExactSavedMembership(tmp_path, missing):
+    """Original bytes alone cannot supply an image license result after membership loss."""
+
+    owned = CycloneDxContext(tmp_path)
+    assert Run(CycloneDxArguments(owned))[0] == 0, "Original custody must first be saved"
+    store = LocalModelStore(owned.root)
+    model = store.Open()
+    changes = {"revision": model.revision + 1}
+
+    if missing == "inventory":
+        changes["observations"] = tuple(item for item in model.observations
+                                       if item.kind != "image-sbom-inventory")
+
+    else:
+        removed = {item.Reference() for item in model.relations
+                   if item.kind is RelationKind.CONTAINS}
+        changes["relations"] = tuple(item for item in model.relations
+                                    if item.Reference() not in removed)
+        changes["observations"] = tuple(item for item in model.observations
+                                       if item.subject_reference not in removed)
+
+    store.Save(replace(model, **changes), expected_revision=model.revision)
+    status, outcome = Run(PolicyArguments(owned))
+    assert status == 4 and outcome["failure"] == "license-source" and (
+        "license_policy" not in outcome
+    ), "Missing exact saved membership must refuse the complete policy result"
+
+
+@pytest.mark.parametrize(("limit", "maximum"), [
+    ("MAX_IMAGE_LICENSE_SOURCES", 0), ("MAX_IMAGE_LICENSE_ASSERTIONS", 1),
+])
+def test_CycloneDxSourceAndRowLimitsWithholdPolicy(tmp_path, monkeypatch, limit, maximum):
+    """Extra license occurrences and original source contexts have independent ceilings."""
+
+    owned = CycloneDxContext(tmp_path)
+    original = FIXTURES / "cyclonedx.license-acknowledgements.v1.6.json"
+    owned.source.write_bytes(original.read_bytes())
+    assert Run(CycloneDxArguments(owned))[0] == 0, "Original duplicate aliases must be accepted"
+    monkeypatch.setattr(views, limit, maximum)
+    status, outcome = Run(PolicyArguments(owned))
+    assert status == 4 and outcome["failure"] == "limit" and "license_policy" not in outcome, (
+        "An exceeded policy projection limit must withhold every source decision"
     )

@@ -787,6 +787,77 @@ def test_InstalledKubernetesDisruptionBudgetsRetainConfiguredFactsAndPortableRep
     )), "Raw labels, annotations or budget status entered the report"
 
 
+def test_InstalledKubernetesAutoscalersRetainExactTargetsAndPortableReplay(tmp_path):
+    """The offline console preserves separate configuration, status and original bytes."""
+
+    context = ConsoleContext(tmp_path, profile="kubernetes-list")
+    root, _, cluster, evidence, source = context
+    raw = (FIXTURES / "kubernetes-autoscalers.owned.v1.json").read_bytes()
+    source.write_bytes(raw)
+    status, imported = Import(tmp_path, context, profile="kubernetes-list")
+    assert status == 0 and all(imported[name] == "confirmed" for name in (
+        "acquisition_commit", "model_commit", "workspace_commit",
+    )), f"Saved Kubernetes autoscalers did not reach all storage owners: {imported}"
+    record = evidence.Get(imported["evidence_id"])
+    assert evidence.Read(record.reference) == raw and (
+        imported["source_sha256"] == hashlib.sha256(raw).hexdigest()
+        and record.provenance.source_version == "owned-kubernetes-list-v1"
+        and record.provenance.execution is None
+    ), "Offline intake must preserve exact original bytes and source identity"
+    saved = LocalModelStore(root).Open()
+    resources = {item.Reference(): item for item in saved.objects
+                 if item.attributes.get("asset_type") == "kubernetes-resource"}
+    autoscalers = {key: item for key, item in resources.items()
+                   if item.attributes["resource_kind"] == "HorizontalPodAutoscaler"}
+    assert {item.attributes["name"]: (
+        item.attributes["scale_target_api_version"], item.attributes["configured_min_replicas"],
+        item.attributes["configured_max_replicas"], item.attributes["reported_current_replicas"],
+        item.attributes["reported_desired_replicas"],
+    ) for item in autoscalers.values()} == {
+        "matched": ("apps/v1", 0, 12, 3, 4), "unversioned": (None, None, 6, None, None),
+        "outside-only": ("apps/v1", 1, 8, 0, 1),
+    }, "Saved HPA facts must distinguish configured limits, reported counts and unknowns"
+    links = [edge for edge in saved.relations
+             if edge.attributes["association"] == "configured-autoscaler-target"]
+    assert len(links) == 1, "Only one exact same-namespace target exists in the original"
+    edge = links[0]
+    target = resources[edge.target_reference]
+    assert autoscalers[edge.source_reference].attributes["name"] == "matched" and (
+        target.attributes["resource_kind"], target.attributes["namespace"],
+        target.attributes["name"], target.attributes["resource_uid"]
+    ) == ("Deployment", "blue", "reviews", "00000000-0000-0000-0000-000000000223"), (
+        "The association must point to the exact exported workload identity"
+    )
+    assert all(item.attributes["effective_scaling"] is None and (
+        tuple(part.evidence_references for part in item.provenance) == ((record.reference,),)
+    ) for item in (*autoscalers.values(), edge)) and not Findings(saved), (
+        "Autoscaler facts and links must remain original and descriptive"
+    )
+
+    moved = tmp_path / "Moved Autoscaler Workspace"
+    root.rename(moved)
+    source.unlink()
+    movedEvidence = RuntimeEvidenceStore(moved / "evidence", profile="kubernetes-list")
+    relocated = (moved, saved, cluster, movedEvidence, source)
+    before = {path.relative_to(moved): path.read_bytes()
+              for path in moved.rglob("*") if path.is_file()}
+    status, replay = Import(tmp_path, relocated, evidence_id=record.evidence_id,
+                            profile="kubernetes-list")
+    assert status == 0 and replay["created"] == replay["updated"] == 0 and before == {
+        path.relative_to(moved): path.read_bytes() for path in moved.rglob("*") if path.is_file()
+    }, "Portable replay must preserve the evidence, workspace and model bytes"
+
+    destination = tmp_path / "autoscaler-report.json"
+    status, exported = Console(tmp_path, ["report", "export", str(moved), "--format", "json",
+        "--output", str(destination), "--json"])
+    assert status == 0 and exported["output_published"] is True, "Offline export failed"
+    report = destination.read_bytes()
+    assert json.loads(report)["model"] == saved.ToDict(), "The report must include the saved facts"
+    assert all(marker in raw and marker not in report for marker in (
+        b"fixture-only-scaling-pressure", b"FixtureOnlyScalingDecision",
+    )), "Unselected metrics or conditions entered the report"
+
+
 def test_InstalledKubernetesEndpointSlicesRetainCountsServiceLinksAndPortableReplay(tmp_path):
     """The offline console keeps declared readiness, service links and original custody."""
 

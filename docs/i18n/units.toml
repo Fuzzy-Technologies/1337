@@ -31023,3 +31023,30 @@ sourceHash = "sha256:aa54fd29578d7f127f9a01a5e9daba695664c0b40b0428a4fef371a5b4d
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_inventory.AutoscalerFacts"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_inventory.py"
+sourceHash = "sha256:dffca66c7fb185b83749b6aad7b9a7539f2e73bd83f5673892ffc8bef98e75e9"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_inventory.OptionalReplicaCount"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_inventory.py"
+sourceHash = "sha256:108849d717c923a6b0478d1a0497c4efec641ab2a9eb364656bbbcd80047fdb5"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_sbom_view.CycloneDxPolicySources"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_sbom_view.py"
+sourceHash = "sha256:deb92941f6e6e06b09fa65f3d35aa0107c01c5bad74c0a409611b23eb5904271"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
