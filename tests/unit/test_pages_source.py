@@ -267,8 +267,8 @@ def test_DevelopmentDemoLinksReachTheWalkthrough(page: Path) -> None:
     """Keep the shared-model example and its developer guide reachable in every locale."""
 
     content = Read(page)
-    guide = "docs/SAVED_WEB_SCAN_DEMO.md"
-    url = f"https://github.com/Fuzzy-Technologies/1337/blob/develop/{guide}"
+    locale = "en" if page == PAGES[0] else "ru"
+    route = f"{{{{ '/guide/{locale}/saved-web/' | relative_url }}}}"
     comparison = "show-how-ci-can-compare-two-observations"
     section = content.split('<h2 id="development">')[1].split("</section>")[0]
     model = content.split('<h2 id="ai-agents">')[1].split("</section>")[0]
@@ -276,13 +276,22 @@ def test_DevelopmentDemoLinksReachTheWalkthrough(page: Path) -> None:
     assert content.count('id="saved-web-demo"') == 1 and 'id="saved-web-demo"' in section, (
         "The demo must have one destination inside the development-build section"
     )
-    assert f'href="{url}"' in section and f'href="{url}#{comparison}"' in section, (
+    assert f'href="{route}"' in section and f'href="{route}#{comparison}"' in section, (
         "The development demo must link to the run instructions and the comparison example"
     )
-    headings = re.findall(r"^## (.+)$", Read(ROOT / guide), re.MULTILINE)
-    assert comparison in {title.lower().replace(" ", "-") for title in headings}, (
-        "The GitHub comparison link no longer resolves to a guide heading"
-    )
+
+    if locale == "en":
+        guide = Read(ROOT / "docs/SAVED_WEB_SCAN_DEMO.md")
+        headings = re.findall(r"^## (.+)$", guide, re.MULTILINE)
+        assert comparison in {title.lower().replace(" ", "-") for title in headings}, (
+            "The English comparison link must resolve to the generated chapter heading"
+        )
+
+    else:
+        guide = Read(ROOT / "guide/ru/saved-web/index.md")
+        assert f'id="{comparison}"' in guide, (
+            "The Russian comparison link must resolve to the preserved chapter anchor"
+        )
 
 
 def test_ProductThemePreference() -> None:

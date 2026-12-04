@@ -91,8 +91,8 @@ description: Открытая рабочая среда для задач инф
 <p>Демо из 0.4.0 разбирает семь синтетических примеров с перенаправлениями, формами входа, cookie и настройками кеширования. Откройте <code>reports/overview.html</code> и проследите находку до исходной записи. В одном случае данных недостаточно, чтобы определить, применима ли cookie, поэтому результат проверки остаётся неизвестным. ИИ-помощник может сослаться на ту же запись в JSON-отчёте, а CI — сверить число результатов в <code>scan-summary.json</code>.</p>
 <p>В примере сравнения исходное перенаправление сохраняет HTTPS, а новое ведёт на HTTP. Откройте <code>reports/comparison.html</code>, чтобы увидеть оба варианта рядом. CI может прочитать тот же результат и контрольные суммы входных файлов в формате JSON.</p>
 <div class="links">
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md">Как запустить демо (ветка develop, на английском)</a>
-<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md#show-how-ci-can-compare-two-observations">Сравнить два перенаправления (ветка develop, на английском)</a>
+<a href="{{ '/guide/ru/saved-web/' | relative_url }}">Как запустить демо</a>
+<a href="{{ '/guide/ru/saved-web/' | relative_url }}#show-how-ci-can-compare-two-observations">Сравнить два перенаправления</a>
 </div>
 </section>
 

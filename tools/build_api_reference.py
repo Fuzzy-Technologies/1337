@@ -704,7 +704,7 @@ def LocalizeOverviewProductLinks(page: Path, publicationPath: str, locale: str) 
     Args:
         page: Fresh latest overview HTML owned by the renderer.
         publicationPath: Absolute path prefix for composed Pages routes.
-        locale: Reader locale used for product, quickstart and Versions destinations.
+        locale: Reader locale used for product, guide and Versions destinations.
 
     Raises:
         OSError: The overview could not be read or written.
@@ -765,6 +765,10 @@ def LocalizeOverviewProductLinks(page: Path, publicationPath: str, locale: str) 
         start, end = quickstart.span(1)
         html = html[:start] + paragraph.replace(source, target, 1) + html[end:]
 
+    demoId = 'id="saved-web-demo-guide"'
+    demoSource = f'href="{publicationPath}/guide/en/saved-web/" {demoId}'
+    demoTarget = f'href="{publicationPath}/guide/{locale}/saved-web/" {demoId}'
+    html = html.replace(demoSource, demoTarget, 1)
     page.write_bytes(html.encode("utf-8"))
 
 

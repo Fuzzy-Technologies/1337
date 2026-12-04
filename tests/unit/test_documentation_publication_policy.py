@@ -462,6 +462,7 @@ def test_ReleaseLocaleCheckBlocksCompositionEvidenceBeforePublication(
     if edition and not previous:
         assert json.loads(calls[1]) == [
             "python", "tools/verify_documentation_render.py", "--pages-root", "_build/pages/site",
+            "--product-source", "_build/product-source",
             "--release-version", edition, "--output", "_build/docs/release-locale-render.json",
         ], "The release verifier must receive the composed artifact and exact edition"
 

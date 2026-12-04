@@ -266,6 +266,7 @@ jobs:
               test -f "_build/pages/site/api/$PREVIOUS_LOCALE_EDITION/api-version-provenance.json"
             fi
             .venv/bin/python tools/verify_documentation_render.py --pages-root _build/pages/site \
+              --product-source _build/product-source \
               --release-version "$RELEASE_LOCALE_EDITION" \
               --output _build/docs/release-locale-render.json
           fi

@@ -60,7 +60,7 @@ overview lists seven informational Findings. In **Findings**, note the input
 number for one result. In **Evidence**, expand **Technical evidence** and
 locate that input under **Saved input SHA-256**. Compare the number and digest
 with `portal-review/scan-summary.json`.
-The [saved web demo guide](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_WEB_SCAN_DEMO.md)
+The [saved web demo guide](/1337/guide/en/saved-web/){ #saved-web-demo-guide }
 walks through the inputs.
 
 To hand off the result, share the complete `portal-review/` directory. From its
