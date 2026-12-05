@@ -383,6 +383,64 @@ def test_WorkerRejectsIncompleteUnsupportedOrOversizedHeaders(monkeypatch, chunk
     ), 'Worker Rejects Incomplete Unsupported Or Oversized Headers boundary invariant failed'
 
 
+@pytest.mark.parametrize("fields", [
+    b"Content-Length: 0\r\nContent-Length: 000\r\n",
+    b"Content-Length: 1,\t, 001\r\ncOnTeNt-LeNgTh: 01\r\n",
+    b"Content-Length: " + b"9" * 4500 + b"\r\n",
+    b"Transfer-Encoding: chunked\r\n",
+], ids=["repeated-zero", "agreeing-list", "large-decimal", "transfer-coded"])
+def test_WorkerAcceptsConsistentLengthMetadataWithoutReadingBody(monkeypatch, fields):
+    """Accept agreeing decimal values and preserve the original status-only boundary."""
+
+    connection = FakeSocket([b"HTTP/1.1 200 OK\r\n" + fields + b"\r\n", b"unread body"])
+    monkeypatch.setattr(worker.socket, "socket", lambda *args: connection)
+
+    assert worker.Probe(URL, 1) == json.loads(Record()), "Valid metadata must preserve status"
+    assert connection.closed and connection.chunks == [b"unread body"], (
+        "Length validation must stop at the header terminator"
+    )
+
+
+@pytest.mark.parametrize("fields", [
+    b"Content-Length:\r\n",
+    b"Content-Length: , \t,\r\n",
+    b"Content-Length: -1\r\n",
+    b"Content-Length: \xb2\r\n",
+    b"Content-Length: 1 4\r\n",
+    b"Content-Length: 1, 2\r\n",
+    b"Content-Length: 1\r\ncontent-length: 2\r\n",
+    b"Content-Length: 1, invalid\r\n",
+])
+def test_WorkerRejectsInvalidOrContradictoryLengths(monkeypatch, fields):
+    """A malformed or disagreeing decimal length must prevent a status observation."""
+
+    connection = FakeSocket([b"HTTP/1.1 200 OK\r\n" + fields + b"\r\n", b"unread body"])
+    monkeypatch.setattr(worker.socket, "socket", lambda *args: connection)
+
+    with pytest.raises(worker.HttpProtocolError, match="invalid Content-Length"):
+        worker.Probe(URL, 1)
+
+    assert connection.closed and connection.chunks == [b"unread body"], (
+        "A length refusal must release the socket without acquiring the body"
+    )
+
+
+@pytest.mark.parametrize("status", [204, 304])
+def test_WorkerRecognizesStatusesThatEndAtHeaderTerminator(monkeypatch, status):
+    """The length field is not body framing for these terminal header-only statuses."""
+
+    response = f"HTTP/1.1 {status} \r\nContent-Length: 1, 2\r\n\r\n".encode("ascii")
+    connection = FakeSocket([response, b"unread trailing bytes"])
+    monkeypatch.setattr(worker.socket, "socket", lambda *args: connection)
+
+    assert worker.Probe(URL, 1) == json.loads(Record(status=status)), (
+        "A header-only status must not use the Content-Length framing rule"
+    )
+    assert connection.closed and connection.chunks == [b"unread trailing bytes"], (
+        "A header-only status must release the socket at the terminator"
+    )
+
+
 def test_WorkerRejectsChangedConnectedPeer(monkeypatch):
     """Even a connected socket must identify the approved literal peer."""
 
