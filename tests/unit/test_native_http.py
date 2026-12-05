@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import socket
@@ -12,6 +13,7 @@ import ssl
 import sys
 import traceback
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -29,6 +31,7 @@ from fuzzy1337.adapters.native_http import (
     NATIVE_HTTP_CAPABILITY,
     NATIVE_HTTP_MAX_RECORD_BYTES,
     Endpoint,
+    EndpointTlsContext,
     NativeHttpAdapter,
     NativeHttpRecordError,
     ParseRecord,
@@ -383,6 +386,64 @@ def test_WorkerRejectsIncompleteUnsupportedOrOversizedHeaders(monkeypatch, chunk
     ), 'Worker Rejects Incomplete Unsupported Or Oversized Headers boundary invariant failed'
 
 
+@pytest.mark.parametrize("fields", [
+    b"Content-Length: 0\r\nContent-Length: 000\r\n",
+    b"Content-Length: 1,\t, 001\r\ncOnTeNt-LeNgTh: 01\r\n",
+    b"Content-Length: " + b"9" * 4500 + b"\r\n",
+    b"Transfer-Encoding: chunked\r\n",
+], ids=["repeated-zero", "agreeing-list", "large-decimal", "transfer-coded"])
+def test_WorkerAcceptsConsistentLengthMetadataWithoutReadingBody(monkeypatch, fields):
+    """Accept agreeing decimal values and preserve the original status-only boundary."""
+
+    connection = FakeSocket([b"HTTP/1.1 200 OK\r\n" + fields + b"\r\n", b"unread body"])
+    monkeypatch.setattr(worker.socket, "socket", lambda *args: connection)
+
+    assert worker.Probe(URL, 1) == json.loads(Record()), "Valid metadata must preserve status"
+    assert connection.closed and connection.chunks == [b"unread body"], (
+        "Length validation must stop at the header terminator"
+    )
+
+
+@pytest.mark.parametrize("fields", [
+    b"Content-Length:\r\n",
+    b"Content-Length: , \t,\r\n",
+    b"Content-Length: -1\r\n",
+    b"Content-Length: \xb2\r\n",
+    b"Content-Length: 1 4\r\n",
+    b"Content-Length: 1, 2\r\n",
+    b"Content-Length: 1\r\ncontent-length: 2\r\n",
+    b"Content-Length: 1, invalid\r\n",
+])
+def test_WorkerRejectsInvalidOrContradictoryLengths(monkeypatch, fields):
+    """A malformed or disagreeing decimal length must prevent a status observation."""
+
+    connection = FakeSocket([b"HTTP/1.1 200 OK\r\n" + fields + b"\r\n", b"unread body"])
+    monkeypatch.setattr(worker.socket, "socket", lambda *args: connection)
+
+    with pytest.raises(worker.HttpProtocolError, match="invalid Content-Length"):
+        worker.Probe(URL, 1)
+
+    assert connection.closed and connection.chunks == [b"unread body"], (
+        "A length refusal must release the socket without acquiring the body"
+    )
+
+
+@pytest.mark.parametrize("status", [204, 304])
+def test_WorkerRecognizesStatusesThatEndAtHeaderTerminator(monkeypatch, status):
+    """The length field is not body framing for these terminal header-only statuses."""
+
+    response = f"HTTP/1.1 {status} \r\nContent-Length: 1, 2\r\n\r\n".encode("ascii")
+    connection = FakeSocket([response, b"unread trailing bytes"])
+    monkeypatch.setattr(worker.socket, "socket", lambda *args: connection)
+
+    assert worker.Probe(URL, 1) == json.loads(Record(status=status)), (
+        "A header-only status must not use the Content-Length framing rule"
+    )
+    assert connection.closed and connection.chunks == [b"unread trailing bytes"], (
+        "A header-only status must release the socket at the terminator"
+    )
+
+
 def test_WorkerRejectsChangedConnectedPeer(monkeypatch):
     """Even a connected socket must identify the approved literal peer."""
 
@@ -426,6 +487,121 @@ def test_WorkerIpv6AndVerifiedTlsBoundary(monkeypatch):
     assert (
         families == [socket.AF_INET6] and connection.closed
     ), 'Worker Ipv6And Verified Tls Boundary boundary invariant failed'
+
+
+def CompleteTlsHandshake(
+    clientContext: ssl.SSLContext, serverContext: ssl.SSLContext, identity: str,
+) -> None:
+    """Exchange real TLS handshake records through memory without opening a socket."""
+
+    clientInput, clientOutput = ssl.MemoryBIO(), ssl.MemoryBIO()
+    serverInput, serverOutput = ssl.MemoryBIO(), ssl.MemoryBIO()
+    client = clientContext.wrap_bio(clientInput, clientOutput, server_hostname=identity)
+    server = serverContext.wrap_bio(serverInput, serverOutput, server_side=True)
+    pending = [(client, clientOutput, serverInput), (server, serverOutput, clientInput)]
+
+    for _ in range(8):
+        for exchange in tuple(pending):
+            endpoint, outputBuffer, peerInput = exchange
+
+            try:
+                endpoint.do_handshake()
+
+            except ssl.SSLWantReadError:
+                pass
+
+            else:
+                pending.remove(exchange)
+
+            data = outputBuffer.read()
+
+            if data:
+                peerInput.write(data)
+
+        if not pending:
+            return
+
+    pytest.fail("The in-memory TLS fixture did not complete within eight exchanges")
+
+
+@pytest.mark.parametrize(("mode", "host", "verifyCode"), [
+    pytest.param("valid", "127.0.0.1", None, id="trusted-chain-and-matching-ip"),
+    pytest.param("missing-issuer", "127.0.0.1", 20, id="missing-intermediate"),
+    pytest.param("untrusted", "127.0.0.1", 20, id="untrusted-root"),
+    pytest.param("valid", "[::1]", 64, id="mismatched-ip"),
+    pytest.param("expired", "127.0.0.1", 10, id="expired-leaf"),
+])
+def test_WorkerVerifiesTlsChainAndLiteralIdentity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+    mode: str, host: str, verifyCode: int | None,
+) -> None:
+    """Verify a real certificate chain using the literal identity chosen by the worker."""
+
+    monkeypatch.delenv("SSLKEYLOGFILE", raising=False)
+    fixtures = Path(__file__).resolve().parents[1] / "fixtures" / "native_http_tls"
+    proxyFixtures = Path(__file__).resolve().parents[2] / "labs" / "targets" / "proxy-regression"
+    trustAnchor = (
+        proxyFixtures / "synthetic-self-signed-cert.pem" if mode == "untrusted"
+        else fixtures / "root.crt"
+    )
+    leaf = fixtures / ("expired-peer.crt" if mode == "expired" else "peer.crt")
+    certificateChain = leaf.read_bytes()
+
+    if mode != "missing-issuer":
+        certificateChain += (fixtures / "intermediate.crt").read_bytes()
+
+    chainPath = tmp_path / "chain.pem"
+    chainPath.write_bytes(certificateChain)
+    clientContext = ssl.create_default_context(cafile=str(trustAnchor))
+    serverContext = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    serverContext.minimum_version = ssl.TLSVersion.TLSv1_2
+    serverContext.load_cert_chain(chainPath, proxyFixtures / "synthetic-public-test-key.pem")
+    address = host.strip("[]")
+    connection = FakeSocket([b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"], address)
+    verifyErrors: list[int] = []
+
+    def WrapSocket(selected: FakeSocket, **options: str) -> FakeSocket:
+        """Use the exact worker-supplied identity for an in-memory handshake."""
+
+        assert selected is connection, "TLS must verify the socket selected by the worker"
+        assert options == {"server_hostname": address}, "TLS must verify the approved literal IP"
+        assert clientContext.minimum_version is ssl.TLSVersion.TLSv1_2, (
+            "The worker must enforce the supported minimum TLS version"
+        )
+
+        try:
+            CompleteTlsHandshake(clientContext, serverContext, options["server_hostname"])
+
+        except ssl.SSLCertVerificationError as error:
+            verifyErrors.append(error.verify_code)
+            raise
+
+        return selected
+
+    monkeypatch.setattr(clientContext, "wrap_socket", WrapSocket)
+    monkeypatch.setattr(worker.ssl, "create_default_context", lambda: clientContext)
+    monkeypatch.setattr(worker.socket, "socket", lambda *args: connection)
+    url = f"https://{host}/"
+    exitCode = worker.Main([url, "3"])
+    output = capsys.readouterr()
+
+    assert connection.closed, "The worker must release the socket after any TLS outcome"
+    assert not output.err, "The worker must never print TLS exception text"
+
+    if verifyCode is None:
+        assert exitCode == 0 and not verifyErrors, "The matching trusted chain must succeed"
+        assert json.loads(output.out) == {
+            "schema_version": 1, "url": url, "address": address, "port": 443,
+            "scheme": "https", "status": 200,
+        }, "A verified connection must return only the existing safe record"
+        assert connection.sent.startswith(b"GET / HTTP/1.1\r\n"), "TLS must precede the request"
+
+    else:
+        assert exitCode == 1 and verifyErrors == [verifyCode], "TLS must refuse the selected case"
+        assert json.loads(output.out) == {"schema_version": 1, "error": "tls"}, (
+            "TLS rejection must retain only the fixed error record"
+        )
+        assert not connection.sent, "The worker must send no HTTP request after TLS refusal"
 
 
 def test_WorkerMonotonicDeadlineNeverRenewsOnProgress(monkeypatch):
@@ -481,3 +657,67 @@ def test_WorkerMainSuccessAndInvalidArguments(monkeypatch, capsys):
     assert (
         json.loads(capsys.readouterr().out)["error"] == "input"
     ), 'Worker Main Success And Invalid Arguments boundary invariant failed'
+
+@pytest.mark.parametrize("kind", ["http", "remote", "leaf", "trailing", "base64", "size", "empty"])
+def test_PrivateAnchorAcceptsOnlyOneLocalPublicCa(kind):
+    """Reject alternate transport, remote targets, leaf substitution and opaque payloads."""
+
+    fixtures = Path(__file__).resolve().parents[1] / "fixtures" / "native_http_tls"
+    pem = (fixtures / ("peer.crt" if kind == "leaf" else "root.crt")).read_text()
+    der = ssl.PEM_cert_to_DER_cert(pem)
+    value = base64.b64encode(der + (b"tail" if kind == "trailing" else b"")).decode()
+    url = {"http": "http://127.0.0.1/", "remote": "https://192.0.2.1/"}.get(
+        kind, "https://127.0.0.1/",
+    )
+
+    with pytest.raises(ValueError):
+        EndpointTlsContext(url, {"base64": "%", "size": "A" * 10925, "empty": ""}.get(kind, value))
+
+
+def test_PrivateAnchorIsExclusiveAndPreservesPeerIdentity(monkeypatch, tmp_path):
+    """Verify ordinary TLS settings and ensure the process cannot enable TLS key logging."""
+
+    fixture = Path(__file__).resolve().parents[1] / "fixtures" / "native_http_tls" / "root.crt"
+    der = ssl.PEM_cert_to_DER_cert(fixture.read_text())
+    keylog = tmp_path / "unwanted-log"
+    monkeypatch.setenv("SSLKEYLOGFILE", str(keylog))
+    constructor = ssl.SSLContext.__new__
+
+    def PermissivePlatformContext(cls, protocol):
+        """Start at OpenSSL's minimum so this checks the factory independently of host defaults."""
+
+        context = constructor(cls, protocol)
+        context.minimum_version = ssl.TLSVersion.MINIMUM_SUPPORTED
+
+        return context
+
+    monkeypatch.setattr(ssl.SSLContext, "__new__", staticmethod(PermissivePlatformContext))
+    context = EndpointTlsContext("https://127.0.0.1/", base64.b64encode(der).decode())
+    assert context.minimum_version == ssl.TLSVersion.TLSv1_2, (
+        "The private CA factory must set the transport minimum before returning the context"
+    )
+    assert context.get_ca_certs(binary_form=True) == [der], "The selected anchor must be exclusive"
+    assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname, (
+        "Private trust must keep certificate and exact identity verification enabled"
+    )
+    assert not keylog.exists(), "Creating the context must not write a process-selected key log"
+
+
+@pytest.mark.parametrize(("length", "buffered", "chunks", "valid"), [
+    (b"7", 1, [b"abc", b"xyz"], True), (b"2", 2, [], True),
+    (b"7", 2, [b"abc"], False), (b"65537", 0, [], False), (b"9999999", 0, [], False),
+    (b"1", 2, [], False), (None, 0, [], False),
+])
+def test_VerifiedFixedFramingDiscardsOnlyBoundedCompleteBodies(length, buffered, chunks, valid):
+    """Separate complete fixed length from truncation, ambiguity and resource overflow."""
+
+    connection = FakeSocket(chunks)
+    deadline = worker.time.monotonic() + 2.0
+
+    if valid:
+        worker.VerifyBodyLength(connection, deadline, length, buffered)
+        assert not connection.chunks, "The complete fixed-length body must be accounted for"
+
+    else:
+        with pytest.raises(worker.HttpProtocolError):
+            worker.VerifyBodyLength(connection, deadline, length, buffered)

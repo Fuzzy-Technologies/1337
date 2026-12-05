@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "profile": "owned-crs-intermediary.v1",
+  "platform": "Debian 13 amd64",
+  "apache": "2.4.71",
+  "modsecurity": "2.9.11",
+  "crs": "3.3.7",
+  "files": {
+    "apache2-bin_2.4.71-1~deb13u1_amd64.deb": "463c795e3f51f4a1ced24f1324a6d189b18bbdaa64c9acaffec1e66b31da8187",
+    "libapache2-mod-security2_2.9.11-1+deb13u1_amd64.deb": "f010c56256d838a6ff8d6544ba57b07847924d86e28f274ad624b8e97d3ae5b3",
+    "libapr1t64_1.7.5-1_amd64.deb": "8e35d423cf67eaf426eedfff85767edcfb93aa9bcc805f5e4711175b0880367e",
+    "libaprutil1t64_1.6.3-3+deb13u1_amd64.deb": "3942c90183043c2bfd461f7ced5a535537cb4428cb7f134c279e95df45403572",
+    "libcurl3t64-gnutls_8.14.1-2+deb13u7_amd64.deb": "9475c591b338b81859ee6d06bf2a9fbb01b52f184c235afa7f6e7f1652136e55",
+    "liblua5.1-0_5.1.5-11_amd64.deb": "e98fb0eaa8d07fd24bbaefd3b2bd356b8c6df241865780c42adb08f7ebcf8563",
+    "libyajl2_2.1.0-5+b2_amd64.deb": "98497e30d6672298111b74e59890b3232b947abe4ecf04e39f480413b755e4f5",
+    "modsecurity-crs_3.3.7-1+deb13u2_all.deb": "b3281139cf0aebd65001b00b723ddb3e483ac390cb64a04b5f018766fea62ee0"
+  },
+  "cases": [
+    {
+      "path": "/open-sample",
+      "status": 200,
+      "backend_requests": 1
+    },
+    {
+      "path": "/held-sample",
+      "status": 403,
+      "backend_requests": 0
+    }
+  ]
+}

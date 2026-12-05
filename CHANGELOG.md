@@ -8,6 +8,23 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 121 — v0.4.121 — 2026-12-05
+
+#### Digest
+
+- Verify an explicitly selected local HTTPS service and distinguish a proxy's
+  observed response from its backend traffic.
+
+#### Added
+
+- Exercise two ordinary GETs through an optional version-pinned
+  Apache/ModSecurity/OWASP CRS profile with independent backend evidence.
+
+#### Security
+
+- Bind private TLS trust to one approved loopback HTTPS URL and verify
+  certificate identity, validity and bounded fixed-length response framing.
+
 ### Patch 120 — v0.4.120 — 2026-12-05
 
 #### Added
