@@ -109,7 +109,8 @@ font-size:13px}pre{max-height:440px;overflow:auto}li{margin:6px 0}
 .legend .likely{border-bottom:3px dashed var(--ufs-low)}
 .legend .blocked{border-bottom:3px dashed var(--ufs-high)}
 .legend .potential{border-bottom:3px double var(--ufs-med)}
-:target{outline:3px solid var(--report-pink)}
+.analysis-navigation{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0}
+:target,:focus-visible{outline:3px solid var(--report-pink);outline-offset:2px}
 noscript{display:block;padding:12px;background:var(--report-panel-strong)}
 '''
 
@@ -413,12 +414,13 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
             f'{escape(reference[:19] + "…")}</text></a>')
         groups.setdefault(kind, []).append(f'<li><a href="#{Anchor(reference)}">'
             f'<code>{escape(reference)}</code></a>{escape(suffix)}</li>')
-        nodes.append(f'<details id="{Anchor(reference)}" open><summary>{escape(label)}'
+        nodes.append(f'<details id="{Anchor(reference)}" open tabindex="-1">'
+            f'<summary>{escape(label)}'
             f'</summary><p><code>{escape(reference)}</code></p><p>'
             'Object kind and reference come from the exact saved model. Attributes, raw evidence '
             'and inferred attack semantics are not rendered.</p></details>')
 
-    details.append('<nav id="selected-objects" aria-label="Selected objects by kind">'
+    details.append('<nav id="selected-objects" tabindex="-1" aria-label="Selected objects by kind">'
                    '<h3>Selected objects by kind</h3>')
 
     for kind, members in sorted(groups.items()):
@@ -466,8 +468,13 @@ def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
         f'<meta http-equiv="Content-Security-Policy" content="{escape(csp, quote=True)}">'
         '<title>1337 selected-path analysis</title><style>' + REPORT_THEME_CSS + STYLE +
         '</style></head><body>' + REPORT_THEME_TOOLBAR + REPORT_BRAND_LINK +
-        '<h1>Selected-path analysis</h1><p>Original hop attestations and structural cuts only. '
+        '<main><h1>Selected-path analysis</h1>'
+        '<p>Original hop attestations and structural cuts only. '
         'Physical access, global completeness and remediation efficacy remain unassessed.</p>'
+        '<nav class="analysis-navigation" aria-label="Path analysis sections">'
+        '<a href="#selected-objects">Browse selected objects by kind</a>'
+        '<a href="#path-proof-summary">Path evidence</a>'
+        '<a href="#path-downloads">Downloads</a></nav>'
         '<section class="panel"><h2>Analysis bounds</h2><p>Returned candidate paths: '
         f'{len(analysis["search"]["paths"])}; enumeration complete: '
         f'{str(analysis["search"]["complete"]).lower()}; verified structural cuts: '
@@ -487,14 +494,16 @@ def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
         'edge to inspect original references and attribution below. All explanations are also '
         'available as ordinary expandable text.</p><noscript>Interactive controls are disabled. '
         'The original static graph, explanations and downloads remain available.</noscript>' + svg +
-        '<p><a href="#selected-objects">Browse selected objects by kind</a></p><p>' +
+        '<h2 id="path-downloads" tabindex="-1">Downloads</h2><p>' +
         Download(raw, "application/json", "path-analysis.json", "Download exact JSON") +
         Download(svg.encode(), "image/svg+xml", "path-analysis.svg", "Download static SVG") + '</p>'
         '<h2>Original selected nodes and transitions</h2>' + details +
-        '<details open><summary>Paths, independent cuts, coverage and original reasons</summary>'
-        '<pre>' + escape(CanonicalModelJson(analysis).decode("utf-8")) + '</pre></details>'
+        '<details open><summary id="path-proof-summary">'
+        'Paths, independent cuts, coverage and original reasons</summary>'
+        '<pre role="region" aria-labelledby="path-proof-summary" tabindex="0">' +
+        escape(CanonicalModelJson(analysis).decode("utf-8")) + '</pre></details>'
         '<details><summary>Exact saved basis and attribution</summary><pre>' +
-        escape(CanonicalModelJson(summary).decode("utf-8")) + '</pre></details>'
+        escape(CanonicalModelJson(summary).decode("utf-8")) + '</pre></details></main>'
         '<script id="analysis-json" type="application/json">' + embedded + '</script>'
         '<script id="path-controls">' + SCRIPT + '</script></body></html>\n')
 

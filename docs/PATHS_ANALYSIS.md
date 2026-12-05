@@ -162,6 +162,12 @@ under the corresponding claim. The object index groups selected nodes by saved
 kind in expandable sections. Each selected object keeps its individual graph
 item and explanation. The index, explanations and static graph are available
 without JavaScript.
+
+Use the section shortcuts to move keyboard focus to the object index, path
+evidence or downloads. In the index, open a kind and follow an object link to
+focus its original explanation. From the path evidence summary, press Tab to
+reach the named proof region and scroll through its original contents.
+
 Download the exact ordinary JSON outcome and the same standalone SVG from the
 file; there is no CDN, external page, network fetch or SaaS dependency. Source
 text is escaped independently for HTML and inert JSON; only the fixed control

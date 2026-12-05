@@ -18,7 +18,8 @@ from urllib.parse import urlsplit
 from fuzzy1337.adapters.native_http import Endpoint, RequestTimeout
 
 MAX_HTTP_HEADER_BYTES = 16 * 1024
-_STATUS = re.compile(rb"HTTP/1\.[01] ([2-5][0-9]{2})(?: [^\r\n]*)?\r\n")
+_STATUS = re.compile(rb"HTTP/1\.[01] ([2-5][0-9]{2})(?: [^\r\n]*)?")
+_FIELD = re.compile(rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+:[\t\x20-\x7e\x80-\xff]*")
 
 
 class HttpProtocolError(ValueError):
@@ -62,7 +63,7 @@ def Probe(url: str, timeout_seconds: float) -> dict[str, object]:
 
     Raises:
         ValueError: Caller inputs violate the finite endpoint contract.
-        HttpProtocolError: Header completeness, size or HTTP status is invalid.
+        HttpProtocolError: Header framing, field syntax, size or HTTP status is invalid.
         TimeoutError: A network phase exceeds the complete request deadline.
         OSError: Connection, TLS verification or socket operations fail.
     """
@@ -109,10 +110,14 @@ def Probe(url: str, timeout_seconds: float) -> dict[str, object]:
 
             headers.extend(chunk)
 
-        status = _STATUS.match(headers)
+        statusLine, *fields = headers[:headers.index(b"\r\n\r\n")].split(b"\r\n")
+        status = _STATUS.fullmatch(statusLine)
 
         if status is None:
             raise HttpProtocolError("HTTP response status is unsupported")
+
+        if any(_FIELD.fullmatch(line) is None for line in fields):
+            raise HttpProtocolError("HTTP response contains an invalid header field")
 
         return {
             "schema_version": 1, "url": target.value, "address": peer, "port": port,

@@ -280,3 +280,32 @@ def test_WebSocketReviewRefusesScopeChangeDuringOriginalRead(tmp_path, monkeypat
     monkeypatch.setattr(LocalEvidenceStore, "Read", ChangeScope)
     with pytest.raises(EvidenceIntegrityError, match="registration changed"):
         ViewRetainedWebSocketInventory(root, original.evidence_id)
+
+
+def test_WebSocketReviewRefusesDisappearingManifestDuringOriginalRead(
+    tmp_path, capsys, monkeypatch,
+):
+    """Require the selected acquisition manifest to remain available through review."""
+
+    root = tmp_path / "original"
+    original = Retain(root, json.dumps(Session([Frame()])).encode())
+    digest = original.evidence_id.removeprefix("sha256:")
+    manifest = root / "evidence" / "records" / f"{digest}.json"
+    originalRead = LocalEvidenceStore.Read
+
+    def RemoveManifest(store, reference):
+        """Remove the receipt after verifying the registered session bytes."""
+
+        raw = originalRead(store, reference)
+        manifest.unlink()
+
+        return raw
+
+    monkeypatch.setattr(LocalEvidenceStore, "Read", RemoveManifest)
+    assert Main([
+        "--json", "api", "review-websocket", str(root), "--evidence", original.evidence_id,
+    ]) == 4, "A removed acquisition manifest must invalidate the review"
+    outcome = json.loads(capsys.readouterr().out)
+    assert outcome["inventory"] is None and outcome["failure"] == "integrity", (
+        "A missing receipt must produce a fixed refusal without a session inventory"
+    )

@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import subprocess
+import sys
 import threading
 import time
 from collections.abc import Iterator
@@ -14,6 +16,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -62,11 +65,16 @@ def owned_http() -> Iterator[tuple[str, list[str]]]:
                 self.wfile.write(b"invalid status secret\r\n\r\n")
                 return
 
+            if self.path == "/malformed-field":
+                self.wfile.write(b"HTTP/1.1 200 OK\r\ninvalid fixture field\r\n\r\n")
+                return
+
             if self.path == "/slow":
                 time.sleep(1)
 
             self.send_response(302 if self.path == "/redirect" else 200, "secret reason")
             self.send_header("Set-Cookie", "secret cookie")
+            self.send_header("set-cookie", "second secret cookie")
             self.send_header("Authorization", "secret credential")
 
             if self.path == "/redirect":
@@ -93,6 +101,29 @@ def owned_http() -> Iterator[tuple[str, list[str]]]:
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+@pytest.mark.parametrize(("path", "exitCode"), [("/health", 0), ("/malformed-field", 1)])
+def test_InstalledWorkerChecksCompleteHeaderFields(tmp_path, owned_http, path, exitCode):
+    """Verify one harmless request gives a status record or a fixed header syntax error."""
+
+    base, calls = owned_http
+    url = base + path
+    result = subprocess.run(
+        [sys.executable, "-I", "-m", "fuzzy1337.native_http_worker", url, "2.0"],
+        cwd=tmp_path, capture_output=True, check=False, timeout=6,
+    )
+    assert result.returncode == exitCode, "The installed worker returned the wrong terminal status"
+    assert result.stderr == b"", "The worker emitted unneeded diagnostics"
+    assert calls == [path], "The worker must make exactly one request to the selected fixture"
+
+    if exitCode == 0:
+        expected = {"schema_version": 1, "url": url, "scheme": "http", "address": "127.0.0.1",
+                    "port": urlsplit(url).port, "status": 200}
+    else:
+        expected = {"schema_version": 1, "error": "protocol"}
+
+    assert json.loads(result.stdout) == expected, "The worker must return only the selected record"
 
 
 def Fixture(tmp_path: Path, urls: tuple[str, ...]):

@@ -390,6 +390,40 @@ def test_CompareRechecksOwnersAfterAssemblingDifferences(tmp_path, capsys, monke
     )
 
 
+@pytest.mark.parametrize("selected", ["baseline", "comparison"])
+def test_CompareRefusesDisappearingManifestDuringOriginalRead(
+    tmp_path, capsys, monkeypatch, selected,
+):
+    """Recheck both selected acquisition manifests before publishing the comparison."""
+
+    root = tmp_path / "owned"
+    baseline = Retain(root, json.dumps(Descriptor()).encode())
+    comparison = AddRetained(root, b'{"file":[{}]}')
+    record = baseline if selected == "baseline" else comparison
+    digest = record.evidence_id.removeprefix("sha256:")
+    manifest = root / "evidence" / "records" / f"{digest}.json"
+    originalRead = LocalEvidenceStore.Read
+
+    def RemoveManifest(store, reference):
+        """Remove a selected receipt after the comparison bytes are verified."""
+
+        raw = originalRead(store, reference)
+
+        if reference == comparison.reference:
+            manifest.unlink()
+
+        return raw
+
+    monkeypatch.setattr(LocalEvidenceStore, "Read", RemoveManifest)
+    assert Main([*ComparisonArguments(root, baseline, comparison), "--json"]) == 4, (
+        "A comparison cannot outlive either selected acquisition manifest"
+    )
+    outcome = json.loads(capsys.readouterr().out)
+    assert outcome["inventory"] is None and outcome["failure"] == "integrity", (
+        "A missing receipt must produce a fixed refusal without a partial comparison"
+    )
+
+
 @pytest.mark.parametrize("override", [
     {"registerManifest": False}, {"registerReference": False}, {"role": "descriptor-decoy"},
     {"mediaType": "text/plain"}, {"workspace_id": "different-owner"},

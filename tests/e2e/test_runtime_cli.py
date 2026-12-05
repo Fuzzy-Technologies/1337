@@ -93,6 +93,87 @@ def Import(parent, context, *, evidence_id=None, arguments=None, profile="docker
     return Console(parent, ["runtime", *selected, "--json"])
 
 
+@pytest.mark.parametrize("profile", ["docker-inspect", "kubernetes-list"])
+@pytest.mark.parametrize("workspaceBusy", [False, True], ids=["complete", "partial"])
+def test_InstalledRuntimeReplayRetainsNewerCanonicalFacts(tmp_path, profile, workspaceBusy):
+    """Reopen historical evidence without reapplying older values to the current model."""
+
+    context = ConsoleContext(tmp_path, profile=profile)
+    root, _, _, evidence, source = context
+    original = source.read_bytes()
+    lock = root / ".write-lock"
+
+    if workspaceBusy:
+        lock.mkdir()
+
+    try:
+        status, first = Import(tmp_path, context, profile=profile)
+
+    finally:
+        if workspaceBusy:
+            lock.rmdir()
+
+    assert status == (4 if workspaceBusy else 0) and first["model_commit"] == "confirmed", (
+        "The first acquisition must save its model before any workspace acknowledgement failure"
+    )
+    firstRecord = evidence.Get(first["evidence_id"])
+    payload = json.loads(original)
+
+    if profile == "docker-inspect":
+        payload[0]["State"]["Running"] = False
+        fieldName, currentValue = "reported_running", False
+
+    else:
+        pod = KubernetesResource(payload, "Pod", "web-one", "blue")
+        fieldName, currentValue = "configured_image", "example.invalid/web:updated"
+        pod["spec"]["containers"][0]["image"] = currentValue
+
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    status, newer = Import(tmp_path, context, profile=profile)
+    assert status == 0 and newer["evidence_id"] != firstRecord.evidence_id, (
+        "Fresh original bytes must have a separate acknowledged acquisition"
+    )
+    assert newer["model_revision"] == first["model_revision"] + 1 and newer["updated"] > 0, (
+        "Fresh source updates must still advance the model"
+    )
+    moved = tmp_path / "Relocated Workspace"
+    root.rename(moved)
+    source.unlink()
+    context = (moved, *context[1:])
+    current = LocalModelStore(moved).Open()
+    workspace = LocalWorkspaceStore(moved).Open()
+    assert any(item.attributes.get(fieldName) == currentValue for item in current.objects), (
+        "The saved canonical model must contain the newer value"
+    )
+    assert (firstRecord.evidence_id in workspace.evidence_record_references) is not workspaceBusy, (
+        "The fixture must distinguish complete and model-only acknowledgement"
+    )
+    status, replay = Import(tmp_path, context, evidence_id=firstRecord.evidence_id, profile=profile)
+    assert status == 0 and replay["created"] == replay["updated"] == 0 and (
+        LocalModelStore(moved).Open() == current
+    ), "Exact historical replay must preserve the newer canonical model"
+    recovered = LocalWorkspaceStore(moved).Open()
+    assert recovered.revision == workspace.revision + int(workspaceBusy) and (
+        firstRecord.evidence_id in recovered.evidence_record_references
+    ), "Model-only acknowledgement must recover the missing workspace references on replay"
+
+    for selected in (newer["evidence_id"], firstRecord.evidence_id):
+        status, replay = Import(tmp_path, context, evidence_id=selected, profile=profile)
+        assert status == 0 and replay["created"] == replay["updated"] == 0 and (
+            LocalModelStore(moved).Open() == current
+            and LocalWorkspaceStore(moved).Open() == recovered
+        ), "Both completed receipts must verify without changing either owner"
+
+    retained = RuntimeEvidenceStore(moved / "evidence", profile=profile)
+    assert retained.Read(firstRecord.reference) == original, "Original bytes must remain intact"
+    retained.StoragePath(("blobs", "sha256", firstRecord.reference.sha256)).unlink()
+    status, refused = Import(tmp_path, context, evidence_id=firstRecord.evidence_id,
+                             profile=profile)
+    assert status == 4 and refused["model_commit"] == "not-attempted" and (
+        LocalModelStore(moved).Open() == current and LocalWorkspaceStore(moved).Open() == recovered
+    ), "Missing retained bytes must refuse replay before either owner changes"
+
+
 @pytest.mark.parametrize("multilineHealth", [False, True], ids=["original", "multiline-health"])
 def test_InstalledRuntimeConsolePreservesOwnedOracleRelocationReplayTriageAndReports(
     tmp_path, multilineHealth,

@@ -673,7 +673,8 @@ def ApplySourceFact(state: ModelState, delta: ModelDelta, fact: Observation
 
 
 def ReferenceProposal(workspace: WorkspaceState, model: ModelState, record: EvidenceRecord,
-                      scope: ScopeSnapshot) -> WorkspaceState:
+                      scope: ScopeSnapshot, *, provenance: ModelProvenance | None = None
+                      ) -> WorkspaceState:
     """Retain original acquisition and canonical object/scope references without creating a job.
 
     Args:
@@ -681,6 +682,7 @@ def ReferenceProposal(workspace: WorkspaceState, model: ModelState, record: Evid
         model: Exact successfully saved model snapshot.
         record: Immutable owning original selected-profile acquisition manifest.
         scope: Existing local source attribution scope.
+        provenance: Exact already interpreted source attribution on retained replay.
 
     Returns:
         Validated proposal at the selected workspace revision; replay may equal the basis.
@@ -688,10 +690,16 @@ def ReferenceProposal(workspace: WorkspaceState, model: ModelState, record: Evid
 
     references = {(item.locator, item.role): item for item in workspace.evidence_references}
     references[(record.reference.locator, record.reference.role)] = record.reference
+    objectReferences = {item.Reference() for item in model.objects
+                        if provenance is None or provenance in item.provenance}
+
+    if provenance is not None:
+        objectReferences.update(workspace.object_references)
+        objectReferences.add(provenance.target_reference)
 
     return replace(workspace,
         scope_references=tuple(sorted({*workspace.scope_references, scope.Reference()})),
-        object_references=tuple(sorted(item.Reference() for item in model.objects)),
+        object_references=tuple(sorted(objectReferences)),
         evidence_references=tuple(references[key] for key in sorted(references)),
         evidence_record_references=tuple(sorted({*workspace.evidence_record_references,
                                                  record.evidence_id})))
@@ -996,6 +1004,7 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
         provenance = ModelProvenance(sourceId, options.run, source.finished_at,
             source.scope_reference, anchor, source.tool_version, (record.reference,))
         fact = SourceFact(basis, record, provenance, consent, profile=options.profile)
+        alreadyApplied = fact in basis.observations
         phase = "normalization"
 
         if options.profile == "docker-inspect":
@@ -1006,7 +1015,24 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
             proposed, delta = ApplyVerifiedKubernetesList(basis, record, provenance,
                 cluster_reference=anchor, workspace_root=root)
 
-        proposed, delta = ApplySourceFact(proposed, delta, fact)
+        if alreadyApplied:
+            # An acknowledged original must verify without replacing current attributes.
+            savedItems: chain[SecurityObject | Relation] = chain(basis.objects, basis.relations)
+            proposedItems: chain[SecurityObject | Relation] = chain(
+                proposed.objects, proposed.relations
+            )
+            savedMembership = {item.Reference(): item.provenance for item in savedItems}
+            proposedMembership = {item.Reference(): item.provenance for item in proposedItems}
+
+            if delta.created or savedMembership != proposedMembership:
+                raise RuntimeFailure("integrity")
+
+            proposed = basis
+            delta = ModelDelta(basis.revision, basis.revision, (), ())
+
+        else:
+            proposed, delta = ApplySourceFact(proposed, delta, fact)
+
         phase = "model-verification"
         CheckBases(root, workspace, basis, scope)
         phase = "model-save"
@@ -1016,7 +1042,8 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
                         "created": len(delta.created), "updated": len(delta.updated)})
         phase = "workspace-verification"
         CheckBases(root, workspace, saved, scope)
-        retained = ReferenceProposal(workspace, saved, record, scope)
+        retained = ReferenceProposal(workspace, saved, record, scope,
+                                    provenance=provenance if alreadyApplied else None)
         phase = "workspace-save"
         outcome["workspace_commit"] = "unknown"
 

@@ -481,8 +481,10 @@ def ReviewRetainedApiEvidenceSelections(
 
     result = compose(tuple(inventories[evidenceId] for evidenceId in evidenceIds))
 
-    if any(scopeStore.Open(scopeId) != scope for scopeId, scope in scopes.items()) or (
-        workspaceStore.Open() != workspace
+    if (
+        any(scopeStore.Open(scopeId) != scope for scopeId, scope in scopes.items())
+        or workspaceStore.Open() != workspace
+        or any(store.ReadManifest(evidenceId) != record for evidenceId, record in records.items())
     ):
         raise EvidenceIntegrityError("original registration changed during the review")
 
