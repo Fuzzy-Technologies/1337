@@ -121,6 +121,16 @@ status observation can be recorded. Verification covers the header section
 only. [RFC 9112, section 5](https://www.rfc-editor.org/rfc/rfc9112.html#section-5)
 · [RFC 9110, section 5.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.5)
 
+When a GET response uses `Content-Length` for framing, each nonempty length
+must be a decimal numeral. Repeated fields and list members must agree
+numerically. At least one length is required when the field is present. Invalid
+or conflicting lengths produce the same fixed `protocol` error. Responses
+with a `Transfer-Encoding` field and statuses 204 and 304 are outside the
+length check. The worker completes its observation once the header section is
+valid.
+[RFC 9112, section 6.3](https://www.rfc-editor.org/rfc/rfc9112.html#section-6.3)
+· [RFC 9110, section 8.6](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.6)
+
 ## Owned TLS negotiation failures
 
 The companion [`tls-oracle.v1.json`](../labs/targets/proxy-regression/tls-oracle.v1.json)

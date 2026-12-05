@@ -189,8 +189,15 @@ def ViewRetainedKubernetesImageUse(
     if len(CanonicalModelJson(result)) > _MAX_RESULT_BYTES:
         raise ValueError("Kubernetes image view exceeds its bounded result size")
 
-    if workspaceStore.Open() != workspace or modelStore.Open() != model:
+    if (
+        workspaceStore.Open() != workspace or modelStore.Open() != model
+        or store.ReadManifest(record.evidence_id) != record
+        or any(store.ReadManifest(original.evidence_id) != original
+               for original in scan.native.records)
+    ):
         raise ValueError("Kubernetes image view saved basis changed during verification")
+
+    store.ReadManifest(scanCompletionRecordReference)
 
     return result
 

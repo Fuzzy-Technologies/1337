@@ -8,6 +8,15 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 119 — v0.4.119 — 2026-12-05
+
+#### Fixed
+
+- Refuse invalid or conflicting Content-Length values when that field
+  determines response framing in status-only HTTP observations.
+- Recheck original runtime and scan manifests before returning saved
+  Docker and Kubernetes image-use associations.
+
 ### Patch 118 — v0.4.118 — 2026-12-05
 
 #### Fixed

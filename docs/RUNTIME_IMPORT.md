@@ -297,6 +297,11 @@ reopen the selected original manifest before returning their results. A
 missing or changed manifest refuses the entire review. The original blob
 is read only during its initial verification.
 
+The Docker and Kubernetes image-use reviews also reopen the selected
+runtime manifest, the image scan completion receipt and the capture
+manifests. The reviews verify those original records before publishing
+the image-use associations.
+
 Tests exercise the actual installed console subprocess and public handler with
 the handwritten owned Docker
 fixture/oracle, source acquisition, SDK normalization, durable owner saves,

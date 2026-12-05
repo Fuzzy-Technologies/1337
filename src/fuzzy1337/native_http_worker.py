@@ -47,6 +47,53 @@ def Remaining(deadline: float) -> float:
     return remaining
 
 
+def ContentLengthIsConsistent(fields: Sequence[bytearray]) -> bool:
+    """Validate applicable decimal length declarations without converting them to integers.
+
+    Args:
+        fields: Syntactically valid field lines from the bounded header section.
+
+    Returns:
+        True when length framing is absent or every declared decimal length agrees.
+    """
+
+    values = []
+
+    for field in fields:
+        name, _, value = field.partition(b":")
+        name = name.lower()
+
+        if name == b"transfer-encoding":
+            return True
+
+        if name == b"content-length":
+            values.append(value)
+
+    if not values:
+        return True
+
+    expectedLength = None
+
+    for value in values:
+        for member in value.split(b","):
+            digits = member.strip(b" \t")
+
+            if not digits:
+                continue
+
+            if not digits.isdigit():
+                return False
+
+            length = digits.lstrip(b"0")
+
+            if expectedLength is not None and length != expectedLength:
+                return False
+
+            expectedLength = length
+
+    return expectedLength is not None
+
+
 def Probe(url: str, timeout_seconds: float) -> dict[str, object]:
     """Observe one approved literal endpoint without DNS, redirects or body retention.
 
@@ -119,9 +166,14 @@ def Probe(url: str, timeout_seconds: float) -> dict[str, object]:
         if any(_FIELD.fullmatch(line) is None for line in fields):
             raise HttpProtocolError("HTTP response contains an invalid header field")
 
+        responseStatus = int(status[1])
+
+        if responseStatus not in (204, 304) and not ContentLengthIsConsistent(fields):
+            raise HttpProtocolError("HTTP response contains an invalid Content-Length field")
+
         return {
             "schema_version": 1, "url": target.value, "address": peer, "port": port,
-            "scheme": scheme, "status": int(status[1]),
+            "scheme": scheme, "status": responseStatus,
         }
 
     finally:
