@@ -1,4 +1,4 @@
-# Owned plaintext reverse-proxy regression
+# Owned proxy and HTTPS transport regression
 
 The `owned-plaintext-proxy.v1` first-party test pack advances #97 by exercising
 the actual existing Quick Scan through a finite server-side intermediary. It adds
@@ -102,10 +102,10 @@ LAN services or a pre-existing proxy. No Docker/provider download is needed.
 This is ordinary regression coverage under existing ADRs
 [0036](adr/0036-bounded-native-http-discovery.md) and
 [0037](adr/0037-bounded-quick-scan-cli.md), not a new runtime architecture.
-Task #97 stays open for TLS/redirect variants beyond the existing no-follow
-boundary, reviewed version-pinned CRS/ModSecurity and broader transport/control
-interpretation. Scope expansion, scanner proxy transport, real WAF identification,
-attack-path source support and TLS trust changes need separate accepted contracts.
+The original plaintext fixture covers the five routes above. Separate profiles
+below cover trusted HTTPS and a version-pinned CRS intermediary. SOCKS/PAC,
+arbitrary proxy routing, WAF fingerprinting, redirect following and generic
+backend reachability are outside these profiles.
 
 See [Native discovery](NATIVE_DISCOVERY.md), [Quick Scan](QUICK_SCAN.md),
 [functional testing](FUNCTIONAL_TESTING.md) and the existing
@@ -173,7 +173,8 @@ pytest selection above.
 This profile proves negotiation failure handling and redirect containment only.
 It does not establish successful trusted HTTPS, certificate-chain or literal-IP
 identity validation, WAF behavior, or a TLS compatibility matrix. Those acceptance
-boundaries and the remaining version-pinned CRS/ModSecurity work stay open in #97.
+boundaries belong to this negotiation-failure fixture. Independent trusted
+HTTPS and CRS cases are described below.
 
 ## Owned untrusted certificate rejection
 
@@ -243,3 +244,34 @@ certificate. Independent server counts distinguish TCP contact, completed TLS
 and receipt of the single GET. Untrusted and expired certificates, missing
 intermediates, invalid headers, truncated bodies and denied authority retain
 distinct outcomes. Opening the saved evidence contacts neither endpoint.
+
+## Optional pinned CRS reverse proxy
+
+The optional Linux/amd64 profile uses Apache 2.4.71 with ModSecurity 2.9.11 and
+OWASP CRS 3.3.7. The [package and route oracle](../labs/targets/proxy-regression/crs-oracle.v1.json)
+pins the SHA-256 of each Debian package before local extraction. The
+[Apache configuration](../labs/targets/proxy-regression/crs-httpd.conf.in)
+loads the complete packaged rule set and contains one local access-policy rule
+for a harmless named route. The installed Quick Scan makes two ordinary GETs.
+A 200 on `/open-sample` reaches the owned backend once. A 403 on
+`/held-sample` comes from the explicit local policy and never reaches the
+backend. An actual matching CRS log entry identifies the loaded rule-set
+version. These are separate observations.
+
+The test runs as a non-root user on Debian 13 amd64. Download the eight
+pinned packages from an authenticated Debian archive into a local directory.
+The exact names and versions are in the oracle. Set `FUZZY1337_CRS_DEBS` to
+the absolute path of that directory and run:
+
+```bash
+uv run --locked --extra dev python -m pytest -o addopts='' -q \
+  tests/e2e/test_pinned_crs_transport.py
+```
+
+With this explicit selection, missing or mismatched package bytes fail before
+use. Without a package directory, the optional test reports a skip. The
+test starts both listeners on loopback, uses the installed console, verifies
+original evidence and backend counters, then stops both services. Each run
+retains a JSON packet in `functional-evidence/proxy-regression/` with versions,
+package hashes, rendered configuration and its template digest, original
+records, backend observations and runtime rule evidence.
