@@ -29,6 +29,8 @@ workspace can be moved together and reviewed again with the same manifest ID.
 A single-source review describes the selected acquisition. Protobuf types are
 shown as declarations without resolution. Review runs without network access
 and makes no writes to the original, model, or workspace.
+Before publishing a result, the command rechecks the workspace, scope and
+selected acquisition manifest.
 
 ## Compare two retained acquisitions
 
@@ -38,9 +40,9 @@ and makes no writes to the original, model, or workspace.
 
 Both acquisitions must be acknowledged by the same workspace. The command
 verifies both original manifests and byte references and rechecks the shared
-workspace and each selected scope before publishing the comparison. The JSON
-contains `baseline_source` and `comparison_source` with the exact provenance
-of each original.
+workspace, each selected scope and both manifests before publishing the
+comparison. The JSON contains `baseline_source` and `comparison_source`
+with the exact provenance of each original.
 
 The comparison matches qualified method IDs. `added` and `removed` contain
 the corresponding declaration and its original pointer. `changed` includes

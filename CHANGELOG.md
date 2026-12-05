@@ -8,6 +8,25 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 117 — v0.4.117 — 2026-12-05
+
+#### Digest
+
+- Validate response framing and retained evidence through publication.
+
+#### Added
+
+- Add keyboard navigation to saved single-state reports and their original
+  evidence panels.
+
+#### Fixed
+
+- Refuse malformed HTTP header fields before emitting a status observation.
+- Recheck selected WebSocket and gRPC manifests before publishing a review.
+- Reject coverage inventory cases that mark a recorded error as assessed.
+- Preserve newer Docker and Kubernetes facts when replaying an older
+  acknowledged acquisition.
+
 ### Patch 116 — v0.4.116 — 2026-12-04
 
 #### Digest

@@ -76,6 +76,19 @@ def test_DeterministicSvgRetainsStatesOriginalRefsAndScriptHash():
     assert "· CUT" in html and "enumeration complete: false" in html and (
         "cut checks complete: true" in html
     ), "Presentation merged structural cuts, independent completeness or source uncertainty"
+    navigation = re.search(r'<nav class="analysis-navigation" aria-label="Path analysis sections">'
+                           r'(.*?)</nav>', html)
+    assert navigation is not None and re.findall(r'href="#([^"]+)"', navigation.group(1)) == [
+        "selected-objects", "path-proof-summary", "path-downloads",
+    ], "The section shortcuts must point to the object index, original proof and downloads"
+    anchor = rendering.Anchor(model.objects[0].Reference())
+    assert f'<details id="{anchor}" open tabindex="-1">' in html, (
+        "A grouped object link must focus its original explanation"
+    )
+    assert ('<pre role="region" aria-labelledby="path-proof-summary" tabindex="0">' in html
+            and all(html.count(f'id="{target}"') == 1 for target in (
+                "selected-objects", "path-proof-summary", "path-downloads",
+            ))), "The shortcuts and keyboard proof must use unique labelled targets"
     raw = re.search(r'download="path-analysis.json" href="data:application/json;base64,([^"]+)"',
                     html).group(1)
     assert base64.b64decode(raw) == rendering.CanonicalModelJson(document) + b"\n", (

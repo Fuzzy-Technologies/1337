@@ -13,9 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from fuzzy1337.path_rendering import SCRIPT
+from fuzzy1337.model import CanonicalModelJson
+from fuzzy1337.path_rendering import SCRIPT, GraphSvg, RenderPathHtml
 from tests.e2e.test_path_rendering_cli import Console
 from tests.path_command_helpers import SmallArguments, SmallGraph, Value
+from tests.unit.test_path_comparison import Presentation
 
 
 def ScriptCoverage(functions, size):
@@ -38,6 +40,95 @@ def ScriptCoverage(functions, size):
             counts[index] = item["count"]
 
     return sum(value > 0 for value in counts) / size
+
+
+def test_RequiredActualChromiumFollowsSingleReportShortcutsWithNoScript(tmp_path):
+    """Verify native keyboard focus, proof scrolling and exact downloads at 320 pixels."""
+
+    if os.environ.get("FUZZY1337_RUN_PLAYWRIGHT_ACCEPTANCE") != "1":
+        pytest.skip("Optional actual graph Chromium acceptance is disabled; not acceptance")
+
+    assert metadata.version("playwright") == "1.65.2", "Required browser differs from explicit pin"
+    from playwright.sync_api import expect, sync_playwright
+
+    document, model, _ = Presentation(20)
+    artifact = tmp_path / "single-path.html"
+    artifact.write_text(RenderPathHtml(document, model), encoding="utf-8")
+    uri = artifact.as_uri()
+    external = []
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(args=["--disable-background-networking"])
+        context = browser.new_context(java_script_enabled=False, accept_downloads=True,
+                                      viewport={"width": 320, "height": 720})
+        context.route(re.compile(r"https?://"), lambda route: (
+            external.append(route.request.url), route.abort()))
+        page = context.new_page()
+        page.goto(uri, wait_until="load")
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
+        ), "The narrow report requires horizontal page scrolling"
+        navigation = page.get_by_role("navigation", name="Path analysis sections")
+        navigation.get_by_role("link", name="Browse selected objects by kind").press("Enter")
+        page.wait_for_url(uri + "#selected-objects")
+        index = page.get_by_role("navigation", name="Selected objects by kind")
+        expect(index).to_be_focused()
+        group = index.locator("summary").first
+        page.keyboard.press("Tab")
+        expect(group).to_be_focused()
+        page.keyboard.press("Enter")
+        page.keyboard.press("Tab")
+        objectLink = index.get_by_role("link").first
+        expect(objectLink).to_be_focused()
+        anchor = objectLink.get_attribute("href")
+        assert anchor is not None, "A grouped object is missing its original explanation link"
+        original = page.locator(anchor)
+        original.evaluate("element => { element.open = false; }")
+        page.keyboard.press("Enter")
+        page.wait_for_url(uri + anchor)
+        expect(original).to_be_focused()
+        page.keyboard.press("Tab")
+        expect(original.locator("summary")).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(original.locator("code")).to_have_text(objectLink.inner_text())
+        navigation.get_by_role("link", name="Path evidence").press("Enter")
+        page.wait_for_url(uri + "#path-proof-summary")
+        expect(page.locator("#path-proof-summary")).to_be_focused()
+        page.keyboard.press("Tab")
+        proof = page.get_by_role(
+            "region", name="Paths, independent cuts, coverage and original reasons",
+        )
+        expect(proof).to_be_focused()
+        assert json.loads(proof.inner_text()) == document["analysis"], "Proof values changed"
+        limit = proof.evaluate("element => element.scrollHeight - element.clientHeight")
+        assert limit > 0, "The retained proof fixture does not require scrolling"
+        page.keyboard.press("End")
+        expect(proof).to_have_js_property("scrollTop", limit)
+        navigation.get_by_role("link", name="Downloads").press("Enter")
+        page.wait_for_url(uri + "#path-downloads")
+        expect(page.get_by_role("heading", name="Downloads")).to_be_focused()
+
+        for label, name, raw in (
+            ("Download exact JSON", "path-analysis.json", CanonicalModelJson(document) + b"\n"),
+            ("Download static SVG", "path-analysis.svg", GraphSvg(document, model)[0].encode()),
+        ):
+            link = page.get_by_role("link", name=label)
+            page.keyboard.press("Tab")
+            expect(link).to_be_focused()
+
+            with page.expect_download() as downloaded:
+                page.keyboard.press("Enter")
+
+            selected = downloaded.value
+            path = tmp_path / name
+            selected.save_as(path)
+            assert selected.suggested_filename == name and path.read_bytes() == raw, (
+                "Native download changed original bytes or filename"
+            )
+
+        assert not external, "Offline report attempted an external request"
+        context.close()
+        browser.close()
 
 
 def test_RequiredActualChromiumUsesOfflineArtifactControlsDownloadsAndCsp(tmp_path):

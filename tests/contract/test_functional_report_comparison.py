@@ -321,6 +321,66 @@ def test_CoverageInventoryRefusesPartialOracleSelections(
     ], "Keep every selected group and exclude unrelated families."
 
 
+def test_CoverageInventoryCliRefusesAnAssessedFailure(tmp_path):
+    """Keep a declared acquisition failure outside completed coverage expectations."""
+
+    toolsPath = tmp_path / "tools"
+    toolsPath.mkdir()
+
+    for name in ("functional_coverage.py", "compare_functional_reports.py"):
+        (toolsPath / name).write_bytes((ROOT / "tools" / name).read_bytes())
+
+    labs = tmp_path / "labs"
+    labs.mkdir()
+    oracle = labs / "owned-oracle.json"
+    catalog = {
+        "schema_version": 1,
+        "profiles": [{
+            "profile_id": PROFILE,
+            "track": "contract",
+            "scanner_id": "owned.example",
+            "oracle_source": "labs/owned-oracle.json",
+            "cases": [{"group": "cases", "id_fields": ["id"], "expectation": "expected_match"}],
+        }],
+    }
+    (labs / "scope-coverage.v1.json").write_text(json.dumps(catalog), encoding="utf-8")
+    failure = {
+        "id": "failed",
+        "expected_match": False,
+        "expected_error": "incomplete-acquisition",
+        "assessed": True,
+    }
+    data = {"schema_version": 1, "cases": [{"id": "control", "expected_match": False}, failure]}
+    oracle.write_text(json.dumps(data), encoding="utf-8")
+
+    refused = subprocess.run([*COVERAGE_COMMAND, "--inventory"], cwd=tmp_path, check=False,
+                             capture_output=True, text=True, timeout=30)
+
+    assert refused.returncode == 2, "A declared error cannot also be an assessed negative."
+    assert refused.stdout == "", "The refusal must leave stdout empty."
+    assert refused.stderr == "Invalid or unreadable checkout profile catalog.\n", (
+        "The refusal must avoid printing the local path or oracle contents."
+    )
+
+    failure["assessed"] = False
+    oracle.write_text(json.dumps(data), encoding="utf-8")
+    accepted = subprocess.run([*COVERAGE_COMMAND, "--inventory"], cwd=tmp_path, check=True,
+                              capture_output=True, text=True, timeout=30)
+    inventory = json.loads(accepted.stdout)
+    control, failed = inventory["profiles"][0]["cases"]
+
+    assert control["expected_assessed"] is True and control["expected_match"] is False, (
+        "Keep the separate assessed control."
+    )
+    assert failed == {
+        "case_id": "failed",
+        "oracle_group": "cases",
+        "expected_assessed": False,
+        "expected_match": None,
+        "expected_error": "incomplete-acquisition",
+    }, "Keep the original declared error and an unknown match."
+
+
 @pytest.mark.parametrize(("track", "scannerId"), [
     ("native", SCANNER), ("provider", "provider.example"),
 ])

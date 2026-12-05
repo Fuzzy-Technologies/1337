@@ -46,7 +46,8 @@ Register the owned original using the existing evidence owner with role
 `inventory.websocket-session`. The workspace must acknowledge its exact
 manifest, blob reference and scope. The JSON result includes the original
 manifest ID, SHA-256, byte length, and recorded source and tool versions.
-The review is offline and read-only.
+The review is offline and read-only. Before publishing a result, the command
+rechecks the workspace, scope and selected acquisition manifest.
 
 The command returns `2` for invalid syntax, `4` for a failed source or
 owner check and `130` on interruption. Refusal emits no session inventory.

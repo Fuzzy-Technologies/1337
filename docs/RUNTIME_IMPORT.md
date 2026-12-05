@@ -131,7 +131,12 @@ profiles remain unchanged.
 The handler verifies owning model/workspace bases, applies the existing bounded
 SDK in memory, saves through model CAS, then retains verified raw/manifest/scope/
 object references through workspace CAS. Both owners are reopened for observed
-snapshot changes. Exact replay is a no-op for model and workspace bytes.
+snapshot changes. An acknowledged original replays without changing the model,
+including after a later import updates canonical attributes. Replay still
+verifies the original bytes and saved contributions. A model-only acknowledgement
+can recover its missing references through the workspace owner. References from
+other unacknowledged imports remain pending. A fully acknowledged exact replay
+preserves both owners' bytes.
 Configured image/package identities, finding disposition and unknown facts retain
 the SDK's meanings; configured associations do not prove reachability.
 

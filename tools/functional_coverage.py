@@ -113,7 +113,11 @@ def InventoryCases(oracle: dict[str, Any], groups: list[dict[str, Any]]) -> list
             failure = row.get("expected_error")
             assessed = row.get("assessed", failure is None)
 
-            if (expected is not None and type(expected) is not bool) or type(assessed) is not bool:
+            if (
+                (expected is not None and type(expected) is not bool)
+                or type(assessed) is not bool
+                or (failure is not None and assessed)
+            ):
                 raise ValueError("invalid inventory oracle expectation")
 
             cases.append({
