@@ -34,25 +34,36 @@ Required CI/status checks are enabled when the corresponding checks exist and ar
 ## Normal development flow
 
 ```text
-issue/task
+Task
    ↓
-feature/* or fix/*
+local feature/* or fix/* branch with focused checks
    ↓
-Draft PR → review/evidence → Ready for review
+whole-diff local review and acceptance
    ↓
-develop
+one branch push → Ready PR → required CI → approval
+   ↓
+squash into develop → landed verification → Task closure
 ```
 
 Rules:
 
-1. Create the work branch from current `develop`.
-2. Keep commits small and logically coherent; reference the owning issue as `(#NN)`.
-3. Intermediate commits must not use closing keywords.
-4. Open a Draft PR early enough for the full diff and discussion to remain reviewable.
-5. Add/update tests and evidence appropriate to the change.
-6. Move the PR to Ready for review only after the task acceptance criteria are satisfied.
-7. Use `Closes #NN`/`Fixes #NN` in the PR body only for work the PR actually completes.
-8. Merge after the applicable review and required CI. Ordinary implementation PRs into `develop` follow the standing owner-approved autonomous integration cycle in `DEVELOPMENT_PROTOCOL.md`; release and `master` decisions retain their separate owner requirements.
+1. Create the work branch from current `develop`. One implementation owner
+   delivers the whole Task in that branch and one PR.
+2. Keep commits small and local, with focused tests and evidence. Reference
+   the owning issue as `(#NN)` in commit messages and omit closing keywords.
+3. Before pushing, review the complete diff locally, verify locally
+   testable acceptance on the exact candidate and identify any required
+   hosted-only checks.
+4. Publish the reviewed branch in one push, preserving its commits. Open a new
+   Ready PR when possible. For an existing draft, push the reviewed batch once
+   and mark that PR ready after any required draft-only hosted checks. Prepare
+   review fixes locally and push the verified batch to the same PR.
+5. Link the Task with `Refs #NN` when completion is recorded after separate
+   landed verification. Verify required CI for the final revision, record
+   review and merge under the standing owner authorization in
+   [the development protocol](../DEVELOPMENT_PROTOCOL.md).
+6. Verify the landed change on `develop`, record the evidence on the Task and
+   close it as completed. Release and `master` decisions have their own gates.
 
 ### Merge method
 
@@ -469,8 +480,11 @@ Never fix only `master` and leave `develop` divergent.
 
 ## Issue and feature completion
 
-- A Task remains open while its PR is under development or review.
-- The completing PR may close its Task automatically with a closing keyword.
+- An ordinary Task remains open through development, review and merge.
+  Close it after verifying the landed change on `develop` and recording the
+  PR, commit and acceptance evidence on the Task.
+- For the supported closing keywords and the separate `Refs #NN` path, see
+  [the development protocol](../DEVELOPMENT_PROTOCOL.md#project-planning-and-traceability).
 - A Feature is complete only when its required native sub-issues are complete and its feature-level acceptance criteria/evidence are satisfied.
 - Milestone dates are planning metadata, not completion evidence.
 
