@@ -207,18 +207,18 @@ def BuildSavedWebOverview(
             metrics["observations"] += occurrences
             rowObservations.append({"code": code, "title": title, "occurrences": occurrences})
 
-        if status == "unknown":
-            outcome = "unknown"
+        if status in {"unknown", "not-applicable"}:
+            outcome = status
 
         else:
             outcome = "flagged" if rowObservations else "no-observation"
 
         digests.append(digest)
-        outcomes[outcome] += 1
-        metrics[status] += 1
+        outcomes[outcome] = outcomes.get(outcome, 0) + 1
+        metrics[status] = metrics.get(status, 0) + 1
         metrics["findings"] += len(rowObservations)
         profileCounts[profile]["inputs"] += 1
-        profileCounts[profile][status] += 1
+        profileCounts[profile][status] = profileCounts[profile].get(status, 0) + 1
         profileCounts[profile]["findings"] += len(rowObservations)
         profileName, detail = _PROFILES[profile]
         rows.append({

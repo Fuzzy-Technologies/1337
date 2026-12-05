@@ -8,11 +8,15 @@ from __future__ import annotations
 import hashlib
 import json
 import socket
+from pathlib import Path
 
 import pytest
 
 from fuzzy1337.cli import Main
+from fuzzy1337.evidence import LocalEvidenceStore
 from fuzzy1337.response_commands import ReviewResponseObservationBytes
+from fuzzy1337.web_saved_overview import BuildSavedWebOverview
+from fuzzy1337.web_saved_overview_html import RenderSavedWebOverview
 from fuzzy1337.web_saved_scan import BuildSavedWebScan, ValidateSavedWebScan
 
 _TOKEN = "no-recognized-hidden-token-field"
@@ -160,7 +164,9 @@ def test_SavedSessionFormAcceptsInclusiveLimitAndEmptyDocument():
 
     for count in (0, 64):
         result = ReviewResponseObservationBytes(Source(Form() * count, ["applicable"] * count))
-        assert result["result"]["status"] == "assessed", "Supported document became unknown"
+        assert result["result"]["status"] == ("assessed" if count else "not-applicable"), (
+            "Empty forms must be inapplicable while supported rows are assessed"
+        )
         assert len(result["result"]["forms"]) == count, "The review truncated supported forms"
 
 
@@ -203,4 +209,67 @@ def test_SavedSessionValidatorRejectsOutOfProfileStoredObservations():
     scan["counts"]["observations"] = 65
 
     with pytest.raises(ValueError, match="saved web scan requires a complete redacted result"):
+        ValidateSavedWebScan(scan)
+
+
+def test_InapplicableInputsRemainDistinctFromUnknownAndFixedAfterReopen(tmp_path, capsys):
+    """Preserve the applicability of each independently selected source in every saved output."""
+
+    empty = Form()
+    fixed = Form('<input type="hidden" name="_csrf">')
+    irrelevant = {"schema_version": 1, "profile": "session-url", "url_facts": [{
+        "applicability": "unrelated", "query_parameter_names": ["session_id"],
+        "path_parameter_names": [],
+    }]}
+    raw = [Source(empty, ["expired"]), json.dumps(irrelevant).encode(),
+           Source(empty, ["unknown"]), Source(fixed, ["applicable"])]
+    sources = []
+
+    for index, content in enumerate(raw):
+        source = tmp_path / f"case-{index}.json"
+        source.write_bytes(content)
+        sources.append(str(source))
+
+    report = tmp_path / "report"
+    assert Main(["response", "scan-saved", str(report), *sources]) == 0, "Scan failed"
+    receipt = json.loads(capsys.readouterr().out)
+    expected = {"assessed": 1, "unknown": 1, "not-applicable": 2, "observations": 0}
+    assert receipt["counts"] == expected, "The CLI counted expired or unrelated inputs as checked"
+
+    for source in sources:
+        Path(source).unlink()
+
+    moved = report.rename(tmp_path / "moved")
+    workspace = moved / "workspace"
+    assert Main(["workspace", "open", str(workspace), "--json"]) == 0, "Workspace reopen failed"
+    assert json.loads(capsys.readouterr().out)["verified_evidence_records"] == 1, (
+        "Historical posture coverage failed integrity verification"
+    )
+    store = LocalEvidenceStore(workspace / "evidence")
+    snapshot = json.loads(store.Read(store.Get(receipt["evidence_record_id"]).reference))
+    assert snapshot["counts"] == expected and [row["status"] for row in snapshot["inputs"]] == [
+        "not-applicable", "not-applicable", "unknown", "assessed",
+    ], "Retained evidence confused inapplicability, incomplete checks and fixed controls"
+    view = BuildSavedWebOverview(snapshot, receipt)
+    assert [row["outcome"] for row in view["rows"]] == [
+        "not-applicable", "not-applicable", "unknown", "no-observation",
+    ], "Renderer mapped an inapplicable or unknown case onto an assessed negative"
+    html = RenderSavedWebOverview(view)
+    assert html == (moved / "reports" / "overview.html").read_bytes(), (
+        "Reopened evidence changed the rendered outcome"
+    )
+    assert b"<dt>Not applicable</dt><dd>2</dd>" in html and (
+        b"Not applicable <strong>2</strong>" in html
+    ), "Human overview omitted the separate inapplicable metric or outcome count"
+
+
+@pytest.mark.parametrize("profile", ["session", "session-form", "session-url", "cache"])
+def test_InvalidInapplicableSummaryCannotRetainObservations(profile):
+    """Prevent inconsistent combinations at the durable evidence boundary."""
+
+    scan = BuildSavedWebScan((ReviewResponseObservationBytes(Source(Form(), ["expired"])),))
+    scan["inputs"][0].update(profile=profile, observations={"no-recognized-hidden-token-field": 1})
+    scan["counts"]["observations"] = 1
+
+    with pytest.raises(ValueError, match="complete redacted result"):
         ValidateSavedWebScan(scan)

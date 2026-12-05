@@ -89,7 +89,10 @@ a saved session identifier alone does not establish an authenticated state.
 ```
 
 The workspace and reports retain the exact SHA-256 of each selected input,
-its source profile, status and fixed posture counts. Operator-supplied names,
+its source profile, status and fixed posture counts. When no selected form,
+URL or cookie context is applicable, the saved outcome is `not-applicable`.
+An unresolved context stays `unknown`; a fully checked, fixed response is
+`assessed` with zero observations. Operator-supplied names,
 form HTML and URLs are omitted. Reopening verifies the retained redacted
 findings and evidence after the original selections are removed. A new review
 of source predicates requires the selected input bytes.

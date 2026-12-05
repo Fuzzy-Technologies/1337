@@ -77,7 +77,7 @@ class CookiePosture(TypedDict):
 class FormPosture(TypedDict):
     """Document assessment status and supported source-position observations."""
 
-    status: Literal["assessed", "unknown"]
+    status: Literal["assessed", "unknown", "not-applicable"]
     forms: list[PostureRow]
 
 
@@ -736,4 +736,9 @@ def AssessSessionFormPosture(documentUrl: str, html: str, contexts: object) -> F
         else:
             complete = False
 
-    return {"status": "assessed" if complete else "unknown", "forms": rows}
+    if not complete:
+        return {"status": "unknown", "forms": rows}
+
+    eligible = any(row["status"] == "assessed" for row in rows)
+
+    return {"status": "assessed" if eligible else "not-applicable", "forms": rows}

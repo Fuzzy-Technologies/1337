@@ -53,7 +53,13 @@ def test_OwnedHttpsSessionFactsReopenAfterTheSelectedResponsesDisappear(tmp_path
             self.send_response_only(status)
             self.send_header("Content-Type", "text/html; charset=utf-8")
 
-            if path in ("/settings", "/fixed"):
+            if path == "/expired":
+                self.send_header("Set-Cookie", f"sid={_MARKER}; Max-Age=0; Secure; HttpOnly")
+
+            elif path == "/public":
+                self.send_header("Set-Cookie", "display=compact; SameSite=Lax")
+
+            else:
                 flags = "HttpOnly; SameSite=Lax" if path == "/settings" else (
                     "HttpOnly; SameSite=Lax; Secure"
                 )
@@ -100,7 +106,8 @@ def test_OwnedHttpsSessionFactsReopenAfterTheSelectedResponsesDisappear(tmp_path
 
                 cookieFacts = [
                     {"applicability": declared, "secure": bool(value["secure"]),
-                     "http_only": bool(value["httponly"]), "same_site": value["samesite"].lower()}
+                     "http_only": bool(value["httponly"]),
+                     "same_site": value["samesite"].lower() or "omitted"}
                     for value in cookie.values()
                 ]
                 documentUrl = f"https://127.0.0.1:{port}{urlsplit(path).path}"
@@ -145,8 +152,11 @@ def test_OwnedHttpsSessionFactsReopenAfterTheSelectedResponsesDisappear(tmp_path
     observed = [row["observations"] for row in summary["inputs"]]
     assert observed == [
         {"no-recognized-hidden-token-field": 1}, {"session-parameter-in-query": 1},
-        {"missing-secure": 1}, {}, {}, {}, {}, {}, {}, {},
+        {"missing-secure": 1}, {}, {}, {}, {}, {}, {}, {}, {}, {},
     ], "Native posture disagrees with active, fixed, expired or public source truth"
+    assert [row["status"] for row in summary["inputs"]] == (
+        ["assessed"] * 6 + ["not-applicable"] * 6
+    ), "Expired and public form, URL and cookie facts must have no assessed checks"
     assert receipt["finding_count"] == 3, "The canonical findings diverged from one result per code"
 
     for source in sources:
