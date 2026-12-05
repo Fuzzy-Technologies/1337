@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import io
 import json
 import stat
@@ -17,9 +18,21 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TextIO
 
-from fuzzy1337.adapters import AdapterInvocation, AdapterRequest, ExecutionState, ImpactLevel
+from fuzzy1337.adapters import (
+    AdapterInvocation,
+    AdapterRequest,
+    EvidenceReference,
+    ExecutionState,
+    ImpactLevel,
+)
 from fuzzy1337.artifact_inputs import ArtifactPathInfo, ArtifactReadConsent, PhysicalIdentity
-from fuzzy1337.docker_inventory import Decode, DockerInventoryLimits, FullId
+from fuzzy1337.docker_inventory import (
+    Container,
+    Decode,
+    DockerInventoryLimits,
+    FullId,
+    InventoryBatch,
+)
 from fuzzy1337.evidence import EvidenceProvenance, LocalEvidenceStore, RequireEvidenceDigest
 from fuzzy1337.executors import (
     CapabilityDescriptor,
@@ -33,7 +46,7 @@ from fuzzy1337.executors import (
 from fuzzy1337.local_image_commands import ExplicitLocalPath
 from fuzzy1337.local_image_material import MAX_DOCKER_EXECUTABLE_BYTES
 from fuzzy1337.local_image_policy import LocalImageEnvironment
-from fuzzy1337.model import CanonicalModelJson, LocalModelStore
+from fuzzy1337.model import CanonicalModelJson, LocalModelStore, ModelProvenance
 from fuzzy1337.native_image_capture import SelectedFile
 from fuzzy1337.nucleiscan import ReadNucleiPolicy
 from fuzzy1337.policy import Digest
@@ -52,29 +65,41 @@ _CAPABILITY = CapabilityDescriptor("runtime.docker-inspect", "inventory.docker-l
 _PROFILE = "docker-local-container-inspect-v1"
 _CONFIG_FIELDS = ("Privileged", "ReadonlyRootfs", "CapAdd", "CapDrop", "PidMode", "IpcMode",
                   "UsernsMode", "NetworkMode", "SecurityOpt")
-_FIELDS = ",".join('"' + name + '":{{json .HostConfig.' + name + '}}' for name in _CONFIG_FIELDS)
-# Keep environment, commands, labels and health logs out of the original stdout.
+_FIELDS = ",".join('"' + name + '":{{json (index .HostConfig "' + name + '")}}'
+                   for name in _CONFIG_FIELDS)
+# The CLI's raw-map fallback rejects missing keys. Optional fields use Go's index function.
 _TEMPLATE = (
-    '[{"Id":{{json .Id}},"Image":{{json .Image}},"Config":{"User":{{json .Config.User}}},'
-    '"HostConfig":{' + _FIELDS + '},"AppArmorProfile":{{json .AppArmorProfile}},'
-    '"RestartCount":{{json .RestartCount}},"State":{"Running":{{json .State.Running}},'
-    '"Status":{{json .State.Status}},"Paused":{{json .State.Paused}},'
-    '"Restarting":{{json .State.Restarting}},"OOMKilled":{{json .State.OOMKilled}},'
+    '[{"Id":{{json .Id}},"Image":{{json .Image}},"Config":{"User":{{json (index .Config "User")}}},'
+    '"HostConfig":{' + _FIELDS + '},"AppArmorProfile":{{json (index . "AppArmorProfile")}},'
+    '"RestartCount":{{json (index . "RestartCount")}},"State":{"Running":{{json .State.Running}},'
+    '"Status":{{json .State.Status}},"Paused":{{json (index .State "Paused")}},'
+    '"Restarting":{{json (index .State "Restarting")}},'
+    '"OOMKilled":{{json (index .State "OOMKilled")}},'
     '"Health":{{with index .State "Health"}}{"Status":{{json .Status}}}{{else}}null{{end}}},'
-    '"NetworkSettings":{"Ports":{{json .NetworkSettings.Ports}},"Networks":'
-    '{{$known := true}}{{range .NetworkSettings.Networks}}{{if not .NetworkID}}'
-    '{{$known = false}}{{end}}{{end}}{{if and $known .NetworkSettings.Networks}}{'
-    '{{$sep := ""}}{{range $name,$net := .NetworkSettings.Networks}}{{$sep}}{{$sep = ","}}'
-    '{{json $name}}:{"NetworkID":{{json $net.NetworkID}},"IPAddress":{{json $net.IPAddress}},'
-    '"GlobalIPv6Address":{{json $net.GlobalIPv6Address}}}{{end}}}{{else}}null{{end}}},'
-    '"Mounts":[{{range $i,$m := .Mounts}}{{if $i}},{{end}}{"Type":{{json $m.Type}},'
-    '"Source":{{json $m.Source}},"Destination":{{json $m.Destination}},'
-    '"RW":{{json $m.RW}},"Name":{{json (index $m "Name")}}}{{end}}]}]'
+    '"NetworkSettings":{"Ports":{{json (index .NetworkSettings "Ports")}},"Networks":'
+    '{{$nets := index .NetworkSettings "Networks"}}{{$known := true}}{{range $nets}}'
+    '{{if not (index . "NetworkID")}}{{$known = false}}{{end}}{{end}}{{if and $known $nets}}{ '
+    '{{$sep := ""}}{{range $name,$net := $nets}}{{$sep}}{{$sep = ","}}'
+    '{{json $name}}:{"NetworkID":{{json $net.NetworkID}},'
+    '"IPAddress":{{json (index $net "IPAddress")}},'
+    '"GlobalIPv6Address":{{json (index $net "GlobalIPv6Address")}}}{{end}}}{{else}}null{{end}}},'
+    '"Mounts":{{$mounts := index . "Mounts"}}{{if eq $mounts nil}}null{{else}}['
+    '{{range $i,$m := $mounts}}{{if $i}},{{end}}{"Type":{{json $m.Type}},'
+    '"Source":{{json (index $m "Source")}},"Destination":{{json $m.Destination}},'
+    '"RW":{{json (index $m "RW")}},"Name":{{json (index $m "Name")}}}{{end}}]{{end}}}]'
 )
 
 
-def ProjectionFields(value: object, allowed: Sequence[str]) -> dict[str, object]:
-    """Accept only the closed selected fields before writing any original provider stdout."""
+def ProjectionFields(value: object, allowed: dict[str, type]) -> dict[str, object]:
+    """Accept only the selected names and exact JSON types before writing provider stdout.
+
+    Args:
+        value: One provider object or a missing optional section.
+        allowed: The projected keys and their permitted non-null types.
+
+    Returns:
+        The validated object, or an empty mapping for a missing section.
+    """
 
     if value is None:
         return {}
@@ -82,33 +107,47 @@ def ProjectionFields(value: object, allowed: Sequence[str]) -> dict[str, object]
     if not isinstance(value, dict) or set(value).difference(allowed):
         raise RuntimeFailure("unexpected-output")
 
+    for key, leaf in value.items():
+        if leaf is not None and type(leaf) is not allowed[key]:
+            raise RuntimeFailure("unexpected-output")
+
     return value
 
 
 def VerifyProjection(row: dict[str, object]) -> None:
-    """Refuse raw environment, labels, health logs and other unrequested provider output."""
+    """Refuse raw environment, labels, health logs and other unrequested provider output.
 
-    ProjectionFields(row, ("Id", "Image", "Config", "HostConfig", "AppArmorProfile", "RestartCount",
-                           "State", "NetworkSettings", "Mounts"))
-    ProjectionFields(row.get("Config"), ("User",))
-    ProjectionFields(row.get("HostConfig"), _CONFIG_FIELDS)
-    state = ProjectionFields(row.get("State"), ("Running", "Status", "Paused", "Restarting",
-                                                "OOMKilled", "Health"))
-    ProjectionFields(state.get("Health"), ("Status",))
-    settings = ProjectionFields(row.get("NetworkSettings"), ("Ports", "Networks"))
+    Args:
+        row: One decoded container from the bounded stdout of the pinned provider.
+    """
+
+    fields = {"Id": str, "Image": str, "Config": dict, "HostConfig": dict,
+              "AppArmorProfile": str, "RestartCount": int, "State": dict,
+              "NetworkSettings": dict, "Mounts": list}
+    ProjectionFields(row, fields)
+    ProjectionFields(row.get("Config"), {"User": str})
+    host = ProjectionFields(row.get("HostConfig"), {"Privileged": bool, "ReadonlyRootfs": bool,
+        "CapAdd": list, "CapDrop": list, "PidMode": str, "IpcMode": str, "UsernsMode": str,
+        "NetworkMode": str, "SecurityOpt": list})
+
+    for key in ("CapAdd", "CapDrop", "SecurityOpt"):
+        names = host.get(key)
+
+        if isinstance(names, list) and any(type(name) is not str for name in names):
+            raise RuntimeFailure("unexpected-output")
+
+    state = ProjectionFields(row.get("State"), {"Running": bool, "Status": str, "Paused": bool,
+                             "Restarting": bool, "OOMKilled": bool, "Health": dict})
+    ProjectionFields(state.get("Health"), {"Status": str})
+    settings = ProjectionFields(row.get("NetworkSettings"), {"Ports": dict, "Networks": dict})
     networks, ports, mounts = settings.get("Networks"), settings.get("Ports"), row.get("Mounts")
 
-    if networks is not None:
-        if not isinstance(networks, dict):
-            raise RuntimeFailure("unexpected-output")
-
+    if isinstance(networks, dict):
         for network in networks.values():
-            ProjectionFields(network, ("NetworkID", "IPAddress", "GlobalIPv6Address"))
+            ProjectionFields(network, {"NetworkID": str, "IPAddress": str,
+                                       "GlobalIPv6Address": str})
 
-    if ports is not None:
-        if not isinstance(ports, dict):
-            raise RuntimeFailure("unexpected-output")
-
+    if isinstance(ports, dict):
         for bindings in ports.values():
             if bindings is None:
                 continue
@@ -117,18 +156,23 @@ def VerifyProjection(row: dict[str, object]) -> None:
                 raise RuntimeFailure("unexpected-output")
 
             for binding in bindings:
-                ProjectionFields(binding, ("HostIp", "HostPort"))
+                ProjectionFields(binding, {"HostIp": str, "HostPort": str})
 
-    if mounts is not None:
-        if not isinstance(mounts, list):
-            raise RuntimeFailure("unexpected-output")
-
+    if isinstance(mounts, list):
         for mount in mounts:
-            ProjectionFields(mount, ("Type", "Source", "Name", "Destination", "RW"))
+            ProjectionFields(mount, {"Type": str, "Source": str, "Name": str,
+                                     "Destination": str, "RW": bool})
 
 
 def SourceTarget(options: argparse.Namespace) -> Target:
-    """Bind the host, container, executable bytes and endpoint as one scope registration."""
+    """Bind the host, container, executable bytes and endpoint as one scope registration.
+
+    Args:
+        options: Explicit source selections from the closed command grammar.
+
+    Returns:
+        The exact artifact target to register and allow.
+    """
 
     descriptor = {"profile": _PROFILE, "container_id": FullId(options.container),
                   "host": options.host, "executable": str(options.docker),
@@ -139,7 +183,14 @@ def SourceTarget(options: argparse.Namespace) -> Target:
 
 
 def SocketMaterial(path: Path) -> tuple[int, int, int, int, int, int]:
-    """Observe the selected physical endpoint and its mode without contacting it."""
+    """Observe the selected physical endpoint and its mode without contacting it.
+
+    Args:
+        path: Explicit absolute socket path with a physical parent chain.
+
+    Returns:
+        Device, inode, mode, owner, group and change time of the Unix socket.
+    """
 
     ArtifactPathInfo(path.parent, directory=True)
     metadata = path.lstat()
@@ -151,9 +202,20 @@ def SocketMaterial(path: Path) -> tuple[int, int, int, int, int, int]:
             metadata.st_ctime_ns)
 
 
-def RunLiveDocker(arguments: Sequence[str], output: TextIO, *, json_output: bool,
+def RunLiveDocker(arguments: Sequence[str], output: TextIO, *, jsonOutput: bool,
                   clock: Callable[[], datetime]) -> int:
-    """Plan or collect a selected container, retaining separate capture and import receipts."""
+    """Plan or collect a selected container, retaining separate capture and import receipts.
+
+    Args:
+        arguments: Explicit runtime collection arguments.
+        output: Destination for the bounded terminal summary.
+        jsonOutput: Request a machine-readable terminal result.
+        clock: Current aware decision and observation time.
+
+    Returns:
+        Zero on success, two for configuration, three for denial, four for failure,
+        or 130 on interruption.
+    """
 
     parser = RuntimeArgumentParser(prog="1337 runtime collect-docker", add_help=False)
     parser.add_argument("workspace", type=Path)
@@ -209,7 +271,7 @@ def RunLiveDocker(arguments: Sequence[str], output: TextIO, *, json_output: bool
         result.update(status="failed", failure="interrupted")
         status = 130
 
-    if json_output:
+    if jsonOutput:
         output.write(CanonicalModelJson(result).decode() + "\n")
 
     else:
@@ -226,7 +288,18 @@ def RunLiveDocker(arguments: Sequence[str], output: TextIO, *, json_output: bool
 
 def Collect(options: argparse.Namespace, target: Target, consent: ArtifactReadConsent,
             clock: Callable[[], datetime], result: dict[str, object]) -> int:
-    """Check current owner, material and authority before launch and before using stdout."""
+    """Check current owner, material and authority before launch and before using stdout.
+
+    Args:
+        options: Parsed actor, policy, selected source and owner revisions.
+        target: Registered descriptor for this exact runtime and container.
+        consent: Current actor and original read approval reference.
+        clock: Current aware decision and observation time.
+        result: Caller-owned summary recording partial results and acknowledgement.
+
+    Returns:
+        Zero when the capture and normalized inventory are both acknowledged.
+    """
 
     store = LocalWorkspaceStore(options.workspace)
     root = store.root
@@ -322,10 +395,16 @@ def Collect(options: argparse.Namespace, target: Target, consent: ArtifactReadCo
 
         VerifyProjection(rows[0])
         evidence = LocalEvidenceStore(root / "evidence")
-        source_id, source_version, _ = RuntimeProfile("docker-inspect")
+        sourceId, sourceVersion, _ = RuntimeProfile("docker-inspect")
+        stdoutDigest = hashlib.sha256(response.stdout).hexdigest()
+        sourceRef = EvidenceReference("docker-inspect", "blobs/sha256/" + stdoutDigest,
+                                      stdoutDigest, "application/json", len(response.stdout))
+        provenance = ModelProvenance(sourceId, options.run, finished, scope.Reference(),
+                                     host, None, (sourceRef,))
+        Container(InventoryBatch(model, provenance), rows[0], host, DockerInventoryLimits())
         inventory = evidence.Put(response.stdout, "docker-inspect", "application/json",
-            EvidenceProvenance(workspace.workspace_id, scope.Reference(), source_id,
-                               source_version, None, started, finished))
+            EvidenceProvenance(workspace.workspace_id, scope.Reference(), sourceId,
+                               sourceVersion, None, started, finished))
         result["inventory_manifest"] = inventory.evidence_id
         result["failure"] = "receipt"
         payload = {"schema_version": 1, "profile": _PROFILE, "container_id": options.container,

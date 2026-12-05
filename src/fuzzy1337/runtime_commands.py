@@ -884,7 +884,7 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
     if arguments and arguments[0] == "collect-docker":
         from fuzzy1337.docker_live_inventory import RunLiveDocker
 
-        return RunLiveDocker(arguments[1:], output, json_output=json_output, clock=clock)
+        return RunLiveDocker(arguments[1:], output, jsonOutput=json_output, clock=clock)
 
     if arguments and arguments[0] == "review-docker-isolation":
         return RunRetainedDockerIsolation(parser, arguments, output, jsonOutput=json_output)
