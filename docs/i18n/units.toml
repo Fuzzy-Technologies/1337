@@ -6541,6 +6541,15 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.adapters.native_http.EndpointTlsContext"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/adapters/native_http.py"
+sourceHash = "sha256:54b96db0e767b06c7ea5271c91b6a6796c29b7026dfc2b829b45e3b5ac41c4b8"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.adapters.native_http.NativeHttpAdapter"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/adapters/native_http.py"
@@ -6667,6 +6676,15 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.native_http_worker.ContentLength"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/native_http_worker.py"
+sourceHash = "sha256:6f7724be00e7083c0b7949964bbd573938b47910809c3cde67fb2ecbe8f06e72"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.native_http_worker.HttpProtocolError"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/native_http_worker.py"
@@ -6688,7 +6706,7 @@ state = "missing"
 id = "symbol:fuzzy1337.native_http_worker.Probe"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/native_http_worker.py"
-sourceHash = "sha256:b1b0a5734fa918e67b228692a42220a739454e03cd3129d61b64639109fda64f"
+sourceHash = "sha256:fe2f461a9c09139f45196d1f916907117e2031fa6cc95c589aa090b4daaa9077"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -6698,6 +6716,15 @@ id = "symbol:fuzzy1337.native_http_worker.Remaining"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/native_http_worker.py"
 sourceHash = "sha256:64c18a0a7fa6dd93bf24fa151c209ff65da19d1a9c968096782353b1c151cc21"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.native_http_worker.VerifyBodyLength"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/native_http_worker.py"
+sourceHash = "sha256:a3161b0c91cfead3806f44399414800fdb578060ac8fa829ee69c9e92c8f3199"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -6778,7 +6805,7 @@ state = "missing"
 id = "symbol:fuzzy1337.quickscan.RunQuickScan"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/quickscan.py"
-sourceHash = "sha256:7089337a6db35e67b1cf8dbb1c6e2936d0e7a9a8b8d6e8e63490b4aa320e3bc9"
+sourceHash = "sha256:8a2f06166bb339c5f21325173cd81588563c1fca06e0b4586e431d1e819948d2"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -27328,7 +27355,7 @@ state = "missing"
 id = "symbol:fuzzy1337.discovery.NativeDiscoveryProvider.__init__"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/discovery.py"
-sourceHash = "sha256:a9347674ce3c2f3edb24aecc4eb162981c5e480eafee944538e0fac77eb140ba"
+sourceHash = "sha256:e35dcd7ac4fc4a5a5c0b53ec9cacbf622fb8b6e7df08e2b21e6428198b9668ed"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
