@@ -681,12 +681,12 @@ def test_PrivateAnchorIsExclusiveAndPreservesPeerIdentity(monkeypatch, tmp_path)
     der = ssl.PEM_cert_to_DER_cert(fixture.read_text())
     keylog = tmp_path / "unwanted-log"
     monkeypatch.setenv("SSLKEYLOGFILE", str(keylog))
-    create_context = ssl.SSLContext.__new__
+    constructor = ssl.SSLContext.__new__
 
     def PermissivePlatformContext(cls, protocol):
         """Start at OpenSSL's minimum so this checks the factory independently of host defaults."""
 
-        context = create_context(cls, protocol)
+        context = constructor(cls, protocol)
         context.minimum_version = ssl.TLSVersion.MINIMUM_SUPPORTED
 
         return context
