@@ -101,8 +101,8 @@ Rules:
 - Backlog feature/task issues remain unassigned. Assignment means active work, not roadmap ownership.
 - When work on one or more task issues actually begins, assign the project owner (`Tim55667757`) to those active task issues. If work is explicitly returned to the backlog before completion, remove the assignee.
 - One implementation owner completes the entire native Task in one branch and one PR. Related Features and dependencies may be referenced in that PR. Use the Task's milestone.
-- Use closing keywords only when the PR completes all Task criteria and the closure path verifies the landed change. Use `Refs #NN` when the Task will be verified and closed separately after merge.
-- After an authorized merge into `develop`, the `Close merged tasks` workflow closes only open repository issues named by an explicit, standalone `Closes #NN`, `Fixes #NN`, or `Resolves #NN` line in the merged PR body. `Refs #NN` and ordinary mentions never close work.
+- Use `Refs #NN` for the Task in ordinary implementation PRs into `develop`. This keeps the Task open for verification after merge.
+- The current `Close merged tasks` workflow closes open native Tasks named by an explicit, standalone `Closes #NN`, `Fixes #NN`, or `Resolves #NN` line directly on the merge event, before any landed-diff verification. Use these keywords only for a PR that completes all Task criteria and has a mechanism that verifies the landed change before closing the Task.
 - Local intermediate commits reference their owning issue without closing it.
 - When publishing the reviewed Task PR, add a short plain-English issue comment describing what changed, what the change enables, and how it was actually verified. Keep it readable for a human. Use a small Markdown table only when it improves clarity.
 - A Task remains open through review and merge. Verify the landed change on `develop`, record the PR, landed commit and evidence on the Task, then close it as completed and confirm the resulting state.

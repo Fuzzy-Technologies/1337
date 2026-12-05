@@ -58,9 +58,9 @@ Rules:
    Ready PR when possible. For an existing draft, push the reviewed batch once
    and mark that PR ready after any required draft-only hosted checks. Prepare
    review fixes locally and push the verified batch to the same PR.
-5. Link the Task with `Refs #NN` when completion is recorded after separate
-   landed verification. Verify required CI for the final revision, record
-   review and merge under the standing owner authorization in
+5. Link the Task with `Refs #NN` to keep it open for landed verification.
+   Verify required CI for the final revision, record review and merge
+   under the standing owner authorization in
    [the development protocol](../DEVELOPMENT_PROTOCOL.md).
 6. Verify the landed change on `develop`, record the evidence on the Task and
    close it as completed. Release and `master` decisions have their own gates.
