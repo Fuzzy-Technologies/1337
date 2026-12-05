@@ -7,10 +7,13 @@ Before making changes, read [DEVELOPMENT_PROTOCOL.md](DEVELOPMENT_PROTOCOL.md). 
 For a normal contribution:
 
 1. Start from an existing issue or open one first.
-2. Create a focused branch from `develop`.
-3. Keep the change small and include the relevant tests or documentation.
-4. Run `uv run --locked --extra dev 1337-dev check` when applicable.
-5. Open a pull request to `develop` and link the owning issue.
+2. Create a local branch from current `develop` and complete the owning Task there.
+3. Use small commits with focused tests. Include relevant documentation.
+4. Review the whole diff and verify locally testable acceptance before publishing
+   the reviewed commits together in one push.
+5. Link the Task in its pull request to `develop`. Follow the
+   [development flow](docs/RELEASE_WORKFLOW.md#normal-development-flow) for
+   existing drafts, review fixes and required checks.
 
 The Python naming audit in CI checks function and method names, parameters, and
 function-scope local bindings. Module-level bindings and class fields require

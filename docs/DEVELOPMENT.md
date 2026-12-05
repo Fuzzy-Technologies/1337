@@ -13,12 +13,12 @@ uv run --locked 1337 --version
 uv run --locked 1337 doctor
 ```
 
-The owner-approved development cycle is autonomous: implement, verify the actual
-feature, review, record `Reviewed` and/or `Approved`, merge verified work into
-`develop`, and continue. Separate permission for each ordinary merge is not
-required. PyPI publication tasks remain paused. The complete authorization and
-its boundaries are in [the development protocol](../DEVELOPMENT_PROTOCOL.md).
-Use the focused pre-commit commands below; the full gate belongs to PR checkpoints.
+The [development protocol](../DEVELOPMENT_PROTOCOL.md) authorizes autonomous
+integration of ordinary Tasks into `develop`. One implementation owner
+completes the Task in a local branch. After local review and verification,
+publish the reviewed branch once. Wait for required hosted checks, record
+`Reviewed` and/or `Approved`, merge, and verify the landed change before
+closing the Task. PyPI publication tasks remain paused.
 
 When agents work in parallel, keep an integration coordinator and an independent
 validator with separate progress checkpoints. Each developer, reviewer, coordinator
@@ -54,21 +54,18 @@ does not establish completion. Inspect available terminal evidence and actual
 remaining ownership before resuming work; never restart an accepted full gate
 because its old interactive session is unavailable.
 
-Keep a durable issue/PR checkpoint with the exact branch/head, actual accepted or
-failed evidence, next owner and remaining action. A local watchdog cannot recover
-its stopped parent by itself. A scheduled continuation is a separate backstop;
-record its actual execution/recovery evidence and do not claim uninterrupted
-platform operation or recovery until observed. Resume from the published state
-without duplicating an active owner or an already accepted full gate.
+Keep the branch/head, actual check results, next owner and remaining action
+in the existing progress checkpoint. Retain the intermediate commits in the
+worktree until the reviewed batch is ready for publication. A local watchdog
+cannot recover its stopped parent by itself. For any scheduled backstop,
+record whether recovery actually ran and what it recovered.
 
-Synchronize the actual source branch to the connected Git repository promptly
-after a tested handoff, before starting another long phase. A local commit hash
-in a message does not preserve its Git objects. Keep unfinished checkpoints in
-draft and state failing or unexecuted checks honestly; publication is not approval.
-After an execution environment reconnects, compare actual checkout heads/trees
-and owner proofs with the published checkpoint before editing or resuming tests.
-Preserve an unexpected older checkout and create a new worktree from the verified
-published ref instead of resetting it or assuming the latest local work survived.
+On reconnect, inspect the actual worktree, head and recorded evidence before
+resuming. Continue from the verified local commit when its Git objects are
+available. If the local objects are unavailable, preserve the current checkout,
+report the missing work and use a new worktree at the last verified published
+ref. A commit hash in a message does not preserve its Git objects. Check
+active ownership and reuse valid evidence before restarting work or tests.
 
 `uv.lock` records exact dependency versions and artifact hashes. `--locked`
 rejects stale dependency metadata instead of rewriting the lock. Build backend
@@ -166,14 +163,17 @@ source-inventory coverage threshold for this partial run; mandatory branch and
 per-module coverage still applies in the full PR gate. Pytest exit code 5 means
 no selected tests were collected; it is not a passing test run.
 
-Do not run `1337-dev unit`, `1337-dev test` or `1337-dev check` before every
-implementation commit. Keep intermediate work in a draft PR and run a small,
-explicit selection of feature tests and relevant failure/regression paths, plus
-applicable changed-code static checks. Review fixes follow the same fast cycle.
-When the final revision is prepared, mark the PR ready for review to run the
-shared integration profiles once through CI. Return it to draft before
-intermediate follow-up work; this cancels any running integration gate. A new head on an already ready
-PR reruns full CI so changed code cannot inherit earlier green evidence.
+Use small local commits and run the focused checks above for each change.
+Complete locally verifiable Task acceptance and review the whole diff before
+pushing. Record required hosted-only checks in the review handoff.
+
+Push the reviewed branch once, preserving its commits. Open a new PR ready
+for review unless an applicable hosted-only check requires a draft. If a
+draft already exists, push the reviewed batch once and mark the same PR
+ready after any required draft-only checks. Ready PRs start the shared
+integration checks. Prepare feedback fixes locally, review the updated
+diff and acceptance evidence, and push the verified batch once to the same
+PR. A new head on a ready PR starts checks for that revision.
 
 Ready PRs to `master` and pushes to `master` run the complete native and container
 checks. Ordinary Ready PRs to `develop` run the complete checks on Ubuntu,
@@ -210,14 +210,16 @@ on the final revision and do not repeat full units in every local agent or after
 merging to `develop`.
 
 Required development workflows run on pull requests to `develop` or
-`master` when ready, including the explicit `ready_for_review` event. Draft
-opening and updates skip heavy jobs. Before approval or merge, inspect actual
-required job successes from the final readiness run for the proposed head;
-skipped draft jobs can appear green in GitHub and do not prove validation.
-Explicit draft feature markers may run only their declared browser, Trivy, native
-image or owned-response protocol checks. Portable protocol checkpoints use two
-workers across the existing OS matrix, a 30-second per-case deadline and a
-five-minute step limit. They retain JUnit without claiming complete coverage.
+`master` when ready. Opening a Ready PR, marking an existing PR ready and
+pushing a new head to a Ready PR start the integration checks. Draft opening
+and updates skip full integration. Before approval or merge, inspect actual
+required job successes for the final proposed head. A skipped draft job
+does not prove validation.
+After local sign-off, explicit draft feature markers may run their declared
+hosted-only browser, Trivy, native image or owned-response protocol checks.
+Portable protocol checkpoints use two workers across the existing OS matrix,
+a 30-second per-case deadline and a five-minute step limit. They retain
+JUnit without claiming complete coverage.
 The explicit `[native-crawl-portability-checkpoint]` runs two parallel draft-only
 jobs: Windows Python 3.13 checks the crawl workflow/command units and one actual
 SDK cancellation case; the existing development container runs one installed
