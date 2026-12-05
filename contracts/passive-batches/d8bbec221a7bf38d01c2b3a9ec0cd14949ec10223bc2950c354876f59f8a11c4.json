@@ -1,0 +1,70 @@
+{
+  "base_commit": "157400acf978fc46967c1595a4590506fab09cef",
+  "changes": [
+    {
+      "path": "CHANGELOG.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "462747c4ea2f5473141900d9aae95a80f472e2e9",
+      "new_blob": "f67d2c220e0eb2452a4f25a8ca85345be0f81d22"
+    },
+    {
+      "path": "docs/IMAGE_SBOM_VIEW.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "cbf4e38600b46cccafca3fc34f9fef687b8dbb93",
+      "new_blob": "6e9ad635e89b399949d28288820049a449c80efb"
+    },
+    {
+      "path": "docs/RUNTIME_IMPORT.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "a7a0327adb3bbe264c1d31ba34b2a7a1a5825404",
+      "new_blob": "bfcc2534d1b2c45cbef0562663ee6246cef3a824"
+    },
+    {
+      "path": "docs/i18n/units.toml",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "8913783845235be28bb6e45037a534cc3d0889ae",
+      "new_blob": "727de3bba6c652d074bd44ac155d71a6da39f47e"
+    },
+    {
+      "path": "src/fuzzy1337/docker_runtime_view.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "76045be83ae0e8100a64b5ee53a75fac6f0fe653",
+      "new_blob": "f7f1938e13116834118716544c7bf4412724e08a"
+    },
+    {
+      "path": "src/fuzzy1337/image_sbom_view.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "36b7797349cf89d3d6230209277053c125201416",
+      "new_blob": "03d148fb8fb3b43a3da1a3b13d70a5f399efe404"
+    },
+    {
+      "path": "src/fuzzy1337/kubernetes_runtime_view.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "6e7782df5402c6ff863efcffc2a9a253484b4226",
+      "new_blob": "b678714a1b41135869d70773ca7dcdb107215aa5"
+    },
+    {
+      "path": "tests/unit/test_image_sbom_view.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "3c0e68797d5559483074bb682071f8bbb78ca344",
+      "new_blob": "3a54e276c87394ad657ced771d9e4cb4afa7f04d"
+    },
+    {
+      "path": "tests/unit/test_retained_runtime_custody.py",
+      "old_mode": "000000",
+      "new_mode": "100644",
+      "old_blob": "0000000000000000000000000000000000000000",
+      "new_blob": "bb72146989e528321a22ed4c6b725437f4860c7e"
+    }
+  ],
+  "head_ref": "feature/passive-batch-m4-runtime-sbom-custody",
+  "schema_version": 1
+}
