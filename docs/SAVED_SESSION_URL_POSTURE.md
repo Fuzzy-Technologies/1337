@@ -1,4 +1,6 @@
-# Saved session URL posture
+# Saved session posture
+
+## URL parameter names
 
 Select a saved, pre-redacted observation for offline review. Supply only
 parameter names already identified in the query and path portions of each URL.
@@ -39,5 +41,55 @@ part. Expired, unrelated, and applicability-unknown rows carry no observations.
 The response contains the original input SHA-256, one-based row positions,
 statuses, and fixed observation codes. These are posture observations from
 operator-supplied names, with zero requests to the source. Keep URL values
-and credential data out of the selected file. The `session-url` profile is
-available for individual `review-posture` runs.
+and credential data out of the selected file.
+
+## Static POST forms
+
+Select a complete, pre-redacted HTML document and list the known session
+context for each source form in document order. Remove credential values,
+cookie contents, token values and URL secrets from the source before saving
+it. This example represents one form in a document selected by the operator.
+
+```json
+{
+  "schema_version": 1,
+  "profile": "session-form",
+  "document_url": "https://account.example.test/profile",
+  "html": "<form method='post' action='/settings'><input type='hidden' name='_csrf'></form>",
+  "form_contexts": ["applicable"]
+}
+```
+
+```sh
+1337 response review-posture session-form.json
+```
+
+Use `expired`, `unrelated` or `unknown` when applicable. Only an applicable
+same-origin HTTPS POST form is eligible for the token-field check. The
+review recognizes an enabled hidden input named exactly `_csrf`,
+`csrf_token`, `csrfmiddlewaretoken` or `__RequestVerificationToken`. Input
+values play no part. An eligible form with none of those fields produces the
+informational observation `no-recognized-hidden-token-field`. Other server-side
+defenses, token transport, authentication success and CSRF validation require
+different evidence.
+
+The maximum input is 512 KiB of JSON containing up to 256 KiB of UTF-8 HTML,
+8,192 markup tokens, 4,096 bytes per token and 64 forms. The number of
+supplied contexts must match the source forms for a supported document.
+Ambiguous ownership, dynamic or incomplete markup, submission overrides and
+unsupported destinations keep affected observations unknown. Review performs
+zero requests and submits no forms. Session context comes from the operator;
+a saved session identifier alone does not establish an authenticated state.
+
+## Portable evidence
+
+```sh
+1337 response scan-saved session-report session-url.json session-form.json
+1337 workspace open session-report/workspace --json
+```
+
+The workspace and reports retain the exact SHA-256 of each selected input,
+its source profile, status and fixed posture counts. Operator-supplied names,
+form HTML and URLs are omitted. Reopening verifies the retained redacted
+findings and evidence after the original selections are removed. A new review
+of source predicates requires the selected input bytes.

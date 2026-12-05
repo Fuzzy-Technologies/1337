@@ -1,0 +1,206 @@
+# SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
+# SPDX-License-Identifier: Apache-2.0
+
+"""Exercise source-bound session form and URL posture through the offline product route."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import socket
+
+import pytest
+
+from fuzzy1337.cli import Main
+from fuzzy1337.response_commands import ReviewResponseObservationBytes
+from fuzzy1337.web_saved_scan import BuildSavedWebScan, ValidateSavedWebScan
+
+_TOKEN = "no-recognized-hidden-token-field"
+
+
+def Source(html, contexts, url="https://account.example.test/profile"):
+    """Build the selected response input with explicit per-form context in source order."""
+
+    return json.dumps({"schema_version": 1, "profile": "session-form", "document_url": url,
+                       "html": html, "form_contexts": contexts}).encode()
+
+
+def Form(controls="", attributes='method="post" action="/update"'):
+    """Build an independent static POST form with the exact selected controls."""
+
+    return f"<form {attributes}>{controls}</form>"
+
+
+def test_SavedSessionFormFindingsRemainPrivateAndPortable(tmp_path, capsys, monkeypatch):
+    """Match the independent cases then persist and reopen redacted findings without contact."""
+
+    def NoContact(*args, **kwargs):
+        """Refuse any attempt to acquire a response during review, persistence or export."""
+
+        pytest.fail("The saved response workflow attempted network access")
+
+    monkeypatch.setattr(socket, "getaddrinfo", NoContact)
+    monkeypatch.setattr(socket, "socket", NoContact)
+    sentinel = "synthetic-private-marker"
+    positive = Form(f'<input type="hidden" name="unrelated" value="{sentinel}">')
+    fixed = Form(f'<input type="hidden" name="csrf_token" value="{sentinel}">')
+    disabled = Form('<input type="hidden" name="csrf_token" disabled>')
+    source = tmp_path / "session-form.json"
+    html = positive + fixed + positive + fixed + positive + disabled
+    contexts = ["applicable", "applicable", "unrelated", "expired", "unknown", "applicable"]
+    raw = Source(html, contexts)
+    source.write_bytes(raw)
+
+    assert Main(["response", "review-posture", str(source)]) == 0, "Passive form review failed"
+    review = json.loads(capsys.readouterr().out)
+    expected = [("assessed", [_TOKEN]), ("assessed", []), ("unrelated", []),
+                ("expired", []), ("unknown", []), ("assessed", [_TOKEN])]
+    assert review["result"] == {"status": "unknown", "forms": [
+        {"position": index, "status": status, "observations": codes}
+        for index, (status, codes) in enumerate(expected, 1)
+    ]}, "Form relevance, token presence, or ambiguous identity was misclassified"
+    assert review["input_sha256"] == hashlib.sha256(raw).hexdigest(), "Source identity changed"
+
+    url = tmp_path / "session-url.json"
+    url.write_text(json.dumps({"schema_version": 1, "profile": "session-url", "url_facts": [
+        {"applicability": "applicable", "path_parameter_names": ["jsessionid"],
+         "query_parameter_names": None}]}))
+    root = tmp_path / "result"
+    assert Main(["response", "scan-saved", str(root), str(source), str(url)]) == 0, (
+        "Mixed saved posture did not reach persistence"
+    )
+    scan = json.loads(capsys.readouterr().out)
+    assert scan["finding_count"] == 2, "Observed posture codes did not reach Findings"
+    summary = json.loads((root / "scan-summary.json").read_bytes())
+    assert summary["inputs"][0]["observations"] == {_TOKEN: 2}, (
+        "Only the two applicable absent-token forms count"
+    )
+    assert summary["inputs"][1]["observations"] == {"session-parameter-in-path": 1}, (
+        "A known path name was lost with the unknown query"
+    )
+    assert all(row["status"] == "unknown" for row in summary["inputs"]), (
+        "Partial posture became a complete input"
+    )
+    moved = root.rename(tmp_path / "relocated")
+    source.unlink()
+    url.unlink()
+    assert Main(["workspace", "open", str(moved / "workspace"), "--json"]) == 0, (
+        "The relocated workspace did not reopen after source removal"
+    )
+    assert json.loads(capsys.readouterr().out)["verified_evidence_records"] == 1, (
+        "The exact redacted batch was not independently verified"
+    )
+
+    for path in moved.rglob("*"):
+        if path.is_file():
+            assert not any(word in path.read_bytes() for word in (
+                sentinel.encode(), b"account.example.test", b'csrf_token', b'jsessionid',
+            )), "The retained workspace or report included original source fields"
+
+
+@pytest.mark.parametrize("name", ["_csrf", "csrf_token", "csrfmiddlewaretoken",
+                                  "__RequestVerificationToken", "csrf&#95;token"])
+def test_SavedSessionFormRecognizesOnlyNamedEnabledHiddenControls(name):
+    """Count field presence independent of its value, alongside unrelated inputs."""
+
+    html = Form(f'<input type="HIDDEN" name="{name}">')
+    result = ReviewResponseObservationBytes(Source(html, ["applicable"]))
+    assert result["result"]["forms"][0]["observations"] == [], (
+        "The supported named field was missed"
+    )
+
+
+@pytest.mark.parametrize(("html", "status", "codes"), [
+    (Form('<input type="hidden" name="csrf_token2">'), "assessed", [_TOKEN]),
+    (Form('<input type="text" name="csrf_token">'), "assessed", [_TOKEN]),
+    (Form('<!-- <input type="hidden" name="csrf_token"> -->'), "assessed", [_TOKEN]),
+    (Form('<input type="hidden" name="CSRF_TOKEN">'), "assessed", [_TOKEN]),
+    (Form('<input type="hidden" name="&NoSuchName;">'), "unknown", []),
+    (Form('<button formmethod="get">Submit</button>'), "unknown", []),
+    (Form(attributes='method="post" action="http://account.example.test/"'), "unknown", []),
+    (Form(attributes='method="post" action="https://different.example.test/"'), "unknown", []),
+    (Form(attributes='method="get"'), "unknown", []),
+])
+def test_SavedSessionFormKeepsDeclaredProfileAndUncertainSubmitPaths(html, status, codes):
+    """Distinguish supported absence from unknown control identity or submission behavior."""
+
+    review = ReviewResponseObservationBytes(Source(html, ["applicable"]))
+    assert review["result"] == {"status": status, "forms": [
+        {"position": 1, "status": status, "observations": codes},
+    ]}, "Unsupported context or unrelated markup produced an incorrect posture observation"
+
+
+@pytest.mark.parametrize("html", [
+    "<form>", "<script>document.write('disabled')</script>" + Form(),
+    Form('<input type="hidden" name="csrf_token" form="other">'),
+    "<fieldset disabled>" + Form() + "</fieldset>", "<form>" + Form() + "</form>",
+])
+def test_SavedSessionFormUnknownDocumentsProduceNoAbsenceClaim(html):
+    """Unknown ownership and dynamic or incomplete documents cannot establish absence."""
+
+    review = ReviewResponseObservationBytes(Source(html, ["applicable"]))
+    assert review["result"] == {"status": "unknown", "forms": []}, (
+        "Ambiguous document produced token-field evidence"
+    )
+
+
+@pytest.mark.parametrize(("html", "contexts"), [
+    (Form(), ["guess"]), (Form(), [True]), (Form(), []), ("", ["applicable"]),
+    (Form(), "applicable"), (Form() * 65, ["applicable"] * 65),
+])
+def test_SavedSessionFormRefusesUnmatchedOrOversizedContext(html, contexts):
+    """Validate bounded per-form attribution before publishing a review or workspace."""
+
+    with pytest.raises(ValueError, match="session form context"):
+        ReviewResponseObservationBytes(Source(html, contexts))
+
+
+def test_SavedSessionFormAcceptsInclusiveLimitAndEmptyDocument():
+    """Report a complete operator-supplied empty document and every row at the finite limit."""
+
+    for count in (0, 64):
+        result = ReviewResponseObservationBytes(Source(Form() * count, ["applicable"] * count))
+        assert result["result"]["status"] == "assessed", "Supported document became unknown"
+        assert len(result["result"]["forms"]) == count, "The review truncated supported forms"
+
+
+@pytest.mark.parametrize(("profile", "section", "rows", "status"), [
+    ("session-form", "forms", [("expired", [_TOKEN])], "assessed"),
+    ("session-form", "forms", [("unknown", [_TOKEN])], "unknown"),
+    ("session-form", "forms", [("unknown", [])], "assessed"),
+    ("session-form", "forms", [("applicable", [])], "assessed"),
+    ("session-form", "forms", [("assessed", ["unexpected"])], "assessed"),
+    ("session-form", "forms", [("assessed", [_TOKEN, _TOKEN])], "assessed"),
+    ("session-url", "urls", [("unrelated", ["session-parameter-in-query"])], None),
+    ("session-url", "urls", [("unknown", ["session-parameter-in-query",
+                                          "session-parameter-in-path"])], None),
+    ("session-url", "urls", [], None),
+])
+def test_SavedSessionReducerRefusesImpossibleRows(profile, section, rows, status):
+    """Reject forged states and arbitrary data at the public SDK persistence boundary."""
+
+    result = {section: [
+        {"position": index, "status": state, "observations": codes}
+        for index, (state, codes) in enumerate(rows, 1)
+    ]}
+
+    if status is not None:
+        result["status"] = status
+
+    review = {"schema_version": 1, "state": "completed", "review": profile,
+              "source_kind": "operator-supplied", "input_sha256": "a" * 64, "result": result}
+
+    with pytest.raises(ValueError, match="saved web scan requires valid reviews"):
+        BuildSavedWebScan((review,))
+
+
+def test_SavedSessionValidatorRejectsOutOfProfileStoredObservations():
+    """Reject directly supplied saved artifacts whose count exceeds the profile limit."""
+
+    review = ReviewResponseObservationBytes(Source(Form(), ["applicable"]))
+    scan = BuildSavedWebScan((review,))
+    scan["inputs"][0]["observations"][_TOKEN] = 65
+    scan["counts"]["observations"] = 65
+
+    with pytest.raises(ValueError, match="saved web scan requires a complete redacted result"):
+        ValidateSavedWebScan(scan)
