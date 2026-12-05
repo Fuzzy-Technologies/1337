@@ -548,7 +548,7 @@ class InventoryBatch:
             summary, (self.provenance,), severity, 1.0))
 
 
-def _PortDeclarations(exposed: object, reported: object) -> dict[str, object] | None:
+def PortDeclarations(exposed: object, reported: object) -> dict[str, object] | None:
     """Combine container port declarations with any reported host bindings.
 
     Args:
@@ -593,7 +593,7 @@ def ContainerFacts(batch: InventoryBatch, record: dict[str, object], host: str,
     state = OptionalFields(record.get("State"))
     health = OptionalFields(state.get("Health"))
     settings = OptionalFields(record.get("NetworkSettings"))
-    ports = _PortDeclarations(config.get("ExposedPorts"), settings.get("Ports"))
+    ports = PortDeclarations(config.get("ExposedPorts"), settings.get("Ports"))
     fields: dict[str, object] = {
         "asset_type": "container", "provider": _SOURCE_ID, "container_id": identifier,
         "host_reference": host, "image_reference": image.Reference(),
@@ -665,7 +665,7 @@ def Container(batch: InventoryBatch, record: dict[str, object], host: str,
 
     Networks(batch, container, settings.get("Networks"), host, limits)
     config = OptionalFields(record.get("Config"))
-    ports = _PortDeclarations(config.get("ExposedPorts"), settings.get("Ports"))
+    ports = PortDeclarations(config.get("ExposedPorts"), settings.get("Ports"))
     Ports(batch, container, ports, host, cast(str, fields["container_id"]), limits)
     Mounts(batch, container, record.get("Mounts"), host, limits)
 

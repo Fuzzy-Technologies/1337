@@ -8277,6 +8277,16 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.docker_inventory.PortDeclarations"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_inventory.py"
+sourceHash = "sha256:76935c39efcd26c82cefb2b1614334dacd1684fed11bf1c0e37638cb696c5fe3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_inventory.PortDeclarations.txt"
+
+[[units]]
 id = "symbol:fuzzy1337.docker_inventory.Ports"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/docker_inventory.py"

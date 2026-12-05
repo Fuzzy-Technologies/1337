@@ -81,10 +81,19 @@ def test_OwnedContainerCapture(case, tmp_path):
     status, result = Invoke(arguments)
 
     if case != "ok":
-        assert status == (3 if case == "denied" else 4) and result["status"] == "failed"
-        assert marker.exists() == (case not in ("denied", "wrong-bytes", "bad-socket"))
-        assert LocalWorkspaceStore(root).Open() == before
-        assert {path for path in (root / "evidence").rglob("*") if path.is_file()} == evidenceFiles
+        assert status == (3 if case == "denied" else 4) and result["status"] == "failed", (
+            "Rejected capture must report its actual denial or provider failure"
+        )
+        assert marker.exists() == (case not in ("denied", "wrong-bytes", "bad-socket")), (
+            "Authorization and material refusals must occur before launching Docker"
+        )
+        assert LocalWorkspaceStore(root).Open() == before, (
+            "Failed capture must preserve the workspace revision and references"
+        )
+        remaining = {path for path in (root / "evidence").rglob("*") if path.is_file()}
+        assert remaining == evidenceFiles, (
+            "Rejected provider data must leave the evidence store untouched"
+        )
         assert "receipt" not in result, "Invalid runtime output has no successful capture receipt"
 
         return
@@ -95,9 +104,20 @@ def test_OwnedContainerCapture(case, tmp_path):
     receipt = evidence.Get(result["receipt"])
     details = json.loads(evidence.Read(receipt.reference))
     inventory = evidence.Get(details["inventory_manifest"])
-    assert {receipt.evidence_id, inventory.evidence_id} <= set(workspace.evidence_record_references)
-    assert receipt.provenance.execution.exit_code == 0 and receipt.provenance.invocation_sha256
-    assert details["container_id"] == selected
-    assert details["stdout_sha256"] == inventory.reference.sha256
-    assert json.loads(evidence.Read(inventory.reference)) == [row]
+    acknowledged = set(workspace.evidence_record_references)
+    assert {receipt.evidence_id, inventory.evidence_id} <= acknowledged, (
+        "A successful capture must persist both the inventory and its execution receipt"
+    )
+    assert receipt.provenance.execution.exit_code == 0 and receipt.provenance.invocation_sha256, (
+        "The receipt must retain successful completion and the exact invocation digest"
+    )
+    assert details["container_id"] == selected, (
+        "The capture receipt must identify the explicitly selected container"
+    )
+    assert details["stdout_sha256"] == inventory.reference.sha256, (
+        "The receipt's stdout digest must match the retained inventory bytes"
+    )
+    assert json.loads(evidence.Read(inventory.reference)) == [row], (
+        "The retained source must equal the provider's original selected fields"
+    )
     assert not list(root.glob("docker-inventory-*")), "Owned private runtime scratch must close"

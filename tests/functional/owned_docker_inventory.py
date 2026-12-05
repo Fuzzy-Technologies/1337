@@ -131,24 +131,43 @@ def Verify(receipt: Path) -> None:
                               if item.attributes.get("container_id") == cid]
                 imageObject, = [item for item in objects if item.attributes.get("digest") == image
                                and item.attributes.get("digest_kind") == "config"]
-                assert container.attributes["image_reference"] == imageObject.Reference()
+                assert container.attributes["image_reference"] == imageObject.Reference(), (
+                    "The selected container must reference its exact image configuration"
+                )
                 assert any(relation.source_reference == imageObject.Reference()
                            and relation.target_reference == container.Reference()
                            for relation in model.relations), "Missing canonical image-use relation"
-                assert record["Config"]["ExposedPorts"] == {"1234/tcp": {}}
+                assert record["Config"]["ExposedPorts"] == {"1234/tcp": {}}, (
+                    "The projected source must retain the fixture's single declared port"
+                )
                 port, = [item for item in objects if item.attributes.get("container_port") == 1234]
                 suppliedBindings = (record["NetworkSettings"]["Ports"] or {}).get("1234/tcp")
                 assert suppliedBindings in (None, []), "Fixture unexpectedly published a host port"
-                assert port.attributes["host_bindings"] == (() if suppliedBindings == [] else None)
+                expected = () if suppliedBindings == [] else None
+                assert port.attributes["host_bindings"] == expected, (
+                    "Unpublished declarations must preserve absent versus empty host bindings"
+                )
                 assert any(relation.source_reference == container.Reference()
                            and relation.target_reference == port.Reference()
                            for relation in model.relations), "Missing configured port declaration"
-                assert container.attributes["reported_running"] is running
-                assert container.attributes["user_category"] == "numeric-nonroot"
-                assert container.attributes["readonly_rootfs"] is True
-                assert container.attributes["cap_drop"] == ("ALL",)
-                assert container.attributes["privileged"] is False
-                assert metadata["socket_mode"] == endpoint.stat().st_mode & 0o7777
+                assert container.attributes["reported_running"] is running, (
+                    "The model must record the independently observed running state"
+                )
+                assert container.attributes["user_category"] == "numeric-nonroot", (
+                    "The fixture's numeric non-root account must remain identifiable"
+                )
+                assert container.attributes["readonly_rootfs"] is True, (
+                    "The fixture's read-only root filesystem must survive normalization"
+                )
+                assert container.attributes["cap_drop"] == ("ALL",), (
+                    "The fixture's dropped capability set must survive normalization"
+                )
+                assert container.attributes["privileged"] is False, (
+                    "The fixture expressly disables privileged mode"
+                )
+                assert metadata["socket_mode"] == endpoint.stat().st_mode & 0o7777, (
+                    "The receipt must record the selected Unix socket's observed mode"
+                )
                 selectedVolume, = [item for item in objects
                                   if item.attributes.get("volume_name") == volume]
                 assert any(relation.source_reference == container.Reference()
@@ -156,8 +175,12 @@ def Verify(receipt: Path) -> None:
                            for relation in model.relations), "Missing configured volume association"
 
                 if running:
-                    assert record["State"]["Health"]["Status"] == "healthy"
-                    assert container.attributes["reported_health"] == "healthy"
+                    assert record["State"]["Health"]["Status"] == "healthy", (
+                        "The original Docker response must report the fixture as healthy"
+                    )
+                    assert container.attributes["reported_health"] == "healthy", (
+                        "The model must retain the health status observed in the original response"
+                    )
                     selectedNetwork, = [item for item in objects
                                        if item.attributes.get("network_id") == network]
                     assert any(relation.source_reference == container.Reference()
@@ -168,10 +191,18 @@ def Verify(receipt: Path) -> None:
                                "inventory_manifest": inventory.evidence_id,
                                "source_sha256": inventory.reference.sha256})
 
-        assert not Command("container", "ls", "--all", "--quiet", "--filter", f"name=^/{owner}$")
-        assert not Command("image", "ls", "--quiet", tag)
-        assert not Command("volume", "ls", "--quiet", "--filter", f"name=^{owner}$")
-        assert not Command("network", "ls", "--quiet", "--filter", f"name=^{owner}$")
+        assert not Command("container", "ls", "--all", "--quiet", "--filter", f"name=^/{owner}$"), (
+            "The owned fixture container must be removed after acceptance"
+        )
+        assert not Command("image", "ls", "--quiet", tag), (
+            "The owned fixture image tag must be removed after acceptance"
+        )
+        assert not Command("volume", "ls", "--quiet", "--filter", f"name=^{owner}$"), (
+            "The owned fixture volume must be removed after acceptance"
+        )
+        assert not Command("network", "ls", "--quiet", "--filter", f"name=^{owner}$"), (
+            "The owned fixture network must be removed after acceptance"
+        )
 
     receipt.parent.mkdir(parents=True, exist_ok=True)
     receipt.write_text(json.dumps({"status": "passed", "fixture_cleaned": True,

@@ -491,9 +491,20 @@ def test_ExposedPortsRetainOnlySuppliedBindings(context):
                 if "container_port" in item.attributes}
     container = next(item for item in model.objects if item.attributes.get("container_id")
                      == row["Id"])
-    assert container.attributes["port_count"] == len(selected) == 3
-    assert selected[1234].attributes["host_bindings"] is None
-    assert selected[443].attributes["host_bindings"] == ()
-    assert selected[80].attributes["host_bindings"][0]["host_port"] == 8080
+    assert container.attributes["port_count"] == len(selected) == 3, (
+        "The union of declared and reported ports must contain three distinct services"
+    )
+    assert selected[1234].attributes["host_bindings"] is None, (
+        "Docker supplied no host binding for the exposed-only port"
+    )
+    assert selected[443].attributes["host_bindings"] == (), (
+        "An explicitly empty host binding list must remain distinct from unknown"
+    )
+    assert selected[80].attributes["host_bindings"][0]["host_port"] == 8080, (
+        "The original host binding for the published port must survive normalization"
+    )
     assert any(edge.source_reference == container.Reference()
-               and edge.target_reference == selected[1234].Reference() for edge in model.relations)
+               and edge.target_reference == selected[1234].Reference()
+               for edge in model.relations), (
+        "An exposed-only service must remain associated with its container"
+    )
