@@ -24,8 +24,8 @@ disabled. An import tripwire rejects every attempt to import `fuzzy1337`.
 Installed wheel sources are the only configured Python-handler paths; every Python
 source byte must match the reviewed checkout before rendering.
 
-Outputs are `_build/api-reference/en/`, `_build/api-reference/ru/`, and
-`_build/api-reference/zh-cn/`. `_build/docs/api-build.json` records deterministic
+Outputs are `_build/api-reference/en/` and `_build/api-reference/ru/`.
+`_build/docs/api-build.json` records deterministic
 file digests, page counts, and runtime-import evidence. Search output, module
 anchors, statically analyzed source blocks, local resources, cross-page anchors,
 every inventoried public symbol anchor, and formula rendering resources are
@@ -33,17 +33,32 @@ mandatory output gates.
 
 The reference opens in the dark palette by default, regardless of the operating
 system's appearance. The header includes a light/dark toggle; the browser remembers
-the reader's explicit choice. Its language selector links English, Russian and
-Simplified Chinese routes and keeps the current page when switching languages.
-Missing translations continue to show the explicit English fallback notice.
+the reader's explicit choice. Its language selector links directly to the current
+page in English and Russian within the selected edition.
+Latest topic links resolve relative to the displayed page. They work on the
+published site or when both locales are mounted together for an offline
+preview. With JavaScript enabled, the links also carry the active section or
+symbol fragment. The generated 404 page retains its canonical language-root
+links so recovery is independent of the depth of the missing URL.
+Pages awaiting a reviewed translation show an English fallback notice in their
+locale. On the latest overview, the product and documentation versions links
+lead to the corresponding locale even when the overview text is English.
+
+The Versions page opens each archived API edition on the current site when the
+edition is included in the Pages artifact. The staging step passes the selected
+editions to Jekyll with `--local-api-version`. Editions outside the artifact
+link to the published reference. From an archived page, use the browser's Back
+button to return to Versions, then follow the link to the latest API in the same
+language.
 
 The header logo and PNG favicon reuse the exact approved
 `static/images/1337-logo.png` artwork, copied under the locale's own
 `assets/images/` path. Material bounds the header image height and retains its
 natural width/aspect ratio. The source is the existing illustrated landscape art;
 no separate icon, wordmark, crop or redesign is claimed. Verify legibility at
-narrow widths and both palettes in the final rendered artifact. All three locale
-builds include the same bytes; the theme/language controls remain available.
+narrow widths and both palettes in the final rendered artifact. The English and
+Russian builds use identical artwork bytes and offer the same theme and language
+controls.
 
 ## Extend the reference
 
@@ -63,14 +78,24 @@ Review English changes before updating the matching unit's `sourceHash` in
 `docs/i18n/units.toml`. The inherited `fuzzy-doc-unit-v1` hash binds identity,
 kind, signature, and source body. Path changes preserve stable page IDs.
 
-Russian and Simplified Chinese translations begin as `missing`; generated pages
-show a visible English fallback. The builder never creates translation approvals.
-This initial renderer rejects any target state other than `missing`; reviewed
-translation selection must be implemented before publishing draft or approved
-resources. It cannot silently substitute English for an approved translation.
-Approval requires the accountable editorial/technical or mathematical roles,
-UTC review time, reviewer identity, and reviewed source hash defined by the
-validator. Changed English invalidates approved translations as `stale`.
+The builder selects approved Russian authored pages and generated descriptions
+independently. English fallback markers identify
+individual descriptions awaiting approval, including inside partially
+translated API pages. Canonical signatures, source panels, and anchors are
+preserved. The [source documentation contract](../SOURCE_DOCUMENTATION.md#localization-and-provenance)
+defines the per-symbol translation format and review metadata.
+
+Search accepts canonical Python module and fully qualified symbol names in
+every locale. Results link to the original module page or symbol section.
+The latest Russian index also recognizes terms from the
+API overview for opening a workspace, verifying evidence, reviewing findings and
+exporting a report. Maintain these phrases in `latestApiSearchTerms` in
+`docs/i18n/project.toml` using the inventoried module or symbol as the key.
+
+Reviewed translations require the accountable editorial and technical or mathematical
+roles, UTC review time, reviewer identity, reviewed English source hash, and
+the hash of the exact reviewed translation bytes. Changes to English or to the
+reviewed translated bytes invalidate the approval.
 
 ## Dependency and asset maintenance
 

@@ -11,7 +11,7 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from fuzzy1337.lenses import LENS_CATALOG, LensAction, LensDescriptor, LensQuery, ResolveLens
-from fuzzy1337.model import CanonicalModelJson, ModelState, ObjectKind
+from fuzzy1337.model import CanonicalModelJson, ModelState, ObjectKind, RelationKind
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = json.loads((ROOT / "contracts/workflow-lens.schema.json").read_text(encoding="utf-8"))
@@ -81,6 +81,25 @@ def test_FindingSchemaSupportDoesNotUpgradeTheInstalledModel():
     else:
         with pytest.raises(ValueError):
             LensDescriptor.FromDict(document)
+
+
+def test_ModelRelationKindsRoundTripThroughLensSchema():
+    """Keep the shared relation vocabulary selectable in serialized lens metadata and views."""
+
+    kinds = tuple(RelationKind)
+    assert SCHEMA["$defs"]["relationKind"]["enum"] == [kind.value for kind in kinds], (
+        "The published lens relation vocabulary differs from the canonical enum"
+    )
+    descriptor = replace(
+        ResolveLens("purple"), preferred_relation_kinds=kinds,
+        default_query=LensQuery(relation_kinds=kinds),
+    )
+    document = descriptor.ToDict()
+    validator = Draft202012Validator(SCHEMA)
+    validator.validate(document)
+    validator.validate(descriptor.Project(ModelState("synthetic")))
+
+    assert LensDescriptor.FromDict(document) == descriptor, "Lens relation kinds changed"
 
 
 @pytest.mark.parametrize("field,value", [

@@ -35,3 +35,15 @@ exclude:
   - tools
   - _build
   - uv.lock
+
+defaults:
+  - scope:
+      path: "guide/en"
+    values:
+      utility_label: "API reference and appearance"
+      light_label: "Light theme"
+  - scope:
+      path: "guide/ru"
+    values:
+      utility_label: "Справочник API и оформление"
+      light_label: "Светлая тема"

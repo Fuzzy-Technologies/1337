@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta name="keywords" content="1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies" />
+
+    <meta property="og:title" content="Trace a finding and an independent source score" />
+    <meta property="og:description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fuzzy-technologies.com/1337/guide/en/guided-assessment/" />
+    <meta property="og:site_name" content="1337 Security Workbench" />
+    
+    <meta property="og:locale" content="en_US" />
+    
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="canonical" href="https://fuzzy-technologies.com/1337/guide/en/guided-assessment/" />
+    
+      
+    
+    <link rel="stylesheet" href="/1337/static/style.css" />
+    <link id="light-palette" rel="stylesheet" href="/1337/static/light.css" media="(prefers-color-scheme: light)" />
+    <script defer src="/1337/static/main.js"></script>
+    <title>Trace a finding and an independent source score</title>
+  </head>
+  <body>
+    <nav aria-label="API reference and appearance" class="documentation-links">
+      <a href="/1337/api/latest/en/">API EN</a>
+      <a href="/1337/api/latest/ru/">API RU</a>
+      <a href="/1337/api/latest/zh-cn/">API 简中</a>
+      <label class="theme-toggle" title="Light theme" hidden>
+        <input id="light-theme" type="checkbox" aria-label="Light theme" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
+    </nav>
+    <main>
+      
+
+<nav class="guide-nav" aria-label="Guide navigation">
+  <a href="/1337/">1337 Security Workbench</a> ·
+  <a href="/1337/guide/en/">Operator guide</a>
+  
+</nav>
+<article class="guide-content">
+  <h1 id="trace-a-finding-and-an-independent-source-score">Trace a finding and an independent source score</h1>
+<p>The <a href="../quickstart/">offline quickstart</a> produces <strong>seven informational findings</strong>. In this example you import a separate fictional CVE with a <strong>CVSS 3.1 Base score of 8.1/10</strong>. Its vector describes the conditions reported by its source. Inspecting the record preserves that attribution and the original severity of the seven findings.</p>
+<h2 id="inspect-the-training-source">Inspect the training source</h2>
+<p>Complete the quickstart and keep its original <code>portal-review/</code> directory. Save <a href="/1337/guide/en/guided-assessment/training-cve.json">the training JSON</a> as <code>training-cve.json</code> beside <code>portal-review/</code>. The demo workspace initially contains the saved observations. The script below imports the separate training file and uses the snapshot and receipt IDs returned by that import.</p>
+<p>Save the following as <code>review_source.py</code> in the same directory.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">json</span>
+<span class="kn">import</span> <span class="nn">subprocess</span>
+<span class="kn">import</span> <span class="nn">sys</span>
+
+
+<span class="k">def</span> <span class="nf">Run</span><span class="p">(</span><span class="o">*</span><span class="n">arguments</span><span class="p">):</span>
+    <span class="s">"""Run the installed CLI and read its structured result."""</span>
+
+    <span class="n">command</span> <span class="o">=</span> <span class="p">[</span><span class="n">sys</span><span class="p">.</span><span class="n">executable</span><span class="p">,</span> <span class="s">"-m"</span><span class="p">,</span> <span class="s">"fuzzy1337"</span><span class="p">,</span> <span class="o">*</span><span class="n">arguments</span><span class="p">,</span> <span class="s">"--json"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">json</span><span class="p">.</span><span class="n">loads</span><span class="p">(</span><span class="n">subprocess</span><span class="p">.</span><span class="n">check_output</span><span class="p">(</span><span class="n">command</span><span class="p">))</span>
+
+
+<span class="n">workspace</span> <span class="o">=</span> <span class="s">"portal-review/workspace"</span>
+<span class="n">digest</span> <span class="o">=</span> <span class="s">"d90d13e40dc2b6984d7f695182a982ebfed08e632053c42e22c5fdab8b21ead9"</span>
+<span class="n">receipt</span> <span class="o">=</span> <span class="n">Run</span><span class="p">(</span>
+    <span class="s">"intel"</span><span class="p">,</span> <span class="s">"import"</span><span class="p">,</span> <span class="n">workspace</span><span class="p">,</span> <span class="s">"training-cve.json"</span><span class="p">,</span>
+    <span class="s">"--feed"</span><span class="p">,</span> <span class="s">"cve-record-5"</span><span class="p">,</span> <span class="s">"--catalog-version"</span><span class="p">,</span> <span class="s">"training-1"</span><span class="p">,</span>
+    <span class="s">"--origin"</span><span class="p">,</span> <span class="s">"synthetic"</span><span class="p">,</span> <span class="s">"--publisher"</span><span class="p">,</span> <span class="s">"Owned synthetic training data"</span><span class="p">,</span>
+    <span class="s">"--source-url"</span><span class="p">,</span> <span class="s">"https://example.invalid/training.cve.json"</span><span class="p">,</span>
+    <span class="s">"--license-name"</span><span class="p">,</span> <span class="s">"Apache-2.0 synthetic fixture"</span><span class="p">,</span>
+    <span class="s">"--license-url"</span><span class="p">,</span> <span class="s">"https://example.invalid/LICENSE"</span><span class="p">,</span> <span class="s">"--scope"</span><span class="p">,</span> <span class="s">"scope:local"</span><span class="p">,</span>
+    <span class="s">"--max-bytes"</span><span class="p">,</span> <span class="s">"1048576"</span><span class="p">,</span> <span class="s">"--expected-sha256"</span><span class="p">,</span> <span class="n">digest</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">inspected</span> <span class="o">=</span> <span class="n">Run</span><span class="p">(</span>
+    <span class="s">"intel"</span><span class="p">,</span> <span class="s">"inspect"</span><span class="p">,</span> <span class="n">workspace</span><span class="p">,</span> <span class="s">"--snapshot"</span><span class="p">,</span> <span class="n">receipt</span><span class="p">[</span><span class="s">"snapshot_id"</span><span class="p">],</span>
+    <span class="s">"--receipt"</span><span class="p">,</span> <span class="n">receipt</span><span class="p">[</span><span class="s">"receipt_id"</span><span class="p">],</span> <span class="s">"--identifier"</span><span class="p">,</span> <span class="s">"CVE-1900-9999"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">details</span> <span class="o">=</span> <span class="n">inspected</span><span class="p">[</span><span class="s">"details"</span><span class="p">]</span>
+<span class="n">record</span> <span class="o">=</span> <span class="n">details</span><span class="p">[</span><span class="s">"records"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">score</span> <span class="o">=</span> <span class="n">record</span><span class="p">[</span><span class="s">"data"</span><span class="p">][</span><span class="s">"cvss"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+<span class="k">print</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s">"identifier"</span><span class="p">],</span> <span class="n">score</span><span class="p">[</span><span class="s">"base_score"</span><span class="p">],</span> <span class="n">details</span><span class="p">[</span><span class="s">"target_applicability"</span><span class="p">])</span>
+<span class="k">print</span><span class="p">(</span><span class="n">inspected</span><span class="p">[</span><span class="s">"source_sha256"</span><span class="p">])</span>
+</code></pre></div></div>
+<p><strong>Windows (PowerShell or the PyCharm terminal)</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="n">\.venv-demo\Scripts\python.exe</span><span class="w"> </span><span class="nx">review_source.py</span><span class="w">
+</span></code></pre></div></div>
+<p><strong>Linux / macOS</strong></p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>.venv-demo/bin/python review_source.py
+</code></pre></div></div>
+<p>The first line should read <code>CVE-1900-9999 8.1 not-evaluated</code>. The second is the SHA-256 of the verified training file, which should match <code>digest</code> above. The URL in the import describes the fictional source. This exercise reads only local files.</p>
+<h2 id="recalculate-the-score">Recalculate the score</h2>
+<p>The SDK can calculate the Base score independently from the eight metrics in the source vector. Add the following lines to the same script and run it again with a fresh demo workspace if you want to check the source’s arithmetic.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="nn">fuzzy1337.intelligence_cvss31_base</span> <span class="kn">import</span> <span class="n">CalculateCvss31Base</span>
+
+<span class="n">vector</span> <span class="o">=</span> <span class="n">score</span><span class="p">[</span><span class="s">"vector"</span><span class="p">]</span>
+<span class="k">print</span><span class="p">(</span><span class="n">CalculateCvss31Base</span><span class="p">(</span><span class="n">vector</span><span class="p">).</span><span class="n">DisplayScore</span><span class="p">())</span>
+</code></pre></div></div>
+<p>The expected result is <code>8.1</code>.</p>
+<h2 id="read-the-report">Read the report</h2>
+<p>Open <code>portal-review/reports/overview.html</code> and follow any finding to its input and evidence digest. Importing the score leaves those seven findings informational. The score you just inspected belongs to the training record. Recording an explicit association is a separate operation. See the <a href="../intelligence/">intelligence guide</a> for how the workspace retains source attribution and <a href="../reports/">report export</a> to hand the original findings to another reader.</p>
+
+</article>
+
+    </main>
+  </body>
+</html>

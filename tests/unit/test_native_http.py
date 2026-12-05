@@ -336,7 +336,9 @@ def test_WorkerUsesLiteralSocketAndDropsResponseSecrets(monkeypatch):
     """A real worker code path retains status only despite cookies, headers and body markers."""
 
     connection = FakeSocket([
-        b"HTTP/1.1 302 Secret reason\r\nSet-Cookie: secret\r\n\r\nsecret body",
+        b"HTTP/1.1 302 Secret reason\r\nSet-Cookie: secret\r\nset-cookie:\tsecond secret\r\n",
+        b"X-Label: visible:\xff \t\r\nX-Empty:\r\n\r\nsecret body\n\x00",
+        b"unread body",
     ])
     monkeypatch.setattr(worker.socket, "socket", lambda *args: connection)
     result = worker.Probe(URL, 0.1)
@@ -352,11 +354,20 @@ def test_WorkerUsesLiteralSocketAndDropsResponseSecrets(monkeypatch):
     assert (
         connection.closed and connection.sent.startswith(b"GET /health HTTP/1.1\r\n")
     ), 'Worker Uses Literal Socket And Drops Response Secrets boundary invariant failed'
+    assert connection.chunks == [b"unread body"], "Header validation must stop at the terminator"
 
 
 @pytest.mark.parametrize("chunks", [
     [], [b"not HTTP\r\n\r\n"], [b"HTTP/1.1 100 Continue\r\n\r\n"],
     [b"HTTP/1.1 200 OK\r\n" + b"x" * worker.MAX_HTTP_HEADER_BYTES],
+    [b"HTTP/1.1 200 OK\r\nmissing field separator\r\n\r\n"],
+    [b"HTTP/1.1 200 OK\r\nX-Name : value\r\n\r\n"],
+    [b"HTTP/1.1 200 OK\r\n: value\r\n\r\n"],
+    [b"HTTP/1.1 200 OK\r\nX-Name: value\r\n\tcontinued\r\n\r\n"],
+    [b"HTTP/1.1 200 OK\r\nX-Name: value", b"\nX-Other: value\r\n\r\n"],
+    [b"HTTP/1.1 200 OK\r\nX-Name: value\rrest\r\n\r\n"],
+    [b"HTTP/1.1 200 OK\r\nX-Name: value\x00\r\n\r\n"],
+    [b"HTTP/1.1 200 OK\r\nX-Name: value\x7f\r\n\r\n"],
 ])
 def test_WorkerRejectsIncompleteUnsupportedOrOversizedHeaders(monkeypatch, chunks):
     """Malformed response text cannot become successful discovery or leak to output."""

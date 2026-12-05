@@ -1,0 +1,22 @@
+/* SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+:root {
+  color-scheme: light;
+  --bg: #f4f8fa;
+  --panel: #fff;
+  --panel-strong: #e9f2f6;
+  --text: #18323d;
+  --text-strong: #102a34;
+  --muted: #4d6570;
+  --cyan: #006674;
+  --pink: #9b227a;
+  --pink-hot: #74155b;
+  --green: #136835;
+  --border: #a1bbc5;
+  --border-soft: #c1d2d9;
+}
+
+h1, h2, h3, .model-summary h3, a:hover { text-shadow: none; }
+.lang-button.active { border-color: var(--cyan); background: var(--panel-strong); }

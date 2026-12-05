@@ -294,15 +294,23 @@ if name == "python":
         if "--select-version-source" in args:
             if mode in {"broken","missing-asset"}:
                 sys.exit(7)
-            print(json.dumps({"release_version":"0.3.0" if mode == "absent" else "",
-                "retained_archive":"retained.tar.gz" if mode == "existing" else "",
-                "retained_sha256":"d"*64 if mode == "existing" else ""}))
+            retained = mode in {"existing","preview","preview-partial"}
+            selection = {"release_version":"0.3.0" if mode == "absent" else "",
+                "retained_archive":"retained.tar.gz" if retained else "",
+                "retained_sha256":"d"*64 if retained else ""}
+            if mode == "preview":
+                selection.update(additional_archive="additional.tar.gz", additional_sha256="e"*64)
+            print(json.dumps(selection))
         else:
             print(json.dumps({"sha256":"d"*64}))
     elif args and args[0] == "-m":
         pass
+    elif args and args[0] == "tools/build_api_reference.py":
+        pass
+    elif args and args[0] == "tools/verify_documentation_render.py":
+        sys.exit(int(os.environ.get("API_TEST_LOCALE_EXIT", "0")))
     else:
-        os.execv(sys.executable,[sys.executable,*args])
+        os.execv(sys.executable,[sys.executable,"-I","-S",*args])
 elif name == "gh":
     if args[0] == "api":
         status={"absent":"404", "broken":"503"}.get(mode,"200")
@@ -313,7 +321,8 @@ elif name == "git":
     if args[0] == "rev-parse":
         print(("b" if "tree" in args[-1] else "a")*40)
     elif args[0] == "show":
-        print("123")
+        previous=os.environ.get("API_TEST_PREVIOUS_VERSION")
+        print(f'[project]\\nversion = "{previous}"' if previous else "123")
 '''
     for path in (binary / "gh", binary / "git", python):
         path.write_text(source, encoding="utf-8")
@@ -329,7 +338,144 @@ elif name == "git":
 
 @pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
                     reason="Documentation workflow executes on its declared Linux Bash runner")
-@pytest.mark.parametrize("mode", ["legacy", "absent", "existing", "broken", "missing-asset"])
+@pytest.mark.parametrize(("target", "branch", "prior", "current", "expected"), (
+    (False, "", "0.4.0", "0.5.0", ()),
+    (False, "", "0.4.0", "0.5.0rc1", ()),
+    (True, "historical-docs", "0.3.0", "0.3.0", ()),
+    (True, "release/0.5.0", "0.4.0", "0.5.0", ("0.5.0", "0.5.0", "")),
+    (True, "alternate-branch", "0.4.0", "0.5.0", ("0.5.0", "0.5.0", "")),
+    (True, "", "0.4.0", "0.5.0", ("0.5.0", "0.5.0", "")),
+    (True, "current-docs", "0.5.0", "0.5.0", ("0.5.0", "", "")),
+    (True, "", "0.5.0", "0.6.0", ("0.6.0", "0.6.0", "0.5.0")),
+    (True, "", "0.9.9", "0.10.0", ("0.10.0", "0.10.0", "0.9.9")),
+    (True, "release/0.5.0", "0.4.0", "0.4.0", None),
+    (True, "old-metadata", "0.5.0", "0.4.0", None),
+    (True, "release/0.5.0", "0.4.0", "0.5.0rc1", None),
+    (True, "", "0.4.0", "0.05.0", None),
+    (True, "", "0.5.0.post1", "0.6.0", None),
+))
+def test_ReleaseLocaleModeTracksMasterTargetAndExactVersionChanges(
+    tmp_path: Path, target: bool, branch: str, prior: str, current: str,
+    expected: tuple[str, ...] | None,
+) -> None:
+    """Run the actual workflow mode step for previews, releases, and same-version publications."""
+
+    checkout, = [item for item in WorkflowSteps()
+                 if item.get("uses", "").startswith("actions/checkout@")]
+    assert checkout["with"]["fetch-depth"] == 0, (
+        "Master publication must be able to read the base of a multi-commit push"
+    )
+    step, = [item for item in WorkflowSteps() if item.get("id") == "locale-mode"]
+    environment = WorkflowRecorder(tmp_path) | {
+        "PUBLICATION_TARGET": str(target).lower(),
+        "RELEASE_HEAD": branch,
+        "PREVIOUS_REVISION": "a" * 40,
+        "API_TEST_PREVIOUS_VERSION": prior,
+    }
+    (tmp_path / "pyproject.toml").write_text(
+        f'[project]\nversion = "{current}"\n', encoding="utf-8",
+    )
+    process = subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=tmp_path, env=environment,
+        text=True, capture_output=True, timeout=10, check=False,
+    )
+    outputs = tmp_path / "outputs"
+
+    if expected is None:
+        assert process.returncode != 0, "Inconsistent release metadata passed the publication gate"
+        assert "requires matching canonical package metadata" in process.stderr, (
+            f"Publication did not explain its metadata rejection. Stderr was {process.stderr!r}"
+        )
+        assert not outputs.exists(), "Rejected metadata wrote release locale outputs"
+
+    else:
+        assert process.returncode == 0, process.stderr
+
+        if expected:
+            assert outputs.read_text(encoding="utf-8").splitlines() == [
+                f"edition={expected[0]}", f"snapshot={expected[1]}", f"retained={expected[2]}",
+            ], "The publication gate chose the wrong locale edition, snapshot or retained archive"
+
+        else:
+            assert not outputs.exists(), "Preview or legacy publication wrote strict locale outputs"
+
+
+@pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
+                    reason="Documentation workflow executes on its declared Linux Bash runner")
+@pytest.mark.parametrize(("edition", "snapshot", "arguments"), (
+    ("", "", []),
+    ("", "0.3.0", ["--release-version", "0.3.0"]),
+    ("0.5.0", "", ["--release-locales"]),
+    ("0.5.0", "0.5.0", ["--release-locales", "--release-version", "0.5.0"]),
+))
+def test_ReleaseModeSelectsStrictRendererForLatestAndFreshSnapshot(
+    tmp_path: Path, edition: str, snapshot: str, arguments: list[str],
+) -> None:
+    """Pass release rendering mode even when the versioned artifact comes from custody."""
+
+    step, = [item for item in WorkflowSteps() if item.get("name", "").startswith(
+        "Build a reproducible static reference")]
+    environment = WorkflowRecorder(tmp_path) | {
+        "GITHUB_SHA": "a" * 40, "RELEASE_VERSION": snapshot, "RELEASE_LOCALE_EDITION": edition,
+    }
+    process = subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=tmp_path, env=environment,
+        text=True, capture_output=True, timeout=10, check=False,
+    )
+    assert process.returncode == 0, process.stderr
+    calls = (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()
+    assert json.loads(calls[0]) == ["python", "tools/build_api_reference.py", *arguments], (
+        "The API renderer received incorrect release-locale or snapshot flags"
+    )
+
+
+@pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
+                    reason="Documentation workflow executes on its declared Linux Bash runner")
+@pytest.mark.parametrize(("edition", "previous", "locale_exit", "expected"), (
+    ("", "", "7", 0), ("0.5.0", "", "0", 0), ("0.5.0", "", "7", 7), ("0.6.0", "0.5.0", "0", 1),
+))
+def test_ReleaseLocaleCheckBlocksCompositionEvidenceBeforePublication(
+    tmp_path: Path, edition: str, previous: str, locale_exit: str, expected: int,
+) -> None:
+    """Run the composition shell and retain release locale rejects as workflow failures."""
+
+    step, = [item for item in WorkflowSteps()
+             if item.get("name") == "Compose and verify the single Pages artifact"]
+    environment = WorkflowRecorder(tmp_path) | {
+        "RELEASE_LOCALE_EDITION": edition,
+        "PREVIOUS_LOCALE_EDITION": previous,
+        "API_TEST_LOCALE_EXIT": locale_exit,
+        "RELEASE_VERSION": edition,
+    }
+    process = subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=tmp_path, env=environment,
+        text=True, capture_output=True, timeout=10, check=False,
+    )
+    assert process.returncode == expected, (
+        f"Expected composition exit {expected}, got {process.returncode}. {process.stderr}"
+    )
+    calls = (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()
+    assert "tools/compose_documentation.py" in calls[0], (
+        "The workflow must compose the Pages artifact before validating its locales"
+    )
+
+    if edition and not previous:
+        assert json.loads(calls[1]) == [
+            "python", "tools/verify_documentation_render.py", "--pages-root", "_build/pages/site",
+            "--product-source", "_build/product-source",
+            "--release-version", edition, "--output", "_build/docs/release-locale-render.json",
+        ], "The release verifier must receive the composed artifact and exact edition"
+
+    else:
+        assert len(calls) == 1, (
+            "Locale verification ran outside release mode or without the required retained edition"
+        )
+
+
+@pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
+                    reason="Documentation workflow executes on its declared Linux Bash runner")
+@pytest.mark.parametrize("mode", ["legacy", "absent", "existing", "broken", "missing-asset",
+                                 "preview", "preview-partial"])
 def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
     tmp_path: Path, mode: str,
 ) -> None:
@@ -338,6 +484,8 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
     step, = [item for item in WorkflowSteps() if item.get("id") == "api-mode"]
     environment = WorkflowRecorder(tmp_path)
     environment["API_TEST_MODE"] = mode
+    environment["REQUIRE_PUBLISHED_ARCHIVES"] = str(mode.startswith("preview")).lower()
+    environment["RECOVERY_DOCUMENTATION"] = "false"
     version = "0.2.1" if mode == "legacy" else "0.3.0"
     (tmp_path / "pyproject.toml").write_text(
         f'[project]\nversion = "{version}"\n', encoding="utf-8")
@@ -350,7 +498,7 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
     calls = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text(
         encoding="utf-8").splitlines()]
 
-    if mode in {"broken", "missing-asset"}:
+    if mode in {"broken", "missing-asset", "preview-partial"}:
         assert process.returncode != 0, (
             'Rejected version-source preparation must fail the actual workflow shell'
         )
@@ -362,8 +510,8 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
         assert values["release_version"] == ("0.3.0" if mode == "absent" else ""), (
             'Only the absent-tag mode may select a new immutable release rendering'
         )
-        assert bool(values["retained_archive"]) is (mode == "existing"), (
-            'Only existing-release mode may supply a retained original release archive'
+        assert bool(values["retained_archive"]) is (mode in {"existing", "preview"}), (
+            "Existing-release and preview modes must supply a retained original release archive"
         )
 
     if mode == "existing":
@@ -377,6 +525,18 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
             'Existing-release selection must retain the independently observed original archive '
             'digest'
         )
+
+    if mode == "preview":
+        verification, = [call for call in calls if "tools/compose_documentation.py" in call]
+        assert verification == ["python", "tools/compose_documentation.py",
+                                "--select-version-source", ".", "--require-published-archives"], (
+            "The develop preview must require reviewed originals through the selector CLI"
+        )
+        assert (
+            values["additional_archive"] == "additional.tar.gz"
+            and values["additional_sha256"] == "e" * 64
+        ), "The selection step must pass the additional verified archive to composition"
+        assert values["preview"] == "true", "Guide and composer stages must receive preview mode"
 
     assert all(call[0] not in {"gh", "git"} for call in calls), (
         "The workflow must delegate all acquisition to the during-read/deadline-bounded owner"

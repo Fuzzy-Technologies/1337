@@ -34,6 +34,7 @@ from fuzzy1337.images import (
 )
 from fuzzy1337.model import CanonicalModelJson, LocalModelStore, ModelProvenance
 from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
+from tests.sbom_helpers import FIXTURES
 
 IMAGE = "sha256:" + "a" * 64
 MANIFEST = "sha256:" + "b" * 64
@@ -412,6 +413,40 @@ def test_SbomExpressionAndExplicitManifestBinding(context):
     assert not Findings(imported), "Inventory alone must not invent vulnerability verdicts."
     assert any(item.attributes.get("expression") == "MIT OR Apache-2.0"
                for item in imported.objects), "Declared license expressions must survive import."
+
+
+@pytest.mark.parametrize(("sourceKind", "otherKind"), [
+    ("config", "manifest"), ("manifest", "config"),
+])
+def test_CycloneDx17RequiresExactImageProvenanceBeforeOriginalReads(
+    context, monkeypatch, sourceKind, otherKind,
+):
+    """The selected 1.7 image and attribution must agree even when digest bytes coincide."""
+
+    root, state, _ = context
+    raw = (FIXTURES / "cyclonedx.inventory.v1.7.json").read_bytes()
+    record, provenance = Sbom(context, raw)
+    selected = ImageIdentity(IMAGE, sourceKind)
+    targetReference = selected.Object(state.workspace_id).Reference()
+    provenance = replace(provenance, target_reference=targetReference)
+    imported, _ = ApplyVerifiedCycloneDx(
+        state, record, provenance, selected, root, specVersion="1.7",
+    )
+    inventory = next(item for item in imported.observations if item.kind == "image-sbom-inventory")
+    assert inventory.subject_reference == targetReference and inventory.provenance == provenance, (
+        "Exact image attribution must admit the original under that digest domain"
+    )
+
+    def RefuseRead(*args, **kwargs):
+        """Trip any original verification after a locally detectable target mismatch."""
+
+        pytest.fail("Mismatched 1.7 targets must fail before reading original evidence")
+
+    monkeypatch.setattr(images, "VerifyRecords", RefuseRead)
+
+    with pytest.raises(ValueError, match="provenance target"):
+        ApplyVerifiedCycloneDx(state, record, provenance, ImageIdentity(IMAGE, otherKind), root,
+                               specVersion="1.7")
 
 
 @pytest.mark.parametrize("raw", [b'{"a":1,"a":2}', b'{"a":NaN}', b'\xff',

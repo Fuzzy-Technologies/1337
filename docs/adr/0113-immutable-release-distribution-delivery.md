@@ -80,5 +80,6 @@ same version, move an annotated tag, or treat an old artifact as fresh evidence.
 If source changes are necessary after publication, choose a new version.
 
 The existing Pages workflow remains a distinct protected-master publication
-surface. Its source gate is included in release acceptance; versioned rendering
-and three-language onboarding content are owned by their documentation changes.
+surface. Its source gate is included in release acceptance. The documentation
+contract governs versioned rendering and onboarding for the English original
+and Russian adaptation. See [ADR 0016](0016-composed-documentation-platform.md).

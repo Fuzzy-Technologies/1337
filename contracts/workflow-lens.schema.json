@@ -37,7 +37,16 @@
         "hosts-service",
         "exposes",
         "uses-technology",
-        "related-to"
+        "related-to",
+        "deployed-on",
+        "publishes-to",
+        "subscribes-to",
+        "declared-trust",
+        "declared-update",
+        "declared-communication",
+        "declared-reachability",
+        "declared-control",
+        "declared-physical-influence"
       ]
     },
     "query": {

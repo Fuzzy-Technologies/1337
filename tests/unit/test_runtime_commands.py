@@ -442,6 +442,88 @@ def test_OriginalCustodyFactMustRetainValidatedManifestAndReadFields(tmp_path, f
     assert model.Open() == replaced, "Rejected custody fact changed the existing model basis"
 
 
+@pytest.mark.parametrize("missing", ["observation", "membership"])
+def test_AcknowledgedRuntimeReplayRequiresOriginalSavedContributions(tmp_path, missing):
+    """An acquisition receipt cannot replace missing saved derivation or attribution."""
+
+    context, original = Imported(tmp_path)
+    root = context[0]
+    status, newer = Run(Arguments(context), clock=lambda: TIME.replace(second=1))
+    assert status == 0 and newer["evidence_id"] != original["evidence_id"], (
+        "Independent acquisitions of the same original bytes must have separate receipts"
+    )
+    model = LocalModelStore(root)
+    basis = model.Open()
+    provenance = next(item.provenance for item in basis.observations
+        if item.kind == "runtime-import-source" and item.attributes["evidence_id"] == (
+            original["evidence_id"]
+        ))
+
+    if missing == "observation":
+        omitted = next(item for item in basis.observations
+                       if item.kind == "object-update" and item.provenance == provenance)
+        incomplete = replace(basis, revision=basis.revision + 1,
+            observations=tuple(item for item in basis.observations if item != omitted))
+
+    else:
+        container = next(item for item in basis.objects
+                         if item.attributes.get("asset_type") == "container")
+        changed = replace(container, provenance=tuple(
+            item for item in container.provenance if item != provenance))
+        incomplete = replace(basis, revision=basis.revision + 1,
+            objects=tuple(changed if item == container else item for item in basis.objects))
+
+    model.Save(incomplete, expected_revision=basis.revision)
+    workspace = LocalWorkspaceStore(root).Open()
+    status, outcome = Run(Arguments(context, evidence_id=original["evidence_id"]))
+    assert status == 4 and outcome["failure"] == "integrity" and (
+        outcome["model_commit"] == outcome["workspace_commit"] == "not-attempted"
+    ), "An acknowledged replay must refuse a missing original contribution"
+    assert model.Open() == incomplete and LocalWorkspaceStore(root).Open() == workspace, (
+        "An incomplete historical snapshot cannot update either saved owner"
+    )
+
+
+def test_RetainedReplayCannotAcknowledgeObjectsFromAnotherSource(tmp_path):
+    """Only the original selected for replay may finish its pending workspace retention."""
+
+    context, original = Imported(tmp_path)
+    root, _, _, _, source = context
+    payload = json.loads(source.read_bytes())
+    payload[0]["Id"] = "c" * 64
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    workspaceStore = LocalWorkspaceStore(root)
+    lock = root / ".write-lock"
+    lock.mkdir()
+
+    try:
+        status, partial = Run(Arguments(context), clock=lambda: TIME.replace(second=1))
+
+    finally:
+        lock.rmdir()
+
+    assert status == 4 and partial["model_commit"] == "confirmed" and (
+        partial["workspace_commit"] == "not-committed"
+    ), "The newer source must have an independently confirmed model-only result"
+    workspace = workspaceStore.Open()
+    model = LocalModelStore(root)
+    saved = model.Open()
+    pending = {item.Reference() for item in saved.objects} - set(workspace.object_references)
+    assert pending and partial["evidence_id"] not in workspace.evidence_record_references, (
+        "The fixture must leave separate model-backed contributions pending"
+    )
+    status, earlier = Run(Arguments(context, evidence_id=original["evidence_id"]))
+    assert status == 0 and earlier["updated"] == 0 and model.Open() == saved and (
+        workspaceStore.Open() == workspace
+    ), "Replaying the complete receipt must preserve both independent saved owners"
+    status, recovered = Run(Arguments(context, evidence_id=partial["evidence_id"]))
+    retained = workspaceStore.Open()
+    assert status == 0 and recovered["updated"] == 0 and model.Open() == saved and (
+        set(retained.object_references) - set(workspace.object_references) == pending
+        and partial["evidence_id"] in retained.evidence_record_references
+    ), "Only replay of the matching receipt may acknowledge its original contributions"
+
+
 def test_DeclaredProviderVersionIsOriginalCallerAttributionRatherThanDetection(tmp_path):
     """Explicit metadata is retained exactly while default tool version remains absent elsewhere."""
 

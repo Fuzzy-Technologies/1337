@@ -73,6 +73,14 @@ def test_ActualOriginalSixPhaseOutputMatchesJsonAndSurvivesRelocation(tmp_path, 
             "Rendered graph omitted original selected transition provenance/state"
         )
 
+    if phase == "likely":
+        reference = fixture.relations["identity-billing"].Reference()
+        proof = re.search(f'<details id="{rendering.Anchor(reference)}" open>(.*?)</details>',
+                          html, re.DOTALL)
+        assert proof is not None and (
+            "Inference rule <code>rule.synthetic-hop</code>" in proof.group(1)
+        ), "The original likely claim lost its declared rule in its own relation panel"
+
     moved = tmp_path / "moved workspace"
     shutil.move(fixture.root, moved)
     fixture.root = moved

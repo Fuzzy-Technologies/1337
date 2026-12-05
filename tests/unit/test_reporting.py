@@ -738,10 +738,10 @@ def test_HtmlFiltersBySavedFindingSeverityIncludingUnknown():
 
 
 @pytest.mark.parametrize("verify,expectedIntegrity", [
-    (False, "not verified"), (True, "verified bytes"),
-], ids=["unverified", "verified"])
+    (False, "Bytes unchecked"), (True, "Bytes verified"),
+], ids=["unchecked", "verified"])
 def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify, expectedIntegrity):
-    """Match a finding's evidence number to its highlighted row and byte-integrity context."""
+    """Match a finding and its evidence row in both directions with byte-integrity context."""
 
     workspaceRoot, records = ReportExportContext(tmp_path, findings=False)
     store = LocalModelStore(workspaceRoot)
@@ -750,8 +750,8 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
     reference = records[1].reference
     provenance = replace(host.provenance[0], run_reference=records[1].evidence_id,
                          evidence_references=(reference,))
-    finding = Finding(host.Reference(), "synthetic.evidence-row", "stored",
-                      "Retained interpretation", (provenance,))
+    finding = Finding(host.Reference(), "synthetic.evidence-row", 'stored/<port> & "details"',
+                      "Retained <strong>interpretation & notes</strong>", (provenance,))
     state, delta = ApplyFindings(state, (finding,))
     store.Save(state, expected_revision=delta.previous_revision)
     report = ReportSnapshot(store.Open())
@@ -762,13 +762,22 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
     rendered = RenderHtml(report).decode("utf-8")
     findingsHtml = rendered.split('<section id="findings">', 1)[1].split("</section>", 1)[0]
     findings = ElementTree.fromstring(f"<section>{findingsHtml}</section>")
-    link, = (anchor for anchor in findings.findall("article//a")
+    article, = findings.findall("article")
+    assert article.get("tabindex") == "-1", "Returning to the finding must focus its card"
+    link, = (anchor for anchor in article.findall(".//a")
              if anchor.attrib["href"].startswith("#evidence-"))
     fragment = link.attrib["href"][1:]
     evidenceHtml = rendered.split('<section id="evidence">', 1)[1].split("</section>", 1)[0]
-    tableHtml = evidenceHtml.split('aria-labelledby="evidence-table-heading">', 1)[1]
-    table = ElementTree.fromstring(tableHtml.split("</table>", 1)[0] + "</table>")
-    columns = ("Evidence", "Role", "Size", "Integrity", "Technical reference")
+    evidence = ElementTree.fromstring(f"<section>{evidenceHtml}</section>")
+    verifiedCount = 2 if verify else 0
+    assert [(item.tag, item.text) for item in evidence.findall("dl/*")] == [
+        ("dt", "Unique references"), ("dd", "2"),
+        ("dt", "Byte-verified references"), ("dd", str(verifiedCount)),
+        ("dt", "Unchecked references"), ("dd", str(2 - verifiedCount)),
+    ], "Visible, named evidence totals must match the verified and unchecked rows"
+    table = evidence.find(".//table")
+    assert table is not None, "Saved evidence must remain in a native table"
+    columns = ("Evidence", "Role", "Size", "Integrity", "Technical reference", "Linked findings")
     assert [(cell.tag, cell.get("scope"), cell.text) for cell in table.findall("thead/tr/*")] == [
         ("th", "col", label) for label in columns
     ], (
@@ -784,7 +793,8 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
         'Finding evidence links must resolve to exact retained references in '
         'accessible evidence rows'
     )
-    identity, role, size, integrity, details = row
+    assert row.get("tabindex") == "-1", "Following the evidence fragment must focus its row"
+    identity, role, size, integrity, details, linked = row
     assert (identity.tag, identity.get("scope"), identity.text) == ("th", "row", "Evidence 2"), (
         'Finding evidence links must resolve to exact retained references in '
         'accessible evidence rows'
@@ -792,7 +802,7 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
     assert link.text == f"{identity.text}: {reference.role}", (
         "The finding link must display the evidence row number and role"
     )
-    assert [cell.tag for cell in (role, size, integrity, details)] == ["td"] * 4, (
+    assert [cell.tag for cell in (role, size, integrity, details, linked)] == ["td"] * 5, (
         'Finding evidence links must resolve to exact retained references in '
         'accessible evidence rows'
     )
@@ -806,6 +816,19 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
         'Finding evidence links must resolve to exact retained references in '
         'accessible evidence rows'
     )
+    assert linked.findtext("details/summary") == "View findings (1)", (
+        "Linked evidence needs a native findings disclosure"
+    )
+    backlink, = linked.findall("details/ul/li/a")
+    assert (backlink.get("href"), backlink.text) == (
+        f"#{article.get('id')}", f"{finding.summary} · open · {finding.location_key}",
+    ), "The evidence row must link back to the exact finding card"
+    assert not list(backlink), "Saved finding labels must stay text inside evidence backlinks"
+    other, = (item for item in table.findall("tbody/tr") if item != row)
+    assert other[3].text == expectedIntegrity, "An uncited reference has its own byte status"
+    assert other[-1].text == "None" and not other[-1].findall(".//a"), (
+        "An unrelated evidence row must not imply a linked finding"
+    )
     stylesheet = rendered.split("<style>", 1)[1].split("</style>", 1)[0]
     assert (
         '@media screen {#evidence tbody tr:target > *' in stylesheet
@@ -813,6 +836,24 @@ def test_HtmlFindingLinkResolvesToEvidenceRowWithScopedHeaders(tmp_path, verify,
         and '#evidence tbody tr:target > th[scope="row"]' in stylesheet
         and 'outline:2px solid var(--report-cyan)' in stylesheet
     ), "The linked evidence row needs a visible screen-only marker"
+
+
+def test_HtmlEvidenceWithoutFindingsOmitsTheNavigationHint(tmp_path):
+    """Keep record metadata available when no finding names the evidence."""
+
+    workspaceRoot, _ = ReportExportContext(tmp_path, findings=False)
+    state = LocalModelStore(workspaceRoot).Open()
+    rendered = RenderHtml(ReportSnapshot(state)).decode("utf-8")
+    evidenceHtml = rendered.split('<section id="evidence">', 1)[1].split("</section>", 1)[0]
+    evidence = ElementTree.fromstring(f"<section>{evidenceHtml}</section>")
+    row, = evidence.findall(".//tbody/tr")
+    assert row.findtext("th") == "Evidence 1", "Keep evidence acquired without findings visible"
+    assert row[-1].text == "None" and row[-1].find("details") is None, (
+        "Uncited evidence must show its empty finding association"
+    )
+    assert "Follow a finding's evidence link" not in evidence.findtext("p", ""), (
+        "Evidence without findings must omit the navigation hint"
+    )
 
 
 def test_HtmlCalculatesCanonicalSnapshotDigestOnce(monkeypatch):
@@ -840,7 +881,7 @@ def test_HtmlCalculatesCanonicalSnapshotDigestOnce(monkeypatch):
 
 
 def test_HtmlReusesEvidenceFragmentsByCompleteReference(monkeypatch):
-    """Share anchors while keeping distinct roles and row labels for the same artifact."""
+    """Share anchors while keeping distinct roles and finding links for the same artifact."""
 
     report = Fixture()
     reference, = report.EvidenceReferences()
@@ -883,6 +924,13 @@ def test_HtmlReusesEvidenceFragmentsByCompleteReference(monkeypatch):
     rendered = payload.decode("utf-8")
     dom = Dom()
     dom.feed(rendered)
+    findingsHtml = rendered.split('<section id="findings">', 1)[1].split("</section>", 1)[0]
+    findings = ElementTree.fromstring(f"<section>{findingsHtml}</section>")
+    evidenceHtml = rendered.split('<section id="evidence">', 1)[1].split("</section>", 1)[0]
+    evidence = ElementTree.fromstring(f"<section>{evidenceHtml}</section>")
+    assert [item.text for item in evidence.findall("dl/dd")] == ["2", "0", "2"], (
+        "Shared references count once and different roles for the same bytes count separately"
+    )
     assert len(set(fragments.values())) == 2, (
         'Evidence anchors must deduplicate complete references while preserving '
         'distinct roles and labels'
@@ -901,15 +949,85 @@ def test_HtmlReusesEvidenceFragmentsByCompleteReference(monkeypatch):
             'distinct roles and labels'
         )
         label = f'<a href="#{fragment}">Evidence {index}: {item.role}</a>'
-        assert rendered.count(label) == findingLinks, (
+        assert findingsHtml.count(label) == findingLinks, (
             "Each finding link must use the display number for its complete evidence reference"
         )
-        assert dom.links.count(f"#{fragment}") == findingLinks + 1, (
-            "Finding and operation links must target the evidence row for their retained role"
+        relationshipLinks = 1 if item == reference else 0
+        assert dom.links.count(f"#{fragment}") == findingLinks + 1 + relationshipLinks, (
+            "All citations must target the evidence row for their exact retained role"
+        )
+        referring = {
+            f"#{article.get('id')}" for article in findings.findall("article")
+            if article.find(f'.//a[@href="#{fragment}"]') is not None
+        }
+        backlinks = evidence.findall(f'.//tr[@id="{fragment}"]/td/details/ul/li/a')
+        backlinkTargets = {link.get("href") for link in backlinks}
+        assert len(backlinks) == findingLinks and backlinkTargets == referring, (
+            "Evidence backlinks must preserve full reference identity and shared findings"
         )
 
     assert len(calls) == 4 and all(calls.count(item) == 2 for item in fragments), (
         "Each full evidence reference must have one identity calculation per render"
+    )
+
+
+def test_HtmlRelationshipProvenanceLinksOnlyItsSavedEvidence():
+    """Expose each stored relation's evidence without borrowing from either endpoint."""
+
+    report = Fixture()
+    relation, = report.state.relations
+    provenance, = relation.provenance
+    original, = provenance.evidence_references
+    alternate = replace(original, role="stderr")
+    unrelated = replace(original, role="metadata")
+    repeated = replace(
+        provenance, run_reference="run:second", evidence_references=(original, alternate),
+    )
+    attributed = replace(relation, provenance=(provenance, repeated))
+    empty = replace(
+        relation, source_reference=relation.target_reference,
+        target_reference=relation.source_reference,
+        provenance=(replace(provenance, evidence_references=()),),
+    )
+    observation = Observation(
+        "synthetic.retained-note", relation.source_reference, {},
+        replace(provenance, run_reference="run:observation", evidence_references=(unrelated,)),
+    )
+    state, _ = report.state.Apply(
+        relations=(attributed, empty), observations=(observation,),
+    )
+    rendered = RenderHtml(replace(report, state=state)).decode("utf-8")
+    relationSection = rendered.split('<section id="relations">', 1)[1].split("</section>", 1)[0]
+    evidenceSection = rendered.split('<section id="evidence">', 1)[1].split("</section>", 1)[0]
+    relations = ElementTree.fromstring(f"<section>{relationSection}</section>")
+    evidence = ElementTree.fromstring(f"<section>{evidenceSection}</section>")
+    assert "metadata" in [item.findtext("td") for item in evidence.findall(".//tbody/tr")], (
+        "The endpoint's unrelated observation must remain visible as separate retained evidence"
+    )
+    disclosures = {
+        json.loads(item.findtext("pre", ""))["source_reference"]: item
+        for item in relations.findall(".//tbody/tr/td/details")
+    }
+    links = disclosures[relation.source_reference].findall("ul/li/a")
+    retainedRoles = []
+
+    for link in links:
+        target = link.get("href", "").removeprefix("#")
+        row = evidence.find(f'.//tbody/tr[@id="{target}"]')
+        assert row is not None, "A relationship citation must resolve to a retained evidence row"
+        role = row.findtext("td")
+        assert link.text == f"{row.findtext('th')}: {role}", (
+            "Relationship citations must identify the exact retained row number and role"
+        )
+        retainedRoles.append(role)
+
+    assert retainedRoles == ["stderr", "stdout"], (
+        "The stored relation must cite each of its roles once in evidence-table order"
+    )
+    emptyDisclosure = disclosures[empty.source_reference]
+    assert not emptyDisclosure.findall(".//a"), "A relation without evidence must have no link"
+    assert emptyDisclosure.findtext("p") == "No evidence references were retained.", (
+        "A relation without evidence must say that it has no retained evidence"
     )
 
 
@@ -1118,6 +1236,15 @@ def test_EmptyHtmlExplainsUnknownCoverageAndDoesNotSuggestASecureTarget():
     assert "No execution outcomes were retained" in visible, "Missing execution must remain unknown"
     assert "opening this report does not perform one" in visible, "Export cannot imply execution"
     assert "No objects of this kind were retained" in visible, "Missing inventory must be explicit"
+    assert "No evidence references were retained in this snapshot" in visible, (
+        "An empty evidence section must state that the snapshot contains no references"
+    )
+    assert "Unique references 0 Byte-verified references 0 Unchecked references 0" in visible, (
+        "An empty evidence section must show all zero totals"
+    )
+    assert "Bytes verified" not in visible and "Bytes unchecked" not in visible, (
+        "An empty evidence section must never claim a per-reference status"
+    )
     assert [region["aria-labelledby"] for region in dom.tableRegions] == [
         "evidence-table-heading", "relationships-table-heading",
     ], (

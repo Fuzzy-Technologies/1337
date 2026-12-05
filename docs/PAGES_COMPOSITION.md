@@ -1,6 +1,6 @@
 # Product and API artifact composition
 
-The existing EN/RU/ZH Jekyll product site remains the product, architecture, and
+The EN/RU Jekyll product site remains the product, architecture, and
 vision entry point. API documentation is built separately, without importing the
 security runtime, then mounted into the same Pages artifact. This standalone
 composition tool implements the artifact and validation portion of Task #222;
@@ -26,7 +26,7 @@ not exist. Stdout is a deterministic JSON provenance object. A validation or
 filesystem error returns exit status 1 and an actionable stderr diagnostic.
 Incorrect CLI argument combinations return argparse's exit status 2.
 
-API input must contain exactly the locale trees `en/`, `ru/`, and `zh-cn/`, each
+API input must contain exactly the locale trees `en/` and `ru/`, each
 with `index.html`. The product input must contain `index.html`.
 
 | Input subtree | Composed artifact location |
@@ -34,11 +34,26 @@ with `index.html`. The product input must contain `index.html`.
 | Product site  | `/`                        |
 | `en/`         | `/api/latest/en/`          |
 | `ru/`         | `/api/latest/ru/`          |
-| `zh-cn/`      | `/api/latest/zh-cn/`       |
 
 The tool preserves every existing product file byte for byte. API renderers
 must generate relative links or links rooted at their final `/1337/api/latest/`
 locale mount. Composition does not rewrite HTML, marketing pages, or URLs.
+
+A `develop` preview selects both released API archives using
+`--select-version-source . --require-published-archives`. Pass each selected
+archive and SHA-256 as a paired `--retained-api-archive` and
+`--retained-api-sha256` argument to composition with `--require-published-archives`.
+The artifact includes the original versioned locale trees and their provenance
+beside the latest build. Product staging builds the current operator guide from
+the allowlisted authored sources, including English handbook chapters drawn
+from the repository documentation. Its two locales share topic destinations.
+It stages the 0.4.0 guide separately from the verified guide
+receipt. Preview compatibility aliases fill historical guide paths that have
+no current page.
+The `/api/latest/` language picker offers English and Russian. Composition
+generates redirects from the retired Chinese product, operator guide, Versions,
+and latest API routes to their current English counterparts. The published API
+archives keep their original three-locale manifests and bytes.
 
 ## Safety and failure contract
 
@@ -84,8 +99,9 @@ are decoded once; malformed escapes, backslashes, NUL, escaped artifact paths,
 and unsupported URL schemes fail closed. HTML `<base>` elements are rejected
 because they change reference resolution.
 
-Absolute and protocol-relative links to the canonical
-`fuzzy-technologies.github.io` host under `/1337` are validated locally too.
+Absolute and protocol-relative links to `fuzzy-technologies.github.io` under
+`/1337` are validated locally. A published-archive preview also treats
+`fuzzy-technologies.com` under `/1337/api` as an artifact-local destination.
 HTTP(S) links to other hosts or other project mounts, and `mailto`, `tel`, and
 `data` references, are counted as external and never fetched. Existence checks
 apply to SVG and other non-HTML assets; their fragments are not interpreted as
@@ -107,6 +123,36 @@ Retain successful complete Pages artifacts with their manifest and deployment
 receipt. For rollback, select a retained artifact by tested revision and artifact
 identity, re-run local validation, and use the protected publication workflow.
 This tool never overwrites the previous artifact or changes repository state.
+
+## Release locale coverage
+
+Starting with 0.5.0, Documentation CI requires the current EN/RU locale coverage on PRs
+to `master` and on its publication runs. The Russian source check fails for missing,
+unapproved, or stale page and public API units. Ordinary `develop` previews
+continue to show the marked fallback while translations are under review.
+
+The workflow checks the composed product, Versions, current operator guide and
+latest API pages together with the API edition matching the package version.
+It checks page language metadata and main-content prose, including explicit
+English fallback and unchanged English prose on a localized route. Source code
+and code examples are excluded from the prose check. It compares staged guide
+topics with rendered routes so a topic dropped in every locale fails the check.
+The release renderer keeps each previously visible description, including those
+shown through re-exports, and preserves the canonical source panels. This gate complements
+accountable language review under [Source Documentation](SOURCE_DOCUMENTATION.md).
+
+On a package-version change, CI renders the new edition from the same commit
+as the latest API. Further publications for that version require the original
+archive at its versioned route. Preserve the verified release archive through
+the normal custody selection when adding a newly published version.
+
+```bash
+uv run --locked --extra dev python tools/locale_documentation.py validate-release
+uv run --locked --extra dev python tools/verify_documentation_render.py \
+  --pages-root _build/pages/site --product-source _build/product-source \
+  --release-version 0.5.0 \
+  --output _build/docs/release-locale-render.json
+```
 
 ## Verification
 

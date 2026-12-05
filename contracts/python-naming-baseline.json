@@ -2069,5 +2069,8 @@
   ["tools/verify_documentation_render.py", "callable", "RenderedMath", "handle_data"],
   ["tools/verify_documentation_render.py", "callable", "RenderedMath", "handle_endtag"],
   ["tools/verify_documentation_render.py", "callable", "RenderedMath", "handle_starttag"],
+  ["tools/verify_documentation_render.py", "callable", "RenderedProse", "handle_data"],
+  ["tools/verify_documentation_render.py", "callable", "RenderedProse", "handle_endtag"],
+  ["tools/verify_documentation_render.py", "callable", "RenderedProse", "handle_starttag"],
   ["tools/verify_documentation_render.py", "parameter", "top.VerifyDocumentationRender", "api_root"]
 ]

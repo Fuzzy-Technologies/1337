@@ -122,7 +122,19 @@ present. All restores the full view, as does a link to another report section or
 record. Disposition counts describe the full snapshot.
 
 A finding's evidence link uses the number on its row in the Evidence table.
-Follow the link to read the retained reference and its byte-integrity status.
+Follow the link to focus that row and read the retained reference and its
+byte-integrity status. Open **View findings** on the row to return to any
+finding that cites that exact evidence reference. Different roles for the
+same stored bytes keep their own links. Rows without linked findings show
+**None**.
+
+The Evidence section shows totals for unique, byte-verified and unchecked
+references in the saved model. Repeated citations of one reference count once.
+Different roles for the same stored bytes count separately. The section shows
+zeroes when the model has no retained references. A pure projection labels its
+rows **Bytes unchecked**. Explicit verification labels the rows **Bytes verified**
+for the bytes read at verification time. Verifying the workspace again checks
+the current files.
 
 Finding-intelligence cards keep source origin, publisher, version, date,
 freshness, explicit candidate association and unmatched identifiers visible.
@@ -140,9 +152,10 @@ library version, scale profile and selection rule remain in technical details.
 
 Digests, canonical identifiers, JSON, complete provenance and observation history
 remain accessible through native expandable details. Stored relationship links
-use readable object labels and do not infer attack paths. The report needs no
-running target, script, CDN or external image. This presentation decision is
-recorded in [ADR 0121](adr/0121-readable-offline-assessment-reports.md).
+use readable object labels and do not infer attack paths. Open **Relationship
+provenance** to follow each saved reference directly to its Evidence row. The
+report needs no running target, script, CDN or external image. This presentation
+decision is recorded in [ADR 0121](adr/0121-readable-offline-assessment-reports.md).
 
 ## Reference context
 

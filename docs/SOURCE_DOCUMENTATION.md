@@ -80,9 +80,12 @@ static contract or a failing gate, not runtime inspection.
 
 ## Localization and provenance
 
-English source and API signatures are canonical. API locale identifiers are
-`en`, `ru`, and `zh-cn`; the existing product-site locale routes remain unchanged.
-Canonical machine interfaces and source docstrings stay English.
+English (`en`) is canonical and the default for 1337. Write documentation,
+ADRs, comments, docstrings, API signatures, and machine interfaces in English.
+Russian (`ru`) adapts the English source for readers. The active UI, product
+site, README, API reference, and new release documentation use these two locales.
+Previously published editions retain their original locale inventories and bytes.
+Retired current site routes redirect to the corresponding English pages.
 
 A locale manifest binds each page/segment to its canonical source path and
 digest, translation content digest, locale, state, and review provenance where
@@ -105,6 +108,39 @@ cannot be published as current approved content: publish the marked canonical
 fallback or fail the declared locale gate. A deliberate fallback may build
 successfully, but its manifest/report must expose that state. Never count it as
 approved translated coverage. Keep canonical symbol names and identifiers intact.
+
+The API renderer selects approved authored Markdown by canonical page path
+and generated descriptions by exact rendered symbol identity. Keep generated
+API directives and their options verbatim in translated module pages. Each
+review for a published API translation records `reviewedTranslationHash` as
+`sha256:` followed by the lowercase SHA-256 digest of the original UTF-8
+translation bytes, alongside `reviewedSourceHash`.
+
+A module docstring uses the reserved ID `symbol:<module>.__doc__` and canonical
+signature `module <module>` in the same versioned hash. Store each translated
+docstring body in `docs/i18n/symbols/<locale>/<qualified-symbol>.txt` with its
+ledger path. For a module use the final `.__doc__` component in the filename.
+Use UTF-8 without a BOM and preserve Google-style section names, field names,
+parameter names, and API identifiers. Use prose and ordinary inline code without
+Python string delimiters, raw angle brackets or braces, Markdown link targets
+or link definitions, or MkDocstrings directives.
+
+The renderer applies reviewed descriptions to the installed wheel's static
+reference while preserving signatures, source panels, and anchors. It reports
+the translated symbol IDs in build evidence and labels unapproved public
+descriptions individually, including on pages with some approved descriptions.
+Already visible descriptions such as constructor prose can be listed under
+`descriptionCoverage` in the API inventory. They have review-bound symbol
+units without adding public anchor requirements. A static re-export uses its
+declared unit or the original definition's unit when both the installed source
+path and docstring agree. Unmapped descriptions stay visible, carry the
+English language attribute, and are listed in build evidence for release
+verification. Every build retains their original anchors and source panels.
+
+Standalone validation checks any recorded translation digest against the current
+file. Every reviewer of an approved symbol must record the target digest.
+The project setting `requireReviewedPageTranslationHashes` applies the same
+requirement to approved authored pages.
 
 ## Deterministic documentation gates
 
@@ -179,7 +215,7 @@ dependencies of the base product wheel.
 ## Pages composition and publication
 
 Keep Jekyll product output at the site root. Compose API outputs beneath
-`api/latest/en/`, `api/latest/ru/`, and `api/latest/zh-cn/`. Configure URLs with
+`api/latest/en/` and `api/latest/ru/`. Configure URLs with
 the existing `/1337` base path; validate cross-site links against the final
 artifact, not against either component alone. Reject output collisions and path
 escapes rather than silently overwriting product pages.

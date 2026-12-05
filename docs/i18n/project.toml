@@ -2,13 +2,14 @@ schemaVersion = 1
 projectId = "fuzzy1337"
 projectName = "1337 Security Workbench"
 sourceLocale = "en"
-locales = ["en", "ru", "zh-cn"]
+locales = ["en", "ru"]
 packageNames = ["fuzzy1337"]
 contentRoot = "docs/site/content"
 unitManifest = "docs/i18n/units.toml"
 buildRoot = "_build/docs"
 apiCoverageManifest = "docs/site/api-coverage.toml"
 publicationPath = "/1337"
+requireReviewedPageTranslationHashes = true
 
 [branding]
 organization = "Fuzzy Technologies"
@@ -16,4 +17,100 @@ assetRoot = "docs/site/content/en/assets"
 
 [glossaries]
 ru = "docs/i18n/glossaries/ru.toml"
-zh-cn = "docs/i18n/glossaries/zh-cn.toml"
+
+# Guide task labels and common search variants for the latest API reference.
+[latestApiSearchTerms.ru]
+"fuzzy1337.workspace.LocalWorkspaceStore.Open" = [
+    "открыть сохранённое рабочее пространство",
+]
+"fuzzy1337.reporting.VerifyReportEvidence" = [
+    "проверить доказательства", "проверка доказательств",
+]
+"fuzzy1337.findings.Findings" = [
+    "просмотреть находки", "результаты проверки", "выявленные проблемы",
+]
+"fuzzy1337.report_formats.RenderHtml" = [
+    "экспортировать офлайн-отчёт", "экспорт отчёта", "экспорт отчета", "выгрузить отчёт",
+]
+
+# Current operator, product, and repository publication pages.
+
+[[publicationPages]]
+id = "page:publication.guide.agents"
+sourcePath = "guide/en/agents/index.md"
+translations = { ru = "guide/ru/agents/index.md" }
+
+[[publicationPages]]
+id = "page:publication.guide.ci"
+sourcePath = "guide/en/ci/index.md"
+translations = { ru = "guide/ru/ci/index.md" }
+
+[[publicationPages]]
+id = "page:publication.guide.findings"
+sourcePath = "docs/FINDINGS.md"
+translations = { ru = "guide/ru/findings/index.md" }
+
+[[publicationPages]]
+id = "page:publication.guide.guided-assessment"
+sourcePath = "guide/en/guided-assessment/index.md"
+translations = { ru = "guide/ru/guided-assessment/index.md" }
+
+[[publicationPages]]
+id = "page:publication.guide.home"
+sourcePath = "guide/en/index.md"
+translations = { ru = "guide/ru/index.md" }
+
+[[publicationPages]]
+id = "page:publication.guide.intelligence"
+sourcePath = "docs/INTELLIGENCE_CLI.md"
+translations = { ru = "guide/ru/intelligence/index.md" }
+
+[[publicationPages]]
+id = "page:publication.guide.quickstart"
+sourcePath = "guide/en/quickstart/index.md"
+translations = { ru = "guide/ru/quickstart/index.md" }
+
+[[publicationPages]]
+id = "page:publication.guide.reports"
+sourcePath = "guide/en/reports/index.md"
+translations = { ru = "guide/ru/reports/index.md" }
+
+[[publicationPages]]
+id = "page:publication.guide.saved-responses"
+sourcePath = "docs/SAVED_RESPONSE_REVIEW.md"
+translations = { ru = "guide/ru/saved-responses/index.md" }
+
+[[publicationPages]]
+id = "page:publication.guide.saved-web"
+sourcePath = "docs/SAVED_WEB_SCAN_DEMO.md"
+translations = { ru = "guide/ru/saved-web/index.md" }
+
+[[publicationPages]]
+id = "page:publication.guide.standards"
+sourcePath = "docs/STANDARDS_MAPPING.md"
+translations = { ru = "guide/ru/standards/index.md" }
+
+[[publicationPages]]
+id = "page:publication.guide.vision"
+sourcePath = "guide/en/vision/index.md"
+translations = { ru = "guide/ru/vision/index.md" }
+
+[[publicationPages]]
+id = "page:publication.guide.workspaces"
+sourcePath = "guide/en/workspaces/index.md"
+translations = { ru = "guide/ru/workspaces/index.md" }
+
+[[publicationPages]]
+id = "page:publication.landing"
+sourcePath = "index.md"
+translations = { ru = "ru/index.md" }
+
+[[publicationPages]]
+id = "page:publication.readme"
+sourcePath = "README.md"
+translations = { ru = "docs/README.ru.md" }
+
+[[publicationPages]]
+id = "page:publication.versions"
+sourcePath = "versions/en/index.md"
+translations = { ru = "versions/ru/index.md" }

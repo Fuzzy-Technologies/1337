@@ -111,6 +111,16 @@ See [Native discovery](NATIVE_DISCOVERY.md), [Quick Scan](QUICK_SCAN.md),
 [functional testing](FUNCTIONAL_TESTING.md) and the existing
 [wire contract](../contracts/native-http-record.schema.json).
 
+## Status-only header validation
+
+The status-only worker requires a complete CRLF-delimited header section within
+its 16 KiB limit. It accepts repeated field names and requires one line per
+field. Obsolete line folding is unsupported. The worker discards header
+values. An invalid field line returns the fixed `protocol` error before a
+status observation can be recorded. Verification covers the header section
+only. [RFC 9112, section 5](https://www.rfc-editor.org/rfc/rfc9112.html#section-5)
+· [RFC 9110, section 5.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.5)
+
 ## Owned TLS negotiation failures
 
 The companion [`tls-oracle.v1.json`](../labs/targets/proxy-regression/tls-oracle.v1.json)

@@ -3,7 +3,7 @@
 This document describes how AI systems are intended to use 1337 Security Workbench.
 
 For a runnable first task with a CLI-capable external agent, use the
-[0.3.0 agent quickstart](AGENT_QUICKSTART.md) and its EN/RU/zh-cn prompt
+[0.3.0 agent quickstart](AGENT_QUICKSTART.md) and its EN/RU prompt
 resources. Install the reviewed wheel, preview the actual owned local plan, obtain
 explicit operator approval, execute it, then reopen and export the saved state.
 The [human](QUICKSTART.md) and [CI](CI_QUICKSTART.md) paths use the same product

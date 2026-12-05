@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta name="keywords" content="1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies" />
+
+    <meta property="og:title" content="Review seven saved portal responses" />
+    <meta property="og:description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fuzzy-technologies.com/1337/guide/en/saved-web/" />
+    <meta property="og:site_name" content="1337 Security Workbench" />
+    
+    <meta property="og:locale" content="en_US" />
+    
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="canonical" href="https://fuzzy-technologies.com/1337/guide/en/saved-web/" />
+    
+      
+    
+    <link rel="stylesheet" href="/1337/static/style.css" />
+    <link id="light-palette" rel="stylesheet" href="/1337/static/light.css" media="(prefers-color-scheme: light)" />
+    <script defer src="/1337/static/main.js"></script>
+    <title>Review seven saved portal responses</title>
+  </head>
+  <body>
+    <nav aria-label="API reference and appearance" class="documentation-links">
+      <a href="/1337/api/latest/en/">API EN</a>
+      <a href="/1337/api/latest/ru/">API RU</a>
+      <a href="/1337/api/latest/zh-cn/">API 简中</a>
+      <label class="theme-toggle" title="Light theme" hidden>
+        <input id="light-theme" type="checkbox" aria-label="Light theme" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
+    </nav>
+    <main>
+      
+
+<nav class="guide-nav" aria-label="Guide navigation">
+  <a href="/1337/">1337 Security Workbench</a> ·
+  <a href="/1337/guide/en/">Operator guide</a>
+  
+</nav>
+<article class="guide-content">
+  <h1 id="review-seven-saved-portal-responses">Review seven saved portal responses</h1>
+<p>Use this offline demo to assess seven pre-redacted inputs that depict a
+synthetic account portal. The recorded redirect and form sources use
+<code>account.invalid</code>. One sign-in form declares an HTTPS POST to <code>identity.invalid</code>.
+The cache fixtures supply sensitivity and cache directives only.</p>
+<h2 id="run-the-demo">Run the demo</h2>
+<p>With <code>1337</code> available, create the parent directory and select a new output root.</p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">mkdir</span> <span class="nt">-p</span> artifacts
+1337 demo saved-web artifacts/saved-web-demo <span class="nt">--json</span>
+</code></pre></div></div>
+<p>Use a fresh output root for each run. On success, the CLI JSON includes an
+<code>overview</code> key with the relative path <code>reports/overview.html</code>.</p>
+<h2 id="walk-through-the-results-in-12-minutes">Walk through the results in 1–2 minutes</h2>
+<ol>
+<li>Open <code>artifacts/saved-web-demo/reports/overview.html</code> locally. Read
+<strong>Scope</strong> and <strong>Outcomes</strong>. Three inputs were assessed with policy
+observations, three with zero observations, and one remains unknown.
+The seven policy observations produce seven informational Findings.
+Use the moon or sun at the top to switch themes for the room or screen.</li>
+<li>In <strong>Scenarios</strong>, compare redirect inputs 1 and 2, sign-in inputs 3 and 4,
+and cache inputs 6 and 7. Check why input 5 stays unknown. The Findings
+describe posture in the saved fixtures, including form actions from the
+recorded markup.</li>
+<li>Pick a result in <strong>Findings</strong> and note its input position. Expand the
+<strong>Evidence</strong> details to check the input SHA-256 digest. Use the position
+and digest to find the input in <code>scan-summary.json</code> and its Findings in
+the model report.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Saved case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>HTTPS redirect to HTTP</td>
+<td>HTTPS downgrade</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Same-origin HTTPS redirect</td>
+<td>Assessed, zero policy observations</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Applicable cookie and cross-origin credential-form POST</td>
+<td>Three missing attributes (<code>Secure</code>, <code>HttpOnly</code>, explicit <code>SameSite</code>) and one declared cross-origin action</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>Secure</code>, <code>HttpOnly</code>, <code>SameSite=Strict</code> and same-origin POST</td>
+<td>Assessed, zero policy observations</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Unresolved cookie applicability</td>
+<td>Unknown, zero Findings</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Sensitive response with <code>public, max-age=60</code></td>
+<td>Explicit shared caching and missing <code>no-store</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Sensitive response with <code>private, no-store</code></td>
+<td>Assessed, zero policy observations</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reports/overview.html</code></td>
+<td>Standalone browser entry point for reviewing the saved inputs and their Findings</td>
+</tr>
+<tr>
+<td><code>reports/model.html</code></td>
+<td>Standard HTML report with the saved model and evidence references</td>
+</tr>
+<tr>
+<td><code>reports/model.json</code></td>
+<td>Standard JSON report for automated model and evidence review</td>
+</tr>
+<tr>
+<td><code>scan-summary.json</code></td>
+<td>Derived scan result with per-input status, policy observations and counts</td>
+</tr>
+<tr>
+<td><code>workspace/</code></td>
+<td>Canonical workspace, model and retained derived evidence</td>
+</tr>
+<tr>
+<td><code>inputs/01.json</code> through <code>inputs/07.json</code></td>
+<td>Exact bundled synthetic inputs in scan order</td>
+</tr>
+</tbody>
+</table>
+<h2 id="review-in-a-browser-with-an-ai-assistant-or-in-ci">Review in a browser, with an AI assistant or in CI</h2>
+<ul>
+<li>Open <code>reports/overview.html</code> for input statuses and Findings. Use
+<code>reports/model.html</code> to inspect the associated model and evidence references.</li>
+<li>Give an AI assistant the derived JSON summary and model report. Ask it to
+cite input positions, digests and Finding references from the same saved
+evidence and to preserve unknowns in its answer.</li>
+<li>In CI, check the command’s exit status before reading the JSON. For the fixed
+demo, check <code>counts.assessed == 6</code>, <code>counts.unknown == 1</code> and
+<code>counts.observations == 7</code> in <code>scan-summary.json</code>, and <code>finding_count == 7</code>
+in the CLI outcome. Match input positions and digests to the model report
+when checking the corresponding Findings. Apply your own policy to the
+reported unknowns and Findings in the saved review.</li>
+</ul>
+<h2 id="show-how-ci-can-compare-two-observations">Show how CI can compare two observations</h2>
+<p>Use input 02 as the baseline and input 01 as the candidate. The comparison
+records the change from a same-origin redirect to an HTTPS downgrade.
+Run the command below, then open <code>reports/comparison.html</code> in the demo directory
+to see the two observations side by side.
+The input digests in the comparison match the overview’s <strong>Evidence</strong> section.</p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>1337 response compare-posture artifacts/saved-web-demo/inputs/02.json <span class="se">\</span>
+  artifacts/saved-web-demo/inputs/01.json <span class="se">\</span>
+  <span class="nt">--output-html</span> artifacts/saved-web-demo/reports/comparison.html <span class="nt">--json</span>
+</code></pre></div></div>
+<p>Inputs 06 and 07 both designate sensitive responses. Compare the public-cache
+example with the no-store example to see the missing no-store and explicit
+shared-cache observations change from Yes to No.</p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>1337 response compare-posture artifacts/saved-web-demo/inputs/06.json <span class="se">\</span>
+  artifacts/saved-web-demo/inputs/07.json <span class="se">\</span>
+  <span class="nt">--output-html</span> artifacts/saved-web-demo/reports/cache-comparison.html <span class="nt">--json</span>
+</code></pre></div></div>
+<p>CI receives the same JSON result with or without the HTML option. Use a new
+filename in an existing directory for each report.</p>
+<p>Reopen the demo workspace or export its saved model again from the saved model. Copy the complete <code>workspace/</code> directory to move the model and
+evidence together. Use a new filename for the export.</p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>1337 workspace open artifacts/saved-web-demo/workspace <span class="nt">--json</span>
+1337 report <span class="nb">export </span>artifacts/saved-web-demo/workspace <span class="nt">--format</span> json <span class="se">\</span>
+  <span class="nt">--output</span> artifacts/saved-web-demo/reports/reopened-model.json <span class="nt">--json</span>
+</code></pre></div></div>
+
+</article>
+
+    </main>
+  </body>
+</html>

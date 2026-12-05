@@ -41,8 +41,10 @@ Canonical repository language is English:
 - API names;
 - machine-readable identifiers.
 
-Localization resources are the only normal exception. Canonical commands and APIs remain English.
-Python docstrings and comments are English in both production code and tests.
+English is the default and canonical language for the project, including ADRs,
+documentation, and code comments. Russian is the supported adaptive translation
+of public UI, documentation, and release materials. Canonical commands and APIs
+remain English. Python docstrings and comments are English in production code and tests.
 
 ## 3. Branching, project tracking, and release flow
 

@@ -1,8 +1,8 @@
 # fuzzy1337.sbom_commands
 
 The installed CLI and interactive shell expose Experimental contract-version-one
-`sbom import spdx-graph`, `sbom import cyclonedx` and the verified read-only
-`sbom image` view. This module
+`sbom import spdx-graph`, `sbom import cyclonedx-1.5`, `sbom import cyclonedx`,
+`sbom import cyclonedx-1.7`, and the read-only `sbom image` view. This module
 is their Internal implementation. All classes,
 functions, methods and helpers, including `SbomParser`, `RunSbomCommands`,
 `SbomFailure`, `SbomArgumentParser`, `SbomEvidenceStore`, `SbomPath`,
@@ -31,11 +31,10 @@ exports suitable for retention.
 
 CycloneDX file mode additionally requires a lowercase `--expected-sha256` of
 the complete original file. Its pin grammar validates before source reads, and
-its digest must match before evidence publication. The unchanged finite SDK
-admits only its existing CycloneDX 1.6 inventory; no wider schema, license policy
-or file/layer attribution is inferred. Its profile-tagged original read fact is
-created only by that actual product operation. Repeated scalar flags and option
-abbreviations are refused in this new profile.
+its digest must match before evidence publication. Each CycloneDX command selects
+an explicit inventory profile. The profile-tagged original read fact records the
+actual product operation. Repeated scalar flags and option abbreviations are
+refused.
 
 Retained mode requires `--evidence` naming the exact original acquisition
 manifest, independently bound to a known `sbom-import-source` custody observation.
@@ -83,11 +82,11 @@ Core/SDK schema change. The existing flat SPDX and graph SDK contracts remain
 unchanged.
 
 The read-only image route accepts an optional explicit `--license-policy ID`
-with repeated `--allow-license`/`--deny-license` atoms. The selected finite policy
-profile matches original owned SPDX graph assertions only, keeping their exact
-source/image/alias references and declared/concluded roles separate. It creates
-no compliance or aggregated package/image verdict. Invalid policy is refused
-before saved owners are read; default output remains unchanged without policy.
+with repeated `--allow-license`/`--deny-license` atoms. Policy output keeps
+original owned SPDX graph assertions and CycloneDX 1.6 and 1.7 license
+occurrences separate and preserves their source and image attribution. It
+reports each occurrence's policy outcome independently. CycloneDX 1.5 is
+an inventory profile. Invalid policy is refused before saved owners are read.
 
 See [Owned SPDX graph import](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_IMPORT.md)
 and [ADR 0082](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0082-owned-offline-spdx-graph-import.md).

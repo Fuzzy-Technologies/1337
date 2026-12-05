@@ -25,6 +25,9 @@ from fuzzy1337.functional_metrics import (
     ScenarioOracle,
     SerializeReport,
 )
+from tools import functional_coverage
+from tools.functional_coverage import BuildCoverage, BuildProfileInventory, CoverageSource
+from tools.functional_coverage import Main as CoverageMain
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/compare_functional_reports.py"
@@ -38,6 +41,7 @@ SCANNER = "native.web-check"
 PROFILE = "owned.synthetic.v1"
 BEFORE = comparison.Selection("baseline-1", PROFILE)
 AFTER = comparison.Selection("candidate-2", PROFILE)
+COVERAGE_COMMAND = (sys.executable, "-m", "tools.functional_coverage")
 
 
 def Oracle(**changes):
@@ -71,6 +75,444 @@ def Compare(before_oracle, after_oracle, before_run, after_run, *, after=AFTER):
     left = Report((before_oracle,), (before_run,) if before_run else ())
     right = Report((after_oracle,), (after_run,) if after_run else ())
     return comparison.CompareReports(left, right, SCANNER, BEFORE, after)["scenarios"][0]
+
+
+def CoverageFixture():
+    """Build a small inert catalog and independently selected saved records."""
+
+    exposed = Oracle(identifier="owned.exposed", checks=(
+        OracleCheck("marker", "marker", True),
+        OracleCheck("other", "other", None, applicable=False),
+    ))
+    fixed = replace(exposed, identifier="owned.fixed",
+                    checks=(OracleCheck("marker", "marker", False),))
+    decoy = replace(fixed, identifier="owned.decoy")
+    broken = replace(fixed, identifier="owned.broken")
+    unknown = replace(exposed, identifier="owned.unknown", complete=False,
+                      checks=(OracleCheck("marker", "marker", None),))
+    missing = replace(exposed, identifier="planned.case", target_pack="planned")
+    catalog = Report((exposed, fixed, decoy, broken, unknown, missing), ())
+    native = Report((exposed, fixed, decoy, broken, unknown, missing), (
+        Run(BEFORE, ("marker", "other"), scenario_id=exposed.identifier),
+        Run(BEFORE, scenario_id=fixed.identifier),
+        Run(BEFORE, ("partial",), scenario_id=broken.identifier, status=RunStatus.CRASHED),
+        Run(BEFORE, scenario_id=unknown.identifier),
+    ))
+    providerId = "provider.probe"
+    provider = Report((exposed, fixed, decoy, broken), (
+        Run(BEFORE, ("marker",), scanner_id=providerId, scenario_id=decoy.identifier),
+        Run(BEFORE, scanner_id=providerId, scenario_id=broken.identifier,
+            status=RunStatus.TIMED_OUT),
+    ))
+
+    return catalog, native, provider, providerId
+
+
+def test_CoverageCliSeparatesSelectedTracksAndPreservesOriginalBytes(tmp_path):
+    """Run the saved-report CLI on inert records and retain every evidence boundary."""
+
+    catalog, native, provider, providerId = CoverageFixture()
+    sources = {"catalog": catalog, "native": native, "provider": provider}
+
+    for name, source in sources.items():
+        (tmp_path / name).write_bytes(source)
+
+    nativeArgs = ["--selection", str(tmp_path / "native"), "native", SCANNER,
+                  BEFORE.release_id, PROFILE]
+    providerArgs = ["--selection", str(tmp_path / "provider"), "provider", providerId,
+                    BEFORE.release_id, PROFILE]
+    invocation = [*COVERAGE_COMMAND, str(tmp_path / "catalog")]
+    process = subprocess.run(invocation + providerArgs + nativeArgs,
+                             capture_output=True, check=True)
+    reversedProcess = subprocess.run(invocation + nativeArgs + providerArgs,
+                                     capture_output=True, check=True)
+    result = json.loads(process.stdout)
+    nativeTrack, providerTrack = result["selections"]
+    nativeCases = {item["scenario_id"]: item for item in nativeTrack["scenarios"]}
+    providerCases = {item["scenario_id"]: item for item in providerTrack["scenarios"]}
+    exposedResult = nativeCases["owned.exposed"]
+
+    assert process.stdout == reversedProcess.stdout, "Selection order must not affect output."
+    assert result["acceptance_verified"] is False, "Synthetic records cannot verify acceptance."
+    assert result["catalog_sha256"] == hashlib.sha256(catalog).hexdigest(), "Bind catalog bytes."
+    assert [item["declared_track"] for item in result["selections"]] == ["native", "provider"], (
+        "Native and provider tracks require separate output."
+    )
+    assert nativeTrack["report_sha256"] == hashlib.sha256(native).hexdigest(), "Bind native bytes."
+    assert providerTrack["report_sha256"] == hashlib.sha256(provider).hexdigest(), "Bind provider."
+    assert exposedResult["finite_counts"] == {"tp": 1, "fp": 0, "fn": 0, "tn": 0}, (
+        "Score only the finite expected positive."
+    )
+    assert exposedResult["detected_checks"] == ["marker", "other"], "Keep saved observations."
+    assert exposedResult["unexpected_detections"] == ["other"], "Keep the out-of-oracle result."
+    assert {check["identifier"]: check["detected"] for check in exposedResult["checks"]} == {
+        "marker": True, "other": None,
+    }, "Only an applicable check can have a coverage detection."
+    assert exposedResult["retained_evidence"]["missing_roles"] == ["stderr"], (
+        "Evidence retention has its own field independent of scoring eligibility."
+    )
+    assert nativeCases["owned.fixed"]["finite_counts"]["tn"] == 1, "Preserve the fixed control."
+    assert nativeCases["owned.decoy"]["run_state"] == "not-run", "Provider work is not native work."
+    assert providerCases["owned.decoy"]["finite_counts"]["fp"] == 1, "Preserve provider decoy FP."
+    assert nativeCases["owned.broken"]["run_state"] == "crashed", "Preserve a broken target run."
+    assert nativeCases["owned.broken"]["detected_checks"] == ["partial"], "Preserve observations."
+    assert nativeCases["owned.broken"]["checks"][0]["detected"] is None, "Keep absence unknown."
+    assert providerCases["owned.broken"]["run_state"] == "timed-out", "Preserve provider timeout."
+    assert providerCases["owned.broken"]["finite_counts"] is None, "Timeout is not a true negative."
+    assert nativeCases["owned.unknown"]["score_reason"] == "incomplete-oracle", "Keep oracle state."
+    assert nativeCases["owned.unknown"]["checks"][0]["detected"] is None, "Keep unknown detection."
+    assert nativeCases["planned.case"]["run_state"] == "not-run", "Preserve planned coverage."
+    assert providerCases["planned.case"]["oracle_state"] == "absent-scenario", "Mark absence."
+    assert providerCases["planned.case"]["run_state"] == "unknown", "No declaration means unknown."
+    assert b"original\\n" not in process.stdout, "Coverage must omit raw evidence contents."
+    assert all((tmp_path / name).read_bytes() == source for name, source in sources.items()), (
+        "Original report bytes must remain intact."
+    )
+
+
+@pytest.mark.parametrize(("change", "state"), [
+    ({"target_version": "2"}, "target-mismatch"),
+    ({"provenance": "other"}, "oracle-mismatch"),
+])
+def test_CoverageKeepsMismatchedRunEvidenceOutsideCatalogScoring(change, state):
+    """Preserve a saved observation without assigning it to incompatible catalog checks."""
+
+    oracle = Oracle()
+    extra = Oracle(identifier="unlisted.case")
+    catalog = Report((oracle,), ())
+    raw = Report((replace(oracle, **change), extra), (Run(BEFORE, ("positive",)),))
+    source = CoverageSource("native", SCANNER, BEFORE, raw)
+    selection = BuildCoverage(catalog, (source,))["selections"][0]
+    case = selection["scenarios"][0]
+
+    assert case["oracle_state"] == case["score_reason"] == state, "Preserve mismatch reason."
+    assert case["run_state"] == "completed", "Compatibility does not change run state."
+    assert case["detected_checks"] == ["positive"], "Preserve the original source observations."
+    assert case["finite_counts"] is None, "Incompatible runs cannot receive finite counts."
+    assert all(check["detected"] is None for check in case["checks"]), "Do not cross-credit checks."
+    assert selection["unlisted_scenario_ids"] == ["unlisted.case"], "List extra declarations."
+
+
+def test_CoverageValidatesTrackSelectionAndBoundedFileInput(tmp_path, capsys):
+    """Reject contradictory selections and untrusted input without printing source data."""
+
+    catalog, native, _, _ = CoverageFixture()
+    source = CoverageSource("native", SCANNER, BEFORE, native)
+
+    with pytest.raises(ValueError, match="duplicate"):
+        BuildCoverage(catalog, (source, source))
+
+    with pytest.raises(ValueError, match="conflicting"):
+        BuildCoverage(catalog, (source, replace(source, declaredTrack="provider")))
+
+    with pytest.raises(ValueError, match="unsupported"):
+        replace(source, declaredTrack="invalid")
+
+    with pytest.raises(ValueError, match="no scenarios"):
+        BuildCoverage(Report((), ()), (source,))
+
+    with pytest.raises(ValueError, match="number of"):
+        BuildCoverage(catalog, ())
+
+    catalogPath = tmp_path / "catalog"
+    catalogPath.write_bytes(catalog)
+    malformed = tmp_path / "malformed"
+    malformed.write_bytes(b'{"private-original": 1}')
+    selection = ["--selection", str(malformed), "native", SCANNER, BEFORE.release_id, PROFILE]
+    invalidExit = CoverageMain([str(catalogPath), *selection])
+    invalid = capsys.readouterr()
+    excessiveExit = CoverageMain([str(catalogPath), *(selection * 9)])
+    excessive = capsys.readouterr()
+
+    assert invalidExit == excessiveExit == 2, "Refuse invalid inputs."
+    assert not invalid.out and not excessive.out, "Refusals must leave stdout empty."
+    assert "private-original" not in invalid.err, "Refusals must omit contents."
+    assert str(malformed) not in invalid.err, "Refusals must omit paths."
+
+
+def test_CoverageInventoryUsesVersionedSourceAndOriginalHistoricalSelection(capsys):
+    """Exercise the inventory CLI against the actual checked-in target and archive declarations."""
+
+    inventory = BuildProfileInventory(ROOT)
+    profiles = {item["profile_id"]: item for item in inventory["profiles"]}
+    native = profiles["native.prometheus-juice-shop.v1"]
+    provider = profiles["provider.nuclei-governed-juice-shop.v1"]
+    caseSource = ROOT / native["oracle_source"]
+    nativeGit = profiles["native.git-head-exposure.v1"]
+    directory = profiles["native.directory-index.v1"]
+    broken = next(case for case in directory["cases"] if case["case_id"] == "truncated")
+    cohort = inventory["historical_cohorts"][native["cohort"]]
+    guide = (ROOT / cohort["replay_guide"].split("#", 1)[0]).read_text(encoding="utf-8")
+    assert CoverageMain(["--inventory"]) == 0, "The checkout inventory must be readable."
+    captured = capsys.readouterr()
+
+    assert captured.out == SerializeReport(inventory), "Expose the generated inventory."
+    assert inventory["acceptance_verified"] is False, "Historical references do not verify bytes."
+    assert all((ROOT / entry["limits_source"]).is_file() for entry in profiles.values()), (
+        "Every registered profile must have a checked-in scope and limits reference."
+    )
+    assert native["cohort_track"] == "native-engine", "Preserve the accepted original native track."
+    assert provider["cohort_track"] == "whole1337", "Keep original provider mode separate."
+    assert native["oracle_sha256"] == hashlib.sha256(caseSource.read_bytes()).hexdigest(), (
+        "Bind the inventory to the original bytes of the versioned benchmark oracle."
+    )
+    assert native["cases"] == provider["cases"], "Use one known oracle for both benchmark tracks."
+    assert all(str(cohort[field]) in guide for field in (
+        "workflow_run_id", "workflow_job_id", "artifact_id", "artifact_sha256", "head", "tree",
+    )), "The inventory must select the documented original archive and exact source tree."
+    assert {case["case_id"]: case["expected_match"] for case in nativeGit["cases"]} == {
+        "git-exposed": True, "git-fixed": False, "git-decoy": False, "git-redirect": False,
+    }, "Keep positive, fixed, decoy and redirect declarations separate."
+    assert broken["expected_assessed"] is False and broken["expected_match"] is None, (
+        "A broken directory target is not an expected negative."
+    )
+    planned = {pack["target_pack"]: pack["native_run_state"] for pack in inventory["planned_packs"]}
+    assert planned == {
+        "external.webgoat": "not-run", "external.crapi": "not-run",
+        "external.owasp-benchmark": "unknown",
+    }, "Keep deferred applications and the separate evaluation explicit."
+
+
+@pytest.mark.parametrize("observations", [
+    pytest.param([], id="empty-group"),
+    pytest.param([{"case": "unselected", "family": "other"}], id="empty-filtered-family"),
+])
+def test_CoverageInventoryRefusesPartialOracleSelections(
+    tmp_path, monkeypatch, capsys, observations,
+):
+    """Keep a profile incomplete whenever a declared selector loses all its cases."""
+
+    monkeypatch.setattr(functional_coverage, "__file__",
+                        str(tmp_path / "tools/functional_coverage.py"))
+    labs = tmp_path / "labs"
+    labs.mkdir()
+    oracle = labs / "owned-oracle.json"
+    catalog = {
+        "schema_version": 1,
+        "profiles": [{
+            "profile_id": PROFILE,
+            "track": "contract",
+            "scanner_id": "owned.example",
+            "oracle_source": "labs/owned-oracle.json",
+            "cases": [
+                {"group": "controls", "id_fields": ["case"]},
+                {"group": "observations", "family": "selected", "id_fields": ["case"]},
+            ],
+        }],
+    }
+    (labs / "scope-coverage.v1.json").write_text(json.dumps(catalog), encoding="utf-8")
+    data = {"schema_version": 1, "controls": [{"case": "control"}], "observations": observations}
+    oracle.write_text(json.dumps(data), encoding="utf-8")
+
+    assert CoverageMain(["--inventory"]) == 2, "A matched control cannot hide a missing group."
+    refusal = capsys.readouterr()
+    assert refusal.out == "", "A refused inventory must leave stdout empty."
+    assert refusal.err == "Invalid or unreadable checkout profile catalog.\n", (
+        "A refusal must avoid printing the local oracle contents."
+    )
+
+    data["observations"] = [*observations, {"case": "observed", "family": "selected"}]
+    oracle.write_text(json.dumps(data), encoding="utf-8")
+
+    assert CoverageMain(["--inventory"]) == 0, "Restoring the selected family makes it complete."
+    inventory = json.loads(capsys.readouterr().out)
+    assert [case["case_id"] for case in inventory["profiles"][0]["cases"]] == [
+        "control", "observed",
+    ], "Keep every selected group and exclude unrelated families."
+
+
+def test_CoverageInventoryCliRefusesAnAssessedFailure(tmp_path):
+    """Keep a declared acquisition failure outside completed coverage expectations."""
+
+    toolsPath = tmp_path / "tools"
+    toolsPath.mkdir()
+
+    for name in ("functional_coverage.py", "compare_functional_reports.py"):
+        (toolsPath / name).write_bytes((ROOT / "tools" / name).read_bytes())
+
+    labs = tmp_path / "labs"
+    labs.mkdir()
+    oracle = labs / "owned-oracle.json"
+    catalog = {
+        "schema_version": 1,
+        "profiles": [{
+            "profile_id": PROFILE,
+            "track": "contract",
+            "scanner_id": "owned.example",
+            "oracle_source": "labs/owned-oracle.json",
+            "cases": [{"group": "cases", "id_fields": ["id"], "expectation": "expected_match"}],
+        }],
+    }
+    (labs / "scope-coverage.v1.json").write_text(json.dumps(catalog), encoding="utf-8")
+    failure = {
+        "id": "failed",
+        "expected_match": False,
+        "expected_error": "incomplete-acquisition",
+        "assessed": True,
+    }
+    data = {"schema_version": 1, "cases": [{"id": "control", "expected_match": False}, failure]}
+    oracle.write_text(json.dumps(data), encoding="utf-8")
+
+    refused = subprocess.run([*COVERAGE_COMMAND, "--inventory"], cwd=tmp_path, check=False,
+                             capture_output=True, text=True, timeout=30)
+
+    assert refused.returncode == 2, "A declared error cannot also be an assessed negative."
+    assert refused.stdout == "", "The refusal must leave stdout empty."
+    assert refused.stderr == "Invalid or unreadable checkout profile catalog.\n", (
+        "The refusal must avoid printing the local path or oracle contents."
+    )
+
+    failure["assessed"] = False
+    oracle.write_text(json.dumps(data), encoding="utf-8")
+    accepted = subprocess.run([*COVERAGE_COMMAND, "--inventory"], cwd=tmp_path, check=True,
+                              capture_output=True, text=True, timeout=30)
+    inventory = json.loads(accepted.stdout)
+    control, failed = inventory["profiles"][0]["cases"]
+
+    assert control["expected_assessed"] is True and control["expected_match"] is False, (
+        "Keep the separate assessed control."
+    )
+    assert failed == {
+        "case_id": "failed",
+        "oracle_group": "cases",
+        "expected_assessed": False,
+        "expected_match": None,
+        "expected_error": "incomplete-acquisition",
+    }, "Keep the original declared error and an unknown match."
+
+
+@pytest.mark.parametrize(("track", "scannerId"), [
+    ("native", SCANNER), ("provider", "provider.example"),
+])
+def test_CoverageCliReusesExactSavedReportComparison(tmp_path, capsys, track, scannerId):
+    """Keep ordered saved comparison results and their original evidence boundaries."""
+
+    oracle = Oracle()
+    failed = replace(oracle, identifier="owned.failed")
+    pending = replace(oracle, identifier="owned.pending")
+    absent = replace(oracle, identifier="owned.absent")
+    changed = replace(oracle, identifier="owned.changed")
+    beforeOracles = (oracle, failed, pending, absent, changed)
+    baseline = Report(beforeOracles, tuple(
+        Run(BEFORE, ("positive",), scanner_id=scannerId, scenario_id=entry.identifier)
+        for entry in beforeOracles
+    ))
+    candidate = Report((oracle, failed, pending, replace(changed, target_version="target-v2")), (
+        Run(AFTER, ("negative",), scanner_id=scannerId),
+        Run(AFTER, ("partial",), scanner_id=scannerId, scenario_id=failed.identifier,
+            status=RunStatus.TIMED_OUT, duration_seconds=2.0),
+        Run(AFTER, scanner_id=scannerId, scenario_id=changed.identifier),
+        Run(AFTER, ("positive",), scanner_id="other.scanner", scenario_id=pending.identifier),
+    ))
+    beforePath = tmp_path / "baseline.json"
+    afterPath = tmp_path / "candidate.json"
+    beforePath.write_bytes(baseline)
+    afterPath.write_bytes(candidate)
+    arguments = [
+        "--compare",
+        "--selection", str(beforePath), track, scannerId, BEFORE.release_id, PROFILE,
+        "--selection", str(afterPath), track, scannerId, AFTER.release_id, PROFILE,
+    ]
+    process = subprocess.run(
+        [*COVERAGE_COMMAND, *arguments], capture_output=True, check=True, timeout=30,
+    )
+    result = json.loads(process.stdout)
+    expected = comparison.CompareReports(baseline, candidate, scannerId, BEFORE, AFTER)
+
+    assert result == {
+        "kind": "functional-coverage-comparison",
+        "schema_version": 1,
+        "declared_track": track,
+        "acceptance_verified": False,
+        "comparison": expected,
+    }, "Coverage must preserve the exact comparator result within its declared track."
+    rows = {row["scenario_id"]: row for row in result["comparison"]["scenarios"]}
+    assert rows[oracle.identifier]["state"] == "comparable", "Only the compatible pair is scored."
+    assert rows[oracle.identifier]["candidate"]["finite_counts"] == {
+        "tp": 0, "fp": 1, "fn": 1, "tn": 0,
+    }, "Finite outcomes must come from the original observations."
+    refused = {
+        failed.identifier: ("incomplete-run", "timed-out"),
+        pending.identifier: ("missing-run", "not-run"),
+        absent.identifier: ("missing-scenario", "absent-scenario"),
+        changed.identifier: ("target-mismatch", "completed"),
+    }
+
+    for identifier, (reason, state) in refused.items():
+        row = rows[identifier]
+        assert (row["reason"], row["candidate"]["state"]) == (reason, state), (
+            "Retain the original execution state independently of the compatibility reason."
+        )
+        assert row["baseline"]["finite_counts"] is row["candidate"]["finite_counts"] is None, (
+            "Incompatible or unexecuted pairs must withhold both sides' finite counts."
+        )
+
+    assert rows[failed.identifier]["candidate"]["detected_checks"] == ["partial"], (
+        "Retain actual observations from an incomplete run."
+    )
+    assert rows[pending.identifier]["candidate"]["duration_seconds"] is None, (
+        "A run from a different scanner cannot supply a duration for the selected scanner."
+    )
+    assert b"original\\n" not in process.stdout, "Comparison must omit raw evidence contents."
+    assert beforePath.read_bytes() == baseline and afterPath.read_bytes() == candidate, (
+        "Original reports must remain intact."
+    )
+    assert CoverageMain([*arguments[:-1], "owned.other.v1"]) == 0, (
+        "A valid pair can declare incompatible profiles."
+    )
+    profileRows = json.loads(capsys.readouterr().out)["comparison"]["scenarios"]
+    profileCase = next(row for row in profileRows if row["scenario_id"] == oracle.identifier)
+    assert profileCase["reason"] == "profile-mismatch", "Keep the comparator's profile decision."
+    assert profileCase["candidate"]["finite_counts"] is None, "Never score a profile mismatch."
+
+
+@pytest.mark.parametrize(("track", "scannerId", "candidate"), [
+    pytest.param("provider", SCANNER, "valid", id="cross-track"),
+    pytest.param("native", "other.scanner", "valid", id="cross-scanner"),
+    pytest.param("native", SCANNER, "absent", id="missing-file"),
+    pytest.param("native", SCANNER, "invalid", id="malformed-file"),
+])
+def test_CoverageCompareCliRefusesMixedOrUnavailableSources(
+    tmp_path, capsys, track, scannerId, candidate,
+):
+    """Reject invalid pair declarations or sources without emitting comparison measurements."""
+
+    baseline = tmp_path / "baseline.json"
+    baseline.write_bytes(Report((Oracle(),), (Run(BEFORE),)))
+    privatePath = tmp_path / "candidate-original.json"
+
+    if candidate == "valid":
+        privatePath.write_bytes(Report((Oracle(),), (Run(AFTER, scanner_id=scannerId),)))
+
+    elif candidate == "invalid":
+        privatePath.write_bytes(b'{"private-original": 1}')
+
+    status = CoverageMain([
+        "--compare",
+        "--selection", str(baseline), "native", SCANNER, BEFORE.release_id, PROFILE,
+        "--selection", str(privatePath), track, scannerId, AFTER.release_id, PROFILE,
+    ])
+    captured = capsys.readouterr()
+
+    assert status == 2 and not captured.out, "Refusals must leave stdout empty."
+    assert "coverage comparison" in captured.err, "Identify the refused comparison mode."
+    assert str(privatePath) not in captured.err, "Refusal must omit local paths."
+    assert "private-original" not in captured.err, "Refusal must omit source contents."
+
+
+@pytest.mark.parametrize(("count", "unexpected"), [
+    (1, []), (3, []), (2, ["catalog.json"]), (2, ["--inventory"]),
+])
+def test_CoverageCompareRequiresAnExplicitPairWithoutCatalog(capsys, count, unexpected):
+    """Refuse one-file comparisons, mixed modes and ambiguity about an external catalog."""
+
+    selection = ["--selection", "report.json", "native", SCANNER, BEFORE.release_id, PROFILE]
+    with pytest.raises(SystemExit) as error:
+        CoverageMain(["--compare", *unexpected, *(selection * count)])
+
+    captured = capsys.readouterr()
+    assert error.value.code == 2 and not captured.out, "Invalid mode must leave stdout empty."
+    assert "--compare" in captured.err, "Identify the invalid comparison argument."
 
 
 def test_FiniteComparisonKeepsMissesAndFalsePositivesSeparateFromAnomalies():

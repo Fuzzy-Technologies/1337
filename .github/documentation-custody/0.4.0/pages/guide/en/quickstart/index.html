@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta name="keywords" content="1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies" />
+
+    <meta property="og:title" content="Quickstart" />
+    <meta property="og:description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fuzzy-technologies.com/1337/guide/en/quickstart/" />
+    <meta property="og:site_name" content="1337 Security Workbench" />
+    
+    <meta property="og:locale" content="en_US" />
+    
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="canonical" href="https://fuzzy-technologies.com/1337/guide/en/quickstart/" />
+    
+      
+    <link rel="alternate" hreflang="en" href="https://fuzzy-technologies.com/1337/guide/en/quickstart/" />
+    <link rel="alternate" hreflang="ru" href="https://fuzzy-technologies.com/1337/guide/ru/quickstart/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://fuzzy-technologies.com/1337/guide/zh-cn/quickstart/" />
+    <link rel="alternate" hreflang="x-default" href="https://fuzzy-technologies.com/1337/guide/en/quickstart/" />
+      
+    
+    <link rel="stylesheet" href="/1337/static/style.css" />
+    <link id="light-palette" rel="stylesheet" href="/1337/static/light.css" media="(prefers-color-scheme: light)" />
+    <script defer src="/1337/static/main.js"></script>
+    <title>Quickstart</title>
+  </head>
+  <body>
+    <nav aria-label="API reference and appearance" class="documentation-links">
+      <a href="/1337/api/latest/en/">API EN</a>
+      <a href="/1337/api/latest/ru/">API RU</a>
+      <a href="/1337/api/latest/zh-cn/">API 简中</a>
+      <label class="theme-toggle" title="Light theme" hidden>
+        <input id="light-theme" type="checkbox" aria-label="Light theme" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
+    </nav>
+    <main>
+      
+
+<nav class="guide-nav" aria-label="Guide navigation">
+  <a href="/1337/">1337 Security Workbench</a> ·
+  <a href="/1337/guide/en/">Operator guide</a>
+  
+  <span class="guide-languages">
+    <a lang="en" hreflang="en" href="/1337/guide/en/quickstart/">EN</a> ·
+    <a lang="ru" hreflang="ru" href="/1337/guide/ru/quickstart/">Русский</a> ·
+    <a lang="zh-CN" hreflang="zh-CN" href="/1337/guide/zh-cn/quickstart/">简中</a>
+  </span>
+  
+</nav>
+<article class="guide-content">
+  <h1 id="quickstart">Quickstart</h1>
+<p>Use CPython 3.13 or newer. In PyCharm, open the project terminal in the directory where you want to keep the example.</p>
+<p>Install <a href="https://pypi.org/project/1337/0.4.0/">1337 0.4.0 from PyPI</a> in a new virtual environment. For an older installation, use the <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/quickstart/">0.3.0 quickstart</a>.</p>
+<h2 id="install-a-reviewed-wheel">Install a reviewed wheel</h2>
+<p><strong>Windows (PowerShell or the PyCharm terminal)</strong></p>
+<p>Check that <code>python --version</code> in the terminal shows 3.13 or newer. If you use uv to select the interpreter, run <code>uv venv --seed --python 3.13 .venv-demo</code> instead of the first command.</p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">python</span><span class="w"> </span><span class="nt">-m</span><span class="w"> </span><span class="nx">venv</span><span class="w"> </span><span class="o">.</span><span class="nf">venv-demo</span><span class="w">
+</span><span class="o">.</span><span class="nx">\.venv-demo\Scripts\python.exe</span><span class="w"> </span><span class="nt">-m</span><span class="w"> </span><span class="nx">pip</span><span class="w"> </span><span class="nx">install</span><span class="w"> </span><span class="nx">1337</span><span class="o">==</span><span class="mf">0.4</span><span class="o">.</span><span class="nf">0</span><span class="w">
+</span><span class="o">.</span><span class="n">\.venv-demo\Scripts\python.exe</span><span class="w"> </span><span class="nt">-m</span><span class="w"> </span><span class="nx">fuzzy1337</span><span class="w"> </span><span class="nt">--version</span><span class="w">
+</span></code></pre></div></div>
+<p><strong>Linux or macOS</strong></p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python3.13 <span class="nt">-m</span> venv .venv-demo
+.venv-demo/bin/python <span class="nt">-m</span> pip <span class="nb">install </span><span class="nv">1337</span><span class="o">==</span>0.4.0
+.venv-demo/bin/python <span class="nt">-m</span> fuzzy1337 <span class="nt">--version</span>
+</code></pre></div></div>
+<p>In PyCharm, select the newly created Python executable as the project interpreter.</p>
+<p>The version line should read <code>1337 0.4.0</code>. For a local wheel, obtain the expected SHA-256 independently. Download the wheel and <code>SHA256SUMS</code> from the <a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">release files</a>. Compare the wheel’s SHA-256 with the expected value, then repeat the pip install command above using <code>./1337-0.4.0-py3-none-any.whl</code> in place of <code>1337==0.4.0</code>.</p>
+<h2 id="open-your-first-report">Open your first report</h2>
+<p>In a directory where <code>portal-review</code> does not yet exist, run the bundled example.</p>
+<p><strong>Windows</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="n">\.venv-demo\Scripts\python.exe</span><span class="w"> </span><span class="nt">-m</span><span class="w"> </span><span class="nx">fuzzy1337</span><span class="w"> </span><span class="nx">demo</span><span class="w"> </span><span class="nx">saved-web</span><span class="w"> </span><span class="nx">portal-review</span><span class="w"> </span><span class="nt">--json</span><span class="w">
+</span></code></pre></div></div>
+<p><strong>Linux / macOS</strong></p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>.venv-demo/bin/python <span class="nt">-m</span> fuzzy1337 demo saved-web portal-review <span class="nt">--json</span>
+</code></pre></div></div>
+<p>Open <strong><code>portal-review/reports/overview.html</code></strong> in a browser. The demo reads seven saved inputs. Six can be assessed. Input 5 leaves the cookie’s applicability unknown. Select a finding and match its input number and SHA-256 to <code>scan-summary.json</code>.</p>
+<h2 id="hand-off-the-result">Hand off the result</h2>
+<p>Keep the terminal in the project directory containing <code>.venv-demo</code>. The commands below copy the entire review to a new <code>handed-off-review</code> directory and verify the copy. Choose an unused destination name.</p>
+<p><strong>Windows</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">Copy-Item</span><span class="w"> </span><span class="nt">-Recurse</span><span class="w"> </span><span class="o">.</span><span class="nx">\portal-review</span><span class="w"> </span><span class="o">.</span><span class="nx">\handed-off-review</span><span class="w">
+</span><span class="o">.</span><span class="n">\.venv-demo\Scripts\python.exe</span><span class="w"> </span><span class="nt">-m</span><span class="w"> </span><span class="nx">fuzzy1337</span><span class="w"> </span><span class="nx">workspace</span><span class="w"> </span><span class="nx">open</span><span class="w"> </span><span class="nx">handed-off-review/workspace</span><span class="w"> </span><span class="nt">--json</span><span class="w">
+</span></code></pre></div></div>
+<p><strong>Linux / macOS</strong></p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">cp</span> <span class="nt">-R</span> portal-review handed-off-review
+.venv-demo/bin/python <span class="nt">-m</span> fuzzy1337 workspace open handed-off-review/workspace <span class="nt">--json</span>
+</code></pre></div></div>
+<p><a href="../saved-web/">Walk through the seven examples</a> or <a href="../reports/">export a fresh report</a>.</p>
+
+</article>
+
+    </main>
+  </body>
+</html>

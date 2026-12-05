@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta name="keywords" content="1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies" />
+
+    <meta property="og:title" content="在 CI 中核验已保存的结果" />
+    <meta property="og:description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fuzzy-technologies.com/1337/guide/zh-cn/ci/" />
+    <meta property="og:site_name" content="1337 Security Workbench" />
+    
+    <meta property="og:locale" content="zh_CN" />
+    
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="canonical" href="https://fuzzy-technologies.com/1337/guide/zh-cn/ci/" />
+    
+      
+    <link rel="alternate" hreflang="en" href="https://fuzzy-technologies.com/1337/guide/en/ci/" />
+    <link rel="alternate" hreflang="ru" href="https://fuzzy-technologies.com/1337/guide/ru/ci/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://fuzzy-technologies.com/1337/guide/zh-cn/ci/" />
+    <link rel="alternate" hreflang="x-default" href="https://fuzzy-technologies.com/1337/guide/en/ci/" />
+      
+    
+    <link rel="stylesheet" href="/1337/static/style.css" />
+    <link id="light-palette" rel="stylesheet" href="/1337/static/light.css" media="(prefers-color-scheme: light)" />
+    <script defer src="/1337/static/main.js"></script>
+    <title>在 CI 中核验已保存的结果</title>
+  </head>
+  <body>
+    <nav aria-label="API 参考与外观" class="documentation-links">
+      <a href="/1337/api/latest/en/">API EN</a>
+      <a href="/1337/api/latest/ru/">API RU</a>
+      <a href="/1337/api/latest/zh-cn/">API 简中</a>
+      <label class="theme-toggle" title="浅色主题" hidden>
+        <input id="light-theme" type="checkbox" aria-label="浅色主题" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
+    </nav>
+    <main>
+      
+
+<nav class="guide-nav" aria-label="指南导航">
+  <a href="/1337/zh-cn/">1337 Security Workbench</a> ·
+  <a href="/1337/guide/zh-cn/">使用指南</a>
+  
+  <span class="guide-languages">
+    <a lang="en" hreflang="en" href="/1337/guide/en/ci/">EN</a> ·
+    <a lang="ru" hreflang="ru" href="/1337/guide/ru/ci/">Русский</a> ·
+    <a lang="zh-CN" hreflang="zh-CN" href="/1337/guide/zh-cn/ci/">简中</a>
+  </span>
+  
+</nav>
+<article class="guide-content">
+  <h1 id="ci-">在 CI 中核验已保存的结果</h1>
+<p>从<a href="../quickstart/">快速入门</a>中取得完整的 <code>portal-review/</code> 目录，同时保存生成该目录的命令退出码。这可以区分成功完成的任务和中断后留下的文件。</p>
+<p>在还原该目录后，运行以下命令打开工作区并将模型导出为 JUnit。每次导出都请使用新的文件名。</p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python <span class="nt">-m</span> fuzzy1337 workspace open portal-review/workspace <span class="nt">--json</span>
+python <span class="nt">-m</span> fuzzy1337 report <span class="nb">export </span>portal-review/workspace <span class="nt">--format</span> junit <span class="nt">--output</span> review.junit.xml <span class="nt">--json</span>
+</code></pre></div></div>
+<p>内置示例的 <code>portal-review/scan-summary.json</code> 应包含下列数值。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th align="right">预期值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>counts.assessed</code></td>
+<td align="right">6</td>
+</tr>
+<tr>
+<td><code>counts.unknown</code></td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td><code>counts.observations</code></td>
+<td align="right">7</td>
+</tr>
+</tbody>
+</table>
+<p>可以根据团队的规则分别处理发现和仍未得到评估的记录。<a href="../../en/saved-web/#show-how-ci-can-compare-two-observations">重定向比较示例（英文）</a>展示如何用两份保存的响应生成 JSON 和 HTML，核对结果以及两条记录的摘要。</p>
+<p>如需复用 CI 配置，可用 <a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/examples/ci/github-retained-report/action.yml">GitHub 组合操作（英文）</a>并提供 <code>saved_workspace</code> 和唯一的 <code>report_key</code>，或继承 <a href="https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/examples/ci/gitlab-retained-report.yml">GitLab 作业模板（英文）</a>并设置 <code>F1337_SAVED_WORKSPACE</code>。两份示例均使用已安装的 1337 0.4.0，同时保存 JSON、JUnit 及原始导出回执。</p>
+
+</article>
+
+    </main>
+  </body>
+</html>

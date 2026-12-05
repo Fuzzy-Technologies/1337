@@ -143,6 +143,99 @@ and session credentials need separate runtime handling. Prepared records cannot
 be treated as persistent permission to send traffic. This library introduces no
 workspace or Security Object Model schema, relations, or persisted truth store.
 
+## Review a saved JMeter plan
+
+`1337 report jmeter-plan` reads one explicit digest-pinned UTF-8 JMX original
+with the JMeter 5.6.3 save format. The profile admits one enabled test plan and
+thread group, up to 10 threads, 20 iterations, eight HTTP GET/HEAD samplers and
+200 configured samples. It requires one constant timer, a one-to-30-second
+ramp-up, bounded connection and response timeouts and one literal loopback
+HTTP destination. Only the closed property and component vocabulary in
+[ADR 0175](adr/0175-saved-jmeter-plan-review.md) is supported.
+
+```bash
+1337 report jmeter-plan saved-plan.jmx \
+  --sha256 "${PLAN_SHA256}" --output saved-jmeter-plan-review.json
+```
+
+The report records the selected content digest, declared format version and
+aggregate plan facts. Configured samples are threads × iterations × samplers.
+That count describes the saved plan. A runtime may send a different number of
+requests based on provider behavior and execution outcomes. The JSON omits raw
+plan text, request paths and destinations. `run_completeness` remains
+`not-assessed`. The repository's
+[ten-thread fixture](../tests/contract/fixtures/jmeter_plan.owned.jmx) declares
+40 samples and can be reviewed without installing JMeter.
+
+## Run a JMeter workload against the owned fixture
+
+`1337 report jmeter-run` runs the subset of reviewed JMX plans that select the
+built-in catalog and status fixtures. The route requires the exact original
+SHA-256, an explicit fixture confirmation, the unmodified official Apache
+JMeter 5.6.3 binary `.tgz` archive, and a Java runtime on PATH. The adapter binds
+an available local port for each run. Its effective JMX contains the selected
+sample counts and that private fixture port. A run label and thread ordinal
+identify which test session a fixture request belongs to.
+
+```bash
+1337 --json report jmeter-run saved-plan.jmx \\
+  --sha256 "${PLAN_SHA256}" --provider-archive apache-jmeter-5.6.3.tgz \\
+  --evidence-dir owned-results --output jmeter-run.json --confirm-owned-fixture
+```
+
+Provide an existing directory for content-addressed evidence and a new receipt
+path outside that directory. The receipt binds the input and effective plan
+digests, verified provider, request limit, actual executor termination and
+fixture session counts. It identifies the original native CSV manifest when
+JMeter produces one. Separate local evidence records preserve the exact
+invocation and fixture scope using the same execution provenance. The native
+output has four columns, including the fixture thread name. The separate
+saved-summary route below retains its three-column contract.
+
+The optional timeout accepts one through sixty seconds and defaults to thirty.
+A partial, failed, timed-out or output-limited run exits with status 4.
+Cancellation exits with status 130 and retains original results after stopping Java. The example
+[ten-thread plan](../tests/contract/fixtures/jmeter_plan.owned.jmx) produces 40
+observed samples across ten independent completed fixture sessions. See
+[ADR 0176](adr/0176-owned-jmeter-qa.md) for the execution and evidence boundaries.
+
+Run the opt-in native acceptance with the path to the exact official archive
+in `FUZZY1337_JMETER_563_ARCHIVE`. Use the test environment's installed
+`1337` entry point and run
+`python -m pytest --no-cov tests/integration/test_jmeter_owned_qa_acceptance.py`.
+
+## Review saved JMeter sample metadata
+
+`1337 report jmeter-summary` accepts one explicitly selected, pre-redacted
+JMeter CSV or JTL file. Select comma-separated ASCII data, include the header
+`timeStamp,elapsed,success` in that order, and omit all other columns. The
+profile accepts up to 1 MiB and 10,000 sample rows. A header-only file describes
+zero recorded samples. Timestamp and elapsed fields are nonnegative decimal
+milliseconds. They are bounded at 253402300799999 and 2147483647 respectively.
+The success field is lowercase `true` or `false`. [JMeter field reference](https://jmeter.apache.org/usermanual/listeners.html#csvlogformat)
+
+```bash
+1337 report jmeter-summary saved-results.jtl \
+  --sha256 "${CSV_SHA256}" --jmeter-version 5.6.3 \
+  --plan-sha256 "${PLAN_SHA256}" --declared-outcome partial \
+  --request-limit 100 --output saved-jmeter-summary.json
+```
+
+Supply lowercase SHA-256 digests of the exact selected CSV and original plan.
+The command verifies the selected CSV pin and records its digest and byte size.
+It retains the plan digest, JMeter version, request limit and declared outcome
+as separate operator metadata. The version uses two or three dot-separated
+decimal components of one to five digits. Outcome choices are `completed`, `partial`,
+`cancelled`, `failed` and `unknown`. A publication succeeds with any of these
+declarations. The request limit accepts integers from 1 through 100000.
+
+The derived JSON report preserves source row order, success/failure counts and
+timestamp and elapsed ranges. The sum of sample elapsed times can include
+overlapping samples. Sample counts and timings do not establish HTTP request
+counts, run duration or completion. `run_completeness` remains `not-assessed`.
+The command reads the selected file offline and publishes to a new file without
+clobbering. It accepts no request, session or credential data.
+
 ## Reproducible offline example
 
 [`synthetic-journey.v1.json`](../tests/contract/fixtures/synthetic-journey.v1.json)

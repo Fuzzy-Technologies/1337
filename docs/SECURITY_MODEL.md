@@ -41,9 +41,10 @@ state and remains a separate execution control.
 
 Typed `Relation` values link existing same-workspace objects through
 `RelationKind`: `contains`, `resolves-to`, `has-port`, `hosts-service`, `exposes`,
-`uses-technology`, and `related-to`. They express reported relationships, not proof
-of reachability, exploitability, or authorization. A relation ID uses its kind and
-ordered endpoint IDs; mutable edge attributes do not change identity.
+`uses-technology`, `related-to`, and `deployed-on`. They express reported
+relationships with their own attribution. Reachability, exploitability, and
+authorization require their own contracts and evidence. A relation ID uses its
+kind and ordered endpoint IDs. Mutable edge attributes do not change identity.
 
 `Observation` records are content addressed and retain one attributed fact.
 `ModelProvenance` records hold source/run references, an offset-aware observation
@@ -74,15 +75,34 @@ can query `ModelState.Objects()` or filter by a typed `ObjectKind`. Future TUI,
 graph, domain-profile, and index consumers must query the same snapshot; they must
 not establish another authoritative model.
 
-The generic Asset identity/attributes and typed relationship boundary leave room
-for future domain profiles under [ADR 0011](adr/0011-domain-profiles-for-robotics-and-cyber-physical-systems.md).
-Robotics/CPS objects and graph analysis are not implemented by this foundation.
-New object/relation kinds require an explicit schema/compatibility decision.
-Unknown kind values are rejected rather than silently stored as extensions.
+The generic Asset identity and typed relationship boundary support domain profiles.
+New object and relation kinds require an explicit compatibility decision. Unknown
+kind values are rejected when decoding model records.
 
 [Offline MCP inventory](MCP_INVENTORY.md) uses the existing Service and Asset
 identity families. Its versioned descriptor metadata and snapshot observations
 retain section completeness and verified redacted source context.
+
+## Passive robotics inventory
+
+The [Robotics/CPS inventory profile v1](ROBOTICS_INVENTORY.md) defines the
+Experimental `fuzzy1337.robotics_inventory` Asset roles, directed relation
+kinds and evidence attribution. It retains the same canonical Assets,
+Relations and observations used by IT inventory. Use the existing snapshot
+or an explicit `LensQuery` to read records based on their supplied evidence.
+
+The [synthetic example](examples/robotics_inventory.py) records a robot,
+compute unit and firmware alongside ordinary IT objects. Set `$workspace`
+to a new directory dedicated to the example.
+
+```bash
+1337 workspace create "$workspace" --id robotics-example --name "Synthetic robotics inventory"
+python docs/examples/robotics_inventory.py "$workspace"
+```
+
+The [offline firmware import](FIRMWARE_INVENTORY.md) joins supplied software
+build and firmware declarations to compute units and verifies the retained
+original JSON evidence.
 
 ## Portable persistence
 

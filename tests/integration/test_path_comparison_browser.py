@@ -22,6 +22,37 @@ from tests.e2e.test_path_comparison_cli import Console
 from tests.path_command_helpers import Files
 
 
+def AssertNarrowProofNavigation(page, reportUri):
+    """Verify native proof navigation, keyboard scrolling and narrow reflow with scripts off."""
+
+    from playwright.sync_api import expect
+
+    assert page.evaluate(
+        "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
+    ), "The comparison requires horizontal page scrolling at a 320 pixel viewport."
+    navigation = page.get_by_role("navigation", name="Comparison sections")
+
+    for label in ("Before", "After"):
+        proofId = label.lower() + "-proof"
+        navigation.get_by_role("link", name=label + " proof").press("Enter")
+        page.wait_for_url(reportUri + "#" + proofId)
+        page.keyboard.press("Tab")
+        proof = page.get_by_role("region", name=label + " original proof, UNKNOWN and bounds")
+        assert proof.evaluate("element => document.activeElement === element"), (
+            "The named original proof pane must be reachable immediately after its shortcut."
+        )
+        scrollEnd = proof.evaluate("element => element.scrollHeight - element.clientHeight")
+        assert scrollEnd > 0, "The original proof fixture must overflow its labelled viewport."
+        page.keyboard.press("End")
+        expect(proof).to_have_js_property("scrollTop", scrollEnd)
+
+    navigation.get_by_role("link", name="Downloads").press("Enter")
+    page.wait_for_url(reportUri + "#comparison-downloads")
+    assert page.get_by_role("heading", name="Downloads").evaluate(
+        "element => document.activeElement === element"
+    ), "The downloads shortcut must also move keyboard focus."
+
+
 def test_RequiredActualChromiumRendersStaticPairProofDownloadsAndNoScript(tmp_path):
     """Use genuine original-source Console output; absent browser prerequisites are not PASS."""
 
@@ -128,7 +159,8 @@ def test_RequiredActualChromiumRendersStaticPairProofDownloadsAndNoScript(tmp_pa
         output.mkdir(exist_ok=True)
         (output / "path-comparison.html").write_text(rendered.stdout, encoding="utf-8")
         page.screenshot(path=str(output / "path-comparison.png"), full_page=True)
-        noScriptContext = browser.new_context(java_script_enabled=False)
+        noScriptContext = browser.new_context(java_script_enabled=False,
+                                              viewport={"width": 320, "height": 720})
         static = noScriptContext.new_page()
         static.goto(artifact.as_uri(), wait_until="load")
         assert static.locator("img").evaluate_all(
@@ -142,6 +174,7 @@ def test_RequiredActualChromiumRendersStaticPairProofDownloadsAndNoScript(tmp_pa
         ), (
             "Script-disabled presentation lost its readable original focus states."
         )
+        AssertNarrowProofNavigation(static, artifact.as_uri())
         facts["focus_states"] = focusStates
         facts["proof_json_indentation"] = 2
         facts["no_script_readable"] = True

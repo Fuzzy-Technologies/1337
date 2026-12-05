@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta name="keywords" content="1337 Security Workbench, cybersecurity, security workstation, AI security, AI security agent runtime, penetration testing, security automation, attack graph, attack path, reachability analysis, evidence-first security, Fuzzy Technologies" />
+
+    <meta property="og:title" content="快速入门" />
+    <meta property="og:description" content="1337 Security Workbench by Fuzzy Technologies — an open, local-first security workbench for penetration testing, investigations, and security engineering, built around a live Security Object Model and modular tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fuzzy-technologies.com/1337/guide/zh-cn/quickstart/" />
+    <meta property="og:site_name" content="1337 Security Workbench" />
+    
+    <meta property="og:locale" content="zh_CN" />
+    
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="canonical" href="https://fuzzy-technologies.com/1337/guide/zh-cn/quickstart/" />
+    
+      
+    <link rel="alternate" hreflang="en" href="https://fuzzy-technologies.com/1337/guide/en/quickstart/" />
+    <link rel="alternate" hreflang="ru" href="https://fuzzy-technologies.com/1337/guide/ru/quickstart/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://fuzzy-technologies.com/1337/guide/zh-cn/quickstart/" />
+    <link rel="alternate" hreflang="x-default" href="https://fuzzy-technologies.com/1337/guide/en/quickstart/" />
+      
+    
+    <link rel="stylesheet" href="/1337/static/style.css" />
+    <link id="light-palette" rel="stylesheet" href="/1337/static/light.css" media="(prefers-color-scheme: light)" />
+    <script defer src="/1337/static/main.js"></script>
+    <title>快速入门</title>
+  </head>
+  <body>
+    <nav aria-label="API 参考与外观" class="documentation-links">
+      <a href="/1337/api/latest/en/">API EN</a>
+      <a href="/1337/api/latest/ru/">API RU</a>
+      <a href="/1337/api/latest/zh-cn/">API 简中</a>
+      <label class="theme-toggle" title="浅色主题" hidden>
+        <input id="light-theme" type="checkbox" aria-label="浅色主题" autocomplete="off" />
+        <span aria-hidden="true">☾</span><span aria-hidden="true">☀︎</span>
+      </label>
+    </nav>
+    <main>
+      
+
+<nav class="guide-nav" aria-label="指南导航">
+  <a href="/1337/zh-cn/">1337 Security Workbench</a> ·
+  <a href="/1337/guide/zh-cn/">使用指南</a>
+  
+  <span class="guide-languages">
+    <a lang="en" hreflang="en" href="/1337/guide/en/quickstart/">EN</a> ·
+    <a lang="ru" hreflang="ru" href="/1337/guide/ru/quickstart/">Русский</a> ·
+    <a lang="zh-CN" hreflang="zh-CN" href="/1337/guide/zh-cn/quickstart/">简中</a>
+  </span>
+  
+</nav>
+<article class="guide-content">
+  <h1 id="section">快速入门</h1>
+<p>需要 CPython 3.13 或更高版本。在 PyCharm 中，进入用于保存示例的目录并打开项目终端。</p>
+<p>在新的虚拟环境中安装 <a href="https://pypi.org/project/1337/0.4.0/">PyPI 上的 1337 0.4.0</a>。如果使用较早的版本，请参阅 <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/zh-cn/quickstart/">0.3.0 快速入门</a>。</p>
+<h2 id="section-1">安装并核对版本</h2>
+<p><strong>Windows（PowerShell 或 PyCharm 终端）</strong></p>
+<p>请先在终端运行 <code>python --version</code>，确认该命令使用 3.13 或更高版本。通过 uv 选择解释器时，可将第一条命令替换为 <code>uv venv --seed --python 3.13 .venv-demo</code>。</p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">python</span><span class="w"> </span><span class="nt">-m</span><span class="w"> </span><span class="nx">venv</span><span class="w"> </span><span class="o">.</span><span class="nf">venv-demo</span><span class="w">
+</span><span class="o">.</span><span class="nx">\.venv-demo\Scripts\python.exe</span><span class="w"> </span><span class="nt">-m</span><span class="w"> </span><span class="nx">pip</span><span class="w"> </span><span class="nx">install</span><span class="w"> </span><span class="nx">1337</span><span class="o">==</span><span class="mf">0.4</span><span class="o">.</span><span class="nf">0</span><span class="w">
+</span><span class="o">.</span><span class="n">\.venv-demo\Scripts\python.exe</span><span class="w"> </span><span class="nt">-m</span><span class="w"> </span><span class="nx">fuzzy1337</span><span class="w"> </span><span class="nt">--version</span><span class="w">
+</span></code></pre></div></div>
+<p><strong>Linux 或 macOS</strong></p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python3.13 <span class="nt">-m</span> venv .venv-demo
+.venv-demo/bin/python <span class="nt">-m</span> pip <span class="nb">install </span><span class="nv">1337</span><span class="o">==</span>0.4.0
+.venv-demo/bin/python <span class="nt">-m</span> fuzzy1337 <span class="nt">--version</span>
+</code></pre></div></div>
+<p>在 PyCharm 中将刚创建的 <code>python.exe</code> 或 <code>bin/python</code> 设为项目解释器。</p>
+<p>版本命令应输出 <code>1337 0.4.0</code>。如需使用本地 wheel，请使用附有独立 SHA-256 校验值的 wheel。可从<a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">发布文件</a>下载 wheel 和 <code>SHA256SUMS</code>，核对 SHA-256 后，重新运行上述安装命令，将 <code>1337==0.4.0</code> 替换为 <code>./1337-0.4.0-py3-none-any.whl</code>。</p>
+<h2 id="section-2">打开第一份报告</h2>
+<p>在尚无 <code>portal-review</code> 子目录的位置运行内置示例。</p>
+<p><strong>Windows</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="n">\.venv-demo\Scripts\python.exe</span><span class="w"> </span><span class="nt">-m</span><span class="w"> </span><span class="nx">fuzzy1337</span><span class="w"> </span><span class="nx">demo</span><span class="w"> </span><span class="nx">saved-web</span><span class="w"> </span><span class="nx">portal-review</span><span class="w"> </span><span class="nt">--json</span><span class="w">
+</span></code></pre></div></div>
+<p><strong>Linux / macOS</strong></p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>.venv-demo/bin/python <span class="nt">-m</span> fuzzy1337 demo saved-web portal-review <span class="nt">--json</span>
+</code></pre></div></div>
+<p>用浏览器打开 <strong><code>portal-review/reports/overview.html</code></strong>。七条已保存的输入中有六条可评估。第 5 条记录缺少判断该 Cookie 是否适用的信息，因此结果为未知。选择一条发现，将其输入编号和 SHA-256 与 <code>scan-summary.json</code> 中的记录核对。</p>
+<h2 id="section-3">交接工作区</h2>
+<p>请留在创建了 <code>.venv-demo</code> 的项目目录中。以下命令将整个评估复制到新的 <code>handed-off-review</code> 目录，并验证副本中的工作区。请选择尚未使用的目录名。</p>
+<p><strong>Windows</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">Copy-Item</span><span class="w"> </span><span class="nt">-Recurse</span><span class="w"> </span><span class="o">.</span><span class="nx">\portal-review</span><span class="w"> </span><span class="o">.</span><span class="nx">\handed-off-review</span><span class="w">
+</span><span class="o">.</span><span class="n">\.venv-demo\Scripts\python.exe</span><span class="w"> </span><span class="nt">-m</span><span class="w"> </span><span class="nx">fuzzy1337</span><span class="w"> </span><span class="nx">workspace</span><span class="w"> </span><span class="nx">open</span><span class="w"> </span><span class="nx">handed-off-review/workspace</span><span class="w"> </span><span class="nt">--json</span><span class="w">
+</span></code></pre></div></div>
+<p><strong>Linux / macOS</strong></p>
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">cp</span> <span class="nt">-R</span> portal-review handed-off-review
+.venv-demo/bin/python <span class="nt">-m</span> fuzzy1337 workspace open handed-off-review/workspace <span class="nt">--json</span>
+</code></pre></div></div>
+<p><a href="../../en/saved-web/">逐条阅读示例（英文）</a> · <a href="../../en/reports/">导出报告（英文）</a></p>
+
+</article>
+
+    </main>
+  </body>
+</html>

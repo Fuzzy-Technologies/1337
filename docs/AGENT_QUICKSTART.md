@@ -32,13 +32,11 @@ its exit status and the JSON and SARIF reports from the same saved model.
 
 ## Give an agent the bounded task
 
-Read the prompt for [English](i18n/agent-onboarding/en.md),
-[Russian](i18n/agent-onboarding/ru.md), or
-[Simplified Chinese](i18n/agent-onboarding/zh-cn.md) from the same checkout.
-Copy its single text block into a supported CLI-capable agent. The Russian and
-Chinese resources are visibly marked translation drafts; the English source is
-canonical. They do not change the API site's marked English fallback or claim
-approved translated coverage. Source/content digests and draft states are retained
+Read the [English prompt](i18n/agent-onboarding/en.md) or its
+[Russian adaptation](i18n/agent-onboarding/ru.md) from the same checkout.
+Copy its single text block into a supported CLI-capable agent. The English
+source is canonical. The Russian prompt is marked as a translation draft.
+Source and content digests and the draft state are retained
 in the [prompt inventory](i18n/agent-onboarding/units.toml).
 
 An agent must collect the requested targets, exclusions, assessment authority,
@@ -129,7 +127,7 @@ Release validation distinguishes actual supported-agent walkthroughs, installed
 artifact checks, target-platform CI runs and localization review states.
 A prompt or local rehearsal alone does not establish all those outcomes.
 See the [CI quickstart](CI_QUICKSTART.md#acceptance-evidence) for the honest
-execution boundary. RU/zh-cn resources remain explicitly marked drafts until
+execution boundary. The Russian prompt remains explicitly marked as a draft until
 editorial and technical review provenance is recorded for their exact digests.
 
 After the first discovery, the installed core can also produce a useful

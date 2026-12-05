@@ -8,6 +8,333 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 118 — v0.4.118 — 2026-12-05
+
+#### Fixed
+
+- Recheck original manifests at publication for retained Docker isolation
+  and lifecycle, Kubernetes rollout and image license policy reviews.
+
+### Patch 117 — v0.4.117 — 2026-12-05
+
+#### Digest
+
+- Validate response framing and retained evidence through publication.
+
+#### Added
+
+- Add keyboard navigation to saved single-state reports and their original
+  evidence panels.
+
+#### Fixed
+
+- Refuse malformed HTTP header fields before emitting a status observation.
+- Recheck selected WebSocket and gRPC manifests before publishing a review.
+- Reject coverage inventory cases that mark a recorded error as assessed.
+- Preserve newer Docker and Kubernetes facts when replaying an older
+  acknowledged acquisition.
+
+### Patch 116 — v0.4.116 — 2026-12-04
+
+#### Digest
+
+- Review additional original container, API and test evidence offline.
+
+#### Added
+
+- Review saved Docker lifecycle fields and Kubernetes workload rollout fields
+  with their original evidence coordinates.
+- Compare two retained gRPC descriptors by stable method identity, declared
+  types and streaming mode.
+- Import an explicitly selected owned CycloneDX 1.5 container inventory.
+- Compare two saved coverage reports for the same declared track and scanner.
+
+#### Fixed
+
+- Align active site build and release documentation with English and Russian
+  support.
+
+### Patch 115 — v0.4.115 — 2026-12-04
+
+#### Digest
+
+- Extend saved evidence review and improve offline acceptance reporting.
+
+#### Added
+
+- Show original CycloneDX 1.6 and 1.7 license occurrences in the opted-in
+  image view, with exact source and image digest attribution.
+- Retain declared and reported Kubernetes autoscaler replica counts and
+  associate each exact scale target in the same original export.
+- Report gaps between observed saved WebSocket frames with their bounding
+  source coordinates.
+- Provide keyboard navigation and readable narrow layouts for saved path
+  comparison proof panels.
+
+#### Fixed
+
+- Refuse a coverage inventory when a declared oracle selector matches no cases.
+
+### Patch 114 — v0.4.114 — 2026-12-04
+
+#### Digest
+
+- Make English canonical and default, with Russian as the supported adaptation.
+
+#### Changed
+
+- Limit current site and API language navigation, translation inventories, and
+  new release documentation checks to English and Russian.
+- Redirect retired current Chinese pages to English and retain the original
+  locales and bytes of previously published API archives.
+
+### Patch 113 — v0.4.113 — 2026-12-03
+
+#### Digest
+
+- Run a pinned JMeter plan against an owned local QA fixture.
+
+#### Added
+
+- Execute the bounded saved-plan profile using Apache JMeter 5.6.3, retaining
+  exact launch and scope evidence, native JTL and honest terminal outcomes.
+- Verify ten independent fixture sessions and preserve partial samples after
+  operator cancellation.
+
+### Patch 112 — v0.4.112 — 2026-12-03
+
+#### Digest
+
+- Extend retained container, Kubernetes and SBOM evidence reviews.
+
+#### Added
+
+- Review Docker isolation declarations against their exact acknowledged
+  originals and report the original option positions.
+- Import configured `policy/v1` PodDisruptionBudget records and associate them
+  with selected Pods from the same namespace and export.
+- Add a separately selected CycloneDX 1.7 profile with exact original image
+  attribution and per-declaration license policy results.
+
+### Patch 111 — v0.4.111 — 2026-12-03
+
+#### Digest
+
+- Make saved showcase evidence easier to inspect and reproduce.
+
+#### Added
+
+- Show original typed relation endpoints, claims and evidence in path HTML.
+  Group selected nodes by their saved object kinds.
+- Record virtual maintenance approval outcomes with a verified scenario,
+  declared firmware inventory and trace in the shared robotics model.
+
+### Patch 110 — v0.4.110 — 2026-12-03
+
+#### Digest
+
+- Review the configuration and sample budget of a saved JMeter plan.
+
+#### Added
+
+- Publish a digest-pinned JSON review of one bounded JMeter JMX plan. Report
+  declared pacing and sample counts separately from observed run results.
+
+### Patch 109 — v0.4.109 — 2026-12-03
+
+#### Digest
+
+- Review retained GraphQL schema declarations offline.
+
+#### Added
+
+- Add typed root operation and argument metadata from one registered SDL original.
+  Preserve exact acquisition and source coordinates while omitting literal defaults.
+
+### Patch 108 — v0.4.108 — 2026-12-03
+
+#### Digest
+
+- Link saved relationship provenance to its original evidence.
+
+#### Added
+
+- Add precise links from relationship provenance to numbered retained evidence rows in offline HTML reports. Preserve distinct roles and show when a relationship has no retained evidence.
+
+### Patch 107 — v0.4.107 — 2026-12-03
+
+#### Digest
+
+- Inspect retained gRPC and WebSocket declarations offline.
+
+#### Added
+
+- Review a bounded saved gRPC descriptor with exact original attribution, stable service and method identities and four declared streaming modes.
+- Review retained WebSocket metadata with stable session identity, declared completeness and original frame coordinates.
+
+### Patch 106 — v0.4.106 — 2026-12-03
+
+#### Digest
+
+- Summarize pinned saved JMeter sample metadata offline.
+
+#### Added
+
+- Add deterministic no-clobber JSON reporting for bounded three-column saved JMeter CSV inputs. Keep observed samples separate from operator declarations and leave run completeness unassessed.
+
+### Patch 105 — v0.4.105 — 2026-12-03
+
+#### Digest
+
+- Extend the saved Kubernetes inventory with EndpointSlices and image evidence.
+
+#### Added
+
+- Record declared EndpointSlice address families and readiness under an explicit per-slice budget, with links to Services in the same namespace and export.
+- Correlate retained workload declarations with literal repository digest aliases from verified image scan evidence, preserving unknown actual runtime identity.
+
+### Patch 104 — v0.4.104 — 2026-12-03
+
+#### Digest
+
+- Validate and review redacted saved session observations.
+
+#### Security
+
+- Refuse contradictory saved cookie and form source facts before reduction.
+- Review bounded pre-redacted session parameter names while preserving unknown states and the original source digest.
+
+### Patch 103 — v0.4.103 — 2026-12-03
+
+#### Digest
+
+- Verify retained OpenAPI and GraphQL declaration provenance before import.
+
+#### Security
+
+- Refuse duplicate operation records before reopening a saved OpenAPI source.
+- Require consistent original array coordinates for saved GraphQL operations and input fields.
+
+### Patch 102 — v0.4.102 — 2026-12-02
+
+#### Digest
+
+- Preserve valid source facts in saved Docker and Kubernetes inventory.
+
+#### Fixed
+
+- Retain bounded multiline Docker healthcheck output in the original evidence. Inventory and reports expose the selected health status.
+- Accept hyphenated Kubernetes custom resource names and their subresources in saved Role and ClusterRole rules. Preserve original bytes and nominal attribution.
+
+### Patch 101 — v0.4.101 — 2026-12-02
+
+#### Digest
+
+- Correct per-check applicability in offline 1337Scope coverage reports.
+
+#### Fixed
+
+- Keep observations on non-applicable checks in the saved observation and anomaly lists.
+  Their per-check detection field stays `null`.
+
+### Patch 100 — v0.4.100 — 2026-12-02
+
+#### Digest
+
+- Verify reduced saved-response records before retaining or rendering them.
+
+#### Security
+
+- Reject undeclared fields and inconsistent saved-posture results at the SDK
+  boundary. Model and retained evidence use the same validated snapshot.
+
+### Patch 99 — v0.4.99 — 2026-12-02
+
+#### Digest
+
+- Render reviewed API descriptions in Russian and Simplified Chinese and verify locale
+  coverage before publishing documentation for version 0.5.0 or later.
+
+#### Changed
+
+- Localize API navigation and theme controls. Keep source-bound authored and generated
+  translation candidates in review until their editorial and technical reviews are recorded.
+- Check current and versioned documentation for missing routes and visible English fallbacks.
+- Build the current operator guide from reviewed source paths in all three languages.
+  Keep each chapter’s language switch on the same topic and retain the original 0.4.0 guide bytes.
+
+### Patch 98 — v0.4.98 — 2026-12-02
+
+#### Digest
+
+- Review 1337Scope functional coverage offline from selected saved reports and versioned oracles.
+
+#### Added
+
+- The checkout coverage tool lists native and provider profiles, independent cases,
+  historical evidence references and planned packs. Its saved-report view separates
+  execution state, oracle compatibility and retained evidence roles.
+
+### Patch 97 — v0.4.97 — 2026-12-02
+
+#### Digest
+
+- Inspect source-supplied CycloneDX license roles in an owned offline inventory.
+
+#### Added
+
+- An opt-in Internal CycloneDX 1.6 policy profile returns declared and concluded
+  acknowledgement roles and independent expression-policy decisions from exact
+  retained product acquisitions.
+
+### Patch 96 — v0.4.96 — 2026-12-02
+
+#### Digest
+
+- Extend offline Robotics/CPS inventory and connect firmware deployments to software builds.
+
+#### Added
+
+- Define additional robotics roles and directed, evidence-attributed inventory relationships
+  in the shared model and all four workflow lenses.
+- Import a bounded software build, firmware and compute-unit deployment record through the
+  Experimental Python SDK and verify the retained original JSON on replay.
+
+### Patch 95 — v0.4.95 — 2026-12-02
+
+#### Digest
+
+- Record passive robotics inventory in the shared workspace model.
+
+#### Added
+
+- Experimental constructors record evidence-backed robot, compute unit and
+  firmware assets and their declared containment and deployment relationships.
+
+### Patch 94 — v0.4.94 — 2026-12-02
+
+#### Digest
+
+- Show evidence byte-verification totals in offline HTML reports.
+
+#### Added
+
+- The Evidence section counts unique, byte-verified and unchecked model
+  references. Each row states whether its bytes were checked. Verified status
+  describes the bytes read at verification time.
+
+### Patch 93 — v0.4.93 — 2026-12-01
+
+#### Digest
+
+- Support keyboard navigation between saved findings and their evidence.
+
+#### Added
+
+- The offline Evidence table links to every finding that cites an exact saved
+  reference. Finding links focus the corresponding evidence row. The section
+  states when the snapshot has no retained evidence references.
+
 ### Patch 92 — v0.4.92 — 2026-11-29
 
 #### Digest

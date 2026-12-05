@@ -159,6 +159,8 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
                           "Download exact comparison JSON")]
 
     for label, original in (("Before", before), ("After", after)):
+        side = label.lower()
+        proofId = side + "-proof"
         document = cast(dict[str, Any], original)
         svg, _ = GraphSvg(document, model)
         encoded = base64.b64encode(svg.encode("utf-8")).decode("ascii")
@@ -167,18 +169,20 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
         focusState = next(transition["state"] for transition in analysis["transitions"]
                            if transition["relation_reference"] == comparison["focus_transition"])
         proof = json.dumps(original, ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2)
-        parts.append('<section class="phase"><h2>' + label
-            + '</h2><p class="focus-state"><strong>Focus state: ' + escape(focusState)
+        parts.append(f'<section class="phase" aria-labelledby="{side}-heading">'
+            f'<h2 id="{side}-heading">{label}</h2><p class="focus-state"><strong>Focus state: '
+            + escape(focusState)
             + '</strong></p><p>Returned candidate paths: '
             + str(len(search["paths"])) + '; enumeration complete: '
             + str(search["complete"]).lower() + '; cut checks complete: '
             + str(cuts["complete"]).lower() + '.</p><img alt="' + label
             + ' original selected graph" src="data:image/svg+xml;base64,' + encoded + '">'
-            + '<details open><summary>' + label + ' original proof, UNKNOWN and bounds</summary>'
-            + '<pre>' + escape(proof)
+            + f'<details open><summary id="{proofId}">{label} original proof, UNKNOWN and '
+            f'bounds</summary><pre role="region" tabindex="0" aria-labelledby="{proofId}">'
+            + escape(proof)
             + '</pre></details></section>')
         downloads.append(Download(svg.encode("utf-8"), "image/svg+xml",
-                                  label.lower() + "-path.svg", "Download " + label + " SVG"))
+                                  side + "-path.svg", "Download " + label + " SVG"))
 
     stateText = "Observed focus state change" if comparison["observed_state_change"] else (
         "No observed transition-state change")
@@ -190,22 +194,31 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
         '<meta http-equiv="Content-Security-Policy" content="' + escape(csp, quote=True) + '">'
         '<title>1337 selected-path state comparison</title><style>' + REPORT_THEME_CSS +
         'body{font:16px system-ui,sans-serif;margin:24px;line-height:1.5;'
-        'color:var(--report-text);background:var(--report-bg)}a{color:var(--report-cyan)}'
-        '.phases{display:flex;flex-wrap:wrap;gap:20px}.phase{flex:1;min-width:280px;'
-        'max-width:100%;border:1px solid var(--report-border);background:var(--report-panel);'
+        'color:var(--report-text);background:var(--report-bg);overflow-wrap:anywhere}'
+        'a{color:var(--report-cyan)}'
+        '.comparison-nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0}'
+        '.phases{display:flex;flex-wrap:wrap;gap:20px}.phase{flex:1 1 280px;min-width:0;'
+        'max-width:100%;box-sizing:border-box;border:1px solid var(--report-border);'
+        'background:var(--report-panel);'
         'padding:12px;overflow:hidden}'
         'img{display:block;width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;'
         'max-height:480px;overflow:auto}a.download{display:inline-block;margin:8px}'
+        ':focus-visible,:target{outline:2px solid var(--report-cyan);outline-offset:2px}'
         '</style></head><body>' + REPORT_THEME_TOOLBAR + REPORT_BRAND_LINK +
-        '<h1>Selected-path state comparison</h1><p>' + stateText
+        '<main><h1>Selected-path state comparison</h1><p>' + stateText
         + '. Before/after are caller-selected roles. Chronology, one changed control, causality, '
         'physical access, global completeness, risk and remediation efficacy are unassessed.</p>'
         '<p>Focus: <code>' + escape(str(comparison["focus_transition"])) + '</code></p>'
         '<p>UNKNOWN remains a possible selected candidate. Search and independent cut bounds '
-        'remain separate; counts are not mitigation benefit.</p><div class="phases">'
-        + "".join(parts) + '</div><p>' + "".join(downloads)
-        + '</p><details><summary>Exact paired machine outcome</summary><pre id="comparison-json">'
-        + escape(raw.decode("utf-8")) + '</pre></details></body></html>\n')
+        'remain separate; counts are not mitigation benefit.</p>'
+        '<nav class="comparison-nav" aria-label="Comparison sections">'
+        '<a href="#before-proof">Before proof</a><a href="#after-proof">After proof</a>'
+        '<a href="#comparison-downloads">Downloads</a></nav><div class="phases">'
+        + "".join(parts) + '</div><section aria-labelledby="comparison-downloads">'
+        '<h2 id="comparison-downloads" tabindex="-1">Downloads</h2><p>' + "".join(downloads)
+        + '</p><details><summary id="comparison-proof">Exact paired machine outcome</summary>'
+        '<pre id="comparison-json" role="region" tabindex="0" aria-labelledby="comparison-proof">'
+        + escape(raw.decode("utf-8")) + '</pre></details></section></main></body></html>\n')
 
     if len(html.encode("utf-8")) > MAX_COMPARISON_HTML_BYTES:
         raise ValueError("comparison exceeds its complete HTML budget")

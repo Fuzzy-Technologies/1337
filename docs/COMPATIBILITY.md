@@ -212,6 +212,21 @@ and returns their decoded snapshot. Compatible inherited Python representations
 remain usable; unsupported wire shapes fail before writer locking. Python
 subclass fields do not establish new persisted domain semantics.
 
+`fuzzy1337.robotics_inventory` provides Experimental constructors over existing
+Asset, Relation and ModelProvenance records. The
+[Robotics/CPS inventory profile v1](ROBOTICS_INVENTORY.md) defines the role
+and direction vocabulary. The version-one shared model and lens schemas accept
+the additional typed publication, subscription and declaration values listed
+in the profile. Earlier readers reject unfamiliar relation enum values.
+The shared model requires distinct endpoints and evidence for `deployed-on`
+and the additional relation kinds. The existing constructor signatures,
+canonical key layout and wire values keep their established semantics.
+
+`fuzzy1337.firmware_inventory` is an Experimental offline Python SDK with a
+version-one source profile. [Firmware inventory](FIRMWARE_INVENTORY.md) defines
+the exact metadata fields, shared Asset and edge identities, source evidence
+verification, collision checks and replay behavior.
+
 `fuzzy1337.reachability` is an Experimental offline Python library at profile `1`.
 ADR 0047 and `docs/REACHABILITY.md` define exact current-basis source-attestation
 verification, explicit existing transition projection and bounded deterministic
@@ -533,6 +548,13 @@ unrelated larger non-runtime evidence retain their own context and limits.
 This enforces the existing Experimental v1 boundary without changing product
 grammar, SDK/Core schemas, scores, execution grants or version promises.
 
+Experimental `runtime review-kubernetes-rollout` selects a single acknowledged
+Kubernetes List and returns a bounded schema-one projection. The Internal
+`fuzzy1337.kubernetes_runtime_view.ViewRetainedKubernetesRollout` helper
+verifies saved owner attribution and reads captured Deployment and StatefulSet
+replica and generation fields. Existing inventory source, model and replay
+contracts keep their v1 behavior. See [ADR 0079](adr/0079-owned-offline-kubernetes-runtime-import.md#retained-workload-rollout-review).
+
 `fuzzy1337.kubernetes_inventory` is an Experimental owned offline Kubernetes
 `v1`/`List` input profile at contract version `1`, defined by ADR 0074 and
 `docs/KUBERNETES_INVENTORY.md`. `KubernetesInventoryLimits` and
@@ -618,6 +640,13 @@ remain separate. Existing SPDX calls, SDK semantics, digest domains, storage
 schemas and generic SBOM bounds are unchanged. See
 `docs/SBOM_CYCLONEDX_IMPORT.md`. The command adds no scanner, network, layer
 attribution, compliance verdict or new public SDK.
+
+ADR 0183 adds the Experimental `sbom import cyclonedx-1.5` profile for flat,
+caller-owned container inventories in original CycloneDX 1.5 JSON. The existing
+`sbom image` reader and exact retained replay operate on the saved digest kind,
+original bytes, scope and run. The profile keeps license text in original
+evidence. The accepted 1.6 and 1.7 import and policy profiles retain their
+separate semantics. See [the field matrix](SBOM_CYCLONEDX_IMPORT.md#supported-original-formats-and-fields).
 
 ## Version compatibility rules
 

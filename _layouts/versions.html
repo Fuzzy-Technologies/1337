@@ -1,0 +1,11 @@
+---
+layout: default
+---
+<header class="site-header">
+  <h1 class="site-title">{{ page.title }}</h1>
+  <nav class="language-switch" aria-label="{{ page.language_label }}">
+    <a class="lang-button{% if page.lang == 'en' %} active{% endif %}" href="{{ '/versions/en/' | relative_url }}" hreflang="en" lang="en"{% if page.lang == 'en' %} aria-current="page"{% endif %}>English</a>
+    <a class="lang-button{% if page.lang == 'ru' %} active{% endif %}" href="{{ '/versions/ru/' | relative_url }}" hreflang="ru" lang="ru"{% if page.lang == 'ru' %} aria-current="page"{% endif %}>Русский</a>
+  </nav>
+</header>
+{{ content }}

@@ -18,12 +18,45 @@ import sys
 import tarfile
 import tempfile
 import tomllib
+from collections.abc import MutableMapping
+from dataclasses import dataclass
 from functools import cache
 from html.parser import HTMLParser
 from pathlib import Path, PureWindowsPath
+from typing import Any
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+PAGE_FALLBACK = '!!! note "English fallback"\n    {message}\n\n'
+DOCSTRING_TEMPLATE = """
+{%- set unit, status, sections = select_docstring(obj, docstring_sections) -%}
+{% if sections %}
+<div data-api-docstring-symbol="{{ obj.path }}" data-api-docstring-unit="{{ unit }}"
+     data-api-docstring-status="{{ status }}"{% if status != "approved" %} lang="en"{% endif %}>
+  {% if status == "fallback" or status == "untracked" %}
+  <p><strong>English fallback for generated API descriptions</strong></p>
+  {% endif %}
+  {% with docstring_sections = sections %}
+    {% include "_base/docstring.html.jinja" with context %}
+  {% endwith %}
+</div>
+{% endif %}
+"""
+REFERENCE_BLOCK = re.compile(
+    r"(?m)^[ \t]*(?:>[ \t]*)*(?:#{1,6} *)?::: ?[^\n]+"
+    r"(?:\n(?: {4}| {0,3}\t)[^\n]*)*"
+    r"(?:\n[ \t]*\n(?: {4}| {0,3}\t)(?:handler|options):[^\n]*"
+    r"(?:\n(?: {4}| {0,3}\t)[^\n]*)*)?"
+)
+
+
+@dataclass(frozen=True)
+class ApprovedReference:
+    """Snapshots and locale overlays for the reviewed, statically rendered reference."""
+
+    canonicalSources: dict[Path, bytes]
+    pages: dict[str, dict[Path, str]]
+    symbols: dict[str, dict[str, str]]
 
 
 def LocalInput(root: Path, relative: str) -> Path:
@@ -81,6 +114,15 @@ def ReadManifest(root: Path) -> dict:
     for glossary in manifest.get("glossaries", {}).values():
         LocalInput(root, glossary)
 
+    searchTerms = manifest.get("latestApiSearchTerms", {})
+    targetLocales = set(manifest["locales"]) - {"en"}
+
+    if not isinstance(searchTerms, dict) or any(
+        locale not in targetLocales or not isinstance(terms, dict)
+        for locale, terms in searchTerms.items()
+    ):
+        raise ValueError("Latest API search terms must use declared target locales")
+
     return manifest
 
 
@@ -129,11 +171,19 @@ def ValidateInventory(root: Path, manifest: dict) -> list[dict]:
             raise ValueError(f"API page must document the declared module: {page}")
 
     units = tomllib.loads((root / manifest["unitManifest"]).read_text(encoding="utf-8"))
+    descriptionOnly = set(inventory.get("descriptionCoverage", {}).get("symbols", ()))
 
     for record in surfaces:
-        record["symbols"] = sorted(
-            unit["id"].removeprefix("symbol:") for unit in units["units"]
+        record["docUnits"] = {
+            unit["id"]: unit["sourcePath"] for unit in units["units"]
             if unit["kind"] == "symbol" and unit["sourcePath"] == record["source"]
+        }
+        anchorUnits = (
+            unit.removeprefix("symbol:") for unit in record["docUnits"]
+            if not unit.endswith(".__doc__")
+        )
+        record["symbols"] = sorted(
+            symbol for symbol in anchorUnits if symbol not in descriptionOnly
         )
 
     return sorted(surfaces, key=lambda surface: surface["module"])
@@ -179,7 +229,7 @@ class HtmlInventory(HTMLParser):
 
         super().__init__()
         self.anchors: set[str] = set()
-        self.links: list[str] = []
+        self.links: list[tuple[str, bool]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """Collect HTML IDs and href/src references from parser callbacks.
@@ -194,9 +244,14 @@ class HtmlInventory(HTMLParser):
         if attributes.get("id"):
             self.anchors.add(str(attributes["id"]))
 
+        isLanguageLink = (
+            tag == "a" and bool(attributes.get("hreflang"))
+            and "md-select__link" in (attributes.get("class") or "").split()
+        )
+
         for name in ("href", "src"):
             if attributes.get(name):
-                self.links.append(str(attributes[name]))
+                self.links.append((str(attributes[name]), isLanguageLink and name == "href"))
 
 
 def ValidateSymbolAnchors(anchors: set[str], symbols: list[str]) -> None:
@@ -216,28 +271,109 @@ def ValidateSymbolAnchors(anchors: set[str], symbols: list[str]) -> None:
         raise ValueError(f"Generated public API symbol anchors are missing: {', '.join(missing)}")
 
 
-def ValidateFallbackState(root: Path, manifest: dict) -> None:
-    """Reject states this initial fallback renderer cannot publish honestly.
+def ReadApprovedTranslations(root: Path, manifest: dict) -> ApprovedReference:
+    """Select reviewed authored Markdown and generated descriptions for target locales.
 
     Args:
         root: Checkout containing the canonical locale unit manifest.
         manifest: Unit-manifest path and ordered publication locales.
 
+    Returns:
+        Canonical input bytes and reviewed translations keyed by locale and identity.
+
     Raises:
-        ValueError: A target translation has any state other than explicit missing.
-        OSError: The locale manifest cannot be read.
+        ValueError: A state, review, translated file or generated API block is invalid.
+        OSError: A required manifest or Markdown input cannot be read.
         KeyError: Required locale or unit fields are absent.
     """
 
-    units = tomllib.loads((root / manifest["unitManifest"]).read_text(encoding="utf-8"))
+    unitManifest = LocalInput(root, manifest["unitManifest"])
+    unitBytes = unitManifest.read_bytes()
+    units = tomllib.loads(unitBytes.decode("utf-8"))
+    selectedPages: dict[str, dict[Path, str]] = {locale: {} for locale in manifest["locales"][1:]}
+    selectedSymbols: dict[str, dict[str, str]] = {locale: {} for locale in selectedPages}
+    approvals = []
 
     for unit in units["units"]:
-        for locale in manifest["locales"][1:]:
-            if unit.get("translations", {}).get(locale, {}).get("state") != "missing":
+        if unit.get("kind") == "page" and not Path(unit["sourcePath"]).is_relative_to(
+            Path(manifest["contentRoot"]) / "en"
+        ):
+            continue
+
+        for locale in selectedPages:
+            translation = unit.get("translations", {}).get(locale, {})
+            state = translation.get("state")
+
+            if state in {"missing", "draft", "review", "stale"}:
+                continue
+
+            if state != "approved" or unit.get("kind") not in {"page", "symbol"}:
                 raise ValueError(
-                    f"Initial reference renderer supports only missing translations: "
-                    f"{unit['id']} {locale}; implement reviewed translation selection first"
+                    f"Unsupported API translation state {state!r}: {unit['id']} {locale}"
                 )
+
+            approvals.append((locale, unit, translation))
+
+    if not approvals:
+        return ApprovedReference({}, selectedPages, selectedSymbols)
+
+    sourcePaths = sorted({unit["sourcePath"] for _, unit, _ in approvals})
+    canonicalSources = {
+        Path(source): LocalInput(root, source).read_bytes() for source in sourcePaths
+    }
+
+    # Render runs in isolated mode outside the checkout. Use the same standalone
+    # validation command as Build for canonical source identity and required review roles.
+    validation = subprocess.run(
+        [sys.executable, "-I", str(Path(__file__).resolve().with_name("locale_documentation.py")),
+         "validate", "--project-root", str(root.resolve())],
+        capture_output=True, encoding="utf-8", check=False, timeout=30,
+    )
+
+    if validation.returncode:
+        raise ValueError(f"API translation validation failed:\n{validation.stderr.strip()}")
+
+    if unitManifest.read_bytes() != unitBytes:
+        raise ValueError("API translation manifest changed during validation")
+
+    for source, canonical in canonicalSources.items():
+        if LocalInput(root, source.as_posix()).read_bytes() != canonical:
+            raise ValueError(f"Canonical API source changed during validation: {source}")
+
+    sourceRoot = LocalInput(root, f"{manifest['contentRoot']}/en")
+
+    for locale, unit, translation in approvals:
+        localizedBytes = LocalInput(root, translation["path"]).read_bytes()
+        translationHash = f"sha256:{hashlib.sha256(localizedBytes).hexdigest()}"
+        label = f"{unit['id']} {locale}"
+
+        if any(review.get("reviewedTranslationHash") != translationHash
+               for review in translation["reviews"]):
+            raise ValueError(f"Reviewed API translation hash does not match exact bytes: {label}")
+
+        localized = localizedBytes.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+
+        if unit["kind"] == "symbol":
+            selectedSymbols[locale][unit["id"]] = localized
+            continue
+
+        canonical = canonicalSources[Path(unit["sourcePath"])].decode("utf-8")
+        canonical = canonical.replace("\r\n", "\n").replace("\r", "\n")
+
+        if not localized.strip() or localized.split() == canonical.split():
+            raise ValueError(f"Approved API translation must contain localized Markdown: {label}")
+
+        canonicalBlocks = REFERENCE_BLOCK.findall(canonical)
+
+        if REFERENCE_BLOCK.findall(localized) != canonicalBlocks:
+            raise ValueError(
+                f"Approved API translation must preserve generated API blocks: {label}"
+            )
+
+        sourcePath = LocalInput(root, unit["sourcePath"])
+        selectedPages[locale][sourcePath.relative_to(sourceRoot)] = localized
+
+    return ApprovedReference(canonicalSources, selectedPages, selectedSymbols)
 
 
 def ValidateWheelSources(root: Path, installed_packages: Path, packages: list[str]) -> None:
@@ -269,13 +405,118 @@ def ValidateWheelSources(root: Path, installed_packages: Path, packages: list[st
             raise ValueError("Installed wheel Python sources differ from the reviewed checkout")
 
 
-def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
+def ConfigureDocstrings(
+    plugins: MutableMapping[str, Any], units: dict[str, str], approved: dict[str, str], *,
+    sourceLocale: bool, installedPackages: Path,
+) -> tuple[set[str], set[str]]:
+    """Select localized docstrings by rendered identity without changing Griffe objects.
+
+    Args:
+        plugins: Plugin collection for the current MkDocs build.
+        units: Canonical source units with tracked descriptions.
+        approved: Reviewed translations keyed by canonical unit ID.
+        installedPackages: Root of the installed Python sources used for rendering.
+        sourceLocale: Whether this render uses canonical English prose.
+
+    Returns:
+        Sets updated during the build with rendered translations and unmapped descriptions.
+    """
+
+    from griffe import Alias, Docstring, DocstringSection, Object
+    from jinja2 import ChoiceLoader, DictLoader
+    from mkdocs.config.defaults import MkDocsConfig
+    from mkdocs.plugins import BasePlugin
+
+    rendered: set[str] = set()
+    unmapped: set[str] = set()
+
+    def SelectDocstring(
+        obj: Object | Alias, sections: list[DocstringSection],
+    ) -> tuple[str, str, list[DocstringSection]]:
+        """Parse approved prose for this object while retaining its canonical signature."""
+
+        unit = f"symbol:{obj.path}"
+
+        if obj.is_module:
+            unit += ".__doc__"
+
+        displayedDoc = obj.docstring
+
+        if obj.is_alias:
+            target = obj.final_target
+            targetDoc = target.docstring
+
+            if unit not in units:
+                unit = f"symbol:{target.path}"
+
+                if target.is_module:
+                    unit += ".__doc__"
+
+            source = units.get(unit)
+
+            if (
+                source is None or displayedDoc is None or targetDoc is None
+                or displayedDoc.value != targetDoc.value
+                or not Path(source).is_relative_to("src")
+                or target.filepath != installedPackages / Path(source).relative_to("src")
+            ):
+                unit = ""
+
+        if unit not in units:
+            if sections:
+                unmapped.add(obj.path)
+
+            return "", "untracked", sections
+
+        if sourceLocale:
+            return unit, "canonical", sections
+
+        if unit not in approved:
+            return unit, "fallback", sections
+
+        if displayedDoc is None:
+            raise ValueError(f"Approved API description has no canonical docstring: {unit}")
+
+        localized = Docstring(
+            approved[unit], parent=displayedDoc.parent, parser=displayedDoc.parser,
+            parser_options=displayedDoc.parser_options,
+        ).parsed
+
+        if not localized:
+            raise ValueError(f"Approved API description has no rendered localized text: {unit}")
+
+        rendered.add(unit)
+
+        return unit, "approved", localized
+
+    class DocstringRenderer(BasePlugin):
+        """Install the fixed template after MkDocstrings creates its handler collection."""
+
+        def InstallTemplate(self, *, config: MkDocsConfig) -> None:
+            """Set a locale-scoped template and selector before any content is rendered."""
+
+            environment = config.plugins["mkdocstrings"].get_handler("python").env
+            override = DictLoader({"docstring.html.jinja": DOCSTRING_TEMPLATE})
+            environment.loader = ChoiceLoader([override, environment.loader])
+            environment.globals["select_docstring"] = SelectDocstring
+
+        on_pre_build = InstallTemplate
+
+    plugins["reviewed-docstrings"] = DocstringRenderer()
+
+    return rendered, unmapped
+
+
+def CheckOutput(
+    site: Path, modules: list[dict], base_url: str, *, editionRoot: Path | None = None,
+) -> dict:
     """Require search, static symbols, source blocks, and valid local anchors.
 
     Args:
         site: Generated output tree for one publication locale.
         modules: Surface records declaring module pages and public symbol anchors.
         base_url: Absolute locale API URL path used to resolve generated root links.
+        editionRoot: Complete latest edition for links in the language selector.
 
     Returns:
         HTML page count and deterministic relative-file SHA-256 inventory.
@@ -285,12 +526,16 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
         OSError: Generated output cannot be read.
     """
 
-    pages: dict[Path, HtmlInventory] = {}
+    @cache
+    def ReadPage(path: Path) -> HtmlInventory:
+        """Parse an HTML page once, including targets in sibling locales."""
 
-    for path in sorted(site.rglob("*.html")):
         parsed = HtmlInventory()
         parsed.feed(path.read_text(encoding="utf-8"))
-        pages[path.resolve()] = parsed
+
+        return parsed
+
+    pages = [path.resolve() for path in sorted(site.rglob("*.html"))]
 
     if not (site / "search/search_index.json").is_file():
         raise ValueError("API output is missing the search index")
@@ -298,10 +543,10 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
     for module in modules:
         page = site / module["page"].removesuffix(".md") / "index.html"
 
-        if not page.is_file() or module["module"] not in pages[page.resolve()].anchors:
+        if not page.is_file() or module["module"] not in ReadPage(page.resolve()).anchors:
             raise ValueError(f"Generated API module anchor is missing: {module['module']}")
 
-        ValidateSymbolAnchors(pages[page.resolve()].anchors, module["symbols"])
+        ValidateSymbolAnchors(ReadPage(page.resolve()).anchors, module["symbols"])
 
     authoredPages = [
         site / module["page"].removesuffix(".md") / "index.html" for module in modules
@@ -321,10 +566,30 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
     # The rendered tree is private and complete. Sidebar links share parent directories
     # and destinations across pages, while an individual link can name its own fragment.
     resolvePath = cache(Path.resolve)
+    isDirectory = cache(Path.is_dir)
     siteRoot = resolvePath(site)
+    languageRoot = siteRoot if editionRoot is None else resolvePath(editionRoot)
 
-    for path, parsed in pages.items():
-        for link in parsed.links:
+    @cache
+    def ParentSegmentsExist(path: Path) -> bool:
+        """Check each directory that precedes a parent step before normalization.
+
+        Args:
+            path: Original directory path with its parent segments intact.
+
+        Returns:
+            Whether each parent step starts in an existing directory.
+        """
+
+        parts = path.parts
+
+        return all(
+            part != ".." or isDirectory(Path(*parts[:index]))
+            for index, part in enumerate(parts)
+        )
+
+    for path in pages:
+        for link, isLanguageLink in ReadPage(path).links:
             url = urlsplit(link)
 
             if url.scheme or url.netloc or not link:
@@ -341,19 +606,28 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
             else:
                 target = path.parent / route if route else path
 
-            candidate = resolvePath(target.parent) / target.name
+            parent = target.parent
 
-            if target.is_dir():
+            # A terminal parent step also needs to check the original directory.
+            if not ParentSegmentsExist(parent) or (
+                target.name == ".." and not isDirectory(parent)
+            ):
+                raise ValueError(f"Broken generated local link: {path.name}: {link}")
+
+            candidate = resolvePath(parent) / target.name
+
+            if isDirectory(target):
                 candidate = candidate / "index.html"
 
             target = resolvePath(candidate)
+            linkRoot = languageRoot if isLanguageLink else siteRoot
 
-            if not target.is_relative_to(siteRoot) or not target.is_file():
+            if not target.is_relative_to(linkRoot) or not target.is_file():
                 raise ValueError(f"Broken generated local link: {path.name}: {link}")
 
             if (
-                url.fragment and target in pages
-                and unquote(url.fragment) not in pages[target].anchors
+                url.fragment and target.suffix == ".html"
+                and unquote(url.fragment) not in ReadPage(target).anchors
             ):
                 raise ValueError(f"Broken generated anchor: {path.name}: {link}")
 
@@ -364,6 +638,138 @@ def CheckOutput(site: Path, modules: list[dict], base_url: str) -> dict:
             for path in sorted(site.rglob("*")) if path.is_file()
         },
     }
+
+
+def AddSearchMetadata(
+    site: Path, modules: list[dict], operatorTerms: dict[str, list[str]] | None = None,
+) -> None:
+    """Index canonical Python names and operator phrases on checked search entries.
+
+    Args:
+        site: Fresh locale output owned by the documentation renderer.
+        modules: Surface records declaring module pages and public symbol anchors.
+        operatorTerms: Native phrases indexed on their inventoried Python destination.
+
+    Raises:
+        ValueError: An inventoried destination is absent or operator terms are invalid.
+        OSError: The generated search index cannot be read or written.
+    """
+
+    indexPath = site / "search/search_index.json"
+    index = json.loads(indexPath.read_bytes())
+    identifiers = {}
+    unassignedTerms = dict(operatorTerms or {})
+
+    for module in modules:
+        route = f"{module['page'].removesuffix('.md')}/"
+
+        for identifier in (module["module"], *module["symbols"]):
+            identifiers[f"{route}#{identifier}"] = identifier
+
+    for document in index["docs"]:
+        identifier = identifiers.pop(unquote(document["location"]), None)
+
+        if identifier is not None:
+            document["identifier"] = identifier
+
+            if identifier in unassignedTerms:
+                phrases = unassignedTerms.pop(identifier)
+
+                if not isinstance(phrases, list) or not phrases or not all(
+                    isinstance(phrase, str) and phrase.strip() for phrase in phrases
+                ):
+                    raise ValueError(f"Latest API search requires phrases for {identifier}")
+
+                document["operatorTerms"] = " ".join(phrases)
+
+    if identifiers:
+        missing = ", ".join(sorted(identifiers.values()))
+        raise ValueError(f"Generated API search is missing canonical identifiers: {missing}")
+
+    if unassignedTerms:
+        unknown = ", ".join(sorted(unassignedTerms))
+        raise ValueError(f"Latest API search terms target unknown identifiers: {unknown}")
+
+    if operatorTerms:
+        index["config"]["fields"]["operatorTerms"] = {"boost": 1}
+
+    indexPath.write_text(
+        json.dumps(index, separators=(",", ":"), allow_nan=False), encoding="utf-8"
+    )
+
+
+def LocalizeOverviewProductLinks(page: Path, publicationPath: str, locale: str) -> None:
+    """Keep the rendered fallback overview's product navigation in the reader's locale.
+
+    Args:
+        page: Fresh latest overview HTML owned by the renderer.
+        publicationPath: Absolute path prefix for composed Pages routes.
+        locale: Reader locale used for product, guide and Versions destinations.
+
+    Raises:
+        OSError: The overview could not be read or written.
+        ValueError: A rendered navigation section is missing its expected links.
+    """
+
+    html = page.read_bytes().decode("utf-8")
+    heading = re.search(
+        r'<(?P<tag>h[1-6])\b[^>]*\sid="product-site-and-language-routes"(?=[\s>])[^>]*>',
+        html,
+    )
+
+    if heading is None:
+        return
+
+    closingTag = f"</{heading['tag']}>"
+    closingOffset = html.find(closingTag, heading.end())
+
+    if closingOffset == -1:
+        raise ValueError(f"Latest API overview navigation has an unclosed heading: {page}")
+
+    listOffset = closingOffset + len(closingTag)
+    navigation = re.compile(r"\s*<ul>(.*?)</ul>", re.DOTALL).match(html, listOffset)
+
+    if navigation is None:
+        raise ValueError(f"Latest API overview navigation has no link list: {page}")
+
+    # Work on the actual generated list so that Markdown examples and other anchors stay literal.
+    links = navigation[1]
+    routes = (
+        (f"{publicationPath}/", f"{publicationPath}/{locale}/"),
+        (f"{publicationPath}/versions/en/", f"{publicationPath}/versions/{locale}/"),
+    )
+
+    for source, target in routes:
+        entry = f'<li><a href="{source}">'
+
+        if links.count(entry) != 1:
+            raise ValueError(f"Latest API overview navigation must link once to {source}: {page}")
+
+        links = links.replace(entry, f'<li><a href="{target}">', 1)
+
+    start, end = navigation.span(1)
+    html = html[:start] + links + html[end:]
+    quickstart = re.search(
+        r'<h2\b[^>]*\sid="try-the-release"(?=[\s>])[^>]*>.*?</h2>\s*<p>(.*?)</p>',
+        html, re.DOTALL,
+    )
+
+    if quickstart is not None:
+        paragraph = quickstart[1]
+        source = f'<a href="https://fuzzy-technologies.com{publicationPath}/guide/en/quickstart/">'
+        target = f'<a href="{publicationPath}/guide/{locale}/quickstart/">'
+
+        if paragraph.count(source) != 1:
+            raise ValueError(f"Latest API overview must link once to the quickstart: {page}")
+
+        start, end = quickstart.span(1)
+        html = html[:start] + paragraph.replace(source, target, 1) + html[end:]
+
+    demoId = 'id="saved-web-demo-guide"'
+    demoSource = f'href="{publicationPath}/guide/en/saved-web/" {demoId}'
+    demoTarget = f'href="{publicationPath}/guide/{locale}/saved-web/" {demoId}'
+    html = html.replace(demoSource, demoTarget, 1)
+    page.write_bytes(html.encode("utf-8"))
 
 
 def PreparePublicOutput(site: Path) -> None:
@@ -418,7 +824,7 @@ def VersionProvenance(root: Path, version: str, locales: dict) -> dict:
     Args:
         root: Reviewed Git checkout used for this generated artifact.
         version: Validated package version, without a moving alias.
-        locales: Three checked renderer inventories for the immutable route.
+        locales: Checked renderer inventories for the immutable route.
 
     Returns:
         Schema-one deterministic source identity and complete locale file inventory.
@@ -448,7 +854,7 @@ def VersionProvenance(root: Path, version: str, locales: dict) -> dict:
     ).strip()
 
     return {"schema_version": 1, "version": version, "revision": revision, "tree": tree,
-            "base_path": "/1337", "locales": ["en", "ru", "zh-cn"],
+            "base_path": "/1337", "locales": list(locales),
             "source_date_epoch": int(epoch), "files": files,
             "artifact_sha256": hashlib.sha256(identity).hexdigest()}
 
@@ -502,13 +908,17 @@ def SealVersionArchive(version_root: Path, output: Path) -> dict:
             )}, "provenance_sha256": hashlib.sha256(provenanceBytes).hexdigest()}
 
 
-def Render(root: Path, installed_packages: Path, release_version: str | None = None) -> None:
+def Render(
+    root: Path, installed_packages: Path, release_version: str | None = None, *,
+    releaseLocales: bool = False,
+) -> None:
     """Render installed-wheel sources strictly under an active runtime-import guard.
 
     Args:
         root: Checkout with reviewed manifests, pages, theme assets, and configuration.
         installed_packages: Source directory from a clean installed 1337 wheel.
         release_version: Also render an independent immutable route matching package metadata.
+        releaseLocales: Include canonical English ownership evidence for release verification.
 
     Raises:
         ValueError: Wheel provenance, inventory, locale states, or output validation fails.
@@ -523,7 +933,19 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     manifest = ReadManifest(root)
     surfaces = ValidateInventory(root, manifest)
-    ValidateFallbackState(root, manifest)
+    approvedReference = ReadApprovedTranslations(root, manifest)
+    approvedPages = approvedReference.pages
+    docstringUnits = {
+        unit: source for surface in surfaces for unit, source in surface["docUnits"].items()
+    }
+    sourceRoot = Path(manifest["contentRoot"]) / "en"
+    canonicalPages = {}
+
+    for path, contents in approvedReference.canonicalSources.items():
+        if path.is_relative_to(sourceRoot):
+            canonicalPages[path.relative_to(sourceRoot)] = contents
+
+    latestSearchTerms = manifest.get("latestApiSearchTerms", {})
 
     if (
         not installed_packages.is_dir()
@@ -534,11 +956,19 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
 
     ValidateWheelSources(root, installed_packages, manifest["packageNames"])
 
+    for path, contents in approvedReference.canonicalSources.items():
+        if (path.is_relative_to("src")
+                and (installed_packages / path.relative_to("src")).read_bytes() != contents):
+            raise ValueError(f"Installed API source changed since review selection: {path}")
+
     sys.meta_path.insert(0, ImportTripwire(manifest["packageNames"]))
     output = root / "_build/api-reference"
     buildRoot = root / manifest["buildRoot"]
     buildRoot.mkdir(parents=True, exist_ok=True)
-    evidence = {"schemaVersion": 1, "runtimeImported": False, "locales": {}}
+    evidence = {
+        "schemaVersion": 1, "runtimeImported": False, "releaseLocales": releaseLocales,
+        "locales": {},
+    }
     channels = ["latest"]
 
     if release_version is not None:
@@ -550,19 +980,35 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
 
     with tempfile.TemporaryDirectory(prefix="1337-reference-") as temporaryRoot:
         for channel in channels:
+            editionRoot = Path(temporaryRoot) / channel
+            renderedTranslations: dict[str, set[str]] = {"en": set()}
+            unmappedDescriptions: dict[str, set[str]] = {"en": set()}
+
             for locale in manifest["locales"]:
+                config = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(encoding="utf-8"))
                 content = buildRoot / "content" / channel / locale
                 shutil.rmtree(content, ignore_errors=True)
                 shutil.copytree(root / manifest["contentRoot"] / "en", content)
 
+                for page, canonical in canonicalPages.items():
+                    copiedPage = content / page
+
+                    if not copiedPage.is_file() or copiedPage.read_bytes() != canonical:
+                        raise ValueError(f"Canonical API source changed during rendering: {page}")
+
                 if locale != "en":
+                    translations = approvedPages[locale]
+                    fallback = PAGE_FALLBACK.format(
+                        message=config["extra"]["fallback_notice"][locale]
+                    )
+
                     for page in content.rglob("*.md"):
-                        page.write_text(
-                            "!!! note \"English fallback\"\n"
-                            "    This translation is missing; "
-                            "the canonical English reference follows.\n\n"
-                            + page.read_text(encoding="utf-8"), encoding="utf-8"
-                        )
+                        translated = translations.get(page.relative_to(content))
+
+                        if translated is None:
+                            translated = fallback + page.read_text(encoding="utf-8")
+
+                        page.write_text(translated, encoding="utf-8")
 
                 if channel != "latest":
                     for page in content.rglob("*.md"):
@@ -578,22 +1024,40 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
                         ), encoding="utf-8")
 
                 baseUrl = f"{manifest['publicationPath']}/api/{channel}/{locale}/"
-                config = yaml.safe_load((root / "docs/site/mkdocs.yml").read_text(encoding="utf-8"))
+
+                if "custom_dir" in config["theme"]:
+                    override = config["theme"]["custom_dir"]
+                    config["theme"]["custom_dir"] = str(LocalInput(root, f"docs/site/{override}"))
+
                 config["docs_dir"] = str(content)
-                rendered = Path(temporaryRoot) / channel / locale
+                rendered = editionRoot / locale
                 config["site_dir"] = str(rendered)
                 config["site_url"] = "https://fuzzy-technologies.github.io" + baseUrl
-                config["theme"]["language"] = "zh" if locale == "zh-cn" else locale
+                config["theme"]["language"] = locale
+
                 config["extra"]["alternate"] = [
-                    {**entry, "link": "https://fuzzy-technologies.github.io"
-                     + f"{manifest['publicationPath']}/api/{channel}/{target}/"}
+                    {
+                        **entry,
+                        "link": "https://fuzzy-technologies.github.io"
+                        + f"{manifest['publicationPath']}/api/{channel}/{target}/",
+                        "relative_link": f"../{target}/" if channel == "latest" else None,
+                    }
                     for entry, target in zip(config["extra"]["alternate"], manifest["locales"],
                                              strict=True)
                 ]
 
                 if channel != "latest":
                     config["edit_uri"] = f"blob/v{channel}/docs/site/content/en/"
-                config["nav"] = [{"Overview": "index.md"}, {"Modules": [
+                labels = config["extra"]["reference_labels"][locale]
+
+                if locale != "en":
+                    config["site_name"] = labels["title"]
+                    config["site_description"] = labels["description"]
+
+                    for palette in config["theme"]["palette"]:
+                        palette["toggle"]["name"] = labels["themes"][palette["scheme"]]
+
+                config["nav"] = [{labels["overview"]: "index.md"}, {labels["modules"]: [
                     {surface["module"]: surface["page"]} for surface in surfaces
                 ]}]
                 python = config["plugins"][1]["mkdocstrings"]["handlers"]["python"]
@@ -607,9 +1071,50 @@ def Render(root: Path, installed_packages: Path, release_version: str | None = N
                 python["paths"] = [str(installed_packages)]
                 configPath = buildRoot / f"mkdocs-{channel}-{locale}.yml"
                 configPath.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
-                build(load_config(config_file=str(configPath)), dirty=False)
+                mkdocsConfig = load_config(config_file=str(configPath))
+
+                approvedSymbols = approvedReference.symbols.get(locale, {})
+
+                if locale != "en" or releaseLocales:
+                    renderedTranslations[locale], unmappedDescriptions[locale] = (
+                        ConfigureDocstrings(
+                            mkdocsConfig.plugins, docstringUnits, approvedSymbols,
+                            sourceLocale=locale == "en", installedPackages=installed_packages,
+                        )
+                    )
+
+                build(mkdocsConfig, dirty=False)
+
+                if locale != "en":
+                    omitted = sorted(approvedSymbols.keys() - renderedTranslations[locale])
+
+                    if omitted:
+                        raise ValueError(
+                            f"Approved {locale} API descriptions were not rendered: "
+                            f"{', '.join(omitted)}"
+                        )
+
+                if (
+                    channel == "latest" and locale != "en"
+                    and Path("index.md") not in approvedPages[locale]
+                ):
+                    LocalizeOverviewProductLinks(
+                        rendered / "index.html", manifest["publicationPath"], locale,
+                    )
+
                 PreparePublicOutput(rendered)
-                checked = CheckOutput(rendered, surfaces, baseUrl)
+                operatorTerms = latestSearchTerms.get(locale) if channel == "latest" else None
+                AddSearchMetadata(rendered, surfaces, operatorTerms)
+
+            for locale in manifest["locales"]:
+                rendered = editionRoot / locale
+                baseUrl = f"{manifest['publicationPath']}/api/{channel}/{locale}/"
+                checked = CheckOutput(
+                    rendered, surfaces, baseUrl,
+                    editionRoot=editionRoot if channel == "latest" else None,
+                )
+                checked["translatedSymbols"] = sorted(renderedTranslations[locale])
+                checked["unmappedDescriptions"] = sorted(unmappedDescriptions[locale])
                 destination = output / locale
 
                 if channel == "latest":
@@ -664,12 +1169,13 @@ def TrackedSourceHashes(root: Path) -> dict[str, str]:
     return result
 
 
-def Build(root: Path, release_version: str | None = None) -> None:
+def Build(root: Path, release_version: str | None = None, *, releaseLocales: bool = False) -> None:
     """Build a clean wheel and prove reproducible documentation without source mutation.
 
     Args:
         root: Git checkout containing locked tools and reviewed documentation inputs.
         release_version: Optional exact package version for an additional immutable API route.
+        releaseLocales: Include canonical English ownership evidence for release verification.
 
     Raises:
         RuntimeError: uv is unavailable or the wheel build is not uniquely identified.
@@ -689,7 +1195,10 @@ def Build(root: Path, release_version: str | None = None) -> None:
     ).strip()
     renderEnvironment = dict(os.environ, SOURCE_DATE_EPOCH=sourceEpoch)
     versionArguments = [] if release_version is None else ["--release-version", release_version]
-    # Each pass renders and verifies the complete output of all three locales.
+
+    if releaseLocales:
+        versionArguments.append("--release-locales")
+    # Each pass renders and verifies the complete output of both current locales.
     renderTimeout = 240 if release_version is None else 360
     subprocess.run([sys.executable, str(root / "tools/locale_documentation.py"), "validate"],
                    cwd=root, check=True, timeout=300)
@@ -796,6 +1305,7 @@ def Main() -> int:
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--installed-packages", type=Path)
     parser.add_argument("--release-version")
+    parser.add_argument("--release-locales", action="store_true")
     arguments = parser.parse_args()
 
     try:
@@ -804,10 +1314,11 @@ def Main() -> int:
                 raise ValueError("Render requires an installed wheel source path")
 
             Render(arguments.root.resolve(), arguments.installed_packages.resolve(),
-                   arguments.release_version)
+                   arguments.release_version, releaseLocales=arguments.release_locales)
 
         else:
-            Build(arguments.root.resolve(), arguments.release_version)
+            Build(arguments.root.resolve(), arguments.release_version,
+                  releaseLocales=arguments.release_locales)
 
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         print(str(error), file=sys.stderr)

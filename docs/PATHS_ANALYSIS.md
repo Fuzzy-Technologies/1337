@@ -155,16 +155,28 @@ visible even when enumeration is truncated or no candidate was returned.
 
 Drag the background to pan; use the wheel or zoom/reset buttons to change the
 view. Select a node/edge, including by keyboard, to open its original explanation.
-All explanations and the static graph remain available without JavaScript.
+Each edge explanation shows the saved relation kind and links to the original
+typed endpoints. It lists the transition reasons, assessment and support manifest
+IDs, observation references, and any supplied inference rule or blocking control
+under the corresponding claim. The object index groups selected nodes by saved
+kind in expandable sections. Each selected object keeps its individual graph
+item and explanation. The index, explanations and static graph are available
+without JavaScript.
+
+Use the section shortcuts to move keyboard focus to the object index, path
+evidence or downloads. In the index, open a kind and follow an object link to
+focus its original explanation. From the path evidence summary, press Tab to
+reach the named proof region and scroll through its original contents.
+
 Download the exact ordinary JSON outcome and the same standalone SVG from the
 file; there is no CDN, external page, network fetch or SaaS dependency. Source
 text is escaped independently for HTML and inert JSON; only the fixed control
 script's exact hash is admitted by the artifact's CSP.
 
 This is a structural saved-graph presentation slice of #121. Canonical scenario
-reasoning from #119, additional graph object families, grouping and reproducible
-remediation before/after presentation remain unfinished. It does not implement
-the full M5 graph UX. See [ADR 0124](adr/0124-offline-selected-path-presentation.md).
+reasoning from #119, additional graph object families and grouping within the
+graph layout remain separate work. See the [presentation profile](adr/0124-offline-selected-path-presentation.md)
+and the [same-basis comparison command](PATH_STATE_COMPARISON.md).
 
 | Exit code | Result                                                                   |
 | --------- | ------------------------------------------------------------------------ |

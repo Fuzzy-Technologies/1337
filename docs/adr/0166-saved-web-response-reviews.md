@@ -31,3 +31,18 @@ observed cookie flags, insecure credential form controls and unsupported
 static interpretation. Invalid or incomplete inputs must return fixed
 diagnostics. The review output must contain only bounded derived facts and
 source provenance.
+
+## Retained fallback controls
+
+The saved content profile admits complete `HTTP/1.1 200 OK` responses with
+`text/html` or `text/plain` media and UTF-8 bodies up to 64 KiB. The review
+verifies three selected originals and issues zero HTTP requests. The separate
+saved redirect review interprets recorded Location fields.
+
+Matching custom missing-page or generic sign-in documents in both controls
+and the candidate establish an exact fallback match. Changing request text in
+either missing-page control makes the baseline unstable even when status and
+media type agree. An unrelated document can differ from a stable fallback
+while returning the same status. Each outcome describes the selected bodies
+and media type and carries the original receipt IDs and saved model and
+workspace revisions.

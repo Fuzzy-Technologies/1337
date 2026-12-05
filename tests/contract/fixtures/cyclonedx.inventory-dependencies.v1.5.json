@@ -1,0 +1,28 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "container",
+      "bom-ref": "previous-export-image",
+      "name": "previous-export",
+      "hashes": [
+        {"alg": "SHA-256", "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "encoding-library",
+      "name": "encoding-library",
+      "version": "3.0.0",
+      "purl": "pkg:npm/encoding-library@3.0.0"
+    }
+  ],
+  "dependencies": [
+    {"ref": "previous-export-image", "dependsOn": ["encoding-library"]},
+    {"ref": "encoding-library", "dependsOn": []}
+  ]
+}

@@ -1,0 +1,27 @@
+---
+layout: default
+---
+{% assign locale = page.lang | downcase %}
+{% case locale %}
+{% when 'ru' %}
+  {% assign product = '/ru/' %}
+  {% assign guide_label = 'Руководство по эксплуатации' %}
+  {% assign navigation = 'Навигация по руководству' %}
+{% else %}
+  {% assign product = '/' %}
+  {% assign guide_label = 'Operator guide' %}
+  {% assign navigation = 'Guide navigation' %}
+{% endcase %}
+<nav class="guide-nav" aria-label="{{ navigation }}">
+  <a href="{{ product | relative_url }}">1337 Security Workbench</a> ·
+  <a href="{{ '/guide/' | append: locale | append: '/' | relative_url }}">{{ guide_label }}</a>
+  {% if page.translations %}
+  <span class="guide-languages">
+    <a lang="en" hreflang="en" href="{{ '/guide/en' | append: page.translations | relative_url }}">EN</a> ·
+    <a lang="ru" hreflang="ru" href="{{ '/guide/ru' | append: page.translations | relative_url }}">Русский</a>
+  </span>
+  {% endif %}
+</nav>
+<article class="guide-content">
+  {{ content }}
+</article>

@@ -19,9 +19,11 @@ dependencies = ["fuzzyroutines==2.1.0"]
 [project.optional-dependencies]
 validate = ["jsonschema==4.26.0"]
 openapi-yaml = ["PyYAML==6.0.3"]
+graphql-sdl = ["graphql-core==3.2.14"]
 dev = [
     "build==1.6.1",
     "coverage==7.17.5",
+    "graphql-core==3.2.14",
     "hatchling==1.33.0",
     "jsonschema==4.26.0",
     "mypy==2.4.1",

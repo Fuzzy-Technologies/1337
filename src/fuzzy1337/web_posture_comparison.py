@@ -22,11 +22,12 @@ _REDIRECT_COUNT_BOUNDS = {
     "malformed_or_unsupported": (1, 1),
 }
 _ROW_STATUSES = ("assessed", "expired", "unknown")
-_COOKIE_OBSERVATIONS = (
+MAX_POSTURE_COOKIE_ROWS = 128
+COOKIE_OBSERVATION_CODES = (
     "missing-secure", "missing-http-only", "missing-explicit-same-site", "invalid-same-site",
     "same-site-none-without-secure",
 )
-_FORM_OBSERVATIONS = ("http-document", "http-submit", "password-in-get", "cross-origin-submit")
+FORM_OBSERVATION_CODES = ("http-document", "http-submit", "password-in-get", "cross-origin-submit")
 
 type PostureOutcome = Literal["changed", "unchanged", "unassessed"]
 
@@ -111,6 +112,7 @@ def CountPostureRows(
 
     statuses = dict.fromkeys(_ROW_STATUSES, 0)
     observations = dict.fromkeys(codes, 0)
+    positions: set[int] = set()
 
     if cookieRows:
         statuses["unrelated"] = 0
@@ -119,13 +121,14 @@ def CountPostureRows(
         row = RequirePostureFields(item, {"position", "status", "observations"})
         position, status, found = row["position"], row["status"], row["observations"]
 
-        if type(position) is not int or not 1 <= position <= limit or (
+        if type(position) is not int or not 1 <= position <= limit or position in positions or (
             type(status) is not str or status not in statuses
         ) or (
             type(found) is not list or len(found) > len(codes)
         ) or (status in ("expired", "unrelated") and (not cookieRows or found)):
             raise ValueError(_INVALID_FACTS)
 
+        positions.add(position)
         statuses[status] += 1
         seen: set[str] = set()
 
@@ -136,9 +139,29 @@ def CountPostureRows(
             seen.add(code)
             observations[code] += 1
 
-        if "same-site-none-without-secure" in seen and (
-            "missing-secure" not in seen or
-            seen.intersection({"missing-explicit-same-site", "invalid-same-site"})
+        if cookieRows:
+            alternatives = seen.intersection({"missing-explicit-same-site", "invalid-same-site"})
+            noneWithoutSecure = "same-site-none-without-secure" in seen
+
+            if len(alternatives) > 1 or (
+                noneWithoutSecure and ("missing-secure" not in seen or alternatives)
+            ):
+                raise ValueError(_INVALID_FACTS)
+
+            allAttributesKnown = {"missing-secure", "missing-http-only"} <= seen and (
+                bool(alternatives) or noneWithoutSecure
+            )
+
+            if status == "unknown" and allAttributesKnown:
+                raise ValueError(_INVALID_FACTS)
+
+        elif status == "unknown":
+            # The document scheme is resolved independently of form submission.
+            if seen.difference({"http-document"}):
+                raise ValueError(_INVALID_FACTS)
+
+        elif "cross-origin-submit" not in seen and (
+            ("http-document" in seen) != ("http-submit" in seen)
         ):
             raise ValueError(_INVALID_FACTS)
 
@@ -156,7 +179,9 @@ def SummarizeCookiePosture(value: object) -> tuple[dict[str, object], bool]:
     """
 
     result = RequirePostureFields(value, {"cookies"})
-    statuses, observations = CountPostureRows(result["cookies"], _COOKIE_OBSERVATIONS, 128, True)
+    statuses, observations = CountPostureRows(
+        result["cookies"], COOKIE_OBSERVATION_CODES, MAX_POSTURE_COOKIE_ROWS, True,
+    )
 
     return {"status_counts": statuses, "observation_counts": observations}, statuses["unknown"] == 0
 
@@ -184,11 +209,18 @@ def SummarizeFormPosture(value: object) -> tuple[dict[str, object] | None, bool]
         raise ValueError(_INVALID_FACTS)
 
     statuses, observations = CountPostureRows(
-        result["forms"], _FORM_OBSERVATIONS, MAX_MARKUP_TOKENS, False,
+        result["forms"], FORM_OBSERVATION_CODES, MAX_MARKUP_TOKENS, False,
     )
 
+    formCount = statuses["assessed"] + statuses["unknown"]
+
+    if (status == "assessed" and statuses["unknown"]) or (
+        observations["http-document"] not in (0, formCount)
+    ):
+        raise ValueError(_INVALID_FACTS)
+
     return {"status": status, "status_counts": statuses, "observation_counts": observations}, (
-        status == "assessed" and statuses["unknown"] == 0
+        status == "assessed"
     )
 
 

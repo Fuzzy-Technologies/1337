@@ -12,9 +12,10 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import datetime
+from itertools import chain
 from pathlib import Path
 from types import MappingProxyType
-from typing import Never, TextIO
+from typing import Literal, Never, TextIO
 
 from fuzzy1337.adapters import EvidenceReference
 from fuzzy1337.adapters.contracts import RequireIdentifier
@@ -425,7 +426,7 @@ def ReadOwnedInspect(path: Path, consent: ArtifactReadConsent,
 
 
 def RuntimeParser() -> argparse.ArgumentParser:
-    """Declare only explicit owned file acquisition or original retained-evidence import.
+    """Declare explicit owned runtime imports and retained source reviews.
 
     Returns:
         Internal namespace parser without daemon, scanner, discovery or policy-grant options.
@@ -433,7 +434,7 @@ def RuntimeParser() -> argparse.ArgumentParser:
 
     parser = RuntimeArgumentParser(prog="1337 runtime", add_help=False,
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""Explicit import selections:
+        epilog="""Explicit owned runtime selections:
   import docker-inspect WORKSPACE
     (--file FILE --owner ACTOR --read-consent-reference REFERENCE | --evidence sha256:MANIFEST)
     --host OBJECT_REFERENCE --scope SCOPE_ID --run RUN_REFERENCE
@@ -444,7 +445,12 @@ def RuntimeParser() -> argparse.ArgumentParser:
     --cluster OBJECT_REFERENCE --scope SCOPE_ID --run RUN_REFERENCE
     --expected-revision MODEL_REVISION --expected-workspace-revision WORKSPACE_REVISION
     [--provider-version DECLARED_VERSION]
-Retained evidence preserves original context and accepts no file-read or provider overrides.""")
+Retained evidence preserves original context and accepts no file-read or provider overrides.
+
+Review an acknowledged original.
+  review-docker-isolation WORKSPACE --evidence sha256:MANIFEST
+  review-docker-lifecycle WORKSPACE --evidence sha256:MANIFEST
+  review-kubernetes-rollout WORKSPACE --evidence sha256:MANIFEST""")
     actions = parser.add_subparsers(dest="action", required=True,
                                    parser_class=RuntimeArgumentParser)
     importer = actions.add_parser("import", add_help=False)
@@ -466,6 +472,18 @@ Retained evidence preserves original context and accepts no file-read or provide
     importer.add_argument("--owner")
     importer.add_argument("--read-consent-reference")
     importer.add_argument("--provider-version")
+
+    rollout = actions.add_parser("review-kubernetes-rollout", add_help=False)
+    rollout.add_argument("workspace", type=Path)
+    rollout.add_argument("--evidence", required=True)
+
+    review = actions.add_parser("review-docker-isolation", add_help=False)
+    review.add_argument("workspace", type=Path)
+    review.add_argument("--evidence", required=True)
+
+    lifecycle = actions.add_parser("review-docker-lifecycle", add_help=False)
+    lifecycle.add_argument("workspace", type=Path)
+    lifecycle.add_argument("--evidence", required=True)
 
     return parser
 
@@ -567,6 +585,70 @@ def SourceFact(state: ModelState, record: EvidenceRecord, provenance: ModelProve
     }, provenance)
 
 
+def ReadAcknowledgedRuntimeSource(
+    store: RuntimeEvidenceStore, workspace: WorkspaceState, model: ModelState, selected: str,
+) -> tuple[EvidenceRecord, Observation, bytes]:
+    """Verify one acknowledged offline runtime source before reading its original bytes.
+
+    Args:
+        store: Existing bounded evidence owner of the selected runtime profile.
+        workspace: Saved owner of the exact source manifest and raw reference.
+        model: Saved model containing the exact source observation and anchor.
+        selected: Explicit original evidence manifest identity.
+
+    Returns:
+        Verified original manifest, immutable source observation and selected bytes.
+    """
+
+    profile = store.profile
+    name = "Docker inspect" if profile == "docker-inspect" else "Kubernetes List"
+
+    if type(selected) is not str or selected not in workspace.evidence_record_references:
+        raise ValueError(f"selected {name} manifest is absent from the saved workspace")
+
+    facts = [item for item in model.observations if item.kind == "runtime-import-source"
+             and item.attributes.get("evidence_id") == selected]
+
+    if len(facts) != 1:
+        raise ValueError(f"selected {name} manifest requires one saved source observation")
+
+    try:
+        record = store.Manifest(selected)
+        source = record.provenance
+        reference = record.reference
+        sourceId, _, _ = RuntimeProfile(profile)
+        anchor = RequireRuntimeAnchor(model, profile, facts[0].subject_reference)
+        provenance = ModelProvenance(sourceId, facts[0].provenance.run_reference,
+            source.finished_at, source.scope_reference, anchor, source.tool_version, (reference,))
+        fact = SourceFact(model, record, provenance, None, profile=profile)
+
+        if source.workspace_id != workspace.workspace_id or (
+            source.scope_reference not in workspace.scope_references
+            or reference not in workspace.evidence_references
+            or anchor not in workspace.object_references
+        ):
+            raise ValueError(f"selected {name} source differs from its saved workspace")
+
+        contexts = chain(
+            (item.provenance for item in model.observations),
+            (context for item in model.objects for context in item.provenance),
+            (context for item in model.relations for context in item.provenance),
+        )
+        references = chain(workspace.evidence_references,
+                           (item for context in contexts for item in context.evidence_references))
+
+        if any(item != reference and (item.sha256 == reference.sha256
+               or item.locator == reference.locator) for item in references):
+            raise ValueError(f"selected {name} raw reference has a saved alias")
+
+        raw = store.Read(reference)
+
+    except RuntimeFailure:
+        raise ValueError(f"selected {name} source differs from original custody") from None
+
+    return record, fact, raw
+
+
 def ApplySourceFact(state: ModelState, delta: ModelDelta, fact: Observation
                     ) -> tuple[ModelState, ModelDelta]:
     """Fold the explicit custody fact into the SDK's one atomic in-memory transition.
@@ -591,7 +673,8 @@ def ApplySourceFact(state: ModelState, delta: ModelDelta, fact: Observation
 
 
 def ReferenceProposal(workspace: WorkspaceState, model: ModelState, record: EvidenceRecord,
-                      scope: ScopeSnapshot) -> WorkspaceState:
+                      scope: ScopeSnapshot, *, provenance: ModelProvenance | None = None
+                      ) -> WorkspaceState:
     """Retain original acquisition and canonical object/scope references without creating a job.
 
     Args:
@@ -599,6 +682,7 @@ def ReferenceProposal(workspace: WorkspaceState, model: ModelState, record: Evid
         model: Exact successfully saved model snapshot.
         record: Immutable owning original selected-profile acquisition manifest.
         scope: Existing local source attribution scope.
+        provenance: Exact already interpreted source attribution on retained replay.
 
     Returns:
         Validated proposal at the selected workspace revision; replay may equal the basis.
@@ -606,18 +690,170 @@ def ReferenceProposal(workspace: WorkspaceState, model: ModelState, record: Evid
 
     references = {(item.locator, item.role): item for item in workspace.evidence_references}
     references[(record.reference.locator, record.reference.role)] = record.reference
+    objectReferences = {item.Reference() for item in model.objects
+                        if provenance is None or provenance in item.provenance}
+
+    if provenance is not None:
+        objectReferences.update(workspace.object_references)
+        objectReferences.add(provenance.target_reference)
 
     return replace(workspace,
         scope_references=tuple(sorted({*workspace.scope_references, scope.Reference()})),
-        object_references=tuple(sorted(item.Reference() for item in model.objects)),
+        object_references=tuple(sorted(objectReferences)),
         evidence_references=tuple(references[key] for key in sorted(references)),
         evidence_record_references=tuple(sorted({*workspace.evidence_record_references,
                                                  record.evidence_id})))
 
 
+def RunRetainedDockerIsolation(parser: argparse.ArgumentParser, arguments: Sequence[str],
+                                output: TextIO, *, jsonOutput: bool) -> int:
+    """Report one explicitly selected review or a fixed failure without source data.
+
+    Args:
+        parser: Existing offline runtime grammar with value-free diagnostics.
+        arguments: Explicit owning workspace and exact acknowledged manifest selection.
+        output: Caller-owned terminal stream.
+        jsonOutput: Emit the entire schema-one result instead of a short human outcome.
+
+    Returns:
+        Zero on success, two for malformed selections, four for invalid evidence, or 130
+        on interruption.
+    """
+
+    return RunRetainedDockerReview(parser, arguments, output, jsonOutput=jsonOutput,
+                                   reviewKind="isolation")
+
+
+def RunRetainedDockerReview(
+    parser: argparse.ArgumentParser, arguments: Sequence[str], output: TextIO, *,
+    jsonOutput: bool, reviewKind: Literal["isolation", "lifecycle"],
+) -> int:
+    """Render a selected read-only Docker inventory review or a fixed failure.
+
+    Args:
+        parser: The existing runtime argument parser.
+        arguments: Literal arguments for the selected Docker review.
+        output: Terminal stream for the selected response.
+        jsonOutput: Whether to emit the schema-one JSON result.
+        reviewKind: The isolation or lifecycle projection to return.
+
+    Returns:
+        The terminal status code for the selected review.
+    """
+
+    from fuzzy1337.docker_runtime_view import ViewRetainedDockerInspect
+
+    command = f"runtime.review-docker-{reviewKind}"
+    outcome: dict[str, object] = {
+        "schema_version": 1, "command": command, "status": "failed",
+        "inventory": None, "failure": None,
+    }
+    phase = "configuration"
+    status = 4
+    inventory = None
+
+    try:
+        options = parser.parse_args(arguments)
+
+        if not options.evidence.startswith("sha256:"):
+            raise RuntimeFailure("configuration", 2)
+
+        RequireEvidenceDigest(options.evidence[7:])
+        root = RuntimePath(options.workspace)
+        phase = "integrity"
+        inventory = ViewRetainedDockerInspect(root, options.evidence, reviewKind=reviewKind)
+
+    except RuntimeFailure as error:
+        outcome["failure"], status = error.category, error.status
+
+    except (EvidenceError, OSError, ValueError):
+        outcome["failure"] = phase
+        status = 2 if phase == "configuration" else 4
+
+    except KeyboardInterrupt:
+        outcome["failure"], status = "interrupted", 130
+
+    else:
+        outcome.update(status="succeeded", inventory=inventory)
+        status = 0
+
+    if jsonOutput:
+        output.write(CanonicalModelJson(outcome).decode("utf-8") + "\n")
+
+    elif inventory is None:
+        output.write(f"{command}: failed\nfailure: {outcome['failure']}\n")
+
+    else:
+        output.write(f"{command}: succeeded\ncontainers: {inventory['container_count']}\n")
+
+    return status
+
+
+def RunRetainedKubernetesRollout(parser: argparse.ArgumentParser, arguments: Sequence[str],
+                                 output: TextIO, *, jsonOutput: bool) -> int:
+    """Report one explicitly selected rollout review with fixed failure categories.
+
+    Args:
+        parser: Existing offline runtime grammar with value-free diagnostics.
+        arguments: Explicit owning workspace and acknowledged Kubernetes List manifest.
+        output: Caller-owned terminal stream.
+        jsonOutput: Emit the schema-one review instead of the short human summary.
+
+    Returns:
+        Zero on success, two for malformed selections, four for invalid evidence, or 130
+        on interruption.
+    """
+
+    from fuzzy1337.kubernetes_runtime_view import ViewRetainedKubernetesRollout
+
+    command = "runtime.review-kubernetes-rollout"
+    outcome: dict[str, object] = {
+        "schema_version": 1, "command": command, "status": "failed",
+        "inventory": None, "failure": None,
+    }
+    phase = "configuration"
+    inventory = None
+
+    try:
+        options = parser.parse_args(arguments)
+
+        if not options.evidence.startswith("sha256:"):
+            raise RuntimeFailure("configuration", 2)
+
+        RequireEvidenceDigest(options.evidence[7:])
+        root = RuntimePath(options.workspace)
+        phase = "integrity"
+        inventory = ViewRetainedKubernetesRollout(root, options.evidence)
+
+    except RuntimeFailure as error:
+        outcome["failure"], status = error.category, error.status
+
+    except (EvidenceError, OSError, ValueError):
+        outcome["failure"] = phase
+        status = 2 if phase == "configuration" else 4
+
+    except KeyboardInterrupt:
+        outcome["failure"], status = "interrupted", 130
+
+    else:
+        outcome.update(status="succeeded", inventory=inventory)
+        status = 0
+
+    if jsonOutput:
+        output.write(CanonicalModelJson(outcome).decode("utf-8") + "\n")
+
+    elif inventory is None:
+        output.write(f"{command}: failed\nfailure: {outcome['failure']}\n")
+
+    else:
+        output.write(f"{command}: succeeded\nworkloads: {inventory['workload_count']}\n")
+
+    return status
+
+
 def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output: bool = False,
                        clock: Callable[[], datetime] = UtcNow) -> int:
-    """Compose original acquisition, unchanged SDK and independently acknowledged CAS saves.
+    """Dispatch offline review or compose original acquisition and acknowledged CAS saves.
 
     Args:
         arguments: Explicit import profile, owning bases, source selection and current read consent.
@@ -637,6 +873,16 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
         parser.print_help(file=output)
 
         return 0
+
+    if arguments and arguments[0] == "review-docker-isolation":
+        return RunRetainedDockerIsolation(parser, arguments, output, jsonOutput=json_output)
+
+    if arguments and arguments[0] == "review-docker-lifecycle":
+        return RunRetainedDockerReview(parser, arguments, output, jsonOutput=json_output,
+                                       reviewKind="lifecycle")
+
+    if arguments and arguments[0] == "review-kubernetes-rollout":
+        return RunRetainedKubernetesRollout(parser, arguments, output, jsonOutput=json_output)
 
     outcome: dict[str, object] = {
         "schema_version": 1, "command": "runtime.import.docker-inspect", "status": "failed",
@@ -758,6 +1004,7 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
         provenance = ModelProvenance(sourceId, options.run, source.finished_at,
             source.scope_reference, anchor, source.tool_version, (record.reference,))
         fact = SourceFact(basis, record, provenance, consent, profile=options.profile)
+        alreadyApplied = fact in basis.observations
         phase = "normalization"
 
         if options.profile == "docker-inspect":
@@ -768,7 +1015,24 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
             proposed, delta = ApplyVerifiedKubernetesList(basis, record, provenance,
                 cluster_reference=anchor, workspace_root=root)
 
-        proposed, delta = ApplySourceFact(proposed, delta, fact)
+        if alreadyApplied:
+            # An acknowledged original must verify without replacing current attributes.
+            savedItems: chain[SecurityObject | Relation] = chain(basis.objects, basis.relations)
+            proposedItems: chain[SecurityObject | Relation] = chain(
+                proposed.objects, proposed.relations
+            )
+            savedMembership = {item.Reference(): item.provenance for item in savedItems}
+            proposedMembership = {item.Reference(): item.provenance for item in proposedItems}
+
+            if delta.created or savedMembership != proposedMembership:
+                raise RuntimeFailure("integrity")
+
+            proposed = basis
+            delta = ModelDelta(basis.revision, basis.revision, (), ())
+
+        else:
+            proposed, delta = ApplySourceFact(proposed, delta, fact)
+
         phase = "model-verification"
         CheckBases(root, workspace, basis, scope)
         phase = "model-save"
@@ -778,7 +1042,8 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
                         "created": len(delta.created), "updated": len(delta.updated)})
         phase = "workspace-verification"
         CheckBases(root, workspace, saved, scope)
-        retained = ReferenceProposal(workspace, saved, record, scope)
+        retained = ReferenceProposal(workspace, saved, record, scope,
+                                    provenance=provenance if alreadyApplied else None)
         phase = "workspace-save"
         outcome["workspace_commit"] = "unknown"
 

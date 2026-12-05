@@ -90,6 +90,8 @@ th,td {text-align:left;vertical-align:top;padding:.65rem;
 border-bottom:1px solid var(--report-border)}
 thead th {color:var(--report-cyan)} th[scope="row"] {font-weight:inherit}
 a:focus-visible,summary:focus-visible,.table:focus-visible {outline:2px solid var(--report-cyan)}
+.evidence-totals {display:grid;grid-template-columns:fit-content(80%) max-content;gap:0 1rem}
+.evidence-totals dd {margin:0;font-weight:600}
 @media screen {#evidence tbody tr:target > * {background:var(--report-panel-strong)}
 #evidence tbody tr:target > th[scope="row"] {outline:2px solid var(--report-cyan);
 outline-offset:-2px}}
@@ -413,10 +415,10 @@ def FindingId(reference: str) -> str:
 
 
 def FindingLinks(rows: list[RetainedFindingRow]) -> str:
-    """List readable links to the finding cards that name the asset as their saved subject.
+    """List readable links to finding cards for an exact retained association.
 
     Args:
-        rows: Retained finding rows already joined to their exact saved subject.
+        rows: Retained finding rows joined through their saved subject or evidence references.
 
     Returns:
         An HTML list with escaped readable labels and canonical finding links.
@@ -1067,10 +1069,14 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
     findingsBySeverity: dict[FindingSeverity, list[RetainedFindingRow]] = {
         severity: [] for severity in FindingSeverity
     }
+    findingsByEvidence: dict[EvidenceReference, list[RetainedFindingRow]] = {}
 
     for row in rows.findings:
         findingsByStatus[row.finding.status].append(row)
         findingsBySeverity[row.finding.severity].append(row)
+
+        for evidenceReference in row.evidence:
+            findingsByEvidence.setdefault(evidenceReference, []).append(row)
 
     matrix, matrixSelections = FindingMatrix(findingsByStatus, findingsBySeverity)
     matrixCss = _FINDING_MATRIX_CSS if matrix else ""
@@ -1078,6 +1084,13 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
         reference: number for number, reference in enumerate(report.EvidenceReferences(), 1)
     }
     evidenceId = cache(EvidenceId)
+
+    def EvidenceLink(reference: EvidenceReference) -> str:
+        """Link a retained reference to its evidence-table number and role."""
+
+        return (f'<a href="#{evidenceId(reference)}">'
+                f"Evidence {evidenceNumbers[reference]}: {Html(reference.role)}</a>")
+
     lines = [
         '<!doctype html><html lang="en"><head><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width,initial-scale=1">',
@@ -1227,10 +1240,7 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
             lines.append("<h5>Evidence for this interpretation</h5><ul>")
 
             for evidenceReference in row.evidence:
-                fragment = evidenceId(evidenceReference)
-                number = evidenceNumbers[evidenceReference]
-                lines.append(f'<li><a href="#{fragment}">'
-                             f"Evidence {number}: {Html(evidenceReference.role)}</a></li>")
+                lines.append(f"<li>{EvidenceLink(evidenceReference)}</li>")
 
             lines.append("</ul>")
             binding = bindings.get(reference)
@@ -1255,33 +1265,61 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
                          "and observation history</summary>" + JsonBlock(JsonValue(row.entity))
                          + JsonBlock(observations) + "</details></article>")
 
-    lines.extend([
-        '</section><section id="evidence"><h2 id="evidence-table-heading">'
-        'Evidence and byte integrity</h2>',
-        "<p>Follow a finding's evidence link to its retained reference. Byte verification "
-        "checks content integrity; it does not authenticate the publisher, establish "
-        "provenance, scan success, or completeness. Raw artifact bytes are not embedded.</p>",
-        TableStart("evidence-table-heading")
-        + '<th scope="col">Evidence</th><th scope="col">Role</th><th scope="col">Size</th>'
-        '<th scope="col">Integrity</th><th scope="col">Technical reference</th>'
-        '</tr></thead><tbody>',
-    ])
     integrityMetadata = cast(dict[str, object], document["evidence_integrity"])
     checked = {CanonicalModelJson(item) for item in cast(
         list[object], integrityMetadata["checked_references"],
     )}
+    verifiedEvidence = {
+        reference for reference in evidenceNumbers
+        if checked and CanonicalModelJson(reference) in checked
+    }
 
+    lines.extend([
+        '</section><section id="evidence"><h2 id="evidence-table-heading">'
+        'Evidence and byte integrity</h2>',
+        '<dl class="evidence-totals">'
+        f'<dt>Unique references</dt><dd>{len(evidenceNumbers)}</dd>'
+        f'<dt>Byte-verified references</dt><dd>{len(verifiedEvidence)}</dd>'
+        f'<dt>Unchecked references</dt><dd>{len(evidenceNumbers) - len(verifiedEvidence)}</dd>'
+        "</dl>",
+    ])
+
+    if not evidenceNumbers:
+        lines.append("<p>No evidence references were retained in this snapshot.</p>")
+
+    elif findingsByEvidence:
+        lines.append("<p>Follow a finding's evidence link to its retained reference.</p>")
+
+    lines.extend([
+        "<p>Byte verification compares saved artifacts with their recorded sizes and SHA-256 "
+        "digests. Verified status applies to the bytes read at verification time. "
+        "A new verification checks the current files. Publisher identity, provenance, execution "
+        "success and scan completeness require separate assessment. "
+        "Raw artifact bytes remain separate from the report.</p>",
+        TableStart("evidence-table-heading")
+        + '<th scope="col">Evidence</th><th scope="col">Role</th><th scope="col">Size</th>'
+        '<th scope="col">Integrity</th><th scope="col">Technical reference</th>'
+        '<th scope="col">Linked findings</th>'
+        '</tr></thead><tbody>',
+    ])
     for evidenceReference, number in evidenceNumbers.items():
         integrity = (
-            "verified bytes" if CanonicalModelJson(evidenceReference) in checked
-            else "not verified"
+            "Bytes verified" if evidenceReference in verifiedEvidence else "Bytes unchecked"
         )
-        lines.append(f'<tr id="{evidenceId(evidenceReference)}">'
+        linkedFindings = findingsByEvidence.get(evidenceReference)
+        findingLinks = "None"
+
+        if linkedFindings:
+            findingLinks = (f"<details><summary>View findings ({len(linkedFindings)})</summary>"
+                            + FindingLinks(linkedFindings) + "</details>")
+
+        lines.append(f'<tr id="{evidenceId(evidenceReference)}" tabindex="-1">'
                      f'<th scope="row">Evidence {number}</th>'
                      f"<td>{Html(evidenceReference.role)}</td>"
                      f"<td>{evidenceReference.size_bytes} bytes</td><td>{integrity}</td>"
                      "<td><details><summary>Digest and metadata</summary>"
-                     + JsonBlock(JsonValue(evidenceReference)) + "</details></td></tr>")
+                     + JsonBlock(JsonValue(evidenceReference)) + "</details></td>"
+                     + f"<td>{findingLinks}</td></tr>")
 
     lines.extend([
         '</tbody></table></div></section><section id="relations">'
@@ -1292,13 +1330,25 @@ def RenderHtml(report: ReportSnapshot) -> bytes:
     ])
 
     for relation in report.state.relations:
+        retainedEvidence = {
+            item for provenance in relation.provenance for item in provenance.evidence_references
+        }
+        evidenceLinks = "<p>No evidence references were retained.</p>"
+
+        if retainedEvidence:
+            orderedEvidence = sorted(retainedEvidence, key=evidenceNumbers.__getitem__)
+            evidenceLinks = (
+                "<ul>" + "".join(f"<li>{EvidenceLink(item)}</li>" for item in orderedEvidence)
+                + "</ul>"
+            )
+
         lines.append("<tr><td>" + ObjectLink(relation.source_reference,
                      ObjectLabel(rows.objects[relation.source_reference])) + "</td>"
                      f"<td>{Html(relation.kind.value.replace('-', ' '))}</td><td>"
                      + ObjectLink(relation.target_reference,
                                   ObjectLabel(rows.objects[relation.target_reference])) + "</td>"
                      "<td><details><summary>Relationship provenance</summary>"
-                     + JsonBlock(JsonValue(relation)) + "</details></td></tr>")
+                     + evidenceLinks + JsonBlock(JsonValue(relation)) + "</details></td></tr>")
 
     lines.extend([
         "</tbody></table></div></section>",

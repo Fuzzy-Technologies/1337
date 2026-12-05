@@ -79,6 +79,23 @@ class RelationKind(StrEnum):
     EXPOSES = "exposes"
     USES_TECHNOLOGY = "uses-technology"
     RELATED_TO = "related-to"
+    DEPLOYED_ON = "deployed-on"
+    PUBLISHES_TO = "publishes-to"
+    SUBSCRIBES_TO = "subscribes-to"
+    DECLARED_TRUST = "declared-trust"
+    DECLARED_UPDATE = "declared-update"
+    DECLARED_COMMUNICATION = "declared-communication"
+    DECLARED_REACHABILITY = "declared-reachability"
+    DECLARED_CONTROL = "declared-control"
+    DECLARED_PHYSICAL_INFLUENCE = "declared-physical-influence"
+
+
+_ATTRIBUTED_RELATION_KINDS = frozenset({
+    RelationKind.DEPLOYED_ON, RelationKind.PUBLISHES_TO, RelationKind.SUBSCRIBES_TO,
+    RelationKind.DECLARED_TRUST, RelationKind.DECLARED_UPDATE, RelationKind.DECLARED_COMMUNICATION,
+    RelationKind.DECLARED_REACHABILITY, RelationKind.DECLARED_CONTROL,
+    RelationKind.DECLARED_PHYSICAL_INFLUENCE,
+})
 
 
 def CanonicalModelJson(value: object) -> bytes:
@@ -446,6 +463,13 @@ class Relation:
 
         object.__setattr__(self, "attributes", ModelAttributes(self.attributes))
         object.__setattr__(self, "provenance", ProvenanceCollection(self.provenance))
+
+        if self.kind in _ATTRIBUTED_RELATION_KINDS:
+            if self.source_reference == self.target_reference:
+                raise ValueError(f"a {self.kind.value} relation requires distinct endpoints")
+
+            if not any(record.evidence_references for record in self.provenance):
+                raise ValueError(f"a {self.kind.value} relation requires evidence references")
 
     def Reference(self) -> str:
         """Return a stable edge identity independent of mutable attributes and provenance.

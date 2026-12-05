@@ -75,6 +75,48 @@ def test_CycloneDxOperatorAcquiresOriginalFileWithGenuineProfileCustody(tmp_path
     )
 
 
+@pytest.mark.parametrize("outside", ["version", "marker", "envelope", "metadata", "serial",
+                                     "root", "hash", "component", "nested", "role", "choice"])
+def test_CycloneDx17RefusesOutsideMatrixWithoutSavingModelOrWorkspace(tmp_path, outside):
+    """Retain the selected bytes while refusing unsupported version-specific interpretation."""
+
+    owned = CycloneDxContext(tmp_path, version="1.7")
+    document = json.loads(owned.source.read_bytes())
+    root = document["metadata"]["component"]
+    component = document["components"][0]
+    changes = {
+        "version": (document, "specVersion", "1.6"),
+        "marker": (document, "$schema", "https://cyclonedx.org/schema/bom-1.6.schema.json"),
+        "envelope": (document, "dependencies", []),
+        "metadata": (document["metadata"], "licenses", []),
+        "serial": (document, "serialNumber", "unbound-document"),
+        "root": (root, "purl", "pkg:oci/review-image@2"),
+        "hash": (root["hashes"][0], "content", "b" * 64),
+        "component": (component, "evidence", {}),
+        "nested": (component, "components", None),
+        "role": (component["licenses"][0]["license"], "acknowledgement", "observed"),
+        "choice": (component["licenses"][1], "expressionDetails", []),
+    }
+    target, field, value = changes[outside]
+    target[field] = value
+    raw = json.dumps(document).encode("utf-8")
+    owned.source.write_bytes(raw)
+    status, outcome = Run(CycloneDxArguments(owned, profile="cyclonedx-1.7"))
+    assert status == 4 and outcome["failure"] == "normalization", (
+        "Unsupported 1.7 source interpretation must fail closed"
+    )
+    assert outcome["acquisition_commit"] == "confirmed" and all(
+        outcome[boundary] == "not-attempted" for boundary in ("model_commit", "workspace_commit")
+    ), "Refusal must distinguish exact raw custody from a saved interpretation"
+    evidence = LocalEvidenceStore(owned.root / "evidence")
+    assert evidence.Read(evidence.Get(outcome["evidence_id"]).reference) == raw, (
+        "Refusal must preserve the evidence bytes that were actually acquired"
+    )
+    assert LocalModelStore(owned.root).Open().revision == LocalWorkspaceStore(
+        owned.root
+    ).Open().revision == 0, "Unsupported input cannot write either interpreted owner"
+
+
 def test_ActualImportMatchesIndependentNestedInverseAliasDependencyAndLicenseOracle(tmp_path):
     """Actual saved graph resolves exact original arrays and independently declared identities."""
 

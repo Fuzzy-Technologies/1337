@@ -131,26 +131,6 @@ blockquote {
   color: var(--text);
 }
 
-html[lang="zh-CN"] body {
-  font-family:
-    "Fira Code",
-    "PingFang SC",
-    "Microsoft YaHei",
-    "Noto Sans CJK SC",
-    "Noto Sans SC",
-    "Source Han Sans SC",
-    system-ui,
-    ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Monaco,
-    Consolas,
-    "Liberation Mono",
-    sans-serif;
-  line-break: strict;
-  word-break: normal;
-}
-
 ul { padding-left: 1.25rem; }
 li + li { margin-top: 0.35rem; }
 pre { margin: 0; }
@@ -835,3 +815,15 @@ body::before {
   .proof-card:hover,
   .case-card:hover { transform: none; }
 }
+
+.guide-nav, .guide-content {
+  max-width: 82ch;
+  margin-inline: auto;
+}
+.guide-nav { padding-block: 0.75rem; }
+.guide-languages { display: inline-block; margin-inline-start: 1rem; }
+.guide-content { font-size: 1rem; line-height: 1.65; overflow-wrap: anywhere; }
+.guide-content h2, .guide-content h3 { margin-top: 1.8rem; }
+.guide-content pre { margin-block: 1rem; overflow-wrap: normal; }
+.guide-content table { display: block; overflow-x: auto; margin-block: 1rem; border-collapse: collapse; }
+.guide-content th, .guide-content td { border: 1px solid var(--border); padding: 0.4rem 0.65rem; }

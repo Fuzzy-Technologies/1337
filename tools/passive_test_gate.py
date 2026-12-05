@@ -61,18 +61,31 @@ CI_GATE_BOUNDARIES = (
     "tests/integration/test_ci_image_command.py",
 )
 # These exact documentation fixtures execute separately with the hashed docs lock.
-DOCUMENTATION_SKIPS = frozenset({
-    "test_StaticRenderNeverImportsAndKeepsFallbackExplicit",
-    "test_RenderRejectsNonInstalledCheckoutSources[inside]",
-    "test_RenderRejectsNonInstalledCheckoutSources[missing]",
-    "test_RenderRejectsNonInstalledCheckoutSources[uninstalled]",
-    "test_RenderRequiresExplicitStaticInspectionContract[allow_inspection-true]",
-    "test_RenderRequiresExplicitStaticInspectionContract[force_inspection-true]",
-    "test_RenderRequiresExplicitStaticInspectionContract[allow_inspection-missing]",
-    "test_RenderRequiresExplicitStaticInspectionContract[force_inspection-missing]",
-    "test_RenderCommandLineUsesInstalledFixture",
-    "test_RenderRejectsAlreadyImportedRuntime",
-    "test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive",
+DOCUMENTATION_SKIPS = frozenset(
+    ("tests.unit.test_api_reference", case)
+    for case in (
+        "test_StaticRenderNeverImportsAndKeepsFallbackExplicit",
+        "test_RenderRejectsNonInstalledCheckoutSources[inside]",
+        "test_RenderRejectsNonInstalledCheckoutSources[missing]",
+        "test_RenderRejectsNonInstalledCheckoutSources[uninstalled]",
+        "test_RenderRequiresExplicitStaticInspectionContract[allow_inspection-true]",
+        "test_RenderRequiresExplicitStaticInspectionContract[force_inspection-true]",
+        "test_RenderRequiresExplicitStaticInspectionContract[allow_inspection-missing]",
+        "test_RenderRequiresExplicitStaticInspectionContract[force_inspection-missing]",
+        "test_RenderCommandLineUsesInstalledFixture",
+        "test_RenderRejectsAlreadyImportedRuntime",
+        "test_ReviewedGeneratedDescriptionsRenderByLocaleAndCanonicalIdentity",
+        "test_ImmutableRenderPinsUrlsLanguagesSearchSitemapSourceAndArchive",
+    )
+) | frozenset({
+    (
+        "tests.unit.test_documentation_render",
+        "test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput[latest]",
+    ),
+    (
+        "tests.unit.test_documentation_render",
+        "test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput[0.5.0]",
+    ),
 })
 
 
@@ -133,8 +146,8 @@ def CheckJunit(path: Path, expected: Counter[tuple[str, str]]) -> dict[str, int]
         omitted = case.find("skipped")
 
         if omitted is not None:
-            if identity[0] != "tests.unit.test_api_reference" or (
-                identity[1] not in DOCUMENTATION_SKIPS
+            if (
+                identity not in DOCUMENTATION_SKIPS
                 or omitted.get("message") != (
                     "Strict rendering requires the separate docs tooling lock"
                 )
