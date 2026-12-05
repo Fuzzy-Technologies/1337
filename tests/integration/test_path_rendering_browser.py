@@ -126,6 +126,29 @@ def test_RequiredActualChromiumFollowsSingleReportShortcutsWithNoScript(tmp_path
                 "Native download changed original bytes or filename"
             )
 
+        repeated = page.locator("details.node-explanations")
+        expect(repeated).to_have_count(1)
+        groupSummary = repeated.locator("summary").first
+        expect(groupSummary).to_have_text("asset explanations (18)")
+        companion = repeated.locator("details[id]").first
+        target = "#" + (companion.get_attribute("id") or "")
+        expect(companion).to_be_visible()
+        groupSummary.press("Enter")
+        expect(companion).to_be_hidden()
+        svgLink = page.locator(f'#path-graph a.node[href="{target}"]')
+        svgLink.press("Enter")
+        page.wait_for_url(uri + target)
+        expect(companion).to_be_focused()
+        expect(companion).to_be_visible()
+        groupSummary.press("Enter")
+        expect(companion).to_be_hidden()
+        navigation.get_by_role("link", name="Browse selected objects by kind").press("Enter")
+        page.wait_for_url(uri + "#selected-objects")
+        index.locator(f'a[href="{target}"]').press("Enter")
+        page.wait_for_url(uri + target)
+        expect(companion).to_be_focused()
+        expect(companion).to_be_visible()
+
         assert not external, "Offline report attempted an external request"
         context.close()
         browser.close()

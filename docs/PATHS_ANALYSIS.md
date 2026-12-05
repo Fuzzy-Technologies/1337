@@ -163,6 +163,11 @@ kind in expandable sections. Each selected object keeps its individual graph
 item and explanation. The index, explanations and static graph are available
 without JavaScript.
 
+Repeated object explanations of the same kind share a collapsible section, open
+by default. The source, target and verified structural-cut explanations stay
+outside those sections. Following a link to a grouped explanation from the graph
+or object index reveals its original card, including with JavaScript disabled.
+
 Use the section shortcuts to move keyboard focus to the object index, path
 evidence or downloads. In the index, open a kind and follow an object link to
 focus its original explanation. From the path evidence summary, press Tab to

@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 120 — v0.4.120 — 2026-12-05
+
+#### Digest
+
+- Make repeated object explanations easier to browse in saved path reports.
+
+#### Added
+
+- Group repeated explanations by object kind in expandable sections, with
+  separate source, target and verified structural-cut cards and direct links to
+  each original explanation.
+
 ### Patch 118 — v0.4.118 — 2026-12-05
 
 #### Fixed

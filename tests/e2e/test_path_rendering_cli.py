@@ -86,6 +86,18 @@ def test_InstalledHtmlRetainsActualOriginalBarrierAndExactMachineOutput(tmp_path
     )) == {Anchor(reference) for reference in nodeReferences}, (
         "Collapsible navigation changed the exact selected node set"
     )
+    analysis = json.loads(ordinary.stdout)["analysis"]
+    search = analysis["search"]
+    separate = {search["source_reference"], search["target_reference"]}
+    separate.update(item["reference"] for item in analysis["cuts"]["verified"])
+    groupedDetails = re.search(r'<details class="node-explanations" open>'
+                              r'<summary>asset explanations \(\d+\)</summary>'
+                              r'(.*?)</details></details>', rendered.stdout, re.DOTALL)
+    assert groupedDetails is not None and set(re.findall(
+        r'<details id="(detail-[0-9a-f]{64})"', groupedDetails.group(1)
+    )) == {Anchor(reference) for reference in nodeReferences - separate}, (
+        "The installed report did not group exactly the remaining asset explanations"
+    )
     refused = Console([*arguments, "--html", "--json"])
     assert refused.returncode == 2 and "<!doctype" not in refused.stdout, (
         "Conflicting presentation modes produced partial successful HTML"
