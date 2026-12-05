@@ -11,7 +11,7 @@ from dataclasses import replace
 import pytest
 
 import fuzzy1337.image_sbom_view as views
-from fuzzy1337.evidence import EvidenceProvenance
+from fuzzy1337.evidence import EvidenceProvenance, LocalEvidenceStore
 from fuzzy1337.images import ApplyVerifiedCycloneDx, PackageIdentity
 from fuzzy1337.model import (
     CanonicalModelJson,
@@ -463,6 +463,125 @@ def test_PolicyProjectionRequiresExactOriginalSourceInterpretation(tmp_path, mod
     status, outcome = Run(PolicyArguments(owned))
     assert status == 4 and outcome["status"] == "failed" and "license_policy" not in outcome, (
         "Exact original reparse and custody joins must refuse changed interpretations atomically"
+    )
+
+
+@pytest.mark.parametrize("profile", ["spdx-graph", "cyclonedx", "cyclonedx-1.7"])
+def test_ImagePolicyRefusesDisappearingContributingManifest(tmp_path, monkeypatch, profile):
+    """Withhold the entire view if an acquisition disappears after its projection."""
+
+    if profile == "spdx-graph":
+        owned = Context(tmp_path)
+        arguments = Arguments(owned)
+        name = "ImageLicensePolicyView"
+
+    else:
+        version = "1.7" if profile == "cyclonedx-1.7" else "1.6"
+        owned = CycloneDxContext(tmp_path, version=version)
+        arguments = CycloneDxArguments(owned, profile=profile)
+        name = "CycloneDxPolicySources"
+
+    status, acquisition = Run(arguments)
+    assert status == 0, "Original acquisition must commit before policy review"
+    digest = acquisition["evidence_id"].removeprefix("sha256:")
+    manifest = owned.root / "evidence" / "records" / f"{digest}.json"
+    project = getattr(views, name)
+
+    def RemoveManifest(*args):
+        """Complete the projection and then remove its exact saved receipt."""
+
+        projection = project(*args)
+        manifest.unlink()
+
+        return projection
+
+    monkeypatch.setattr(views, name, RemoveManifest)
+    status, outcome = Run(PolicyArguments(owned))
+    assert status == 4 and outcome == {
+        "schema_version": 1, "command": "sbom.image", "status": "failed", "failure": "integrity",
+    }, "A missing contributing receipt must not publish the image or policy projection"
+
+
+def test_ImagePolicyRefusesReceiptLossDuringTheTerminalOwnerCheck(tmp_path, monkeypatch):
+    """Keep contributing receipt validation after the view reopens its saved owners."""
+
+    owned = Context(tmp_path)
+    status, acquisition = Run(Arguments(owned))
+    assert status == 0, "The original acquisition must be registered before the read-only review"
+    digest = acquisition["evidence_id"].removeprefix("sha256:")
+    manifest = owned.root / "evidence" / "records" / f"{digest}.json"
+    savedModelStore = views.LocalModelStore
+    opened = 0
+
+    class ObservedModelStore(savedModelStore):
+        """Return the unchanged model while its selected SBOM receipt disappears."""
+
+        def Open(self):
+            """Remove the contributing receipt during the view's terminal model read."""
+
+            nonlocal opened
+            basis = super().Open()
+            opened += 1
+
+            if opened == 2:
+                manifest.unlink()
+
+            return basis
+
+    monkeypatch.setattr(views, "LocalModelStore", ObservedModelStore)
+    status, outcome = Run(PolicyArguments(owned))
+    assert opened == 2 and status == 4 and outcome == {
+        "schema_version": 1, "command": "sbom.image", "status": "failed", "failure": "integrity",
+    }, "Receipt loss at the terminal owner check must prevent policy publication"
+
+
+def test_ImagePolicyRechecksOnlyDistinctContributingManifests(tmp_path, monkeypatch):
+    """Keep terminal checks tied to reported decisions and reread no raw bytes."""
+
+    owned = Context(tmp_path)
+    status, spdx = Run(Arguments(owned))
+    assert status == 0, "The selected SPDX graph must establish original custody"
+    status, unrelated = Run(Arguments(owned, digest_kind="manifest"))
+    assert status == 0, "The unselected image must have an independent original"
+    owned.source.write_bytes((FIXTURES / "cyclonedx.inventory.v1.7.json").read_bytes())
+    status, cycloneDx = Run(CycloneDxArguments(owned, profile="cyclonedx-1.7"))
+    assert status == 0, "The selected CycloneDX source must establish original custody"
+    expected = Run(PolicyArguments(owned))
+    assert expected[0] == 0, "Both selected sources must first produce a complete policy view"
+    digest = unrelated["evidence_id"].removeprefix("sha256:")
+    unrelatedManifest = owned.root / "evidence" / "records" / f"{digest}.json"
+    project = views.CycloneDxPolicySources
+    readManifest = views.SbomEvidenceStore.Manifest
+    seen = []
+
+    def RecordManifest(store, evidenceId, **kwargs):
+        """Record canonical receipt checks once the assertions have been composed."""
+
+        seen.append(evidenceId)
+
+        return readManifest(store, evidenceId, **kwargs)
+
+    def RefuseRaw(*_args):
+        """Fail if terminal manifest validation rereads a raw input."""
+
+        pytest.fail("Terminal policy verification attempted to reread an original blob")
+
+    def ObserveAfterProjection(*args):
+        """Watch terminal reads after both selected source profiles finish."""
+
+        sources = project(*args)
+        unrelatedManifest.unlink()
+        monkeypatch.setattr(views.SbomEvidenceStore, "Manifest", RecordManifest)
+        monkeypatch.setattr(LocalEvidenceStore, "Read", RefuseRaw)
+
+        return sources
+
+    monkeypatch.setattr(views, "CycloneDxPolicySources", ObserveAfterProjection)
+    assert Run(PolicyArguments(owned)) == expected, (
+        "Losing an unselected image receipt after projection must preserve the selected view"
+    )
+    assert sorted(seen) == sorted([spdx["evidence_id"], cycloneDx["evidence_id"]]), (
+        "Terminal validation must reopen each contributing receipt once"
     )
 
 

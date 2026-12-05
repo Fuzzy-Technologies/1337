@@ -162,7 +162,9 @@ states. Original CycloneDX sources remain separate from the SPDX package rows.
 
 Each source family allows at most 64 original contexts and 4096 policy rows.
 The complete output has a one-MiB bound. Exceeded quotas, original source
-mismatch or changed saved bases refuse the complete view. See
+mismatch or changed saved bases refuse the complete view. Before returning
+the policy output, the view reopens the manifest for each cited source
+acquisition. A missing or invalid manifest refuses the complete view. See
 [ADR 0125](adr/0125-sbom-license-expression-policy.md) and
 [ADR 0181](adr/0181-image-view-owned-cyclonedx-policy.md).
 

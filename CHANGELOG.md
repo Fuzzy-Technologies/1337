@@ -8,6 +8,13 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 118 — v0.4.118 — 2026-12-05
+
+#### Fixed
+
+- Recheck original manifests at publication for retained Docker isolation
+  and lifecycle, Kubernetes rollout and image license policy reviews.
+
 ### Patch 117 — v0.4.117 — 2026-12-05
 
 #### Digest

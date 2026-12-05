@@ -428,7 +428,10 @@ def ViewRetainedDockerInspect(
     if len(CanonicalModelJson(result)) > _MAX_RESULT_BYTES:
         raise ValueError(f"Docker {reviewKind} view exceeds its bounded result size")
 
-    if workspaceStore.Open() != workspace or modelStore.Open() != model:
+    if (
+        workspaceStore.Open() != workspace or modelStore.Open() != model
+        or evidence.ReadManifest(record.evidence_id) != record
+    ):
         raise ValueError(f"Docker {reviewKind} saved basis changed during verification")
 
     return result

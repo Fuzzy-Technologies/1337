@@ -340,6 +340,29 @@ def CycloneDxPolicySources(model: ModelState, image: ImageIdentity, workspace: W
     return sources
 
 
+def RecheckImageLicenseManifests(store: SbomEvidenceStore,
+                                licenseView: dict[str, object]) -> None:
+    """Verify the exact contributing acquisition manifests before publication.
+
+    Args:
+        store: The existing image workspace's evidence owner.
+        licenseView: The completed policy projection with its original acquisition identities.
+    """
+
+    cycloneDx = cast(list[dict[str, object]], licenseView.get("cyclonedx_sources", []))
+    evidenceIds = {cast(str, source["evidence_id"]) for source in cycloneDx}
+
+    for package in cast(list[dict[str, object]], licenseView["packages"]):
+        for assertion in cast(list[dict[str, object]], package["assertions"]):
+            evidenceId = assertion.get("evidence_id")
+
+            if type(evidenceId) is str:
+                evidenceIds.add(evidenceId)
+
+    for evidenceId in sorted(evidenceIds):
+        store.Manifest(evidenceId)
+
+
 def RunImageSbomView(arguments: Sequence[str], output: TextIO, *, json_output: bool) -> int:
     """Verify the saved owners and original evidence before exposing one bounded image view.
 
@@ -375,7 +398,8 @@ def RunImageSbomView(arguments: Sequence[str], output: TextIO, *, json_output: b
         phase = "integrity"
         workspace = LocalWorkspaceStore(root).Open()
         basis = LocalModelStore(root).Open()
-        CheckKnownSbomSources(SbomEvidenceStore(root / "evidence"), None, workspace, basis)
+        store = SbomEvidenceStore(root / "evidence")
+        CheckKnownSbomSources(store, None, workspace, basis)
         original = OpenReportInput(root)
 
         if original.workspace != workspace or original.report.state != basis:
@@ -413,6 +437,9 @@ def RunImageSbomView(arguments: Sequence[str], output: TextIO, *, json_output: b
 
             if len(textView.encode("utf-8")) > MAX_IMAGE_SBOM_VIEW_BYTES:
                 raise SbomFailure("limit")
+
+        if policy is not None:
+            RecheckImageLicenseManifests(store, licenseView)
 
         outcome = candidate
         status = 0
