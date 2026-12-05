@@ -554,6 +554,7 @@ def test_WorkerVerifiesTlsChainAndLiteralIdentity(
     chainPath.write_bytes(certificateChain)
     clientContext = ssl.create_default_context(cafile=str(trustAnchor))
     serverContext = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    serverContext.minimum_version = ssl.TLSVersion.TLSv1_2
     serverContext.load_cert_chain(chainPath, proxyFixtures / "synthetic-public-test-key.pem")
     address = host.strip("[]")
     connection = FakeSocket([b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"], address)

@@ -40,6 +40,7 @@ def test_InstalledScopedCaPreservesVerifiedTransportEvidence(tmp_path, scenario,
     host = "::1" if scenario == "wrong-ip" else "127.0.0.1"
     family = socket.AF_INET6 if scenario == "wrong-ip" else socket.AF_INET
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     leaf = "expired-peer.crt" if scenario == "expired" else "peer.crt"
     chain = (CERTIFICATES / leaf).read_bytes()
 
