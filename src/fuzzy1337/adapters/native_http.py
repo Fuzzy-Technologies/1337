@@ -153,6 +153,7 @@ def EndpointTlsContext(url: str, caDer: object) -> ssl.SSLContext:
             raise ValueError("noncanonical certificate encoding")
 
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.verify_flags |= ssl.VERIFY_X509_STRICT | ssl.VERIFY_X509_PARTIAL_CHAIN
         context.load_verify_locations(cadata=der)
 

@@ -681,7 +681,21 @@ def test_PrivateAnchorIsExclusiveAndPreservesPeerIdentity(monkeypatch, tmp_path)
     der = ssl.PEM_cert_to_DER_cert(fixture.read_text())
     keylog = tmp_path / "unwanted-log"
     monkeypatch.setenv("SSLKEYLOGFILE", str(keylog))
+    create_context = ssl.SSLContext.__new__
+
+    def PermissivePlatformContext(cls, protocol):
+        """Start at OpenSSL's minimum so this checks the factory independently of host defaults."""
+
+        context = create_context(cls, protocol)
+        context.minimum_version = ssl.TLSVersion.MINIMUM_SUPPORTED
+
+        return context
+
+    monkeypatch.setattr(ssl.SSLContext, "__new__", staticmethod(PermissivePlatformContext))
     context = EndpointTlsContext("https://127.0.0.1/", base64.b64encode(der).decode())
+    assert context.minimum_version == ssl.TLSVersion.TLSv1_2, (
+        "The private CA factory must set the transport minimum before returning the context"
+    )
     assert context.get_ca_certs(binary_form=True) == [der], "The selected anchor must be exclusive"
     assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname, (
         "Private trust must keep certificate and exact identity verification enabled"
