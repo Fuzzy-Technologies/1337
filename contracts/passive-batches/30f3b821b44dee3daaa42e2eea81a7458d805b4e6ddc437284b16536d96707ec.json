@@ -1,0 +1,77 @@
+{
+  "base_commit": "9bea06f4b9b772e57864ce8e53940f5c2c0dd97c",
+  "changes": [
+    {
+      "path": "CHANGELOG.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "f67d2c220e0eb2452a4f25a8ca85345be0f81d22",
+      "new_blob": "cba3e61f2365b28210c0bbbeabb4d7b7e1d49eb7"
+    },
+    {
+      "path": "docs/PROXY_REGRESSION.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "958ab20866e7e69e4cea69ea8c4e1cbecb8bb322",
+      "new_blob": "e31e09d1043e38f9264614feee751d6f0876c29f"
+    },
+    {
+      "path": "docs/RUNTIME_IMPORT.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "bfcc2534d1b2c45cbef0562663ee6246cef3a824",
+      "new_blob": "722709cdf3ae74d6ed264f80f4ddccfb20e18d50"
+    },
+    {
+      "path": "docs/i18n/units.toml",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "727de3bba6c652d074bd44ac155d71a6da39f47e",
+      "new_blob": "28b5e86e2eee2ea7c668a835288644cedfcd50e2"
+    },
+    {
+      "path": "src/fuzzy1337/docker_runtime_view.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "f7f1938e13116834118716544c7bf4412724e08a",
+      "new_blob": "9e2b94a3f7b511b2e4d4efe9af4f650ce67b0696"
+    },
+    {
+      "path": "src/fuzzy1337/kubernetes_runtime_view.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "b678714a1b41135869d70773ca7dcdb107215aa5",
+      "new_blob": "c7a1f82e7d0dce9256c9fb832a15227d619017bd"
+    },
+    {
+      "path": "src/fuzzy1337/native_http_worker.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "deccfd2a3e40e014eb8b4413a2dc9d34052caf29",
+      "new_blob": "f4320f182ea19e867a3fb5160815bebc229352c3"
+    },
+    {
+      "path": "tests/integration/test_native_discovery.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "fb24ff78f62a055767a5298feba66e20814ad7ea",
+      "new_blob": "bbc99260560abff3b3ed962e004c89c077ef0360"
+    },
+    {
+      "path": "tests/unit/test_native_http.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "e978547d594466c1b82c6229c62e70b6cff9067a",
+      "new_blob": "a83c00d327ffd197b457d6bb94f222dbc496e2ed"
+    },
+    {
+      "path": "tests/unit/test_retained_runtime_custody.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "bb72146989e528321a22ed4c6b725437f4860c7e",
+      "new_blob": "596f790fe1a695b0eddaa1c1e9ecef1815947240"
+    }
+  ],
+  "head_ref": "feature/passive-batch-m4-image-and-response-framing",
+  "schema_version": 1
+}
