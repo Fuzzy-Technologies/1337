@@ -31194,12 +31194,3 @@ sourceHash = "sha256:860a1943f5d3238ecac64e9b308e994aaca13a4cf740b462ce09aa5a8b4
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
-
-[[units]]
-id = "symbol:fuzzy1337.native_http_worker.ContentLengthIsConsistent"
-kind = "symbol"
-sourcePath = "src/fuzzy1337/native_http_worker.py"
-sourceHash = "sha256:494a6ac76b9e5041175ac0bc03b583571e0cc6b0ca82d6d1bef994b13b6656be"
-reviewClass = "technical"
-[units.translations.ru]
-state = "missing"

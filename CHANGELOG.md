@@ -12,8 +12,6 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 #### Fixed
 
-- Refuse invalid or conflicting Content-Length values when that field
-  determines response framing in status-only HTTP observations.
 - Recheck original runtime and scan manifests before returning saved
   Docker and Kubernetes image-use associations.
 
