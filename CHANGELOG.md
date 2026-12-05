@@ -8,6 +8,15 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 120 — v0.4.120 — 2026-12-05
+
+#### Added
+
+- Review recognized hidden token fields in saved HTTPS forms and retain
+  redacted form and session URL observations in portable reports.
+- Show a separate “Not applicable” outcome for expired and unrelated session
+  inputs alongside assessed and unknown results.
+
 ### Patch 119 — v0.4.119 — 2026-12-05
 
 #### Digest
