@@ -10,6 +10,10 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ### Patch 119 — v0.4.119 — 2026-12-05
 
+#### Digest
+
+- Verify saved image-use evidence and document the supported original SBOM profiles.
+
 #### Fixed
 
 - Recheck original runtime and scan manifests before returning saved
