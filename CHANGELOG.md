@@ -8,7 +8,7 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
-### Patch 122 — v0.4.122 — 2026-12-05
+### Patch 119 — v0.4.119 — 2026-12-05
 
 #### Digest
 
