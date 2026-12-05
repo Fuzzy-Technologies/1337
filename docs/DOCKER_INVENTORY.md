@@ -43,6 +43,12 @@ triage.
 | Ports and host bindings            | Container-scoped SERVICE declarations; no observed listening claim  |
 | Bind/volume/tmpfs mounts           | Host-scoped lexical mount associations; source paths are never read |
 
+The importer combines the keys from `Config.ExposedPorts` and `NetworkSettings.Ports`
+into one service declaration per container port and transport. Only the latter
+field supplies host addresses and ports. An exposed port without a supplied
+binding keeps its host bindings unknown. An explicit empty binding list stays
+empty. Observing a listener or testing reachability requires independent evidence.
+
 Image config and manifest identity domains remain distinct. Mutable tags do not
 identify an image, and a config digest never invents a manifest digest. Existing
 image-scan object metadata and its original provenance survive correlation. Every
@@ -111,6 +117,7 @@ uv run --locked --extra dev python -m pytest -q -n 2 --no-cov \
   tests/integration/test_docker_inventory_model.py
 ```
 
-Live daemon inventory, daemon/socket exposure discovery, complete runtime-version
-support, network observation and physical runtime security acceptance remain open.
-See [ADR 0070](adr/0070-owned-docker-inspect-inventory.md).
+The Linux [local Docker collector](RUNTIME_IMPORT.md#collect-a-selected-local-docker-workload)
+records one selected workload and the selected socket's file mode. Remote-engine discovery,
+effective daemon access and network observation remain outside that profile. See
+[ADR 0070](adr/0070-owned-docker-inspect-inventory.md) for the offline import contract.

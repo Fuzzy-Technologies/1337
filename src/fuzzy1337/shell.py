@@ -650,7 +650,8 @@ class InteractiveShell(cmd.Cmd):
             ),
             "runtime": (
                 "runtime import <docker-inspect|kubernetes-list> <workspace>: import one explicit "
-                "owned file or retained manifest with existing HOST/cluster, scope and exact bases."
+                "owned file or retained manifest with HOST/cluster, scope and exact bases. "
+                "Use runtime collect-docker for one explicitly approved local container."
             ),
             "sbom": (
                 "sbom image <workspace>: inspect verified saved inventory by exact digest/kind; "

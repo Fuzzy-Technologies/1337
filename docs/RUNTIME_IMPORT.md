@@ -328,3 +328,24 @@ unsupported exports, stale bases, physical links, owner locks and acknowledgemen
 loss before/after actual replacement. Tasks #151/#152 remain open for live
 discovery, effective authorization, image/workload correlation and independently
 admitted physical reachability.
+
+## Collect a selected local Docker workload
+
+On Linux, `runtime collect-docker` can observe one explicitly selected container on a local Docker Engine. Supply a full container ID, the canonical HOST for that engine, an absolute physical Unix socket path and the exact installed Docker executable and its SHA-256. Start with a read-free plan.
+
+```text
+1337 runtime collect-docker WORKSPACE --container FULL_CONTAINER_ID --host HOST_REFERENCE
+  --docker DOCKER_EXECUTABLE --docker-sha256 EXECUTABLE_SHA256 --socket SOCKET --plan --json
+```
+
+Register and allow the returned artifact target in the workspace scope. Grant the SAFE `runtime.docker-inspect` capability for adapter `inventory.docker-live` and privilege `local-docker-read` in the operator policy. The same selection can then be run with an explicit read consent and the current revisions.
+
+```text
+1337 runtime collect-docker WORKSPACE --container FULL_CONTAINER_ID --host HOST_REFERENCE
+  --docker DOCKER_EXECUTABLE --docker-sha256 EXECUTABLE_SHA256 --socket SOCKET
+  --scope SCOPE_ID --policy POLICY_JSON --owner ACTOR --read-consent-reference CONSENT
+  --run RUN --expected-revision MODEL_REVISION --expected-workspace-revision WORKSPACE_REVISION
+  --approve-local-read --json
+```
+
+The result contains the exact projected Docker stdout manifest in `inventory_manifest` and the live execution record in `receipt`. The latter binds the selected container and host, recorded socket mode, executable digest and stdout digest. Captured configuration excludes environment, labels, commands and health logs. The inventory includes configured privilege and resource relationships. The image identity is a Docker config digest. When `capture_workspace_commit` is `confirmed` and subsequent import fails, fix the reported cause and use `runtime import docker-inspect --evidence` with the original host, scope, run and current revisions. The retained retry performs no Docker operation. See [ADR 0184](adr/0184-owned-local-docker-inventory.md).

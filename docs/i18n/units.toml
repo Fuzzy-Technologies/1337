@@ -3891,6 +3891,86 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "page:api.fuzzy1337.docker-live-inventory"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.docker_live_inventory.md"
+sourceHash = "sha256:0612f87bcd4b27bf7a053bcf80236955b41c6b6b43b50660b2187e61a8f615da"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.docker_live_inventory.md"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.Collect"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:26fdd1b0c1d0e4044bcb5e45a9d29e8a42d42a3c79273b72bc4ff080a1796201"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.Collect.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.ProjectionFields"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:d6f7210f090f610a43845a33b5bae5ce3d4ce069f8cb42eb71d642ee431e4da8"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.ProjectionFields.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.RunLiveDocker"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:39781310a3070e819080ad4eae32b8df71664a0e25336a7c26392b0342a766e5"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.RunLiveDocker.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.SocketMaterial"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:52baf852edc32f1ef83bda227485f7b6d19aab0a63df34dbf2f800a12629bc06"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.SocketMaterial.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.SourceTarget"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:4b1f9bcf79f2f0ae03092aed095c8a32c61a5ac1c0c590454ac3686c5fc67bac"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.SourceTarget.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.VerifyProjection"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:8a4a2a51d128bdc6123b62147bb84411a5e78d247d3452cc6a0327a9ed4e74d0"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.VerifyProjection.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:28698207f062fd5069455ab6aafc64a6edf713596ab45cd8663097c810a40b6e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.__doc__.txt"
+
+[[units]]
 id = "page:api.fuzzy1337.firmware-inventory"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.firmware_inventory.md"
@@ -8195,6 +8275,16 @@ sourceHash = "sha256:00ec1303307bb1ef456f5ad70867e0c14a494b67ae4f91ca84f454c69c5
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_inventory.PortDeclarations"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_inventory.py"
+sourceHash = "sha256:76935c39efcd26c82cefb2b1614334dacd1684fed11bf1c0e37638cb696c5fe3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_inventory.PortDeclarations.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.docker_inventory.Ports"
