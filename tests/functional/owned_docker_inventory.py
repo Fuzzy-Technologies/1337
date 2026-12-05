@@ -13,6 +13,8 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import time
+from contextlib import ExitStack
 from pathlib import Path
 from uuid import uuid4
 
@@ -55,30 +57,48 @@ def Verify(receipt: Path) -> None:
 
         binary = parent / "idle"
         subprocess.run(["cc", "-static", "-x", "c", "-", "-o", str(binary)], check=True,
-                       input=b"#include <unistd.h>\nint main(void){for(;;)pause();}\n", timeout=30)
+                       input=(b"#include <unistd.h>\n#include <stdio.h>\n"
+                              b"int main(int argc,char **argv){if(argc>1){"
+                              b'puts("inventory-do-not-retain");return 0;}for(;;)pause();}\n'),
+                       timeout=30)
         archive = io.BytesIO()
 
         with tarfile.open(fileobj=archive, mode="w") as stream:
             stream.add(binary, arcname="idle", recursive=False)
 
-        cid = None
-        image = None
-
-        try:
-            image = Command("image", "import", "-", tag, data=archive.getvalue())
+        with ExitStack() as cleanup:
+            image = Command("image", "import", "--change",
+                'HEALTHCHECK --interval=1s --timeout=2s CMD ["/idle", "check"]', "-", tag,
+                data=archive.getvalue())
+            cleanup.callback(Command, "image", "rm", tag)
 
             if not re.fullmatch(r"sha256:[0-9a-f]{64}", image):
                 raise RuntimeError("Docker import did not produce an exact configuration ID")
 
-            cid = Command("container", "create", "--name", owner, "--network", "none",
+            network = Command("network", "create", "--internal", owner)
+            cleanup.callback(Command, "network", "rm", network)
+            volume = Command("volume", "create", owner)
+            cleanup.callback(Command, "volume", "rm", volume)
+            cid = Command("container", "create", "--name", owner, "--network", network,
                 "--user", "65532:65532", "--read-only", "--cap-drop", "ALL",
+                "--mount", f"type=volume,source={volume},destination=/data,readonly",
                 "--env", "PRIVATE_MARKER=inventory-do-not-retain", "--expose", "1234/tcp",
                 "--label", "private=inventory-do-not-retain", tag, "/idle")
+            cleanup.callback(Command, "container", "rm", "--force", cid)
 
             if not re.fullmatch(r"[0-9a-f]{64}", cid):
                 raise RuntimeError("Docker create did not produce an exact container ID")
 
             Command("container", "start", cid)
+            deadline = time.monotonic() + 30
+
+            while Command("container", "inspect", "--format", "{{.State.Health.Status}}",
+                          cid) != "healthy":
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("The private fixture did not become healthy")
+
+                time.sleep(0.5)
+
             fields = Fields(context, docker, endpoint, cid)
 
             for running in (True, False):
@@ -119,21 +139,33 @@ def Verify(receipt: Path) -> None:
                 assert container.attributes["user_category"] == "numeric-nonroot"
                 assert container.attributes["readonly_rootfs"] is True
                 assert container.attributes["cap_drop"] == ("ALL",)
+                assert container.attributes["privileged"] is False
+                assert metadata["socket_mode"] == endpoint.stat().st_mode & 0o7777
+                selectedVolume, = [item for item in objects
+                                  if item.attributes.get("volume_name") == volume]
+                assert any(relation.source_reference == container.Reference()
+                           and relation.target_reference == selectedVolume.Reference()
+                           for relation in model.relations), "Missing configured volume association"
+
+                if running:
+                    assert record["State"]["Health"]["Status"] == "healthy"
+                    assert container.attributes["reported_health"] == "healthy"
+                    selectedNetwork, = [item for item in objects
+                                       if item.attributes.get("network_id") == network]
+                    port, = [item for item in objects
+                             if item.attributes.get("container_port") == 1234]
+                    destinations = {relation.target_reference for relation in model.relations
+                                    if relation.source_reference == container.Reference()}
+                    assert {selectedNetwork.Reference(), port.Reference()} <= destinations
+
                 checks.append({"running": running, "receipt": capture.evidence_id,
                                "inventory_manifest": inventory.evidence_id,
                                "source_sha256": inventory.reference.sha256})
 
-        finally:
-            try:
-                if cid is not None:
-                    Command("container", "rm", "--force", cid)
-
-            finally:
-                if image is not None:
-                    Command("image", "rm", tag)
-
         assert not Command("container", "ls", "--all", "--quiet", "--filter", f"name=^/{owner}$")
         assert not Command("image", "ls", "--quiet", tag)
+        assert not Command("volume", "ls", "--quiet", "--filter", f"name=^{owner}$")
+        assert not Command("network", "ls", "--quiet", "--filter", f"name=^{owner}$")
 
     receipt.parent.mkdir(parents=True, exist_ok=True)
     receipt.write_text(json.dumps({"status": "passed", "fixture_cleaned": True,

@@ -8,6 +8,14 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 122 — v0.4.122 — 2026-12-05
+
+#### Added
+
+- Collect an explicitly registered local Docker container into the runtime
+  inventory. Retain the selected configuration, image digest and execution
+  receipt for offline review and replay.
+
 ### Patch 121 — v0.4.121 — 2026-12-05
 
 #### Digest
