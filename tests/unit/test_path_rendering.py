@@ -26,16 +26,20 @@ from fuzzy1337.model import (
 from tests.integration.test_path_rendering_browser import ScriptCoverage
 
 
-def Presentation(count=5):
+def Presentation(count=5, identities=None):
     """Construct a tiny detached view fixture, never a replacement for source-owner acceptance."""
 
     provenance = ModelProvenance("owned.graph", "run:unit", "2026-11-03T00:00:00Z",
                                 "scope:owned", "target:owned")
-    objects = tuple(SecurityObject(ObjectIdentity("owned", ObjectKind.ASSET, "node:" + str(index)),
-                    provenance=(provenance,)) for index in range(count))
+
+    if identities is None:
+        identities = tuple((ObjectKind.ASSET, f"node:{index}") for index in range(count))
+
+    objects = tuple(SecurityObject(ObjectIdentity("owned", kind, key), provenance=(provenance,))
+                    for kind, key in identities)
     references = tuple(item.Reference() for item in objects)
     relations = tuple(Relation(RelationKind.RELATED_TO, reference,
-        references[(index + 1) % count], provenance=(provenance,))
+        references[(index + 1) % len(objects)], provenance=(provenance,))
         for index, reference in enumerate(references))
     states = ("UNKNOWN", "POTENTIAL", "LIKELY", "CONFIRMED", "BLOCKED")
     transitions = [{"source_reference": relation.source_reference,
@@ -99,6 +103,39 @@ def test_DeterministicSvgRetainsStatesOriginalRefsAndScriptHash():
     assert base64.b64decode(svgRaw).decode() == rendering.GraphSvg(document, model)[0], (
         "Static SVG download uses a separately maintained graph"
     )
+
+
+def test_RepeatedKindExplanationsKeepPrincipalAndSingleCardsSeparate():
+    """Only repeated companion cards share a collapsible group of original explanations."""
+
+    document, model = Presentation(identities=(
+        (ObjectKind.ASSET, "source"),
+        (ObjectKind.SERVICE, "cut-service"),
+        (ObjectKind.HOST, "192.0.2.1"),
+        (ObjectKind.HOST, "192.0.2.2"),
+        (ObjectKind.HOST, "192.0.2.3"),
+        (ObjectKind.SERVICE, "other-service"),
+        (ObjectKind.ENDPOINT, "one-endpoint"),
+        (ObjectKind.ASSET, "target"),
+    ))
+    html = rendering.RenderPathHtml(document, model)
+    group = re.search(r'<details class="node-explanations" open>'
+                      r'<summary>host explanations \(3\)</summary>(.*?)</details></details>',
+                      html, re.DOTALL)
+    assert group is not None and html.count('class="node-explanations"') == 1, (
+        "Only the repeated companion kind must have an initially open group"
+    )
+    grouped = re.findall(r'<details id="([^"]+)"', group.group(1))
+    hosts = sorted(node.Reference() for node in model.objects
+                   if node.identity.kind is ObjectKind.HOST)
+    assert grouped == [rendering.Anchor(reference) for reference in hosts], (
+        "Grouping changed the original anchored host cards"
+    )
+
+    for node in model.objects:
+        assert html.count(f'id="{rendering.Anchor(node.Reference())}"') == 1, (
+            "Each selected node must keep one original explanation"
+        )
 
 
 @pytest.mark.parametrize("value", ["</script><script>alert(1)</script>",
