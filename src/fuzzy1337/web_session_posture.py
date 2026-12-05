@@ -17,7 +17,7 @@ from fuzzy1337.web_redirect_posture import HttpOrigin, ReferenceAuthority
 
 _MAX_COOKIES = 128
 _MAX_URL = 2048
-_MAX_URL_ROWS = 64
+MAX_SESSION_ROWS = 64
 _MAX_PARAMETER_NAMES = 32
 _ASCII_SPACE = "\t\n\f\r "
 _COOKIE_FIELDS = frozenset({"secure", "http_only", "same_site", "applicability"})
@@ -27,6 +27,8 @@ _QUERY_SESSION_NAMES = frozenset({
     "sessionid", "session_id", "jsessionid", "phpsessid", "asp.net_sessionid",
 })
 _PATH_SESSION_NAMES = frozenset({"jsessionid"})
+_TOKEN_FIELD_NAMES = frozenset({"csrf_token", "_csrf", "csrfmiddlewaretoken",
+                                "__RequestVerificationToken"})
 _INVALID_URL_FACTS = "session URL facts are outside the redacted parameter-name profile"
 _SAME_SITE = ("strict", "lax", "none", "omitted", "invalid", "unknown")
 _APPLICABILITY = ("applicable", "expired", "unrelated", "unknown")
@@ -196,7 +198,7 @@ def AssessSessionUrlPosture(facts: object) -> dict[str, object]:
         ValueError: The rows do not meet the offline session URL profile.
     """
 
-    if type(facts) is not list or not 1 <= len(facts) <= _MAX_URL_ROWS:
+    if type(facts) is not list or not 1 <= len(facts) <= MAX_SESSION_ROWS:
         raise ValueError(_INVALID_URL_FACTS)
 
     rows: list[PostureRow] = []
@@ -345,7 +347,9 @@ def PostureAttributes(tail: str) -> tuple[dict[str, str | None], bool]:
 
         elif name == "name":
             decoded = PostureAttributeValue(value)
-            attributes[name] = decoded and "present"
+            attributes[name] = (
+                "recognized-token" if decoded in _TOKEN_FIELD_NAMES else decoded and "present"
+            )
 
         elif name in _PRESENCE_FIELDS or name.startswith("on"):
             attributes[name] = ""
@@ -447,16 +451,19 @@ class CredentialFormFacts:
     unknown: bool
     hasPassword: bool = False
     hasNamedPassword: bool = False
+    hasTokenName: bool = False
+    hasUnknownTokenName: bool = False
 
 
 def CollectCredentialForms(
-    html: str, documentOrigin: tuple[str, str, int],
+    html: str, documentOrigin: tuple[str, str, int], *, allForms: bool = False,
 ) -> tuple[list[CredentialFormFacts], bool]:
     """Collect supported lexical form ownership and detect unresolved submission context.
 
     Args:
         html: The complete UTF-8-bounded HTML source.
         documentOrigin: Normalized explicit HTTP(S) origin for this document.
+        allForms: Include forms without password controls for session-form review.
 
     Returns:
         Supported credential-form facts and a document-wide ambiguity flag.
@@ -504,7 +511,7 @@ def CollectCredentialForms(
                 if descendants:
                     raise ValueError("credential form source closes across open descendants")
 
-                if activeForm.hasPassword:
+                if allForms or activeForm.hasPassword:
                     forms.append(activeForm)
 
                 activeForm = None
@@ -562,6 +569,11 @@ def CollectCredentialForms(
         if controlType is None:
             unknown = True
 
+        elif controlType.lower() == "hidden" and "disabled" not in attributes:
+            name = attributes.get("name", "")
+            activeForm.hasTokenName |= name == "recognized-token"
+            activeForm.hasUnknownTokenName |= name is None
+
         elif controlType.lower() == "password":
             activeForm.hasPassword = True
             activeForm.hasNamedPassword |= "disabled" not in attributes and bool(
@@ -574,22 +586,21 @@ def CollectCredentialForms(
     return forms, unknown
 
 
-def AssessCredentialFormPosture(documentUrl: str, html: str) -> FormPosture:
-    """Read credential form posture from complete operator-supplied static HTML.
+def ReadStaticForms(
+    documentUrl: str, html: str, *, allForms: bool,
+) -> tuple[tuple[str, str, int], list[CredentialFormFacts], bool]:
+    """Read bounded static forms and indicate ambiguity in document-wide ownership.
 
     Args:
-        documentUrl: Explicit ordinary absolute HTTP(S) document locator, kept in memory.
-        html: Complete UTF-8 HTML text up to 262144 bytes, with sensitive values removed
-            before use. Only bounded lexical markup and ordinary form defaults are supported.
+        documentUrl: Absolute HTTP(S) document locator from the selected observation.
+        html: Complete bounded HTML supplied for this offline review.
+        allForms: Include forms without password controls.
 
     Returns:
-        One-based source positions among supported form start tags and fixed observations for
-        forms with password inputs. Submission observations describe declared markup,
-        including changes of normalized HTTP(S) origin for supported named password forms.
-        Unknown covers unresolved or unsupported markup, behavior or control association.
+        Document origin, ordered forms and an ambiguity flag.
 
     Raises:
-        ValueError: The explicit URL or document text is malformed or outside the input bounds.
+        ValueError: The URL or source text is outside the profile.
     """
 
     documentOrigin = PostureUrlOrigin(documentUrl) if type(documentUrl) is str else None
@@ -610,13 +621,36 @@ def AssessCredentialFormPosture(documentUrl: str, html: str) -> FormPosture:
         raise ValueError("credential form source must be bounded UTF-8 text")
 
     if "\x00" in html or html.startswith("\ufeff"):
-        return {"status": "unknown", "forms": []}
+        return documentOrigin, [], True
 
     try:
-        forms, documentUnknown = CollectCredentialForms(html, documentOrigin)
+        forms, documentUnknown = CollectCredentialForms(html, documentOrigin, allForms=allForms)
 
     except ValueError:
-        return {"status": "unknown", "forms": []}
+        return documentOrigin, [], True
+
+    return documentOrigin, forms, documentUnknown
+
+
+def AssessCredentialFormPosture(documentUrl: str, html: str) -> FormPosture:
+    """Read credential form posture from complete operator-supplied static HTML.
+
+    Args:
+        documentUrl: Explicit ordinary absolute HTTP(S) document locator, kept in memory.
+        html: Complete UTF-8 HTML text up to 262144 bytes, with sensitive values removed
+            before use. Only bounded lexical markup and ordinary form defaults are supported.
+
+    Returns:
+        One-based source positions among supported form start tags and fixed observations for
+        forms with password inputs. Submission observations describe declared markup,
+        including changes of normalized HTTP(S) origin for supported named password forms.
+        Unknown covers unresolved or unsupported markup, behavior or control association.
+
+    Raises:
+        ValueError: The explicit URL or document text is malformed or outside the input bounds.
+    """
+
+    documentOrigin, forms, documentUnknown = ReadStaticForms(documentUrl, html, allForms=False)
 
     rows: list[PostureRow] = []
     anyUnknown = documentUnknown
@@ -649,3 +683,57 @@ def AssessCredentialFormPosture(documentUrl: str, html: str) -> FormPosture:
         })
 
     return {"status": "unknown" if anyUnknown else "assessed", "forms": rows}
+
+
+def AssessSessionFormPosture(documentUrl: str, html: str, contexts: object) -> FormPosture:
+    """Check selected static POST forms for a recognized, enabled hidden field name.
+
+    Args:
+        documentUrl: Explicit HTTP(S) source URL used for destination resolution.
+        html: Complete operator-supplied static HTML.
+        contexts: One context per source form in document order. Each is applicable,
+            expired, unrelated, or unknown. Context is supplied, never authenticated here.
+
+    Returns:
+        Redacted posture rows. Field values and supplied names are never retained.
+        Only an applicable, supported same-origin HTTPS POST can be assessed.
+
+    Raises:
+        ValueError: The source or supplied context list is outside the bounded profile.
+    """
+
+    if type(contexts) is not list or len(contexts) > MAX_SESSION_ROWS or any(
+        type(item) is not str or item not in _APPLICABILITY for item in contexts
+    ):
+        raise ValueError("session form context is outside the supported profile")
+
+    origin, forms, ambiguous = ReadStaticForms(documentUrl, html, allForms=True)
+
+    if ambiguous:
+        return {"status": "unknown", "forms": []}
+
+    if len(forms) != len(contexts):
+        raise ValueError("session form context must match each source form")
+
+    rows: list[PostureRow] = []
+    complete = True
+
+    for form, context in zip(forms, contexts, strict=True):
+        row: PostureRow = {"position": form.position, "status": "unknown", "observations": []}
+        rows.append(row)
+
+        if context in ("expired", "unrelated"):
+            row["status"] = "expired" if context == "expired" else "unrelated"
+
+        elif context == "applicable" and not form.unknown and form.method == "post" and (
+            origin[0] == "https" and form.origin == origin
+        ) and (form.hasTokenName or not form.hasUnknownTokenName):
+            row["status"] = "assessed"
+
+            if not form.hasTokenName:
+                row["observations"].append("no-recognized-hidden-token-field")
+
+        else:
+            complete = False
+
+    return {"status": "assessed" if complete else "unknown", "forms": rows}

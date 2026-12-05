@@ -70,7 +70,7 @@ def ResponseParser() -> ProductArgumentParser:
     headerReplay.add_argument("--assessment", required=True)
     posture = actions.add_parser("review-posture", help="Review one saved response observation.")
     posture.add_argument("observation", type=Path,
-        help="Saved JSON for the redirect, session, session-url or cache profile.")
+        help="Saved JSON for the redirect, session, session-url, session-form or cache profile.")
     comparison = actions.add_parser("compare-posture",
         help="Compare posture across two saved response observations.")
     comparison.add_argument("baseline", type=Path)
@@ -165,6 +165,7 @@ def ReviewSelectedBytes(raw: bytes) -> tuple[dict[str, object], bool | None]:
 
     profile = document.get("profile")
     designation = None
+    result: object
 
     if profile == "redirect":
         from fuzzy1337.web_redirect_posture import ViewSavedRedirectPosture
@@ -211,6 +212,19 @@ def ReviewSelectedBytes(raw: bytes) -> tuple[dict[str, object], bool | None]:
 
         fields = ReferenceFields(document, {"schema_version", "profile", "url_facts"})
         result = AssessSessionUrlPosture(fields["url_facts"])
+
+    elif profile == "session-form":
+        from fuzzy1337.web_session_posture import AssessSessionFormPosture
+
+        fields = ReferenceFields(document, {
+            "schema_version", "profile", "document_url", "html", "form_contexts",
+        })
+        url, html = fields["document_url"], fields["html"]
+
+        if type(url) is not str or type(html) is not str:
+            raise ValueError("session form posture requires a supplied URL and static HTML")
+
+        result = AssessSessionFormPosture(url, html, fields["form_contexts"])
 
     elif profile == "cache":
         from fuzzy1337.web_cache_posture import AssessSavedCachePosture
