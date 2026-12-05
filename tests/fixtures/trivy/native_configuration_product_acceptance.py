@@ -6,12 +6,10 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import importlib.util
 import os
 import shutil
 import sys
-import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -68,30 +66,7 @@ def Prepare(repository: Path, root: Path) -> None:
         raise ValueError("Installed product acceptance requires exactly one built wheel")
 
     wheel = selected[0]
-    hashes = {}
-
-    with zipfile.ZipFile(wheel) as archive:
-        members = archive.infolist()
-
-        if len(members) > 4096:
-            raise ValueError("Installed product wheel member inventory exceeds its bound")
-
-        for member in members:
-            if member.file_size > 4 * 1024**2:
-                raise ValueError("Installed product wheel member exceeds its finite byte bound")
-
-            if not member.filename.startswith("fuzzy1337/"):
-                continue
-
-            digest = hashlib.sha256(archive.read(member)).hexdigest()
-            source = repository / "src" / member.filename
-
-            if not source.is_relative_to(repository / "src/fuzzy1337") or (
-                shared.Digest(source) != digest
-            ):
-                raise ValueError("Installed product wheel member differs from its clean source")
-
-            hashes[member.filename] = digest
+    _, hashes = shared.WheelProvenance(repository, wheel)
 
     uv = shutil.which("uv", path=environment["PATH"])
 
