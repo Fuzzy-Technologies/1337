@@ -31185,3 +31185,12 @@ sourceHash = "sha256:1db338b7bc1ae6f3b2636f4701b96b915ae53f0323577cc4de4659e6223
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.image_sbom_view.RecheckImageLicenseManifests"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/image_sbom_view.py"
+sourceHash = "sha256:860a1943f5d3238ecac64e9b308e994aaca13a4cf740b462ce09aa5a8b4da6c6"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"

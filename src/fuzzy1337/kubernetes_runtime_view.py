@@ -359,7 +359,10 @@ def ViewRetainedKubernetesRollout(
     if len(CanonicalModelJson(result)) > _MAX_ROLLOUT_RESULT_BYTES:
         raise ValueError("Kubernetes rollout review exceeds its bounded result size")
 
-    if workspaceStore.Open() != workspace or modelStore.Open() != model:
+    if (
+        workspaceStore.Open() != workspace or modelStore.Open() != model
+        or store.ReadManifest(record.evidence_id) != record
+    ):
         raise ValueError("Kubernetes rollout review saved basis changed during verification")
 
     return result

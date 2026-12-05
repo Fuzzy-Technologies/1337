@@ -292,6 +292,11 @@ portable after workspace relocation. See [ADR 0172](adr/0172-retained-kubernetes
 
 ## Functional proof and remaining scope
 
+The Docker isolation and lifecycle reviews and Kubernetes rollout review
+reopen the selected original manifest before returning their results. A
+missing or changed manifest refuses the entire review. The original blob
+is read only during its initial verification.
+
 Tests exercise the actual installed console subprocess and public handler with
 the handwritten owned Docker
 fixture/oracle, source acquisition, SDK normalization, durable owner saves,
