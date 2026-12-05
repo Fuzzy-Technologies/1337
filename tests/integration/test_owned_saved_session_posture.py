@@ -73,8 +73,10 @@ def test_OwnedHttpsSessionFactsReopenAfterTheSelectedResponsesDisappear(tmp_path
         do_GET = ServeForm
 
     serverTls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    serverTls.minimum_version = ssl.TLSVersion.TLSv1_2
     serverTls.load_cert_chain(_CERT, _KEY)
     clientTls = ssl.create_default_context(cafile=str(_CERT))
+    clientTls.minimum_version = ssl.TLSVersion.TLSv1_2
     sources = []
     paths = (f"/settings?session_id={_MARKER}", "/fixed", "/expired", "/public")
 
