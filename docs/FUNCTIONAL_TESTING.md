@@ -130,6 +130,27 @@ If the original archive is unavailable, the inventory preserves the historical
 reference and the evidence result stays unverified. The benchmark envelope uses
 its own schema and verifier.
 
+The [first-party directory-index oracle](../labs/targets/directory-index/oracle.v1.json)
+includes separate positive, fixed, decoy and broken-target case identities.
+The installed native check classified the positive, fixed and decoy controls
+in [PR #419](https://github.com/Fuzzy-Technologies/1337/pull/419).
+It also preserved four separately identified protocol failures as crashed runs,
+with zero Findings and original worker evidence verified after relocation,
+in [PR #469](https://github.com/Fuzzy-Technologies/1337/pull/469).
+
+| Oracle case class  | Case identities                                                               |
+| ------------------ | ----------------------------------------------------------------------------- |
+| Positive           | `listed`                                                                      |
+| Fixed              | `fixed`                                                                       |
+| Decoy and controls | `tutorial`, `comment`, `hidden`, `wrong-media`, `redirect`, `unfinished-html` |
+| Broken transport   | `truncated`, `overrun`, `oversized`, `ambiguous-framing`                      |
+
+These are historical acceptance references for the directory-index profile.
+The historical Git comparison records the failed repeat under its original
+exposed case ID. The catalog retains that gap alongside the separate historical
+directory-index cases. A new review treats unavailable original records as
+unverified and scores only complete, compatible, selected reports.
+
 Run the checkout tool with a saved `functional_metrics` v1 catalog and one to
 eight saved v1 report selections. Pick a catalog produced from the independent
 target and oracle declarations for the scope being reviewed. The tool uses
