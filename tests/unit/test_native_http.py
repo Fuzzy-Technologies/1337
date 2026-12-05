@@ -12,6 +12,7 @@ import ssl
 import sys
 import traceback
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -484,6 +485,120 @@ def test_WorkerIpv6AndVerifiedTlsBoundary(monkeypatch):
     assert (
         families == [socket.AF_INET6] and connection.closed
     ), 'Worker Ipv6And Verified Tls Boundary boundary invariant failed'
+
+
+def CompleteTlsHandshake(
+    clientContext: ssl.SSLContext, serverContext: ssl.SSLContext, identity: str,
+) -> None:
+    """Exchange real TLS handshake records through memory without opening a socket."""
+
+    clientInput, clientOutput = ssl.MemoryBIO(), ssl.MemoryBIO()
+    serverInput, serverOutput = ssl.MemoryBIO(), ssl.MemoryBIO()
+    client = clientContext.wrap_bio(clientInput, clientOutput, server_hostname=identity)
+    server = serverContext.wrap_bio(serverInput, serverOutput, server_side=True)
+    pending = [(client, clientOutput, serverInput), (server, serverOutput, clientInput)]
+
+    for _ in range(8):
+        for exchange in tuple(pending):
+            endpoint, outputBuffer, peerInput = exchange
+
+            try:
+                endpoint.do_handshake()
+
+            except ssl.SSLWantReadError:
+                pass
+
+            else:
+                pending.remove(exchange)
+
+            data = outputBuffer.read()
+
+            if data:
+                peerInput.write(data)
+
+        if not pending:
+            return
+
+    pytest.fail("The in-memory TLS fixture did not complete within eight exchanges")
+
+
+@pytest.mark.parametrize(("mode", "host", "verifyCode"), [
+    pytest.param("valid", "127.0.0.1", None, id="trusted-chain-and-matching-ip"),
+    pytest.param("missing-issuer", "127.0.0.1", 20, id="missing-intermediate"),
+    pytest.param("untrusted", "127.0.0.1", 20, id="untrusted-root"),
+    pytest.param("valid", "[::1]", 64, id="mismatched-ip"),
+    pytest.param("expired", "127.0.0.1", 10, id="expired-leaf"),
+])
+def test_WorkerVerifiesTlsChainAndLiteralIdentity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+    mode: str, host: str, verifyCode: int | None,
+) -> None:
+    """Verify a real certificate chain using the literal identity chosen by the worker."""
+
+    monkeypatch.delenv("SSLKEYLOGFILE", raising=False)
+    fixtures = Path(__file__).resolve().parents[1] / "fixtures" / "native_http_tls"
+    proxyFixtures = Path(__file__).resolve().parents[2] / "labs" / "targets" / "proxy-regression"
+    trustAnchor = (
+        proxyFixtures / "synthetic-self-signed-cert.pem" if mode == "untrusted"
+        else fixtures / "root.crt"
+    )
+    leaf = fixtures / ("expired-peer.crt" if mode == "expired" else "peer.crt")
+    certificateChain = leaf.read_bytes()
+
+    if mode != "missing-issuer":
+        certificateChain += (fixtures / "intermediate.crt").read_bytes()
+
+    chainPath = tmp_path / "chain.pem"
+    chainPath.write_bytes(certificateChain)
+    clientContext = ssl.create_default_context(cafile=str(trustAnchor))
+    serverContext = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    serverContext.load_cert_chain(chainPath, proxyFixtures / "synthetic-public-test-key.pem")
+    address = host.strip("[]")
+    connection = FakeSocket([b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"], address)
+    verifyErrors: list[int] = []
+
+    def WrapSocket(selected: FakeSocket, **options: str) -> FakeSocket:
+        """Use the exact worker-supplied identity for an in-memory handshake."""
+
+        assert selected is connection, "TLS must verify the socket selected by the worker"
+        assert options == {"server_hostname": address}, "TLS must verify the approved literal IP"
+        assert clientContext.minimum_version is ssl.TLSVersion.TLSv1_2, (
+            "The worker must enforce the supported minimum TLS version"
+        )
+
+        try:
+            CompleteTlsHandshake(clientContext, serverContext, options["server_hostname"])
+
+        except ssl.SSLCertVerificationError as error:
+            verifyErrors.append(error.verify_code)
+            raise
+
+        return selected
+
+    monkeypatch.setattr(clientContext, "wrap_socket", WrapSocket)
+    monkeypatch.setattr(worker.ssl, "create_default_context", lambda: clientContext)
+    monkeypatch.setattr(worker.socket, "socket", lambda *args: connection)
+    url = f"https://{host}/"
+    exitCode = worker.Main([url, "3"])
+    output = capsys.readouterr()
+
+    assert connection.closed, "The worker must release the socket after any TLS outcome"
+    assert not output.err, "The worker must never print TLS exception text"
+
+    if verifyCode is None:
+        assert exitCode == 0 and not verifyErrors, "The matching trusted chain must succeed"
+        assert json.loads(output.out) == {
+            "schema_version": 1, "url": url, "address": address, "port": 443,
+            "scheme": "https", "status": 200,
+        }, "A verified connection must return only the existing safe record"
+        assert connection.sent.startswith(b"GET / HTTP/1.1\r\n"), "TLS must precede the request"
+
+    else:
+        assert exitCode == 1 and verifyErrors == [verifyCode], "TLS must refuse the selected case"
+        assert json.loads(output.out) == {"schema_version": 1, "error": "tls"}, (
+            "TLS rejection must retain only the fixed error record"
+        )
+        assert not connection.sent, "The worker must send no HTTP request after TLS refusal"
 
 
 def test_WorkerMonotonicDeadlineNeverRenewsOnProgress(monkeypatch):

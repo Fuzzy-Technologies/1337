@@ -200,6 +200,24 @@ packets pin the certificate/key bytes, oracle, source and Python/OpenSSL version
 Invalid certificate configuration fails before listener allocation, and partial
 handshake and startup-failure cases verify complete socket/thread cleanup.
 
-This establishes rejection of the particular untrusted certificate. Successful
-trusted HTTPS, hostname-specific and expiry-specific rejection, revocation and
-broader TLS interoperability remain separate acceptance work under #97.
+This establishes rejection of the particular untrusted certificate by the
+installed console. The separate offline tests verify certificate-chain, IP
+identity and leaf expiry handling in the worker.
+
+## Offline TLS verification
+
+The worker's existing HTTPS interface is tested with a real OpenSSL handshake
+over in-memory buffers and a finite HTTP status fixture. The worker supplies the
+literal IP identity. A valid root, intermediate and IP SAN complete verification.
+A missing intermediate, an untrusted root, an IP mismatch and an expired leaf
+each produce the fixed `tls` record before the worker sends an HTTP request.
+
+The fixture CA is loaded in the test client context only. The tests use no
+listener, OS trust-store changes or external executable. They reuse the public
+synthetic server test key and checked-in RSA-2048/SHA-256 certificates. The root
+and intermediate are valid from 1999 to 2050, the valid peer from 2020 to 2045,
+and the expired peer from 2000 to 2001. Both peer certificates declare the
+`127.0.0.1` IP SAN. [Fixture certificates](../tests/fixtures/native_http_tls/)
+
+Installed-console trusted HTTPS and a supported way to bind private trust
+material to an approved endpoint remain open under #97.
