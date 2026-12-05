@@ -1,0 +1,161 @@
+{
+  "base_commit": "c91c5f717646dfc4f4b56454156f6f51ee724cf1",
+  "changes": [
+    {
+      "path": "CHANGELOG.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "b4de4996d946ca69a1031959e08f7a88b9013394",
+      "new_blob": "462747c4ea2f5473141900d9aae95a80f472e2e9"
+    },
+    {
+      "path": "docs/FUNCTIONAL_TESTING.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "af024696cf86024eedbd12a839ac39e7b09031bc",
+      "new_blob": "c48da686e16222f218973bbeff330d3386f61ee8"
+    },
+    {
+      "path": "docs/GRPC_INVENTORY.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "d90fc1c8ac7324cc0f813e3b1befbf448d6f5237",
+      "new_blob": "7c6df56d0aaaf425ae5a0a87e22870c14942f505"
+    },
+    {
+      "path": "docs/PATHS_ANALYSIS.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "29ac8dee3f9b2864de10dd5d3a464e5b7fb85619",
+      "new_blob": "8161353197ffc56f8595acd92e4326c66311c103"
+    },
+    {
+      "path": "docs/PROXY_REGRESSION.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "906ecc6a1086326152c4c8357ebb84a63b26dca6",
+      "new_blob": "958ab20866e7e69e4cea69ea8c4e1cbecb8bb322"
+    },
+    {
+      "path": "docs/RUNTIME_IMPORT.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "f68c0660b7bee99a9574fb0032d570fcf3c64205",
+      "new_blob": "a7a0327adb3bbe264c1d31ba34b2a7a1a5825404"
+    },
+    {
+      "path": "docs/WEBSOCKET_INVENTORY.md",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "f27156392b17be368c9a70aedb896427ffc679f0",
+      "new_blob": "1a3eb1ca99ac3b5d349211943cb78a42f1b412c2"
+    },
+    {
+      "path": "docs/i18n/units.toml",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "b0a499b09d057018e8e416f60eb09b50c066cc4a",
+      "new_blob": "8913783845235be28bb6e45037a534cc3d0889ae"
+    },
+    {
+      "path": "src/fuzzy1337/api_commands.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "a3c5526f46ac25d01405af861dfb0633f6565e1c",
+      "new_blob": "75037570d77433b830060a41b04afa37e90cba33"
+    },
+    {
+      "path": "src/fuzzy1337/native_http_worker.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "2c1b415f3ad1c125f9728ab0a4aabb9fc5768434",
+      "new_blob": "deccfd2a3e40e014eb8b4413a2dc9d34052caf29"
+    },
+    {
+      "path": "src/fuzzy1337/path_rendering.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "3ff2b27b154852af620f5c27e12294f0043c0bc7",
+      "new_blob": "626dc15e4d559522133daf57bd983516d9254de4"
+    },
+    {
+      "path": "src/fuzzy1337/runtime_commands.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "0829e60b4db11c7efb6c7d8489cfcbb20549180f",
+      "new_blob": "b7aaedd17dd61bc29c99811a0cd3c2483b4521c6"
+    },
+    {
+      "path": "tests/contract/test_functional_report_comparison.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "e2b29dae2671178a822c319f50449137055ce7ec",
+      "new_blob": "c7a9a7d21e0e76b58b6d235500dce6fa611bc201"
+    },
+    {
+      "path": "tests/e2e/test_runtime_cli.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "5b6d523d5d18e9742b1b86bf37da812f221fcc31",
+      "new_blob": "792c19c396d88d95f00ebd26182aa3c349415822"
+    },
+    {
+      "path": "tests/integration/test_native_discovery.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "ae14bdabbfe962bd4640bf39e1a1249d22a1f042",
+      "new_blob": "fb24ff78f62a055767a5298feba66e20814ad7ea"
+    },
+    {
+      "path": "tests/integration/test_path_rendering_browser.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "d9bc9a322352be547e4eb869cb9ba62e926132ea",
+      "new_blob": "33de70ea924ee7c86f1cb44d79cf29e1ace1115b"
+    },
+    {
+      "path": "tests/unit/test_grpc_inventory.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "8ec57d0e9e33fb9bbd7279a2d9726b0aa5e18d91",
+      "new_blob": "7446d64110a4fda99ee573252a5137cd3eb89646"
+    },
+    {
+      "path": "tests/unit/test_native_http.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "e914703bd71e0bd08e0596e4325b1ab9e5662b28",
+      "new_blob": "e978547d594466c1b82c6229c62e70b6cff9067a"
+    },
+    {
+      "path": "tests/unit/test_path_rendering.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "8252674d8ce166e5d0896db477cdb6ff5bcb8844",
+      "new_blob": "a93ce6b1b0921da96f0fee9ef84844cf4c954ae7"
+    },
+    {
+      "path": "tests/unit/test_runtime_commands.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "be3ce55ed742ebd6478cf077af46466479f3caa7",
+      "new_blob": "3b4701f749d70c268f7f30081acfe0b17ba67ad4"
+    },
+    {
+      "path": "tests/unit/test_websocket_inventory.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "5cc9820fbce61a5b6d935f0115c126a2de30ab08",
+      "new_blob": "83cdc9ec0c6e93f4205b88d942a542ddc11ecbfd"
+    },
+    {
+      "path": "tools/functional_coverage.py",
+      "old_mode": "100644",
+      "new_mode": "100644",
+      "old_blob": "d9e2588fb5208e025a67ade0277f12c8b02cf5d9",
+      "new_blob": "6e25a7286f760d962fca428a64d44b51c656a2d3"
+    }
+  ],
+  "head_ref": "feature/passive-batch-m4-retained-evidence-guardrails",
+  "schema_version": 1
+}
