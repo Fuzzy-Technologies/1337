@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 119 — v0.4.119 — 2026-12-05
+
+#### Digest
+
+- Validate saved coverage case records before generating the inventory.
+
+#### Fixed
+
+- Return exit code 2 and a fixed diagnostic from
+  `python -m tools.functional_coverage --inventory` for malformed case groups,
+  scalar case rows and invalid error identifiers.
+
 ### Patch 118 — v0.4.118 — 2026-12-05
 
 #### Fixed
