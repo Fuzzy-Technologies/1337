@@ -8,10 +8,12 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import re
 from collections.abc import Sequence
 from io import BytesIO
 from pathlib import Path
 from typing import TextIO, cast
+from urllib.parse import urlsplit
 
 from fuzzy1337.adapters import SerializeContract
 from fuzzy1337.artifact_inputs import ReadArtifactFile
@@ -71,6 +73,10 @@ def ResponseParser() -> ProductArgumentParser:
     posture = actions.add_parser("review-posture", help="Review one saved response observation.")
     posture.add_argument("observation", type=Path,
         help="Saved JSON for the redirect, session, session-url, session-form or cache profile.")
+    posture.add_argument("--session-workspace", type=Path,
+        help="Existing workspace holding the selected structural GET request template.")
+    posture.add_argument("--request-template",
+        help="Exact recorded request digest for the selected session-form or session document.")
     comparison = actions.add_parser("compare-posture",
         help="Compare posture across two saved response observations.")
     comparison.add_argument("baseline", type=Path)
@@ -89,11 +95,15 @@ def ResponseParser() -> ProductArgumentParser:
     return parser
 
 
-def ReviewSuppliedResponse(path: Path) -> dict[str, object]:
+def ReviewSuppliedResponse(
+    path: Path, *, sessionWorkspace: Path | None = None, requestTemplate: str | None = None,
+) -> dict[str, object]:
     """Interpret one explicitly selected pre-redacted response observation offline.
 
     Args:
         path: Operator-selected physical JSON file with only the selected profile's metadata.
+        sessionWorkspace: Optional existing workspace holding an exact structural GET template.
+        requestTemplate: Selected template digest; supply it together with its workspace.
 
     Returns:
         Safe posture result tied to the exact supplied bytes and identified as supplied input.
@@ -103,9 +113,89 @@ def ReviewSuppliedResponse(path: Path) -> dict[str, object]:
         OSError: The selected artifact cannot be read.
     """
 
-    review, _ = ReviewSelectedResponse(path)
+    if sessionWorkspace is None and requestTemplate is None:
+        review, _ = ReviewSelectedResponse(path)
+
+        return review
+
+    if sessionWorkspace is None or type(requestTemplate) is not str or (
+        re.fullmatch(r"request:[0-9a-f]{64}", requestTemplate) is None
+    ):
+        raise ValueError("the session declaration requires a workspace and exact request reference")
+
+    raw = ReadSelectedResponseBytes(path)
+    review = ReviewResponseObservationBytes(raw)
+    document = IntelligenceObject(BoundedJson(raw))
+
+    if review["review"] not in ("session", "session-form"):
+        raise ValueError("the session declaration requires a selected static session document")
+
+    review["session_declaration"] = RecordedSessionDeclaration(
+        document.get("document_url"), sessionWorkspace, requestTemplate,
+    )
 
     return review
+
+
+def RecordedSessionDeclaration(url: object, workspace: Path, reference: str) -> dict[str, object]:
+    """Resolve a saved GET template's workspace-bound session declaration without execution.
+
+    Args:
+        url: The exact concrete document URL from the same observation bytes as the review.
+        workspace: Explicit workspace selected by the operator.
+        reference: Exact selected request-template digest.
+
+    Returns:
+        Digest references and revision identifying the declaration in the reopened model.
+        Session execution and authentication remain unverified.
+
+    Raises:
+        ValueError: The document, model, template or session association does not match.
+        OSError: The workspace or its model cannot be opened.
+    """
+
+    from fuzzy1337.model import LocalModelStore, ObjectKind
+    from fuzzy1337.requests import Endpoint, RequestsFromObject
+
+    if type(url) is not str or any(character in url for character in "?#{}"):
+        raise ValueError("the session declaration requires a concrete GET document URL")
+
+    parsed = urlsplit(url)
+    state = LocalModelStore(workspace).Open()
+    origin = f"{parsed.scheme}://{parsed.netloc}"
+    identity = Endpoint(state.workspace_id, origin, parsed.path or "/").Identity()
+
+    for item in state.Objects(ObjectKind.ENDPOINT):
+        if item.identity != identity:
+            continue
+
+        for template in RequestsFromObject(item):
+            if template.Reference() == reference and template.session_reference is not None:
+                return {
+                    "source": "stored-request-template", "model_revision": state.revision,
+                    "endpoint_reference": item.Reference(), "request_reference": reference,
+                    "session_reference": template.session_reference.Reference(),
+                    "authentication": "unverified",
+                }
+
+    raise ValueError("no matching session declaration in the selected workspace model")
+
+
+def ReadSelectedResponseBytes(path: Path) -> bytes:
+    """Read one bounded, explicitly selected observation file using its physical-file guard.
+
+    Args:
+        path: Operator-selected physical JSON observation.
+
+    Returns:
+        The exact bytes used for review and provenance.
+    """
+
+    with BytesIO() as buffer:
+        ReadArtifactFile(path.absolute(), "response-posture.json", buffer,
+                         max_bytes=MAX_RESPONSE_REVIEW_BYTES)
+
+        return buffer.getvalue()
 
 
 def ReviewSelectedResponse(path: Path) -> tuple[dict[str, object], bool | None]:
@@ -118,11 +208,7 @@ def ReviewSelectedResponse(path: Path) -> tuple[dict[str, object], bool | None]:
         The original review envelope and the optional cache sensitivity declaration.
     """
 
-    with BytesIO() as buffer:
-        ReadArtifactFile(path.absolute(), "response-posture.json", buffer,
-                         max_bytes=MAX_RESPONSE_REVIEW_BYTES)
-
-        return ReviewSelectedBytes(buffer.getvalue())
+    return ReviewSelectedBytes(ReadSelectedResponseBytes(path))
 
 
 def ReviewResponseObservationBytes(raw: bytes) -> dict[str, object]:
@@ -411,7 +497,10 @@ def RunResponseCommands(argv: Sequence[str], output: TextIO, *, json_output: boo
                 args.approve_passive_header_check)
 
         elif args.action == "review-posture":
-            WriteJson(output, ReviewSuppliedResponse(args.observation))
+            WriteJson(output, ReviewSuppliedResponse(
+                args.observation, sessionWorkspace=args.session_workspace,
+                requestTemplate=args.request_template,
+            ))
 
             return 0
 

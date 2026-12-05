@@ -81,6 +81,28 @@ unsupported destinations keep affected observations unknown. Review performs
 zero requests and submits no forms. Session context comes from the operator;
 a saved session identifier alone does not establish an authenticated state.
 
+## Link a recorded session declaration
+
+For an individual `session` or `session-form` review containing a concrete
+document URL, select the existing workspace that holds the document's GET
+request template. Supply that template's complete `request:` digest.
+
+```sh
+1337 response review-posture session-form.json \
+  --session-workspace saved-workspace --request-template "$REQUEST_TEMPLATE"
+```
+
+The review reopens the existing model, matches the document origin and path
+to its GET endpoint, resolves the exact recorded template and reads its
+workspace-scoped session declaration. The output associates the selected
+input SHA-256 with the model revision and the endpoint, template and session
+digests. The field `authentication` remains `unverified`; a recorded
+declaration establishes neither login success nor session freshness. A
+different workspace, unmatched template or template with no session
+declaration fails the selection. This profile requires a query-free concrete
+document URL, and accesses no credential material. Batch scans retain their
+operator-supplied source classification.
+
 ## Portable evidence
 
 ```sh

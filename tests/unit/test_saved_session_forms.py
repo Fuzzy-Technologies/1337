@@ -14,10 +14,13 @@ import pytest
 
 from fuzzy1337.cli import Main
 from fuzzy1337.evidence import LocalEvidenceStore
+from fuzzy1337.model import LocalModelStore, ModelProvenance
+from fuzzy1337.requests import Endpoint, ProjectRequests, RequestTemplate, SessionReference
 from fuzzy1337.response_commands import ReviewResponseObservationBytes
 from fuzzy1337.web_saved_overview import BuildSavedWebOverview
 from fuzzy1337.web_saved_overview_html import RenderSavedWebOverview
 from fuzzy1337.web_saved_scan import BuildSavedWebScan, ValidateSavedWebScan
+from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
 
 _TOKEN = "no-recognized-hidden-token-field"
 
@@ -273,3 +276,98 @@ def test_InvalidInapplicableSummaryCannotRetainObservations(profile):
 
     with pytest.raises(ValueError, match="complete redacted result"):
         ValidateSavedWebScan(scan)
+
+
+def test_PostureReviewResolvesOnlyRecordedSessionForTheSelectedGet(tmp_path, capsys, monkeypatch):
+    """Read the recorded model declaration by exact template and document without authenticating."""
+
+    root = tmp_path / "source-workspace"
+    LocalWorkspaceStore(root).Create(WorkspaceConfiguration("Sample"), "review-workspace")
+    model = LocalModelStore(root)
+    state = model.Create()
+    endpoint = Endpoint(state.workspace_id, "https://account.example.test", "/profile")
+    sourceSession = SessionReference(state.workspace_id, "operator-session-marker")
+    recorded = RequestTemplate(endpoint, session_reference=sourceSession)
+    anonymous = RequestTemplate(endpoint)
+    foreign = RequestTemplate(Endpoint(state.workspace_id, endpoint.origin, "/other"),
+                              session_reference=sourceSession)
+    provenance = (ModelProvenance("import", "test-run", "2026-01-01T10:00:00Z",
+                                  "scope:source", "target:owned", "1"),)
+    state, _ = state.Apply(objects=(ProjectRequests((recorded, anonymous), provenance=provenance),
+                                    ProjectRequests((foreign,), provenance=provenance)))
+    saved = model.Save(state, expected_revision=0)
+    root = root.rename(tmp_path / "moved-model")
+    modelPath = root / "state/model/model.json"
+    originalModel = modelPath.read_bytes()
+    source = tmp_path / "selection.json"
+    raw = Source(Form(), ["unknown"])
+    source.write_bytes(raw)
+
+    def Refuse(*args):
+        """Refuse remote lookup and live authentication during model selection."""
+
+        pytest.fail("Historical declaration lookup attempted network access")
+
+    monkeypatch.setattr(socket, "getaddrinfo", Refuse)
+    monkeypatch.setattr(socket, "socket", Refuse)
+    args = ["response", "review-posture", str(source), "--session-workspace", str(root),
+            "--request-template"]
+    assert Main([*args, recorded.Reference()]) == 0, "A stored session declaration was lost"
+    result = json.loads(capsys.readouterr().out)
+    assert result["input_sha256"] == hashlib.sha256(raw).hexdigest(), "Input digest changed"
+    assert result["result"]["status"] == "unknown", "A template authenticated the supplied session"
+    assert result["session_declaration"] == {
+        "source": "stored-request-template", "model_revision": saved.revision,
+        "endpoint_reference": endpoint.Identity().Reference(),
+        "request_reference": recorded.Reference(),
+        "session_reference": sourceSession.Reference(), "authentication": "unverified",
+    }, "Output must identify the exact stored declaration without runtime claims"
+    assert all(value not in json.dumps(result) for value in [
+        sourceSession.session_id, state.workspace_id, endpoint.origin, str(root),
+    ]), "Private source labels or paths reached the review"
+
+    otherSession = SessionReference("different-workspace", sourceSession.session_id)
+    other = RequestTemplate(Endpoint(otherSession.workspace_id, endpoint.origin, "/profile"),
+                            session_reference=otherSession)
+
+    for ref in (foreign.Reference(), other.Reference(), anonymous.Reference(),
+                "request:" + "0" * 64, sourceSession.Reference(), "private-reference-marker"):
+        assert Main([*args, ref]) == 2, "Unrelated or invented session evidence was accepted"
+        refused = capsys.readouterr()
+        leaked = any(key in refused.out for key in ("session_declaration", "private-reference"))
+        assert not leaked, (
+            "Refusal disclosed source fields or authenticated unverified evidence"
+        )
+
+    for url in ("https://account.example.test/other", "https://other.example.test/profile",
+                "https://account.example.test/profile?x=private", "https://account.example.test/{id}"):
+        source.write_bytes(Source(Form(), ["applicable"], url))
+        assert Main([*args, recorded.Reference()]) == 2, (
+            "A different source was bound to this review"
+        )
+        capsys.readouterr()
+
+    assert modelPath.read_bytes() == originalModel, "Review changed the owning model"
+
+
+@pytest.mark.parametrize("profile", ["cookie-only", "session-url", "wrong-flags"])
+def test_SessionLinkRequiresBothSelectionsAndConcreteDocument(tmp_path, capsys, profile):
+    """Fail closed without a source URL or both selecting arguments."""
+
+    source = tmp_path / "selected.json"
+    document = {"schema_version": 1, "profile": "session", "document_url": None, "html": None,
+                "cookie_facts": []}
+
+    if profile == "session-url":
+        document = {"schema_version": 1, "profile": "session-url", "url_facts": [{
+            "applicability": "unknown", "query_parameter_names": [], "path_parameter_names": [],
+        }]}
+
+    source.write_text(json.dumps(document))
+    args = ["response", "review-posture", str(source), "--session-workspace", str(tmp_path)]
+
+    if profile != "wrong-flags":
+        args += ["--request-template", "request:" + "a" * 64]
+
+    assert Main(args) == 2, "An incomplete or unbound selection was accepted"
+    assert "session_declaration" not in capsys.readouterr().out, "A declaration was fabricated"
