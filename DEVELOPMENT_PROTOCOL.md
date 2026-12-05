@@ -2,7 +2,7 @@
 
 ## Status and authority
 
-Protocol version: `0.8`
+Protocol version: `0.9`
 Project: **1337 Security Workbench by Fuzzy Technologies**
 
 This file is the persistent development contract for the repository. AI agents, Codex sessions, IDE assistants, scripts, CI jobs, and human contributors are expected to follow it.
@@ -100,12 +100,12 @@ Rules:
 - Every feature and task must belong to the appropriate GitHub milestone.
 - Backlog feature/task issues remain unassigned. Assignment means active work, not roadmap ownership.
 - When work on one or more task issues actually begins, assign the project owner (`Tim55667757`) to those active task issues. If work is explicitly returned to the backlog before completion, remove the assignee.
-- Pull requests must reference the task(s) and feature(s) they implement and should use the milestone of the primary owning task/feature unless the PR is explicitly cross-milestone.
-- A pull request that fully completes a task may use `Closes #NN` or `Fixes #NN` in the PR body. Do not use closing keywords when the PR only partially advances the task.
-- After an authorized merge into `develop`, the `Close merged tasks` workflow closes only open repository issues named by an explicit, standalone `Closes #NN`, `Fixes #NN`, or `Resolves #NN` line in the merged PR body. `Refs #NN` and ordinary mentions never close work.
-- Ordinary intermediate commits reference their owning issue without closing it.
-- When a task implementation is ready for owner review, add a short plain-English issue comment describing what changed, what the change enables, and how it was actually verified. Keep it readable for a human; use a small Markdown table only when it improves clarity.
-- A task remains open while its completing PR is in review. Normal completion is PR merge → Task closed.
+- One implementation owner completes the entire native Task in one branch and one PR. Related Features and dependencies may be referenced in that PR. Use the Task's milestone.
+- Use `Refs #NN` for the Task in ordinary implementation PRs into `develop`. This keeps the Task open for verification after merge.
+- The current `Close merged tasks` workflow closes open native Tasks named by an explicit, standalone `Closes #NN`, `Fixes #NN`, or `Resolves #NN` line directly on the merge event, before any landed-diff verification. Use these keywords only for a PR that completes all Task criteria and has a mechanism that verifies the landed change before closing the Task.
+- Local intermediate commits reference their owning issue without closing it.
+- When publishing the reviewed Task PR, add a short plain-English issue comment describing what changed, what the change enables, and how it was actually verified. Keep it readable for a human. Use a small Markdown table only when it improves clarity.
+- A Task remains open through review and merge. Verify the landed change on `develop`, record the PR, landed commit and evidence on the Task, then close it as completed and confirm the resulting state.
 - A feature is closed only after its required native sub-issues are complete and its feature-level acceptance criteria are satisfied.
 - Before feature closure, add a concise feature-level acceptance comment when useful to summarize the completed capability and evidence.
 - Milestone target dates are planning targets, not evidence of completion. A milestone is complete only when the tracked work and applicable acceptance evidence are actually complete.
@@ -128,7 +128,8 @@ Multiple existing labels may be used when each is materially true. Do not create
 
 - No normal direct push to `master` or `develop`.
 - Open work PRs against `develop` unless a release/hotfix workflow or the documentation/site publication exception in `docs/RELEASE_WORKFLOW.md` explicitly requires another base.
-- Draft PRs are the normal place for work still being implemented or validated.
+- Implement ordinary Tasks and prepare review fixes locally. The integration coordinator reviews the whole diff and verifies locally testable acceptance before publishing the exact candidate.
+- Publish the reviewed branch in one push, preserving its local commits. Advance an existing remote branch by fast-forward and reuse its PR. Open a new PR ready for review once local acceptance is complete, unless an applicable hosted-only check requires a draft.
 - CI and relevant tests must pass before merge once those checks exist.
 - Review is required before merge. The standing owner authorization below permits autonomous integration of ordinary implementation PRs into `develop`; work outside that authorization still requires the applicable owner decision.
 - Force-push and history rewriting on protected branches are prohibited.
@@ -139,20 +140,22 @@ Multiple existing labels may be used when each is materially true. Do not create
 On 2026-10-13 the owner confirmed standing authorization for AIna and delegated development agents to continue the planned 1337 development cycle:
 
 ```text
-implement in a branch
-→ verify the actual feature through its product interfaces
-→ review the exact proposed revision
+implement the whole Task in a local branch with focused checks
+→ verify locally testable acceptance through the actual product interfaces
+→ review the exact proposed diff locally
+→ publish the branch once and open or update its PR
+→ verify required hosted checks on the final PR revision
 → record Reviewed and/or Approved through the connected owner account
-→ merge the verified PR into develop
-→ continue the next planned task
+→ merge into develop and verify the landed change
+→ record completion, close the Task and continue
 ```
 
 - Do not stop for another per-PR merge confirmation when this standing authorization applies.
 - Functional verification must exercise the relevant implemented interface and its important failure paths. Fixtures or parser-only tests do not establish a working scanner or product workflow. Documentation-only changes require the applicable documentation checks.
 - Keep the focused pre-commit and full PR-checkpoint cadence in section 10. Required CI must be green for the proposed revision; never turn a missing, failed or unexecuted check into approval.
-- Coordinate an independent implementation review when agents work in parallel. The integration coordinator verifies review findings, functional evidence, CI and the final diff before merging.
+- Coordinate an independent local implementation review when agents work in parallel. The integration coordinator verifies findings and functional evidence before publication, then checks required CI and the final PR revision before merging.
 - Use the short review text `Reviewed`, `Approved`, or `Reviewed/Approved`, matching the completed review. When GitHub prohibits formal approval of a PR authored by the connected account, use an ordinary review comment; do not invent a second reviewer identity.
-- Verify merge state, linked-task lifecycle and branch cleanup after integration. Close a task or feature only when its actual acceptance criteria are complete.
+- Verify merge state and the landed change before closing its Task. Check branch cleanup and evaluate any parent Feature against its own acceptance criteria.
 - PyPI publication tasks remain paused, including publisher setup, publishing workflows, authentication and uploads, and acceptance that requires a published PyPI package. Normal dependency installation and non-publication package tests remain part of development.
 - This permission covers ordinary planned development and integration into `develop`. Existing repository scope, security-testing, protected-policy, destructive-operation and release rules still apply. A later owner instruction may narrow or revoke the permission.
 
@@ -192,13 +195,13 @@ Refs #45
 Refs #46
 ```
 
-Do not use `Closes #NN`, `Fixes #NN`, or equivalent closing keywords in ordinary intermediate commits. Closing semantics belong in the pull request that actually completes the task.
+Reference the Task without closing keywords in ordinary implementation commits. Complete and close the Task after verifying the merged change on `develop`.
 
 A commit should represent one coherent logical change. Infrastructure repair, behavior changes, broad refactoring, and unrelated documentation cleanup should not be mixed.
 
 ### Work slicing and commit cadence
 
-- Commit after a coherent logical implementation slice has been completed and the applicable targeted tests/evidence for that slice have been checked.
+- Commit locally after completing a coherent implementation slice and checking its applicable targeted evidence. Preserve those commits when publishing the reviewed task branch.
 - Do not run the full repository gate before routine implementation commits. Validate the changed feature and its relevant regression paths; reserve full-gate execution for the PR checkpoints in section 10.
 - A non-trivial task should normally contain multiple small logical commits when that improves reviewability, diagnosis, or rollback.
 - Avoid both one giant catch-all commit and mechanical commit spam for every touched file or trivial edit.
@@ -513,15 +516,28 @@ Tests of future AI integrations must use fixed recorded fixtures or deterministi
 fakes. Independent test modules and CI jobs run in parallel with bounded workers;
 serialize only declared shared-resource cases or real execution dependencies.
 
-Full repository validation belongs to final PR integration, under the owner's 2026-10-23 instruction:
+Full repository validation belongs to final PR integration. For ordinary Tasks
+into `develop`, use this publication and review sequence:
 
-- keep implementation PRs in draft while intermediate commits are being prepared; draft opening and updates do not run the full gate;
-- run only the small, explicit feature/regression selection and applicable changed-code static checks before each intermediate commit, including review fixes;
-- after implementation and focused validation are complete, mark the final PR revision ready for review to start the canonical full gate in shared CI;
-- before intermediate follow-up work, return the PR to draft; this cancels an in-progress integration run. Mark it ready again when the new final revision is prepared;
-- a new head on an already ready PR reruns full CI, so changed code cannot inherit earlier green evidence;
-- do not duplicate the same full gate locally, in individual development agents or after the accepted merge into `develop`;
-- full-gate evidence applies only to its tested revision. Before approval or merge, verify actual required integration jobs succeeded for the final head after readiness. Skipped draft jobs and workflow-level success without executed checks are not full-gate evidence.
+1. Make small local commits and run focused feature, regression and static
+   checks. Complete the whole Task. The integration coordinator reviews the
+   full local diff, verifies acceptance that can be tested on the exact
+   candidate and records any required checks that need a hosted runner.
+2. Push the reviewed candidate branch once without rewriting history. Open a
+   new PR ready for review unless a required hosted-only check needs a draft.
+   Reuse an existing PR. Mark a draft ready after any applicable hosted-only
+   draft checks. Start hosted checks after local sign-off.
+3. Verify that every required integration job actually ran and passed on the
+   final PR revision before recording approval or merging. A skipped job or a
+   success status without executed checks does not satisfy the gate.
+4. Prepare later review fixes locally on the same branch. Run their focused
+   checks and review the updated whole diff and affected acceptance. Push the
+   reviewed batch once to the same PR and obtain required CI for the new head.
+   Prior CI belongs to the revision that ran it.
+
+Do not duplicate the full gate locally, in individual development agents or
+after an accepted merge. Verify the actual landed change and run the applicable
+focused acceptance on `develop` before closing the Task.
 
 The canonical full repository command is:
 
