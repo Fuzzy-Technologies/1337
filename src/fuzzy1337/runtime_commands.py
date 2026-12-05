@@ -447,6 +447,13 @@ def RuntimeParser() -> argparse.ArgumentParser:
     [--provider-version DECLARED_VERSION]
 Retained evidence preserves original context and accepts no file-read or provider overrides.
 
+Collect one registered container through an explicitly selected local Docker Unix socket.
+  collect-docker WORKSPACE --container FULL_ID --host OBJECT_REFERENCE
+    --docker EXECUTABLE --docker-sha256 SHA256 --socket SOCKET
+    (--plan | --scope SCOPE_ID --policy POLICY --owner ACTOR --read-consent-reference REFERENCE
+     --run RUN --expected-revision MODEL --expected-workspace-revision WORKSPACE_REVISION
+     --approve-local-read)
+
 Review an acknowledged original.
   review-docker-isolation WORKSPACE --evidence sha256:MANIFEST
   review-docker-lifecycle WORKSPACE --evidence sha256:MANIFEST
@@ -873,6 +880,11 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
         parser.print_help(file=output)
 
         return 0
+
+    if arguments and arguments[0] == "collect-docker":
+        from fuzzy1337.docker_live_inventory import RunLiveDocker
+
+        return RunLiveDocker(arguments[1:], output, json_output=json_output, clock=clock)
 
     if arguments and arguments[0] == "review-docker-isolation":
         return RunRetainedDockerIsolation(parser, arguments, output, jsonOutput=json_output)
