@@ -24640,10 +24640,28 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.response_commands.ReadSelectedResponseBytes"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/response_commands.py"
+sourceHash = "sha256:c7a36ceec04008e770aabbd7dd7917837dffef13cc26237c36c72f5df73c94d9"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.response_commands.RecordedSessionDeclaration"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/response_commands.py"
+sourceHash = "sha256:6606725d2c8958a5a86ccb7abf9b5edde75dc7e13809cc4db5cf2c29d001c375"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.response_commands.ReviewSuppliedResponse"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/response_commands.py"
-sourceHash = "sha256:464f06a879c9ff4286f419f5c2032e8b1205bbb3b7f8facc75503340c90a81ea"
+sourceHash = "sha256:86e1716454e05c5e19c0f294a14a299d697ab9d4ec254c02e0669081e3bb0182"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -24848,7 +24866,7 @@ state = "missing"
 id = "symbol:fuzzy1337.web_saved_scan.BuildSavedWebScan"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_saved_scan.py"
-sourceHash = "sha256:ab32ac3023b389b741260d53e6b5c9d689c075b66ae26c738153bcd1997862ce"
+sourceHash = "sha256:c5762a2fea82e09381f9c63126afa44118e08b3a4a21c4c78ed0cede6a099ef2"
 reviewClass = "technical"
 
 [units.translations.ru]
@@ -30154,10 +30172,19 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.web_saved_scan.SummarizeSessionRows"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_saved_scan.py"
+sourceHash = "sha256:23b0094fec8641ddacc310608e52aced70e9833a69852f37ab196af54765091a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.web_saved_scan.SummarizeScanReview"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_saved_scan.py"
-sourceHash = "sha256:6701f92a53fffd0cd958f2074d2bd7a8c485fc39272c7021575067c22a0a0c9a"
+sourceHash = "sha256:390ea300f0cb402b7f198afdb76b565057bace27350052671189ec344cc37804"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30208,10 +30235,19 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.web_session_posture.AssessSessionFormPosture"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_session_posture.py"
+sourceHash = "sha256:7b4ca3775ab52acf9a2e37a8f243f74e613cf186584ab39f73489c200623c232"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.web_session_posture.CollectCredentialForms"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_session_posture.py"
-sourceHash = "sha256:bb0519215d8b55b99af66cd7750a075a1ebe75d91cafeca286f5c1d63f844a24"
+sourceHash = "sha256:5724f89890d630d64a1db97eab317f9757508d4015df64b5a7efb12eb2b17126"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30229,7 +30265,7 @@ state = "missing"
 id = "symbol:fuzzy1337.web_session_posture.CredentialFormFacts"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_session_posture.py"
-sourceHash = "sha256:d8a480914d3b37ea0a06681c31ee9503aad2f6a197ed5c48275795ff1a89ee3d"
+sourceHash = "sha256:c6b15e6b5b530ea104055e53594fd771ddeb0c43f12ec20ceb65340b625c7994"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30238,7 +30274,16 @@ state = "missing"
 id = "symbol:fuzzy1337.web_session_posture.FormPosture"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_session_posture.py"
-sourceHash = "sha256:e5535b89b97c8fcc465aaa6c94c6b830d901e544e200bd82ef21dd214c1a6116"
+sourceHash = "sha256:395b40e7ea5cafb7e47185211378f2d4042c1e01823eb34bf4078f363b1179cf"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.web_session_posture.ReadStaticForms"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_session_posture.py"
+sourceHash = "sha256:15d4fa5ff8e400f5d186e9d20298d0f1fd7d1418f7a490bc319912c141d624d6"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"

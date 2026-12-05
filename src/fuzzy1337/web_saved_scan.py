@@ -18,6 +18,7 @@ from fuzzy1337.web_posture_comparison import (
     SummarizeFormPosture,
     SummarizeRedirectPosture,
 )
+from fuzzy1337.web_session_posture import MAX_SESSION_ROWS
 
 __all__ = ["BuildSavedWebScan"]
 
@@ -30,7 +31,7 @@ _SCAN_FIELDS = {"schema_version", "profile", "source_kind", "inputs", "counts"}
 _INPUT_FIELDS = {"position", "profile", "input_sha256", "status", "observations"}
 _SCAN_PROFILE = "saved-http-posture.v1"
 _SOURCE_KIND = "operator-supplied"
-_PROFILES = ("redirect", "session", "cache")
+_PROFILES = ("redirect", "session", "cache", "session-form", "session-url")
 _REDIRECT_OBSERVATIONS = {
     "https_downgrade": "https-downgrade",
     "cross_origin": "cross-origin-redirect",
@@ -44,6 +45,10 @@ _OCCURRENCE_LIMITS = {
         **dict.fromkeys(FORM_OBSERVATION_CODES, MAX_MARKUP_TOKENS),
     },
     "cache": dict.fromkeys(_CACHE_OBSERVATIONS, 1),
+    "session-form": {"no-recognized-hidden-token-field": MAX_SESSION_ROWS},
+    "session-url": dict.fromkeys(
+        ("session-parameter-in-query", "session-parameter-in-path"), MAX_SESSION_ROWS,
+    ),
 }
 
 
@@ -95,7 +100,6 @@ def ValidateSavedWebScan(scan: object) -> dict[str, object]:
     rows = []
     digests: set[str] = set()
     counts = {"assessed": 0, "unknown": 0, "observations": 0}
-    claimedCounts = Fields(document["counts"], set(counts))
 
     for position, item in enumerate(inputs, start=1):
         row = Fields(item, _INPUT_FIELDS)
@@ -104,7 +108,9 @@ def ValidateSavedWebScan(scan: object) -> dict[str, object]:
 
         if type(inputPosition) is not int or position != inputPosition or (
             type(inputProfile) is not str or inputProfile not in _OCCURRENCE_LIMITS
-        ) or (type(status) is not str or status not in ("assessed", "unknown")) or (
+        ) or (
+            type(status) is not str or status not in ("assessed", "unknown", "not-applicable")
+        ) or (
             type(digest) is not str or _DIGEST.fullmatch(digest) is None or digest in digests
         ) or type(observations) is not dict:
             raise ValueError(_INVALID_SCAN)
@@ -112,6 +118,11 @@ def ValidateSavedWebScan(scan: object) -> dict[str, object]:
         limits = _OCCURRENCE_LIMITS[inputProfile]
         maximumCodes = 1 if inputProfile == "redirect" else len(limits)
         validated: dict[str, int] = {}
+
+        if status == "not-applicable" and (inputProfile not in {
+            "session", "session-form", "session-url",
+        } or observations):
+            raise ValueError(_INVALID_SCAN)
 
         if len(observations) > maximumCodes:
             raise ValueError(_INVALID_SCAN)
@@ -127,8 +138,10 @@ def ValidateSavedWebScan(scan: object) -> dict[str, object]:
         rows.append({"position": position, "profile": inputProfile, "input_sha256": digest,
                      "status": status, "observations": validated})
         digests.add(digest)
-        counts[status] += 1
+        counts[status] = counts.get(status, 0) + 1
         counts["observations"] += sum(validated.values())
+
+    claimedCounts = Fields(document["counts"], set(counts))
 
     if any(type(claimedCounts[key]) is not int or claimedCounts[key] != count
            for key, count in counts.items()):
@@ -170,28 +183,98 @@ def SummarizeCacheReview(value: object) -> tuple[bool, dict[str, int]]:
     return status == "assessed", counts
 
 
-def SummarizeScanReview(profile: str, value: object) -> tuple[bool, dict[str, int]]:
+def SummarizeSessionRows(profile: str, value: object) -> tuple[str, dict[str, int]]:
+    """Count bounded source-position observations for session URL and form reviews.
+
+    Args:
+        profile: The selected session-url or session-form profile.
+        value: Generated redacted result of the corresponding offline review.
+
+    Returns:
+        Assessment status and counts of observed posture conditions.
+
+    Raises:
+        ValueError: The result cannot be produced by the selected profile.
+    """
+
+    formReview = profile == "session-form"
+    result = RequirePostureFields(value, {"status", "forms"} if formReview else {"urls"})
+    rows = result["forms" if formReview else "urls"]
+
+    if type(rows) is not list or len(rows) > MAX_SESSION_ROWS or (not formReview and not rows):
+        raise ValueError(_INVALID_REVIEWS)
+
+    counts: dict[str, int] = {}
+    complete = True
+    eligible = False
+    allowed = _OCCURRENCE_LIMITS[profile]
+
+    for index, value in enumerate(rows, 1):
+        row = RequirePostureFields(value, {"position", "status", "observations"})
+        status, found = row["status"], row["observations"]
+
+        if type(row["position"]) is not int or row["position"] != index or (
+            type(status) is not str or status not in {"assessed", "expired", "unknown", "unrelated"}
+        ) or type(found) is not list or len(found) > len(allowed) or any(
+            type(code) is not str or code not in allowed for code in found
+        ) or len(set(found)) != len(found):
+            raise ValueError(_INVALID_REVIEWS)
+
+        if (status in {"expired", "unrelated"} and found) or (
+            status == "unknown" and (len(found) > 1 or (formReview and found))
+        ):
+            raise ValueError(_INVALID_REVIEWS)
+
+        complete &= status != "unknown"
+        eligible |= status == "assessed"
+
+        for code in found:
+            counts[code] = counts.get(code, 0) + 1
+
+    outcome = "unknown"
+
+    if complete:
+        outcome = "assessed" if eligible else "not-applicable"
+
+    if formReview:
+        status = result["status"]
+
+        if status == "unknown" and not rows:
+            outcome = "unknown"
+
+        if type(status) is not str or status != outcome:
+            raise ValueError(_INVALID_REVIEWS)
+
+    return outcome, counts
+
+
+def SummarizeScanReview(profile: str, value: object) -> tuple[str, dict[str, int]]:
     """Reduce a completed review of a supported profile to status and fixed counts.
 
     Args:
-        profile: Validated redirect, session or cache review type.
+        profile: Validated saved observation profile.
         value: The profile-specific result from the review.
 
     Returns:
-        Whether all supplied sections were assessed and the positive observation counts.
+        Assessment status and positive observation counts for the supplied sections.
 
     Raises:
         ValueError: The result violates the selected profile contract.
     """
 
+    if profile in ("session-form", "session-url"):
+        return SummarizeSessionRows(profile, value)
+
     if profile == "redirect":
         redirect, assessed = SummarizeRedirectPosture(value)
         code = _REDIRECT_OBSERVATIONS.get(cast(str, redirect["classification"]))
 
-        return assessed, {code: 1} if code is not None else {}
+        return "assessed" if assessed else "unknown", {code: 1} if code is not None else {}
 
     if profile == "cache":
-        return SummarizeCacheReview(value)
+        assessed, counts = SummarizeCacheReview(value)
+
+        return "assessed" if assessed else "unknown", counts
 
     result = RequirePostureFields(value, {"cookie_posture", "form_posture"})
     cookies, cookiesAssessed = SummarizeCookiePosture(result["cookie_posture"])
@@ -201,7 +284,15 @@ def SummarizeScanReview(profile: str, value: object) -> tuple[bool, dict[str, in
     if forms is not None:
         observations = observations | cast(dict[str, int], forms["observation_counts"])
 
-    return cookiesAssessed and (forms is None or formsAssessed), {
+    status = "unknown"
+
+    if cookiesAssessed and (forms is None or formsAssessed):
+        cookieStatuses = cast(dict[str, int], cookies["status_counts"])
+        formStatuses = cast(dict[str, int], forms["status_counts"]) if forms is not None else {}
+        eligible = cookieStatuses["assessed"] + formStatuses.get("assessed", 0)
+        status = "assessed" if eligible else "not-applicable"
+
+    return status, {
         code: count for code, count in observations.items() if count > 0
     }
 
@@ -211,11 +302,11 @@ def BuildSavedWebScan(reviews: tuple[dict[str, object], ...]) -> dict[str, objec
 
     Args:
         reviews: One to sixteen review dictionaries in operator input order. Each is
-            from a redirect, session or cache review of distinct operator-supplied bytes.
+            from a supported saved posture profile and distinct operator-supplied bytes.
 
     Returns:
         One status and positive observation counts per input, with position and digest
-        for traceability. Batch counts total assessed inputs, unknown inputs and all
+        for traceability. Batch counts total assessed, unknown and inapplicable inputs and all
         observation occurrences. Unknown inputs retain independent observations.
 
     Raises:
@@ -246,14 +337,13 @@ def BuildSavedWebScan(reviews: tuple[dict[str, object], ...]) -> dict[str, objec
             ):
                 raise ValueError(_INVALID_REVIEWS)
 
-            assessed, observations = SummarizeScanReview(profile, review["result"])
+            status, observations = SummarizeScanReview(profile, review["result"])
 
         except ValueError:
             raise ValueError(_INVALID_REVIEWS) from None
 
-        status = "assessed" if assessed else "unknown"
         digests.add(digest)
-        counts[status] += 1
+        counts[status] = counts.get(status, 0) + 1
         counts["observations"] += sum(observations.values())
         inputs.append({
             "position": position, "profile": profile, "input_sha256": digest,
