@@ -43,6 +43,12 @@ triage.
 | Ports and host bindings            | Container-scoped SERVICE declarations; no observed listening claim  |
 | Bind/volume/tmpfs mounts           | Host-scoped lexical mount associations; source paths are never read |
 
+The importer combines the keys from `Config.ExposedPorts` and `NetworkSettings.Ports`
+into one service declaration per container port and transport. Only the latter
+field supplies host addresses and ports. An exposed port without a supplied
+binding keeps its host bindings unknown. An explicit empty binding list stays
+empty. Observing a listener or testing reachability requires independent evidence.
+
 Image config and manifest identity domains remain distinct. Mutable tags do not
 identify an image, and a config digest never invents a manifest digest. Existing
 image-scan object metadata and its original provenance survive correlation. Every

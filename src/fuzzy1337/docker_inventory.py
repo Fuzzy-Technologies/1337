@@ -548,6 +548,28 @@ class InventoryBatch:
             summary, (self.provenance,), severity, 1.0))
 
 
+def _PortDeclarations(exposed: object, reported: object) -> dict[str, object] | None:
+    """Combine container port declarations with any reported host bindings.
+
+    Args:
+        exposed: Docker Config.ExposedPorts mapping from port/protocol to an empty object.
+        reported: Docker NetworkSettings.Ports mapping to optional host bindings.
+
+    Returns:
+        Known port keys with their reported bindings, or None when neither source was supplied.
+    """
+
+    if exposed is None and reported is None:
+        return None
+
+    declarations = OptionalFields(exposed)
+
+    if any(not isinstance(marker, dict) or marker for marker in declarations.values()):
+        raise ValueError("Docker exposed port declarations must contain empty objects")
+
+    return {**dict.fromkeys(declarations), **OptionalFields(reported)}
+
+
 def ContainerFacts(batch: InventoryBatch, record: dict[str, object], host: str,
                    limits: DockerInventoryLimits) -> SecurityObject:
     """Describe one container, config image and their supplied host and image associations.
@@ -571,6 +593,7 @@ def ContainerFacts(batch: InventoryBatch, record: dict[str, object], host: str,
     state = OptionalFields(record.get("State"))
     health = OptionalFields(state.get("Health"))
     settings = OptionalFields(record.get("NetworkSettings"))
+    ports = _PortDeclarations(config.get("ExposedPorts"), settings.get("Ports"))
     fields: dict[str, object] = {
         "asset_type": "container", "provider": _SOURCE_ID, "container_id": identifier,
         "host_reference": host, "image_reference": image.Reference(),
@@ -591,7 +614,7 @@ def ContainerFacts(batch: InventoryBatch, record: dict[str, object], host: str,
             Items(record["Mounts"], limits.max_mounts)),
         "network_count": None if settings.get("Networks") is None else len(
             Fields(settings["Networks"])),
-        "port_count": None if settings.get("Ports") is None else len(Fields(settings["Ports"])),
+        "port_count": None if ports is None else len(ports),
     }
     container = batch.Asset(f"docker-container:{host}:{identifier}", fields)
     batch.Edge(host, container.Reference(), "reported-host-container", kind=RelationKind.CONTAINS)
@@ -641,7 +664,9 @@ def Container(batch: InventoryBatch, record: dict[str, object], host: str,
             FindingSeverity.HIGH)
 
     Networks(batch, container, settings.get("Networks"), host, limits)
-    Ports(batch, container, settings.get("Ports"), host, cast(str, fields["container_id"]), limits)
+    config = OptionalFields(record.get("Config"))
+    ports = _PortDeclarations(config.get("ExposedPorts"), settings.get("Ports"))
+    Ports(batch, container, ports, host, cast(str, fields["container_id"]), limits)
     Mounts(batch, container, record.get("Mounts"), host, limits)
 
 

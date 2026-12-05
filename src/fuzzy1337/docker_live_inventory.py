@@ -69,7 +69,9 @@ _FIELDS = ",".join('"' + name + '":{{json (index .HostConfig "' + name + '")}}'
                    for name in _CONFIG_FIELDS)
 # The CLI's raw-map fallback rejects missing keys. Optional fields use Go's index function.
 _TEMPLATE = (
-    '[{"Id":{{json .Id}},"Image":{{json .Image}},"Config":{"User":{{json (index .Config "User")}}},'
+    '[{"Id":{{json .Id}},"Image":{{json .Image}},'
+    '"Config":{"User":{{json (index .Config "User")}},'
+    '"ExposedPorts":{{json (index .Config "ExposedPorts")}}},'
     '"HostConfig":{' + _FIELDS + '},"AppArmorProfile":{{json (index . "AppArmorProfile")}},'
     '"RestartCount":{{json (index . "RestartCount")}},"State":{"Running":{{json .State.Running}},'
     '"Status":{{json .State.Status}},"Paused":{{json (index .State "Paused")}},'
@@ -125,7 +127,7 @@ def VerifyProjection(row: dict[str, object]) -> None:
               "AppArmorProfile": str, "RestartCount": int, "State": dict,
               "NetworkSettings": dict, "Mounts": list}
     ProjectionFields(row, fields)
-    ProjectionFields(row.get("Config"), {"User": str})
+    ProjectionFields(row.get("Config"), {"User": str, "ExposedPorts": dict})
     host = ProjectionFields(row.get("HostConfig"), {"Privileged": bool, "ReadonlyRootfs": bool,
         "CapAdd": list, "CapDrop": list, "PidMode": str, "IpcMode": str, "UsernsMode": str,
         "NetworkMode": str, "SecurityOpt": list})

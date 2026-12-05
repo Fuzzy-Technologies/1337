@@ -21,7 +21,8 @@ from tests.runtime_helpers import Context
 @pytest.mark.skipif(sys.platform != "linux", reason="local Unix Docker capability is Linux-only")
 @pytest.mark.parametrize("case", ["ok", "denied", "wrong-id", "failed",
                                   "wrong-bytes", "bad-socket", "private-output", "private-user",
-                                  "private-health", "private-mount", "bad-image"])
+                                  "private-health", "private-mount", "private-port", "invalid-port",
+                                  "bad-image"])
 def test_OwnedContainerCapture(case, tmp_path):
     """A selected fixture command cannot promote denied, mismatched or failed acquisition."""
 
@@ -44,6 +45,12 @@ def test_OwnedContainerCapture(case, tmp_path):
 
     if case == "private-mount":
         row["Mounts"][-1]["Source"] = {"nested": "REDACTION_SENTINEL"}
+
+    if case == "private-port":
+        row["Config"]["ExposedPorts"] = {"1234/tcp": {"private": "REDACTION_SENTINEL"}}
+
+    if case == "invalid-port":
+        row["Config"]["ExposedPorts"] = {"private-marker": {}}
 
     if case == "bad-image":
         row["Image"] = "sha256:invalid"

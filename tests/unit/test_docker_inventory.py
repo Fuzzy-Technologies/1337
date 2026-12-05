@@ -74,6 +74,10 @@ def Change(payload, path, value):
     ((0, "HostConfig", "CapDrop"), ["UNKNOWN_CAPABILITY"]),
     ((0, "HostConfig", "PidMode"), "container:short"),
     ((0, "HostConfig", "NetworkMode"), "invalid/mode"),
+    ((0, "Config", "ExposedPorts"), []),
+    ((0, "Config", "ExposedPorts"), {"1234/tcp": {"secret": "value"}}),
+    ((0, "Config", "ExposedPorts"), {"1234/tcp": None}),
+    ((0, "Config", "ExposedPorts"), {"65536/tcp": {}}),
     ((0, "Config", "User"), False), ((0, "Config", "User"), "invalid\nname"),
     ((0, "State"), []), ((0, "State", "Running"), 1),
     ((0, "State", "Status"), "invented"), ((0, "State", "Health"), []),
@@ -469,3 +473,27 @@ def test_AdditionalSupportedConfiguredValuesPreserveUnknownAndEmptyFacts(context
     assert "docker.configured.privileged" not in checks, "False privileged flag created a positive"
     service = next(item for item in model.objects if item.attributes.get("container_port") == 443)
     assert service.attributes["host_bindings"] == (), "Explicit empty bindings became unknown"
+
+
+def test_ExposedPortsRetainOnlySuppliedBindings(context):
+    """Docker reports exposed ports separately from host mappings on an internal network."""
+
+    payload = Payload()
+    row = payload[0]
+    row["Config"]["ExposedPorts"] = {"1234/tcp": {}, "80/tcp": {}, "443/tcp": {}}
+    row["NetworkSettings"]["Ports"]["443/tcp"] = []
+    record, provenance = Acquire(context, payload)
+    with pytest.raises(ValueError):
+        Apply(context, record, provenance, limits=DockerInventoryLimits(max_ports=2))
+
+    model, _ = Apply(context, record, provenance, limits=DockerInventoryLimits(max_ports=3))
+    selected = {item.attributes["container_port"]: item for item in model.objects
+                if "container_port" in item.attributes}
+    container = next(item for item in model.objects if item.attributes.get("container_id")
+                     == row["Id"])
+    assert container.attributes["port_count"] == len(selected) == 3
+    assert selected[1234].attributes["host_bindings"] is None
+    assert selected[443].attributes["host_bindings"] == ()
+    assert selected[80].attributes["host_bindings"][0]["host_port"] == 8080
+    assert any(edge.source_reference == container.Reference()
+               and edge.target_reference == selected[1234].Reference() for edge in model.relations)

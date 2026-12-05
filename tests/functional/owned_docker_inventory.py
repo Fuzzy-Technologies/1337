@@ -135,6 +135,14 @@ def Verify(receipt: Path) -> None:
                 assert any(relation.source_reference == imageObject.Reference()
                            and relation.target_reference == container.Reference()
                            for relation in model.relations), "Missing canonical image-use relation"
+                assert record["Config"]["ExposedPorts"] == {"1234/tcp": {}}
+                port, = [item for item in objects if item.attributes.get("container_port") == 1234]
+                suppliedBindings = (record["NetworkSettings"]["Ports"] or {}).get("1234/tcp")
+                assert suppliedBindings in (None, []), "Fixture unexpectedly published a host port"
+                assert port.attributes["host_bindings"] == (() if suppliedBindings == [] else None)
+                assert any(relation.source_reference == container.Reference()
+                           and relation.target_reference == port.Reference()
+                           for relation in model.relations), "Missing configured port declaration"
                 assert container.attributes["reported_running"] is running
                 assert container.attributes["user_category"] == "numeric-nonroot"
                 assert container.attributes["readonly_rootfs"] is True
@@ -152,11 +160,9 @@ def Verify(receipt: Path) -> None:
                     assert container.attributes["reported_health"] == "healthy"
                     selectedNetwork, = [item for item in objects
                                        if item.attributes.get("network_id") == network]
-                    port, = [item for item in objects
-                             if item.attributes.get("container_port") == 1234]
-                    destinations = {relation.target_reference for relation in model.relations
-                                    if relation.source_reference == container.Reference()}
-                    assert {selectedNetwork.Reference(), port.Reference()} <= destinations
+                    assert any(relation.source_reference == container.Reference()
+                               and relation.target_reference == selectedNetwork.Reference()
+                               for relation in model.relations), "Missing network membership"
 
                 checks.append({"running": running, "receipt": capture.evidence_id,
                                "inventory_manifest": inventory.evidence_id,
