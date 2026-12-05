@@ -219,5 +219,27 @@ and intermediate are valid from 1999 to 2050, the valid peer from 2020 to 2045,
 and the expired peer from 2000 to 2001. Both peer certificates declare the
 `127.0.0.1` IP SAN. [Fixture certificates](../tests/fixtures/native_http_tls/)
 
-Installed-console trusted HTTPS and a supported way to bind private trust
-material to an approved endpoint remain open under #97.
+## Installed private-CA HTTPS
+
+The optional `1337 scan quick --tls-ca-der` profile verifies one explicitly
+selected loopback HTTPS URL using one public CA certificate supplied as
+base64-encoded DER. Register the URL and literal IP in the normal scope and
+grant the same SAFE permission. The private anchor applies only to that request.
+The worker validates the chain, validity interval and exact IP SAN. It uses a
+fresh client context, without changing the OS trust store or accepting a
+process-supplied key log destination.
+
+For body-bearing responses the profile requires an unambiguous `Content-Length`
+up to 65536 wire bytes. It counts and discards these bytes under the original
+deadline. A complete fixed-length response can finish without waiting for a
+keep-alive connection to close. Content-coded bodies are counted in their wire
+representation. Missing lengths, transfer coding, oversized or truncated input
+produce the fixed protocol failure. Statuses 204 and 304 end at the headers.
+The regular status-only profile keeps its existing header boundary. Neither
+profile follows redirects or decompresses or records bodies.
+
+Installed CLI coverage uses a test-only public CA, intermediate and IP
+certificate. Independent server counts distinguish TCP contact, completed TLS
+and receipt of the single GET. Untrusted and expired certificates, missing
+intermediates, invalid headers, truncated bodies and denied authority retain
+distinct outcomes. Opening the saved evidence contacts neither endpoint.

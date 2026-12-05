@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import socket
@@ -30,6 +31,7 @@ from fuzzy1337.adapters.native_http import (
     NATIVE_HTTP_CAPABILITY,
     NATIVE_HTTP_MAX_RECORD_BYTES,
     Endpoint,
+    EndpointTlsContext,
     NativeHttpAdapter,
     NativeHttpRecordError,
     ParseRecord,
@@ -654,3 +656,53 @@ def test_WorkerMainSuccessAndInvalidArguments(monkeypatch, capsys):
     assert (
         json.loads(capsys.readouterr().out)["error"] == "input"
     ), 'Worker Main Success And Invalid Arguments boundary invariant failed'
+
+@pytest.mark.parametrize("kind", ["http", "remote", "leaf", "trailing", "base64", "size", "empty"])
+def test_PrivateAnchorAcceptsOnlyOneLocalPublicCa(kind):
+    """Reject alternate transport, remote targets, leaf substitution and opaque payloads."""
+
+    fixtures = Path(__file__).resolve().parents[1] / "fixtures" / "native_http_tls"
+    pem = (fixtures / ("peer.crt" if kind == "leaf" else "root.crt")).read_text()
+    der = ssl.PEM_cert_to_DER_cert(pem)
+    value = base64.b64encode(der + (b"tail" if kind == "trailing" else b"")).decode()
+    url = {"http": "http://127.0.0.1/", "remote": "https://192.0.2.1/"}.get(
+        kind, "https://127.0.0.1/",
+    )
+
+    with pytest.raises(ValueError):
+        EndpointTlsContext(url, {"base64": "%", "size": "A" * 10925, "empty": ""}.get(kind, value))
+
+
+def test_PrivateAnchorIsExclusiveAndPreservesPeerIdentity(monkeypatch, tmp_path):
+    """Verify ordinary TLS settings and ensure the process cannot enable TLS key logging."""
+
+    fixture = Path(__file__).resolve().parents[1] / "fixtures" / "native_http_tls" / "root.crt"
+    der = ssl.PEM_cert_to_DER_cert(fixture.read_text())
+    keylog = tmp_path / "unwanted-log"
+    monkeypatch.setenv("SSLKEYLOGFILE", str(keylog))
+    context = EndpointTlsContext("https://127.0.0.1/", base64.b64encode(der).decode())
+    assert context.get_ca_certs(binary_form=True) == [der], "The selected anchor must be exclusive"
+    assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname, (
+        "Private trust must keep certificate and exact identity verification enabled"
+    )
+    assert not keylog.exists(), "Creating the context must not write a process-selected key log"
+
+
+@pytest.mark.parametrize(("length", "buffered", "chunks", "valid"), [
+    (b"7", 1, [b"abc", b"xyz"], True), (b"2", 2, [], True),
+    (b"7", 2, [b"abc"], False), (b"65537", 0, [], False), (b"9999999", 0, [], False),
+    (b"1", 2, [], False), (None, 0, [], False),
+])
+def test_VerifiedFixedFramingDiscardsOnlyBoundedCompleteBodies(length, buffered, chunks, valid):
+    """Separate complete fixed length from truncation, ambiguity and resource overflow."""
+
+    connection = FakeSocket(chunks)
+    deadline = worker.time.monotonic() + 2.0
+
+    if valid:
+        worker.VerifyBodyLength(connection, deadline, length, buffered)
+        assert not connection.chunks, "The complete fixed-length body must be accounted for"
+
+    else:
+        with pytest.raises(worker.HttpProtocolError):
+            worker.VerifyBodyLength(connection, deadline, length, buffered)

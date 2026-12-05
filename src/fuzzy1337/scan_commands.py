@@ -319,6 +319,8 @@ def CommandParser(command: str) -> argparse.ArgumentParser:
         quick.add_argument("--owner", required=True)
         quick.add_argument("--target", action="append", required=True)
         quick.add_argument("--approve-safe-http", action="store_true")
+        quick.add_argument("--tls-ca-der",
+                           help="Base64 DER of one public CA for a single loopback HTTPS target.")
         quick.add_argument("--max-endpoints", type=int, default=8)
         quick.add_argument("--request-timeout", type=float, default=3.0)
         quick.add_argument("--interval", type=float, default=0.2)
@@ -766,7 +768,7 @@ def RunCommands(
                 summary = asyncio.run(RunQuickScan(
                     arguments.path, arguments.scope,
                     tuple(Endpoint(value) for value in arguments.target), arguments.owner,
-                    approve_safe_http=arguments.approve_safe_http,
+                    approve_safe_http=arguments.approve_safe_http, tlsCaDer=arguments.tls_ca_der,
                     limits=DiscoveryLimits(
                         max_endpoints=arguments.max_endpoints,
                         request_timeout_seconds=arguments.request_timeout,

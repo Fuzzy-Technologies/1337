@@ -63,6 +63,13 @@ credentials, fragments, inferred endpoints and redirect following are unsupporte
 The worker never collects response bodies or cookies. Native scope/policy checks
 are repeated at each exact governed launch.
 
+For a private local HTTPS service, `--tls-ca-der` accepts one public CA
+certificate encoded as base64 DER (8 KiB maximum before encoding). Supply it
+with a single registered loopback HTTPS target and `--approve-safe-http`.
+The worker validates the chain and the exact IP SAN. For fixed-length responses
+it consumes at most 64 KiB under the original deadline, retaining only the
+verified status or failure. [Private-CA transport profile](PROXY_REGRESSION.md#installed-private-ca-https)
+
 ## Bounds and live updates
 
 | Option              | Default     | Supported bound                                       |
