@@ -1,0 +1,41 @@
+{
+  "fixture_cleaned": true,
+  "identity": "inventory-acceptance-reader",
+  "namespace": "owned-inventory",
+  "reader_requests": [
+    {
+      "cli_exit": 0,
+      "cli_failure": null,
+      "http_status": 200,
+      "name": "owned-pod",
+      "observation_returned": true,
+      "path": "/api/v1/namespaces/owned-inventory/pods/owned-pod",
+      "phase": "granted",
+      "verb": "get"
+    },
+    {
+      "cli_exit": 4,
+      "cli_failure": "resource-observation",
+      "http_status": 403,
+      "name": "second-pod",
+      "observation_returned": false,
+      "path": "/api/v1/namespaces/owned-inventory/pods/second-pod",
+      "phase": "outside-named-grant",
+      "verb": "get"
+    },
+    {
+      "cli_exit": 4,
+      "cli_failure": "resource-observation",
+      "http_status": 403,
+      "name": "owned-pod",
+      "observation_returned": false,
+      "path": "/api/v1/namespaces/owned-inventory/pods/owned-pod",
+      "phase": "binding-revoked",
+      "verb": "get"
+    }
+  ],
+  "schema_version": 1,
+  "server_version": "v1.32.0",
+  "source_sha256": "469fe71b0781ab8700bb04cada252532dde7320e0f48e3b6b13956f987afe50d",
+  "workspace_files_verified_unchanged": 6
+}
