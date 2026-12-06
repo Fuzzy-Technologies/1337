@@ -140,7 +140,10 @@ def test_ProductSourcesRequireRenderedPages(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 @pytest.mark.parametrize("edition", ("latest", "0.5.0"))
-def test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput(tmp_path: Path, edition: str) -> None:
+@pytest.mark.parametrize("mixedParagraph", (False, True))
+def test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput(
+    tmp_path: Path, edition: str, mixedParagraph: bool,
+) -> None:
     """Reject the real MkDocs page even when its declared locale and URL both resolve."""
 
     pytest.importorskip("mkdocs", reason="Strict rendering requires the separate docs tooling lock")
@@ -148,12 +151,14 @@ def test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput(tmp_path: Path, edition
     from mkdocs.commands.build import build
     from mkdocs.config import load_config
 
-    site = tmp_path / "site"
+    site = tmp_path / "1337"
     PublishedLocaleFixture(site)
     docs = tmp_path / "docs"
     docs.mkdir()
+    english = TRANSLATED_PROSE["en"]
+    body = f'{TRANSLATED_PROSE["ru"]} {english}' if mixedParagraph else english
     (docs / "index.md").write_text(
-        f'# {RUSSIAN_REFERENCE}\n\n{TRANSLATED_PROSE["en"]}\n', encoding="utf-8",
+        f'# {RUSSIAN_REFERENCE}\n\n{body}\n', encoding="utf-8",
     )
     settings = tmp_path / "mkdocs.yml"
     settings.write_text(
@@ -229,6 +234,33 @@ def test_ReleaseAcceptsLocalizedInlineProseAndPreservedIdentifiers(tmp_path: Pat
     )
 
 
+@pytest.mark.parametrize("quotation", (
+    "<q>{english}</q>", "<blockquote><p>{english}</p></blockquote>",
+    '<span translate="no">{english}</span>',
+    "\u00abFirst example. {english} Last example.\u00bb",
+))
+def test_ReleaseAcceptsCanonicalQuotationsExamplesAndNames(
+    tmp_path: Path, quotation: str,
+) -> None:
+    """Preserve literal examples and names when checking adapted guide paragraphs."""
+
+    PublishedLocaleFixture(tmp_path)
+    english = TRANSLATED_PROSE["en"]
+    brand = "1337 Security Workbench by Fuzzy Technologies"
+    (tmp_path / "guide/en/index.html").write_text(
+        f'<html lang="en"><main><p>{brand}</p><p>{english}</p></main></html>', encoding="utf-8",
+    )
+    quoted = quotation.format(english=english)
+    (tmp_path / "guide/ru/index.html").write_text(
+        f'<html lang="ru"><main><p>{TRANSLATED_PROSE["ru"]} {brand}.</p>'
+        f'<div>{quoted}</div><p><code>{english}</code></p></main></html>', encoding="utf-8",
+    )
+
+    assert VerifyLocaleRoutes(tmp_path, "0.5.0")["guide"]["ru"] == 2, (
+        "Intentional quotations, canonical product names and code must remain publishable"
+    )
+
+
 def test_ReleaseRejectsMissingWrongLanguageAndExplicitFallback(tmp_path: Path) -> None:
     """Emit the route and reason for missing, incorrectly labelled, and fallback content."""
 
@@ -245,7 +277,7 @@ def test_ReleaseRejectsMissingWrongLanguageAndExplicitFallback(tmp_path: Path) -
     )
     (tmp_path / "api/0.5.0/ru/index.html").write_text(
         f'<html lang="ru"><main><h1>{RUSSIAN_REFERENCE}</h1>'
-        '<div data-api-docstring-status="untracked"><p>Visible English prose.</p></div>'
+        '<div translate="no" data-api-docstring-status="untracked"><p>Visible prose.</p></div>'
         '</main></html>', encoding="utf-8",
     )
 

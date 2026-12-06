@@ -8,6 +8,20 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 127 — v0.4.127 — 2026-12-06
+
+#### Digest
+
+- Keep readers in their selected guide language and check mixed-language API pages before release.
+
+#### Fixed
+
+- The Russian API overview now opens the Russian guided assessment when the
+  overview uses the development fallback.
+- The release documentation check now detects a canonical English sentence
+  left inside a translated paragraph. Quoted examples, code and API names
+  remain available in their original form.
+
 ### Patch 126 — v0.4.126 — 2026-12-06
 
 #### Digest
