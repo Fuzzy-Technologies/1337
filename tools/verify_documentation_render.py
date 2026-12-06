@@ -27,6 +27,8 @@ PROSE_BOUNDARIES = frozenset({
     "tfoot", "tr", "ul",
 })
 NON_PROSE_TAGS = frozenset({"code", "nav", "pre", "script", "style", "svg", "template"})
+SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
+QUOTED_TEXT = re.compile(r'«[^«»]*»|“[^“”]*”|„[^„“]*“|"[^"]*"')
 PROSE_WORD = re.compile(r"(?:^|\s)[A-Za-z]{2,}(?=[,.!?;:]?(?:\s|$))")
 
 
@@ -40,18 +42,28 @@ class RenderedProse(HTMLParser):
         self.language = ""
         self.fallback = False
         self.blocks: set[str] = set()
+        self.comparisons: set[str] = set()
         self.parts: list[str] = []
-        self.scopes: list[tuple[str, bool, bool, bool]] = []
+        self.comparableParts: list[str] = []
+        self.scopes: list[tuple[str, bool, bool, bool, bool]] = []
 
     def FinishBlock(self) -> None:
-        """Store normalized text for the current block and begin a new one."""
+        """Keep each visible block and its complete sentences for comparison across locales."""
 
         block = " ".join("".join(self.parts).split())
 
         if block:
             self.blocks.add(block)
 
+        prose = " ".join(QUOTED_TEXT.sub(" ", "".join(self.comparableParts)).split())
+
+        if prose:
+            self.comparisons.add(prose)
+            self.comparisons.update(sentence for sentence in SENTENCE_BREAK.split(prose)
+                                    if sentence.endswith((".", "!", "?")))
+
         self.parts.clear()
+        self.comparableParts.clear()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """Track main-content prose blocks and explicit renderer fallback markers.
@@ -66,7 +78,9 @@ class RenderedProse(HTMLParser):
         if tag == "html":
             self.language = (attributes.get("lang") or "").lower()
 
-        _, inMain, suppressed, _ = self.scopes[-1] if self.scopes else ("", False, False, False)
+        _, inMain, suppressed, _, literal = (
+            self.scopes[-1] if self.scopes else ("", False, False, False, False)
+        )
         inMain = inMain or tag == "main"
         boundary = inMain and not suppressed and tag in PROSE_BOUNDARIES
 
@@ -86,7 +100,10 @@ class RenderedProse(HTMLParser):
         }:
             self.fallback = True
 
-        self.scopes.append((tag, inMain, suppressed, boundary))
+        literal = literal or tag in {"blockquote", "q"} or (
+            attributes.get("translate") or ""
+        ).lower() == "no"
+        self.scopes.append((tag, inMain, suppressed, boundary, literal))
 
     def handle_endtag(self, tag: str) -> None:
         """Close the current element and any implied nested end tags.
@@ -112,31 +129,32 @@ class RenderedProse(HTMLParser):
         """
 
         if self.scopes:
-            _, inMain, suppressed, _ = self.scopes[-1]
+            _, inMain, suppressed, _, literal = self.scopes[-1]
 
             if inMain and not suppressed:
                 self.parts.append(data)
+                self.comparableParts.append(" " if literal else data)
 
 
-def ReadProse(path: Path) -> tuple[str, set[str], bool]:
+def ReadProse(path: Path) -> RenderedProse:
     """Inspect one route's rendered reader-facing content.
 
     Args:
         path: Rendered UTF-8 HTML file in the composed artifact.
 
     Returns:
-        Declared document language, normalized prose blocks, and fallback presence.
+        Declared language, visible text, comparable prose and explicit fallback evidence.
     """
 
     rendered = RenderedProse()
     rendered.feed(path.read_text(encoding="utf-8"))
     rendered.close()
     rendered.FinishBlock()
-    fallback = rendered.fallback or any(
+    rendered.fallback = rendered.fallback or any(
         block.startswith("English fallback") for block in rendered.blocks
     )
 
-    return rendered.language, rendered.blocks, fallback
+    return rendered
 
 
 def VerifyLocaleRoutes(
@@ -212,25 +230,25 @@ def VerifyLocaleRoutes(
                     diagnostics.append(f"{relative}: missing {locale} documentation route")
                     continue
 
-                language, prose, fallback = ReadProse(path)
+                rendered = ReadProse(path)
 
-                if language != locale or not prose:
+                if rendered.language != locale or not rendered.blocks:
                     diagnostics.append(
                         f"{relative}: expected {locale} language metadata and main content"
                     )
 
                 if locale == "en":
-                    englishProse = prose
+                    englishProse = rendered.comparisons
                     continue
 
-                if fallback:
+                if rendered.fallback:
                     diagnostics.append(f"{relative}: visible English fallback")
 
-                if not any(RUSSIAN_SCRIPT.search(block) for block in prose):
+                if not any(RUSSIAN_SCRIPT.search(block) for block in rendered.blocks):
                     diagnostics.append(f"{relative}: no {locale} script in main content")
 
                 shared = sorted(
-                    block for block in prose & englishProse
+                    block for block in rendered.comparisons & englishProse
                     if len(PROSE_WORD.findall(block)) >= 4
                     and not RUSSIAN_SCRIPT.search(block)
                 )
