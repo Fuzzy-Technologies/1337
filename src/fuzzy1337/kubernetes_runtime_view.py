@@ -126,11 +126,26 @@ def MatchDeclarations(
     return rows
 
 
-def _ManifestProof(
+def VerifyManifestConfig(
     store: LocalEvidenceStore, workspace: WorkspaceState, manifest: str,
     expected: str, config: str,
 ) -> EvidenceRecord:
-    """Check original OCI manifest custody and its native scan config descriptor."""
+    """Check original OCI manifest custody and its native scan config descriptor.
+
+    Args:
+        store: Local owner of the retained original manifest.
+        workspace: Reopened workspace with exact blob and acquisition acknowledgements.
+        manifest: Caller-selected evidence record for one OCI image manifest.
+        expected: Manifest SHA-256 from the selected repository-qualified image.
+        config: Exact config SHA-256 established by native scan completion.
+
+    Returns:
+        Original manifest acquisition after digest, provenance and descriptor checks.
+
+    Raises:
+        ValueError: Custody, digest domains or admitted OCI structure conflict.
+        EvidenceError: An original manifest or blob fails its local integrity checks.
+    """
 
     if manifest not in workspace.evidence_record_references:
         raise ValueError("OCI image manifest lacks its original workspace acknowledgement")
@@ -181,9 +196,20 @@ def _ManifestProof(
     return record
 
 
-def _ReportedUses(batch: InventoryBatch, rows: list[dict[str, object]],
+def MatchReportedUses(batch: InventoryBatch, rows: list[dict[str, object]],
                   selected: str, config: str) -> str | None:
-    """Attribute only a uniquely named running regular container with a matching image ID."""
+    """Attribute only a uniquely named running regular container with a matching image ID.
+
+    Args:
+        batch: Candidates decoded from the acknowledged original Kubernetes List.
+        rows: Matching configured container declarations to augment with observed use.
+        selected: Repository-qualified OCI manifest proven by the caller.
+        config: Native scan config independently bound to that manifest.
+
+    Returns:
+        The config when at least one original Pod status establishes its use.
+        Other declarations retain an explicit unknown observation.
+    """
 
     statuses = {Fields(item["metadata"])["uid"]: OptionalFields(item.get("status"))
                 for item in batch.records if item["kind"] == "Pod"}
@@ -273,7 +299,7 @@ def ViewRetainedKubernetesImageUse(
             raise ValueError("selected repository digest is absent from the original scan aliases")
 
     else:
-        manifest = _ManifestProof(
+        manifest = VerifyManifestConfig(
             LocalEvidenceStore(store.root), workspace, manifestRecordReference,
             selected.rsplit("@", 1)[1], scan.image.digest,
         )
@@ -306,7 +332,7 @@ def ViewRetainedKubernetesImageUse(
             association="configured-repository-digest-matches-verified-manifest-config",
             repository_descriptor_kind="manifest", manifest_record_reference=manifest.evidence_id,
             manifest_source_sha256=manifest.reference.sha256,
-            running_image=_ReportedUses(batch, rows, selected, scan.image.digest),
+            running_image=MatchReportedUses(batch, rows, selected, scan.image.digest),
         )
 
     if len(CanonicalModelJson(result)) > _MAX_RESULT_BYTES:
