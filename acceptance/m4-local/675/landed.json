@@ -1,0 +1,40 @@
+{
+  "head": "44b317084b77eabff0820106317cd0ac8b527267",
+  "tree": "58940ac25ab45f11dff4c121abc11c31649d9497",
+  "locales": {
+    "en": {
+      "outcomes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0
+      ],
+      "identical_report_sha256": "a79250951ae390e1ec627f95349f015eabd0a4b581fb52e085e4c195a189e30c",
+      "verified_evidence_records": 1,
+      "refused_export_published": false
+    },
+    "ru": {
+      "outcomes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0
+      ],
+      "identical_report_sha256": "7dcedc8f10491b3fd9e36708edfce87dd9c9bfed3772f1b429b78623742f5c9c",
+      "verified_evidence_records": 1,
+      "refused_export_published": false
+    }
+  }
+}
