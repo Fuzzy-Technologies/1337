@@ -55,6 +55,7 @@ _VERSIONS = {
 }
 _CLUSTER_KINDS = {"Namespace", "ClusterRole", "ClusterRoleBinding"}
 _WORKLOADS = {"Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob"}
+_LIST_KINDS = {kind + "List": kind for kind in _VERSIONS}
 _SCALE_TARGET_KINDS = {"Deployment", "StatefulSet", "ReplicaSet"}
 _SCALE_TARGET_API_VERSION = re.compile(r"(?:[a-z0-9][a-z0-9.-]*/)?[a-z][a-z0-9]*")
 _UID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -198,6 +199,36 @@ def Name(value: object, *, namespace: bool = False) -> str:
     return name
 
 
+def ResourceRoute(kind: str, name: str | None, namespace: str | None) -> str:
+    """Build the one named or namespaced Kubernetes route for a supported inventory kind."""
+
+    version = ResourceVersion(kind)
+
+    if (kind in _CLUSTER_KINDS) != (namespace is None) or (name is None and namespace is None):
+        raise ValueError("unsupported Kubernetes collection or namespace")
+
+    prefix = "/api/v1" if version == "v1" else "/apis/" + version
+
+    if namespace is not None:
+        prefix += "/namespaces/" + Name(namespace, namespace=True)
+
+    plural = {"Ingress": "ingresses", "NetworkPolicy": "networkpolicies"}.get(
+        kind, kind.lower() + "s",
+    )
+    collection = f"{prefix}/{plural}"
+
+    return collection if name is None else collection + "/" + Name(name)
+
+
+def ResourceVersion(kind: str) -> str:
+    """Return the version bound to one supported inventory kind."""
+
+    if kind not in _VERSIONS:
+        raise ValueError("unsupported Kubernetes resource kind")
+
+    return _VERSIONS[kind]
+
+
 def OptionalBool(value: object) -> bool | None:
     """Keep unknown security flags and refuse numeric/string boolean substitutions.
 
@@ -309,8 +340,16 @@ def Decode(raw: bytes, limits: KubernetesInventoryLimits) -> list[dict[str, obje
 
     document = Fields(value)
 
-    if document.get("apiVersion") != "v1" or document.get("kind") != "List":
-        raise ValueError("Kubernetes inventory requires the explicit v1 List export profile")
+    envelope = document.get("kind")
+    version = document.get("apiVersion")
+    member = _LIST_KINDS.get(envelope) if type(envelope) is str else None
+
+    if member is None:
+        if envelope != "List" or version != "v1":
+            raise ValueError("Kubernetes inventory requires a supported List envelope")
+
+    elif version != _VERSIONS[member]:
+        raise ValueError("Kubernetes typed List has an unsupported API version")
 
     metadata = OptionalFields(document.get("metadata"))
 
@@ -325,6 +364,14 @@ def Decode(raw: bytes, limits: KubernetesInventoryLimits) -> list[dict[str, obje
 
     if not records:
         raise ValueError("Kubernetes inventory requires a nonempty supported List")
+
+    if member is not None:
+        for record in records:
+            if record.get("kind", member) != member or record.get("apiVersion", version) != version:
+                raise ValueError("Kubernetes item conflicts with its List envelope")
+
+            record["kind"] = member
+            record["apiVersion"] = version
 
     for record in records:
         kind = record.get("kind")
