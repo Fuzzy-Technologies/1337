@@ -24855,7 +24855,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.web_redirect_posture.md"
 sourceHash = "sha256:1a1e784f21d08e972866af7867cd4bb6e26053b17cca22523f22856f7294e3fd"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.web_redirect_posture.md"
 
 [[units]]
 id = "page:api.fuzzy1337.web-response-calibration"
@@ -24873,7 +24874,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.web_session_posture.md"
 sourceHash = "sha256:b0ff1038fe5060042912117478166d0d9566af33fe888d471239f134e94d3da9"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.web_session_posture.md"
 
 [[units]]
 id = "symbol:fuzzy1337.response_commands.ReadSelectedResponseBytes"
@@ -24909,7 +24911,8 @@ sourcePath = "src/fuzzy1337/web_redirect_posture.py"
 sourceHash = "sha256:0241a4b1c3e9ce5bd908c94fcdb5689567f48653c61e01ed614ecb923e06596d"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_redirect_posture.ViewSavedRedirectPosture.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_response_calibration.ViewRetainedResponseFallback"
@@ -24927,7 +24930,8 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:4bdf3c505c0971a9848a818073a86bcbccf6d90b28952edff928351f88a3da1a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.AssessCredentialFormPosture.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_session_posture.AssessSessionCookiePosture"
@@ -24936,7 +24940,8 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:0a28383badcee4f020ae64fde15e32a850e31bd46c0f9567f4a5895ef3f9a3bc"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.AssessSessionCookiePosture.txt"
 
 [[units]]
 id = "page:api.fuzzy1337.web-posture-comparison"
@@ -24946,7 +24951,8 @@ sourceHash = "sha256:42fd85e325aad9065c4e1157273de2aad75f6f4ab613b59184a3e3b1bb3
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.web_posture_comparison.md"
 
 [[units]]
 id = "symbol:fuzzy1337.response_commands.CacheComparisonSide"
@@ -24996,7 +25002,8 @@ sourceHash = "sha256:588258e5083f1c7106a0031c1b673dcbb65b7c60b65a54c75ae389ad637
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_posture_comparison.ComparePostureFacts.txt"
 
 [[units]]
 id = "page:api.fuzzy1337.demo-saved-web"
@@ -25026,7 +25033,8 @@ sourceHash = "sha256:2347674be0ea4bd4c5b25a6eadaec163756751972d0e58716e053c53a41
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.web_cache_posture.md"
 
 [[units]]
 id = "page:api.fuzzy1337.web-saved-scan"
@@ -25096,7 +25104,8 @@ sourceHash = "sha256:ed2c7214687812122e6d5f2b0198ca636ae7c59ee915c463019ca2256fd
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_cache_posture.AssessSavedCachePosture.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_saved_scan.BuildSavedWebScan"
@@ -26942,7 +26951,8 @@ sourcePath = "src/fuzzy1337/web_cache_posture.py"
 sourceHash = "sha256:73f1cb8f00ba1a9bf5ca392fddcbcf2f6e2ebde255e73e5cc667507bc4db6b83"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_cache_posture.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_posture_comparison.__doc__"
@@ -26951,7 +26961,8 @@ sourcePath = "src/fuzzy1337/web_posture_comparison.py"
 sourceHash = "sha256:aa9269fdaed188d8ca943ff8f52f3f4e518600c23e749dac8217fa3ff49c6d99"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_posture_comparison.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_redirect_posture.__doc__"
@@ -26960,7 +26971,8 @@ sourcePath = "src/fuzzy1337/web_redirect_posture.py"
 sourceHash = "sha256:1b3794f482bcb410d784eed7aebeeb9bc5bbdf2a37645349d3e8cb47a99d4977"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_redirect_posture.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_response_calibration.__doc__"
@@ -27032,7 +27044,8 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:8ce1dd12054791640565eabb58127195adf1835bb1ff3337b1a0b9a12b271671"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_traversal.__doc__"
@@ -30181,7 +30194,8 @@ sourcePath = "src/fuzzy1337/web_cache_posture.py"
 sourceHash = "sha256:d0fceb5f841e8f245275da5ce2392857e1dd8cb4dc5a36c27a0b40b57887ec62"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_cache_posture.CacheControlDirectives.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_posture_comparison.ComparePostureSection"
@@ -30190,7 +30204,8 @@ sourcePath = "src/fuzzy1337/web_posture_comparison.py"
 sourceHash = "sha256:d6586872df3f86c6b7cc68c23df198d87749d5c718e1516dcd8d0ab754703b1b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_posture_comparison.ComparePostureSection.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_posture_comparison.CountPostureRows"
@@ -30199,7 +30214,8 @@ sourcePath = "src/fuzzy1337/web_posture_comparison.py"
 sourceHash = "sha256:646d72a6902471381cc6d690ec15bcdf8abf2263e1b6d18dff1b04e3faead0a0"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_posture_comparison.CountPostureRows.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_posture_comparison.PostureCheck"
@@ -30208,7 +30224,8 @@ sourcePath = "src/fuzzy1337/web_posture_comparison.py"
 sourceHash = "sha256:3002f5e0db47f0dfe2789af9b49b202b14e06cdc6954a0ea16d0d443ff0e69d6"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_posture_comparison.PostureCheck.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_posture_comparison.RequirePostureFields"
@@ -30217,7 +30234,8 @@ sourcePath = "src/fuzzy1337/web_posture_comparison.py"
 sourceHash = "sha256:65c4df01f370fd2e5b239d328c13d83314ec48e46572f7b2ddf5f2a4e7778260"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_posture_comparison.RequirePostureFields.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_posture_comparison.SummarizeCookiePosture"
@@ -30226,7 +30244,8 @@ sourcePath = "src/fuzzy1337/web_posture_comparison.py"
 sourceHash = "sha256:cc9cb95bdcbcb0796e04f80ae978ae7cb6af5e1fa93630f7dc7a282f66798e1b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_posture_comparison.SummarizeCookiePosture.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_posture_comparison.SummarizeFormPosture"
@@ -30235,7 +30254,8 @@ sourcePath = "src/fuzzy1337/web_posture_comparison.py"
 sourceHash = "sha256:70249c54cb9d9f8ddb1c7b1bda864570db7f75fe215af20393291b990677168c"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_posture_comparison.SummarizeFormPosture.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_posture_comparison.SummarizeRedirectPosture"
@@ -30244,7 +30264,8 @@ sourcePath = "src/fuzzy1337/web_posture_comparison.py"
 sourceHash = "sha256:70c5845edb7981c829a53a2aa7698c475166889ce15ce0bab4bcf116d1195a2f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_posture_comparison.SummarizeRedirectPosture.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_redirect_posture.CanonicalHost"
@@ -30253,7 +30274,8 @@ sourcePath = "src/fuzzy1337/web_redirect_posture.py"
 sourceHash = "sha256:b5a79be09587724f18ba456d2551d776164816b5a18b1b4f97f30ab5ec53db2c"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_redirect_posture.CanonicalHost.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_redirect_posture.ClassifyLocation"
@@ -30262,7 +30284,8 @@ sourcePath = "src/fuzzy1337/web_redirect_posture.py"
 sourceHash = "sha256:e29458fb640157663fc51a8977f2717ed9d05f6470eea67a3fb4d8d5e87d7b58"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_redirect_posture.ClassifyLocation.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_redirect_posture.HttpOrigin"
@@ -30271,7 +30294,8 @@ sourcePath = "src/fuzzy1337/web_redirect_posture.py"
 sourceHash = "sha256:d3b12a49b3a4b2336cb774c8355b42928b61556e09426382daa5020be76269a3"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_redirect_posture.HttpOrigin.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_redirect_posture.ReferenceAuthority"
@@ -30280,7 +30304,8 @@ sourcePath = "src/fuzzy1337/web_redirect_posture.py"
 sourceHash = "sha256:2c0eac2bfbb53b97ca76b37ee1d9a386b7fe88b09d38d940b8471c9f6ccc98c7"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_redirect_posture.ReferenceAuthority.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_response_calibration.FallbackSource"
@@ -30496,7 +30521,18 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:7b4ca3775ab52acf9a2e37a8f243f74e613cf186584ab39f73489c200623c232"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.AssessSessionFormPosture.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.web_session_posture.AssessSessionUrlPosture"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_session_posture.py"
+sourceHash = "sha256:ee1c9c12bb96aefec63fd77e978f9dc3d7efc951860b3b1c5114d115e9979918"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.AssessSessionUrlPosture.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_session_posture.CollectCredentialForms"
@@ -30505,7 +30541,8 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:5724f89890d630d64a1db97eab317f9757508d4015df64b5a7efb12eb2b17126"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.CollectCredentialForms.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_session_posture.CookiePosture"
@@ -30514,7 +30551,8 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:25886def83f7ee22a9a4c4373de6f895d2102c04f080781ed82f577800d9c081"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.CookiePosture.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_session_posture.CredentialFormFacts"
@@ -30523,7 +30561,8 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:c6b15e6b5b530ea104055e53594fd771ddeb0c43f12ec20ceb65340b625c7994"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.CredentialFormFacts.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_session_posture.FormPosture"
@@ -30532,7 +30571,8 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:395b40e7ea5cafb7e47185211378f2d4042c1e01823eb34bf4078f363b1179cf"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.FormPosture.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_session_posture.ReadStaticForms"
@@ -30541,7 +30581,8 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:15d4fa5ff8e400f5d186e9d20298d0f1fd7d1418f7a490bc319912c141d624d6"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.ReadStaticForms.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_session_posture.PostureAttributeValue"
@@ -30550,7 +30591,8 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:524a5b403cca5ae915b9a891c169e4c9a8d99829774d8a798aabc736acf4fc79"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.PostureAttributeValue.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_session_posture.PostureAttributes"
@@ -30559,7 +30601,8 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:e8976db13144b2e5e8db14a6554ceb5195d8f09c6e706661786e7fc9b37fce10"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.PostureAttributes.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_session_posture.PostureMarkup"
@@ -30568,7 +30611,8 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:9477737ae3ba6ca6e858aafc5f66bac4ce7ea5565d5f4fe367780f04454076ac"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.PostureMarkup.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_session_posture.PostureRow"
@@ -30577,7 +30621,8 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:2d304175bb43a97531a7afad89a9704b91c6cfea0c6da7cf42ce5b959f5799c5"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.PostureRow.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_session_posture.PostureUrlOrigin"
@@ -30586,7 +30631,18 @@ sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:156c847cfcd0401cc4417e55354c0528a1a1ef6f4b2b55a3c9c82e85e4aba42b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.PostureUrlOrigin.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.web_session_posture.SessionNamePresent"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_session_posture.py"
+sourceHash = "sha256:8c90f389f49e12e22a67bd7c2d885c904424a83c98f039232edbbaba99cd53ee"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.web_session_posture.SessionNamePresent.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_traversal.LocalWebTraversalProvider.__init__"
