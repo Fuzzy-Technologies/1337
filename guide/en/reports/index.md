@@ -9,6 +9,8 @@ translations: "/reports/"
 
 For a first read, open `portal-review/reports/overview.html` from the [saved demo](../saved-web/). Select a finding and follow its input number and digest. Use the model report for the related subject and evidence references.
 
+[Verify a handoff with three saved forms](../saved-web/#offline-session-handoff).
+
 ## Export from a saved workspace
 
 Once the [workspace](../workspaces/) has been copied to another machine, you can still generate new reports. The destination directory must exist and the filename must be new.
