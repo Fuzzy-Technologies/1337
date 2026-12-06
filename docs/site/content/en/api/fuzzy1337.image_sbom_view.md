@@ -26,7 +26,9 @@ inventory through a shared canonical package.
 An explicit `--license-policy ID` adds a bounded original-SPDX-graph assertion
 projection. `ImageLicensePolicyView` reparses the exact retained acquisition,
 source context and aliases before matching declared and concluded roles
-independently. It returns original observation/source references and the caller
+independently. For retained CycloneDX 1.6 and 1.7 sources, the command also
+reports a separate result for each license occurrence in `cyclonedx_sources`.
+CycloneDX 1.5 supports inventory only. The view returns original observation/source references and the caller
 policy digest, with unknown source states and no package/image compliance
 verdict. Default output remains unchanged. The additional source/assertion bounds
 and unchanged output limit refuse the complete query when exceeded.
