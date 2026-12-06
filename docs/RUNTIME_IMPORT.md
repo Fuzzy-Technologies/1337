@@ -290,6 +290,14 @@ descriptor kind and running image remain unknown. The native receipt separately
 identifies its admitted config image. The result is bounded, read-only and
 portable after workspace relocation. See [ADR 0172](adr/0172-retained-kubernetes-image-declarations.md).
 
+Supply the optional `manifestRecordReference` argument to bind the declared
+digest to an acknowledged original OCI image manifest. The view verifies its
+`config.digest` against the config saved by the successful native scan. A
+Running Pod with a matching regular container name, running state, containerd
+ID and reported manifest image ID can then expose `reported_runtime_use`.
+Templates, missing status and waiting instances keep this field null.
+The full fields, limits and custody requirements are in ADR 0172 above.
+
 ## Functional proof and remaining scope
 
 The Docker isolation and lifecycle reviews and Kubernetes rollout review
