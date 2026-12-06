@@ -389,6 +389,45 @@ loss before/after actual replacement. For the live Kubernetes collector, see
 [local API acceptance](KUBERNETES_INVENTORY.md#repeat-the-installed-kubernetes-inventory-acceptance).
 Actual privileges, reachability and image use require separate evidence.
 
+## Verify runtime relationships on a disposable node
+
+The Docker acceptance compares a running container and the same stopped
+container with their original inventory receipts. It checks the configured
+image, network, volume and port associations in the saved model. The Kubernetes
+acceptance compares a named Deployment and Pod with a second, read-only API
+observation of their UIDs, resource versions, container image and security-context
+fields. A CRI inspection on the node independently confirms the running
+container ID. The unscheduled Pod supplies its reported Pending phase and no
+container ID. Each Kubernetes case exports the relocated workspace and verifies
+the digest of its original inventory.
+
+Run the two checks locally. Use a disposable Linux amd64 node named
+`owned-node` running K3s v1.32.13+k3s1 with containerd and kubectl. The
+kubeconfig must select its loopback server at `https://127.0.0.1:6443`.
+Install the candidate wheel non-editably into the test environment.
+From the checked-out source, create an image containing the static C idle
+program, import it into that node and run the installed product workflow.
+
+```bash
+mkdir -p _build/runtime-evidence
+python -m tests.functional.owned_kubernetes_idle_image _build/runtime-evidence/idle.tar
+k3s ctr --namespace k8s.io images import _build/runtime-evidence/idle.tar
+FUZZY1337_OWNED_K3S_CONFIG=/path/to/disposable-node.yaml \
+FUZZY1337_OWNED_K3S_RECEIPT="$PWD/_build/runtime-evidence/kubernetes.json" \
+python -m pytest -n0 --no-cov -o addopts= tests/functional/owned_runtime_relationships.py \
+  --junitxml=_build/runtime-evidence/kubernetes.xml
+python -m tests.functional.owned_docker_inventory --receipt _build/runtime-evidence/docker.json
+```
+
+The test creates objects in a fresh `owned-relationships` namespace and issues
+a short-lived certificate for a reader restricted to GET on the three named
+resources. The working directory holds that certificate and the original CRI
+record during verification. The Kubernetes receipt includes resource identities,
+original and response digests, the CRI state and hashed container identity.
+The result describes reported runtime state and configured relationships.
+Effective permissions, network reachability and vulnerability coverage require
+independent evidence.
+
 ## Collect a selected local Docker workload
 
 On Linux, `runtime collect-docker` can observe one explicitly selected container on a local Docker Engine. Supply a full container ID, the canonical HOST for that engine, an absolute physical Unix socket path and the exact installed Docker executable and its SHA-256. Start with a read-free plan.
