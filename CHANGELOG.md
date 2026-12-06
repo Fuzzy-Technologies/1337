@@ -8,6 +8,13 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 123 — v0.4.123 — 2026-12-06
+
+#### Added
+
+- Import native Kubernetes collections and observe one named resource or one bounded namespace page using an explicit local mTLS context. An optional scale read binds current replica counts to an acknowledged Deployment.
+- Add a reproducible local installed-wheel check with a scoped reader, original resource versions, independent Kubernetes API audit and redacted receipt.
+
 ### Patch 122 — v0.4.122 — 2026-12-05
 
 #### Added

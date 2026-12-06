@@ -120,3 +120,11 @@ provenance. Effective scaling and status freshness remain unknown. Keep metrics,
 scaling behavior and unselected status in the original evidence, and preserve the
 existing owner-reference profile. See the
 [HorizontalPodAutoscaler API](https://kubernetes.io/docs/reference/kubernetes-api/autoscaling/horizontal-pod-autoscaler-v2/).
+
+
+## Native typed resource lists
+
+The offline importer also accepts one complete native collection at the exact
+API version of the selected resource kind. The envelope supplies omitted item
+types. Explicit item types must agree with it. Mixed `v1/List` inputs keep their
+existing per-item type requirements, quotas and original-byte custody.
