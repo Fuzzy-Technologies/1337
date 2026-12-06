@@ -1,4 +1,4 @@
-# Сеансовые cookie и формы ввода пароля
+# Сеансовые cookie и формы ввода пароля { #supplied-session-and-credential-form-posture }
 
 `AssessSessionCookiePosture` проверяет атрибуты выбранных оператором
 сеансовых cookie, в том числе сочетание `SameSite=None` и `Secure`.
