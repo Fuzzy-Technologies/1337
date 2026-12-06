@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "profile": "session-form",
+  "document_url": "https://account.invalid/profile",
+  "html": "<form method='post' action='/settings'></form>",
+  "form_contexts": [
+    "applicable"
+  ]
+}

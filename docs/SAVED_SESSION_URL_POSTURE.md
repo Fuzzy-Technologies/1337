@@ -118,3 +118,5 @@ An unresolved context stays `unknown`; a fully checked, fixed response is
 form HTML and URLs are omitted. Reopening verifies the retained redacted
 findings and evidence after the original selections are removed. A new review
 of source predicates requires the selected input bytes.
+
+[Rehearse a saved form review and verify the report after handoff](SAVED_WEB_SCAN_DEMO.md#offline-session-handoff).
