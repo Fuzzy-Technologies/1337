@@ -30,4 +30,4 @@ mkdir -p ../evidence/97
   --junitxml=../evidence/97/transport-junit.xml
 ```
 
-The machine-readable receipt lists the ten HTTPS outcomes, packet-derived backend observations and checksums for the JUnit files.
+The machine-readable receipt lists the ten HTTPS outcomes, the paths recorded by the independent backend request handler and checksums for the JUnit files.

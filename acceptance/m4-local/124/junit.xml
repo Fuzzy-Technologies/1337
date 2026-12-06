@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests">
+  <testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="3.538" timestamp="2026-12-06T09:35:16.226721+00:00">
+    <testcase classname="_build.checkpoint-124.test_handoff_rehearsal" name="test_rehearse_exact_documented_commands" time="3.505" />
+  </testsuite>
+</testsuites>

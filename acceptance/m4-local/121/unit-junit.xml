@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests">
+  <testsuite name="pytest" errors="0" failures="0" skipped="0" tests="24" time="0.574" timestamp="2026-12-06T09:34:20.271820+00:00">
+    <testcase classname="tests.unit.test_path_rendering" name="test_DeterministicSvgRetainsStatesOriginalRefsAndScriptHash" time="0.003" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_RepeatedKindExplanationsKeepPrincipalAndSingleCardsSeparate" time="0.002" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_ContextAndReasonMarkupNeverBecomesExecutable[&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt;]" time="0.002" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_ContextAndReasonMarkupNeverBecomesExecutable[&lt;img src=&quot;https://invalid.example/remote&quot; onerror=&quot;alert(1)&quot;&gt;]" time="0.002" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_ContextAndReasonMarkupNeverBecomesExecutable[&quot; onfocus=&quot;alert(1) &amp; &lt;tag&gt;]" time="0.002" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_ContextAndReasonMarkupNeverBecomesExecutable[\u2028\u2029]" time="0.002" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_InvalidOrOversizedPresentationRefusesBeforeReturningArtifact[failed]" time="0.001" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_InvalidOrOversizedPresentationRefusesBeforeReturningArtifact[missing]" time="0.001" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_InvalidOrOversizedPresentationRefusesBeforeReturningArtifact[foreign]" time="0.001" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_InvalidOrOversizedPresentationRefusesBeforeReturningArtifact[foreign-relation]" time="0.001" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_InvalidOrOversizedPresentationRefusesBeforeReturningArtifact[changed-endpoints]" time="0.001" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_InvalidOrOversizedPresentationRefusesBeforeReturningArtifact[state]" time="0.001" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_InvalidOrOversizedPresentationRefusesBeforeReturningArtifact[nodes]" time="0.001" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_InvalidOrOversizedPresentationRefusesBeforeReturningArtifact[edges]" time="0.001" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_InvalidOrOversizedPresentationRefusesBeforeReturningArtifact[bytes]" time="0.002" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_LayoutKeepsCyclicSelfAndDisconnectedOriginalReferencesFinite" time="0.000" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_OppositeAndSelfTransitionsHaveFiniteDistinctCurves[source0-target0]" time="0.000" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_OppositeAndSelfTransitionsHaveFiniteDistinctCurves[source1-target1]" time="0.000" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_OppositeAndSelfTransitionsHaveFiniteDistinctCurves[source2-target2]" time="0.000" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_ActualNodePresentationCeilingIsInclusiveAndNeverPartitions[64]" time="0.012" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_ActualNodePresentationCeilingIsInclusiveAndNeverPartitions[65]" time="0.007" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_ActualTransitionCeilingRetainsAllOriginalDirectedEdges[128]" time="0.028" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_ActualTransitionCeilingRetainsAllOriginalDirectedEdges[129]" time="0.019" />
+    <testcase classname="tests.unit.test_path_rendering" name="test_V8BlockAccountingHonorsUnexecutedInnerBranchAndExecutedNestedRange" time="0.000" />
+  </testsuite>
+</testsuites>

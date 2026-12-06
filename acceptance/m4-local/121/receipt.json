@@ -1,0 +1,79 @@
+{
+  "acceptance": "saved offline presentation only; canonical input and integrated showcase require separate acceptance",
+  "chrome_for_testing_archive_sha256": "77a6442fd3c8acd3bef9e1067fc26f5ef464277d22f0e8cb58dc3e4077a3e458",
+  "draft_pr": 664,
+  "executed_utc": "2026-12-06T09:35:09.679573+00:00",
+  "head": "9935cf39dca05f7f1a8334d4d7eef35c07eabdfa",
+  "independent_relocation": {
+    "browser": "159.0.8154.6",
+    "download_sha256": {
+      "path-analysis.json": "57d8b1f303769f25d31fc096d99e60e9f756cedcbce56cadaf45e803b7d2b23e",
+      "path-analysis.svg": "6992c17073f8f274eed0856422d96d1555f42c67e178ef4a007ce41440ebd3ba"
+    },
+    "external_requests": 0,
+    "original_files_removed_before_browser": true,
+    "page_errors": 0,
+    "relocated_html_sha256": "030da8b2c0840aaa070b93121d61f4125c37542dd0024aacc9d9efe3f29adca7",
+    "saved_paths": [],
+    "stored_relationships": 19,
+    "stored_states": [
+      "UNKNOWN"
+    ],
+    "synthetic_objects": 20,
+    "view_restored": true
+  },
+  "issue": 121,
+  "javascript_disabled_checks": [
+    "320-pixel layout",
+    "native keyboard collapse and expansion",
+    "SVG and index links focus same original object",
+    "focus after activating repeated anchors",
+    "scrollable labelled proof",
+    "native exact JSON and SVG downloads",
+    "no external HTTP(S) requests"
+  ],
+  "junit": {
+    "browser-junit.xml": {
+      "errors": 0,
+      "failures": 0,
+      "sha256": "7dec7f62dfe7209df1635a0e01d4614f5323fa6d2abd675fc39fd5fb9fd096f7",
+      "skipped": 0,
+      "tests": 1
+    },
+    "relocation-junit.xml": {
+      "errors": 0,
+      "failures": 0,
+      "sha256": "cf13b7271d16774d3fc59c0819156d0b391a49047319eeb0d4b280d8b1d5e6aa",
+      "skipped": 0,
+      "tests": 1
+    },
+    "unit-junit.xml": {
+      "errors": 0,
+      "failures": 0,
+      "sha256": "60da6ed2b3594abb8189b1bce21590ea71f112cd7242f690f56590c39b6bd816",
+      "skipped": 0,
+      "tests": 24
+    }
+  },
+  "platform": "Debian 13 amd64, Python 3.13.5",
+  "playwright": "1.65.2",
+  "published_junit": {
+    "browser-junit.xml": {
+      "original_sha256": "7dec7f62dfe7209df1635a0e01d4614f5323fa6d2abd675fc39fd5fb9fd096f7",
+      "published_sha256": "3cb266ec2b3f5bde7df4796a3f31ca08269641db7613f668803ebf03e81de1af",
+      "tests": 1
+    },
+    "relocation-junit.xml": {
+      "original_sha256": "cf13b7271d16774d3fc59c0819156d0b391a49047319eeb0d4b280d8b1d5e6aa",
+      "published_sha256": "4217550383b06dd2114687597d2b584d4f1dd63f6f27686ed93740b5a9f1ae9d",
+      "tests": 1
+    },
+    "unit-junit.xml": {
+      "original_sha256": "60da6ed2b3594abb8189b1bce21590ea71f112cd7242f690f56590c39b6bd816",
+      "published_sha256": "a31d9f10e5ad29f24b10efc0b61c6568af958fa2aee215775eb1725687dd5dc7",
+      "tests": 24
+    }
+  },
+  "tree": "2ed4a7e2cff8b30e6910858c4f77737b0a190c2d",
+  "wheel_sha256": "baa08d9473074be99ff06620d5f99f5787c9c71ae20c36345ebe10e530d1a1d1"
+}

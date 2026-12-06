@@ -1,0 +1,132 @@
+{
+  "browser_verified": [
+    "overview#input-1",
+    "received-report"
+  ],
+  "browser_version": "158.0.8127.0",
+  "cases": [
+    {
+      "input_sha256": "d8cdb1e0abf4e1e3bc665447a00c2526fa652cfbac491de9a950fb0444cf58a1",
+      "observations": {
+        "no-recognized-hidden-token-field": 1
+      },
+      "position": 1,
+      "profile": "session-form",
+      "status": "assessed"
+    },
+    {
+      "input_sha256": "28caf360aa67c6bfbd019d80890de66c37017f151385103988fa35dd6c82bbd8",
+      "observations": {},
+      "position": 2,
+      "profile": "session-form",
+      "status": "assessed"
+    },
+    {
+      "input_sha256": "f46ebf0da72374a883c1c020408d298b40ce9d4c05f6b222ffd12006ee83f3e6",
+      "observations": {},
+      "position": 3,
+      "profile": "session-form",
+      "status": "unknown"
+    }
+  ],
+  "cli_rehearsal_seconds": 1.359,
+  "commands": [
+    {
+      "command": "uv sync --locked --no-editable --python 3.13",
+      "exit_status": 0,
+      "internet_socket_guard": null,
+      "seconds": 0.017,
+      "step": 1
+    },
+    {
+      "command": "uv run --no-sync python -c \"from pathlib import Path; Path('artifacts/session-handoff').mkdir(parents=True)\"",
+      "exit_status": 0,
+      "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+      "seconds": 0.043,
+      "step": 2
+    },
+    {
+      "command": "uv run --no-sync 1337 response scan-saved artifacts/session-handoff/review docs/examples/session-handoff/01-form.json docs/examples/session-handoff/02-hidden-field.json docs/examples/session-handoff/03-unknown.json --json",
+      "exit_status": 0,
+      "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+      "seconds": 0.545,
+      "step": 3
+    },
+    {
+      "command": "uv run --no-sync python -c \"from shutil import copytree; copytree('artifacts/session-handoff/review/workspace', 'artifacts/session-handoff/received')\"",
+      "exit_status": 0,
+      "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+      "seconds": 0.042,
+      "step": 4
+    },
+    {
+      "command": "uv run --no-sync 1337 workspace open artifacts/session-handoff/received --json",
+      "exit_status": 0,
+      "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+      "seconds": 0.372,
+      "step": 5
+    },
+    {
+      "command": "uv run --no-sync 1337 report export artifacts/session-handoff/received --format html --output artifacts/session-handoff/received.html --json",
+      "exit_status": 0,
+      "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+      "seconds": 0.312,
+      "step": 6
+    },
+    {
+      "command": "uv run --no-sync python -c \"from hashlib import sha256; from pathlib import Path; root = Path('artifacts/session-handoff'); print(*(sha256((root / name).read_bytes()).hexdigest() for name in ('review/reports/model.html', 'received.html')), sep='\\n')\"",
+      "exit_status": 0,
+      "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+      "seconds": 0.045,
+      "step": 7
+    }
+  ],
+  "commit": "05b4ab7bf622d3a48e9133b320c6a792c0053e07",
+  "counts": {
+    "assessed": 2,
+    "observations": 1,
+    "unknown": 1
+  },
+  "docs": {
+    "english": "docs/SAVED_WEB_SCAN_DEMO.md",
+    "executable_examples_identical": true,
+    "russian": "guide/ru/saved-web/index.md"
+  },
+  "finding_count": 1,
+  "html_bytes": 37697,
+  "html_sha256": "8066771db6de3c53e7a749b6b5da026e8b336b8b26f542cfd9597af2972c2f4a",
+  "independent_rehearsal": {
+    "comparison": "Equality is checked within each rehearsal; new runs may have different provenance and report digests.",
+    "input_digests_verified": 3,
+    "report_sha256": "fc3c03c3e878308ce1fee65489479098d1f8a1d6a7702f57d1306d8dbb1379b8",
+    "sender_recipient_reports_byte_equal": true,
+    "verified_evidence_records": 1
+  },
+  "negative_control": {
+    "exit_status": 4,
+    "failure": "integrity",
+    "operation": "html export from a disposable copy with changed evidence bytes",
+    "output_published": false
+  },
+  "published_junit": {
+    "docs-junit.xml": {
+      "original_sha256": "4b5d1e815779d351f812d4462c306ade4f2033cc7803d7de4dc3534fae499bce",
+      "published_sha256": "c44f53ecc31d1446b4753691e8323a7445a67a687aa49f2d110464ca0dff1f32",
+      "tests": 145
+    },
+    "junit.xml": {
+      "original_sha256": "1e57e36568504427e4f379b00629848b6f22fda536e4f9db8f03e4bfdc68cb25",
+      "published_sha256": "e8966ded74e06e709231ce4e7ce6002b14c99ccedbdc1a87ac8a5bd6a0cd9c71",
+      "tests": 1
+    }
+  },
+  "python": "Python 3.13.5",
+  "scan_completeness": "not-assessed",
+  "snapshot_sha256": "7f596bf55898f45056da4ae0246afde7d660f1504402f245fd4efba29b967a39",
+  "tree": "92824e49284540ab8fb8b34a0dd6d639bb2b353f",
+  "verified_acquisitions": 1,
+  "version": "1337 0.3.0",
+  "wheel": "1337-0.3.0-py3-none-any.whl",
+  "wheel_installed_package_members": 218,
+  "wheel_sha256": "03b3eebaef050306160aa51051cd12813c4b0d2fad652baf2cd438ee00a433ea"
+}

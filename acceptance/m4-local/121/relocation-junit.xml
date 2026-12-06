@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests">
+  <testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="1.204" timestamp="2026-12-06T09:35:41.099954+00:00">
+    <testcase classname="121-check.test_relocated_report" name="test_RelocatedPresentationSupportsInspectionAndNativeDownloads" time="1.069" />
+  </testsuite>
+</testsuites>
