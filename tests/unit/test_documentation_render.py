@@ -248,11 +248,12 @@ def test_ReleaseAcceptsCanonicalQuotationsExamplesAndNames(
     english = TRANSLATED_PROSE["en"]
     brand = "1337 Security Workbench by Fuzzy Technologies"
     (tmp_path / "guide/en/index.html").write_text(
-        f'<html lang="en"><main><p>{brand}</p><p>{english}</p></main></html>', encoding="utf-8",
+        f'<html lang="en"><main><p>{brand}</p><p>HTTP. {english}</p></main></html>',
+        encoding="utf-8",
     )
     quoted = quotation.format(english=english)
     (tmp_path / "guide/ru/index.html").write_text(
-        f'<html lang="ru"><main><p>{TRANSLATED_PROSE["ru"]} {brand}.</p>'
+        f'<html lang="ru"><main><p>{TRANSLATED_PROSE["ru"]} HTTP. {brand}.</p>'
         f'<div>{quoted}</div><p><code>{english}</code></p></main></html>', encoding="utf-8",
     )
 
@@ -261,7 +262,8 @@ def test_ReleaseAcceptsCanonicalQuotationsExamplesAndNames(
     )
 
 
-def test_ReleaseRejectsMissingWrongLanguageAndExplicitFallback(tmp_path: Path) -> None:
+@pytest.mark.parametrize("status", ("untracked", "fallback"))
+def test_ReleaseRejectsMissingWrongLanguageAndExplicitFallback(tmp_path: Path, status: str) -> None:
     """Emit the route and reason for missing, incorrectly labelled, and fallback content."""
 
     PublishedLocaleFixture(tmp_path)
@@ -277,7 +279,8 @@ def test_ReleaseRejectsMissingWrongLanguageAndExplicitFallback(tmp_path: Path) -
     )
     (tmp_path / "api/0.5.0/ru/index.html").write_text(
         f'<html lang="ru"><main><h1>{RUSSIAN_REFERENCE}</h1>'
-        '<div translate="no" data-api-docstring-status="untracked"><p>Visible prose.</p></div>'
+        f'<blockquote translate="no"><div data-api-docstring-status="{status}">'
+        '<p>Visible English prose.</p></div></blockquote> Continued in English.'
         '</main></html>', encoding="utf-8",
     )
 
