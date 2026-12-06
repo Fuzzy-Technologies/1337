@@ -2,7 +2,7 @@ name: Native CI diagnostic
 
 on:
   pull_request:
-    branches: [develop, master]
+    branches: [master]
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, edited]
 
 permissions:

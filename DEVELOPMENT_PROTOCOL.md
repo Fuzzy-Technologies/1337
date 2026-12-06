@@ -60,8 +60,8 @@ Canonical branches:
 Normal flow:
 
 ```text
-feature/* or fix/* → develop → release/X.Y.Z → master → tag vX.Y.Z
-                                           └──────────→ develop (back-merge)
+feature/* or fix/* → develop → master → tag vX.Y.Z
+                       └─ release/X.Y.Z → master (release stabilization)
 ```
 
 Hotfix flow:
@@ -129,8 +129,8 @@ Multiple existing labels may be used when each is materially true. Do not create
 - No normal direct push to `master` or `develop`.
 - Open work PRs against `develop` unless a release/hotfix workflow or the documentation/site publication exception in `docs/RELEASE_WORKFLOW.md` explicitly requires another base.
 - Implement ordinary Tasks and prepare review fixes locally. The integration coordinator reviews the whole diff and verifies locally testable acceptance before publishing the exact candidate.
-- Publish the reviewed branch in one push, preserving its local commits. Advance an existing remote branch by fast-forward and reuse its PR. Open a new PR ready for review once local acceptance is complete, unless an applicable hosted-only check requires a draft.
-- CI and relevant tests must pass before merge once those checks exist.
+- Publish the reviewed branch in one push, preserving its local commits. Advance an existing remote branch by fast-forward and reuse its PR. Open a new PR ready for review once local acceptance is complete.
+- Ordinary PRs into `develop` require passing local units and targeted acceptance with evidence on both Task and PR. The full hosted gate runs on release promotion into `master`.
 - Review is required before merge. The standing owner authorization below permits autonomous integration of ordinary implementation PRs into `develop`; work outside that authorization still requires the applicable owner decision.
 - Force-push and history rewriting on protected branches are prohibited.
 - Default merge method for ordinary work PRs is Squash and merge; exceptions are defined in `docs/RELEASE_WORKFLOW.md`.
@@ -144,7 +144,7 @@ implement the whole Task in a local branch with focused checks
 → verify locally testable acceptance through the actual product interfaces
 → review the exact proposed diff locally
 → publish the branch once and open or update its PR
-→ verify required hosted checks on the final PR revision
+→ attach local unit and acceptance evidence for the final revision to Task and PR
 → record Reviewed and/or Approved through the connected owner account
 → merge into develop and verify the landed change
 → record completion, close the Task and continue
@@ -152,8 +152,8 @@ implement the whole Task in a local branch with focused checks
 
 - Do not stop for another per-PR merge confirmation when this standing authorization applies.
 - Functional verification must exercise the relevant implemented interface and its important failure paths. Fixtures or parser-only tests do not establish a working scanner or product workflow. Documentation-only changes require the applicable documentation checks.
-- Keep the focused pre-commit and full PR-checkpoint cadence in section 10. Required CI must be green for the proposed revision; never turn a missing, failed or unexecuted check into approval.
-- Coordinate an independent local implementation review when agents work in parallel. The integration coordinator verifies findings and functional evidence before publication, then checks required CI and the final PR revision before merging.
+- Follow the branch-specific gates in section 10. Record the actual scope and outcome of each local check. A missing required acceptance leaves the Task open.
+- Coordinate an independent local implementation review when agents work in parallel. The integration coordinator verifies findings and functional evidence before publication, then verifies that the final PR revision matches the recorded local acceptance before merging.
 - Use the short review text `Reviewed`, `Approved`, or `Reviewed/Approved`, matching the completed review. When GitHub prohibits formal approval of a PR authored by the connected account, use an ordinary review comment; do not invent a second reviewer identity.
 - Verify merge state and the landed change before closing its Task. Check branch cleanup and evaluate any parent Feature against its own acceptance criteria.
 - PyPI publication tasks remain paused, including publisher setup, publishing workflows, authentication and uploads, and acceptance that requires a published PyPI package. Normal dependency installation and non-publication package tests remain part of development.
@@ -516,28 +516,14 @@ Tests of future AI integrations must use fixed recorded fixtures or deterministi
 fakes. Independent test modules and CI jobs run in parallel with bounded workers;
 serialize only declared shared-resource cases or real execution dependencies.
 
-Full repository validation belongs to final PR integration. For ordinary Tasks
-into `develop`, use this publication and review sequence:
+For ordinary Tasks into `develop`, use this sequence.
 
-1. Make small local commits and run focused feature, regression and static
-   checks. Complete the whole Task. The integration coordinator reviews the
-   full local diff, verifies acceptance that can be tested on the exact
-   candidate and records any required checks that need a hosted runner.
-2. Push the reviewed candidate branch once without rewriting history. Open a
-   new PR ready for review unless a required hosted-only check needs a draft.
-   Reuse an existing PR. Mark a draft ready after any applicable hosted-only
-   draft checks. Start hosted checks after local sign-off.
-3. Verify that every required integration job actually ran and passed on the
-   final PR revision before recording approval or merging. A skipped job or a
-   success status without executed checks does not satisfy the gate.
-4. Prepare later review fixes locally on the same branch. Run their focused
-   checks and review the updated whole diff and affected acceptance. Push the
-   reviewed batch once to the same PR and obtain required CI for the new head.
-   Prior CI belongs to the revision that ran it.
+1. One implementation owner makes small logical commits and runs focused units and regressions locally. Exercise the changed interface on synthetic inputs, including relevant failure cases. Documentation changes include their applicable validation and render checks.
+2. Review the complete diff against the Task. The implementation owner fixes findings locally. Repeat the affected checks against the final commit, then publish the reviewed commits in one branch update.
+3. Attach or link the local results on both the Task and its PR. Include the full tested SHA, commands, environment, actual pass/fail/skip counts and relevant JUnit, logs or artifact digests. Verify that the PR head is the tested commit. If the branch changes, review the new diff and replace the evidence for affected checks.
+4. Record review, squash into `develop`, verify the landed commit and affected behavior, then record the landed SHA on the Task and close it. The owner performs final milestone acceptance.
 
-Do not duplicate the full gate locally, in individual development agents or
-after an accepted merge. Verify the actual landed change and run the applicable
-focused acceptance on `develop` before closing the Task.
+Ordinary PRs and pushes to `develop` run no hosted test suite, integration workflow or documentation build. Administrative issue and PR automation may still run. Promote `develop` to `master` through a reviewed release PR. The same full CI protections apply to approved release-stabilization, hotfix and site PRs that target `master`. Inspect the required named jobs, CodeQL and release evidence for the current candidate before merging. The subsequent protected `master` push builds and publishes the landed documentation. Tags and explicit release publication keep their own controls.
 
 The canonical full repository command is:
 
@@ -545,7 +531,7 @@ The canonical full repository command is:
 uv run --locked --extra dev 1337-dev check
 ```
 
-Existing integration/release CI remains the shared verification surface. Do not duplicate its full-suite execution in the local development loop. See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for focused commands and bounded worker settings.
+Run the full hosted suite at the release PR into `master`. See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for focused commands and bounded worker settings.
 
 The canonical pytest/coverage gate must additionally collect branch coverage and enforce the per-module `>80%` contract defined above once coverage tooling is configured.
 
@@ -618,7 +604,7 @@ A change is done only when all applicable items are true:
 - documentation is updated;
 - changelog is updated when the change is user-visible, security-relevant, or release-relevant, except a qualifying documentation/site-only publication that explicitly requires no product version under `docs/RELEASE_WORKFLOW.md`;
 - exact diff was reviewed;
-- required CI/local gates pass;
+- the branch-specific gates pass and evidence identifies the tested revision;
 - a human-readable completion comment is present on the task when the implementation is being handed to the owner for review.
 
 If a required check is missing, timed out, or was not executed, report that fact and do not label the result complete.

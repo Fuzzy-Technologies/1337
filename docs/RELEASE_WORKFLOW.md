@@ -40,7 +40,7 @@ local feature/* or fix/* branch with focused checks
    ↓
 whole-diff local review and acceptance
    ↓
-one branch push → Ready PR → required CI → approval
+one branch push → Ready PR → check attached local evidence → record review
    ↓
 squash into develop → landed verification → Task closure
 ```
@@ -51,19 +51,10 @@ Rules:
    delivers the whole Task in that branch and one PR.
 2. Keep commits small and local, with focused tests and evidence. Reference
    the owning issue as `(#NN)` in commit messages and omit closing keywords.
-3. Before pushing, review the complete diff locally, verify locally
-   testable acceptance on the exact candidate and identify any required
-   hosted-only checks.
-4. Publish the reviewed branch in one push, preserving its commits. Open a new
-   Ready PR when possible. For an existing draft, push the reviewed batch once
-   and mark that PR ready after any required draft-only hosted checks. Prepare
-   review fixes locally and push the verified batch to the same PR.
-5. Link the Task with `Refs #NN` to keep it open for landed verification.
-   Verify required CI for the final revision, record review and merge
-   under the standing owner authorization in
-   [the development protocol](../DEVELOPMENT_PROTOCOL.md).
-6. Verify the landed change on `develop`, record the evidence on the Task and
-   close it as completed. Release and `master` decisions have their own gates.
+3. Review the complete diff against the Task and run local units and targeted acceptance on the exact candidate. Resolve review findings locally.
+4. Publish the reviewed commits together. Attach the exact SHA, environment, commands, actual results and relevant JUnit or artifact digests to both Task and PR. Link the Task with `Refs #NN`. Each subsequent reviewed branch update needs evidence for its new head.
+5. Verify the recorded head, record review, squash into `develop`, verify the landed change, record the landed SHA and close the Task.
+6. Run the full hosted test matrix and required CodeQL analysis on promotion to `master`. Keep the same protections for release-stabilization, hotfix and documentation PRs that target `master`. The protected branch push builds and publishes the landed Pages assets. Tagged releases retain their separate publication gate.
 
 ### Merge method
 
@@ -169,9 +160,7 @@ Release procedure:
 5. Open a PR from `release/X.Y.Z` to `master`.
 6. Review the exact release diff and evidence.
 7. Merge to `master` without bypassing required checks.
-8. Wait for the actual required `master` push jobs to finish successfully on the
-   exact resulting release SHA, including the deployed documentation. A skipped
-   job, PR run or workflow summary alone does not satisfy this requirement.
+8. Verify that the tested merge and the landed commit have the same tree and base, then wait for the Pages build and deployment on the exact landed SHA. Retain the successful PR attempts, publication run and immutable documentation archive. The already published 0.3.0 and 0.4.0 tags retain their original exact-SHA master push gates.
    For v0.3.0, also complete the [GitHub CI onboarding pre-tag platform gate](CI_QUICKSTART.md#github-pre-tag-platform-gate):
    dispatch the exact public-template workflow twice on the same accepted master
    SHA and fixed reviewed Python image, with approval false then true. Inspect
@@ -234,8 +223,11 @@ No long-lived PyPI password or API token belongs in repository secrets.
 The release tool rejects lightweight tags, source/version drift, stale or skipped
 master gates, changed artifacts and an index wheel whose hash differs from the
 original build. The allowlist in `tools/release_delivery.py` binds actual named
-jobs and steps from the latest exact-SHA master push attempt, rather than counting
-unrelated diagnostic jobs. When canonical job names change, update this contract
+jobs and steps from the latest attempt for the merged release PR. The recorded
+test merge must use the landed commit's first parent, the PR head and the exact
+landed Git tree. The separate protected master push provides the Pages deployment
+and original documentation archive on the actual landed SHA. The fixed 0.3.0
+recovery procedure uses its historical master-push evidence. When canonical job names change, update this contract
 and its tests before tagging.
 
 `SHA256SUMS` covers both distributions, the rendered card and evidence; its own

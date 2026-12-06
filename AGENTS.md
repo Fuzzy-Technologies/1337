@@ -58,7 +58,7 @@ Do not weaken scope, impact-level, authorization, or safety controls merely to m
 - Normal work uses `feature/*`, `fix/*`, `release/*`, or `hotfix/*` branches as defined in `DEVELOPMENT_PROTOCOL.md`.
 - Do not push directly to `master`.
 - Do not bypass required review or CI.
-- Follow the owner-approved autonomous integration cycle in `DEVELOPMENT_PROTOCOL.md`. One implementation owner completes each ordinary Task on a local branch. Review and verify the whole change locally before publishing the branch in one push. After required CI, record review and merge into `develop`, verify the landed change, and close the Task. The standing authorization covers ordinary implementation PRs. PyPI publication work remains on hold.
+- One implementation owner completes each ordinary Task on a local branch. Run the relevant units and targeted acceptance against the exact candidate. The integration coordinator reviews the whole diff locally. Publish the reviewed commits in one push, put the local results on both Task and PR, record review, squash into `develop`, verify the landed change and close the Task. Full hosted CI gates promotion to `master`. PyPI publication work remains on hold.
 - Do not force-push protected branches, rewrite published history, use destructive resets, or amend unrelated commits.
 - Stage/write only the intended files; avoid broad repository mutations.
 
@@ -84,7 +84,7 @@ Before reporting completion:
 
 1. verify the exact diff;
 2. run the applicable targeted tests;
-3. keep intermediate commits and focused checks local. Review the whole diff and verify locally testable Task acceptance on the exact candidate before publishing or updating its PR. Verify required hosted checks on the final revision before approval or merge, as defined in section 10 of `DEVELOPMENT_PROTOCOL.md`.
+3. keep intermediate commits and focused checks local. Review the whole diff and verify locally testable Task acceptance on the exact candidate before publishing or updating its PR. For a PR into `develop`, confirm that its final SHA matches the local evidence attached to both Task and PR. For promotion into `master`, verify required hosted checks as defined in section 10 of `DEVELOPMENT_PROTOCOL.md`.
 4. verify no secret or unrelated file entered the change;
 5. update documentation/changelog when required;
 6. report actual evidence, failures, and remaining uncertainty.

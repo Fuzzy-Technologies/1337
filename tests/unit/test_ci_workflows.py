@@ -8,6 +8,7 @@ import json
 import shlex
 import subprocess
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,7 @@ import pytest
 import yaml
 
 from tests.workflow_fixture import ParseWorkflow, ReadWorkflow
+from tools.release_delivery import MASTER_JOBS
 
 WORKFLOWS = {
     "python-quality.yml": {"quality", "browser-page-quality", "container-quality", "synthetic-lab",
@@ -121,20 +123,88 @@ def Workflow(name: str) -> dict[str, Any]:
     return ReadWorkflow(path)
 
 
+@pytest.mark.parametrize("event,ref,action,expected", [
+    ("pull_request", "develop", "opened", set()),
+    ("pull_request", "develop", "synchronize", set()),
+    ("pull_request", "develop", "ready_for_review", set()),
+    ("pull_request", "develop", "converted_to_draft", set()),
+    ("pull_request", "develop", "edited", set()),
+    ("pull_request", "develop", "closed", {"close-merged-tasks.yml"}),
+    ("push", "develop", "", set()),
+    ("push", "master", "", {"documentation.yml"}),
+    ("push", "feature/ordinary", "", set()),
+    ("tag", "v2.0.0", "", {"release.yml"}),
+    ("workflow_dispatch", "", "",
+     {"ci-onboarding-demo.yml", "release-finalize.yml", "release.yml"}),
+    ("pull_request", "master", "ready_for_review", {
+        "python-quality.yml", "documentation.yml", "local-image-product.yml",
+        "native-ci-diagnostic.yml", "native-configuration-material.yml",
+        "native-configuration-product.yml",
+        "nmap-acceptance.yml", "nuclei-acceptance.yml", "owned-content-header-acceptance.yml",
+        "owned-gitlab-acceptance.yml", "trivy-acceptance.yml", "zap-inert-acceptance.yml"}),
+])
+def test_RepositoryWorkflowEventMatrix(event, ref, action, expected):
+    """Check actual event declarations across every workflow, including release and metadata."""
+
+    directory = Path(__file__).resolve().parents[2] / ".github/workflows"
+    admitted = set()
+
+    for path in directory.glob("*.yml"):
+        trigger = Workflow(path.name)
+        events = trigger.get("on", trigger.get(True))
+        key = "push" if event == "tag" else event
+
+        if key not in events:
+            continue
+
+        filters = events[key] or {}
+        branch = event in ("pull_request", "push")
+
+        if action and action not in filters.get("types", ("opened", "synchronize", "reopened")):
+            continue
+
+        if branch and ("tags" in filters or ref not in filters.get("branches", [ref])):
+            continue
+
+        if branch and any(fnmatchcase(ref, item) for item in filters.get("branches-ignore", [])):
+            continue
+
+        if event == "tag" and not any(fnmatchcase(ref, item) for item in filters.get("tags", [])):
+            continue
+
+        admitted.add(path.name)
+
+    assert admitted == expected, "The repository event scheduled an unexpected set of workflows"
+
+
+def test_MasterPromotionRunNamesRecordTheActualSyntheticMerge():
+    """The release verifier reads an immutable run identity for every required PR workflow."""
+
+    assert all(Workflow(name)["run-name"] == (
+        "${{ github.event_name }} ${{ github.event.pull_request.number }} ${{ github.sha }}"
+    ) for name in MASTER_JOBS), "Run names must retain the GitHub-generated tested merge commit"
+
+    steps = Workflow("documentation.yml")["jobs"]["deterministic-documentation"]["steps"]
+    checks = [step["if"] for step in steps if "pytest" in step.get("run", "")
+              or step.get("name") == "Prove real offline formula rendering"]
+    assert checks and all("github.event_name == 'pull_request'" in guard for guard in checks), (
+        "Landed Pages publication must not repeat tests already required in the release PR")
+
+
 @pytest.mark.parametrize("name", WORKFLOWS)
 def test_FinalReadinessAndDraftTransitionsTriggerTheSameConcurrencyOwner(name: str) -> None:
     """Readiness starts final checks and returning to draft cancels their existing run."""
 
     workflow = Workflow(name)
     events = workflow.get("on", workflow.get(True))
-    assert set(events) == {"pull_request", "push"}, "Integration acquired an unexpected trigger."
+    publication = {"push": {"branches": ["master"]}} if name == "documentation.yml" else {}
+    assert {key: value for key, value in events.items() if key != "pull_request"} == publication, (
+        "Only landed documentation publication may run on a branch push."
+    )
     assert events["pull_request"] == {
-        "branches": ["develop", "master"],
+        "branches": ["master"],
         "types": ["opened", "reopened", "synchronize", "ready_for_review", "converted_to_draft"],
     }, "Final readiness, later heads and draft cancellation must remain explicit PR events."
-    assert events["push"] == {"branches": ["master"]}, (
-        "Integration into develop must not repeat the full gate after merge."
-    )
     concurrency = workflow["concurrency"]
     assert concurrency["cancel-in-progress"] is True, "Stale integration runs must be cancelled."
     assert concurrency["group"].endswith("-${{ github.ref }}"), (
@@ -204,52 +274,25 @@ def test_DocumentationTestsUseParallelWorkersAndKeepBranchCoverage() -> None:
     )), "Every new routing, lifecycle and acceptance helper needs measured tool coverage."
 
 
-def test_InteractiveDocumentationEvidenceRequiresAnInternalDevelopRequest() -> None:
-    """Keep the opt-in browser check inside the ready documentation build and its artifact."""
+def test_InteractiveDocumentationEvidenceRunsLocallyAndReleaseRenderingKeepsItsGate():
+    """Keep local browser instructions and the actual release-rendering guard in sync."""
 
-    steps = Workflow("documentation.yml")["jobs"]["deterministic-documentation"]["steps"]
-    byName = {step.get("name"): step for step in steps}
-    browser = byName["Capture interactive API reference evidence"]
-    assert " ".join(browser["if"].split()) == (
-        "github.event_name == 'pull_request' && github.base_ref == 'develop' "
-        "&& github.event.pull_request.head.repo.full_name == github.repository "
-        "&& contains(github.event.pull_request.body, '[api-reference-browser-checkpoint]')"
-    ), "Interactive documentation acquired an unsolicited or publication trigger."
-    assert browser["env"] == {
-        "FUZZY1337_RUN_API_REFERENCE_BROWSER": "1",
-        "UV_PROJECT_ENVIRONMENT": "${{ runner.temp }}/api-reference-browser-venv",
-    }, "The browser checkpoint must run outside the hash-locked documentation environment."
-    assert browser["timeout-minutes"] == 5 and not browser.get("continue-on-error"), (
-        "The browser checkpoint must remain bounded and report failures."
-    )
-    assert "uv sync --locked --extra dev --extra browser" in browser["run"], (
-        "The browser dependency must stay locked."
-    )
-    command = " ".join(browser["run"].replace("\\\n", " ").split())
-    assert '"$UV_PROJECT_ENVIRONMENT/bin/python" -m pytest' in command, (
-        "The browser test must use the isolated environment."
-    )
-    assert "--no-cov tests/integration/test_api_reference_browser.py" in command, (
-        "The checkpoint must execute only the scoped browser test."
-    )
-    assert "--junitxml=_build/docs/api-reference-browser/junit.xml" in browser["run"], (
-        "The browser checkpoint must retain its test results alongside its screenshots."
-    )
-    formula = byName["Prove real offline formula rendering"]
-    assert formula["if"] == "github.event_name == 'push' && github.ref == 'refs/heads/master'", (
-        "The MathJax proof must remain publication-only."
-    )
-    assert formula["run"] == ".venv/bin/python tools/verify_documentation_render.py", (
-        "The interactive browser check must preserve the existing MathJax proof."
-    )
-    artifact = byName["Preserve reproducible gate evidence"]
-    assert artifact["if"] == "always()" and "_build/docs/api-reference-browser/" in (
-        artifact["with"]["path"].splitlines()
-    ), "Browser evidence must use the existing documentation artifact even on test failure."
-    build = byName["Build a reproducible static reference from a clean installed wheel"]
-    assert steps.index(build) < steps.index(browser) < steps.index(artifact), (
-        "Browser evidence must exercise the actual clean-wheel output before artifact upload."
-    )
+    root = Path(__file__).resolve().parents[2]
+    workflow = Workflow("documentation.yml")
+    steps = workflow["jobs"]["deterministic-documentation"]["steps"]
+    commands = "\n".join(step.get("run", "") for step in steps)
+    instructions = (root / "docs/DOCUMENTATION_VALIDATION.md").read_text(encoding="utf-8")
+    selector = "tests/integration/test_api_reference_browser.py"
+    assert (root / selector).is_file() and all(item in instructions for item in (
+        selector, "FUZZY1337_RUN_API_REFERENCE_BROWSER=1", "--extra browser",
+        "--junitxml=_build/docs/api-reference-browser/junit.xml")), (
+        "Local browser acceptance must be reproducible")
+    assert selector not in commands, "API browser acceptance for develop must remain local"
+    formula, = [step for step in steps
+                if step.get("name") == "Prove real offline formula rendering"]
+    assert formula["if"] == "github.event_name == 'pull_request'" and (
+        formula["run"] == ".venv/bin/python tools/verify_documentation_render.py"
+    ), "Release PRs must exercise the actual formula renderer"
 
 
 def test_CheckoutPreservesFullMergeValidationAndDeepensOnlyTheAuthoritativePassiveCell():
@@ -936,11 +979,11 @@ def test_ContentHeaderStaleModelCheckpointSelectsOnlyItsInstalledCasCase() -> No
     )
     events = workflow.get("on", workflow.get(True))
     assert workflow["permissions"] == {"contents": "read"} and set(events) == {
-        "pull_request", "push"} and events["push"] == {"branches": ["master"]}, (
+        "pull_request"}, (
         "Master jobs remain read-only; this checkpoint's exact draft condition is unchanged."
     )
     assert events["pull_request"] == {
-        "branches": ["develop", "master"],
+        "branches": ["master"],
         "types": ["opened", "reopened", "synchronize", "ready_for_review",
             "converted_to_draft", "edited"],
     }, "Body-marker edits must trigger the checkpoint while retaining every existing PR event."
@@ -1018,10 +1061,10 @@ def test_ContentHeaderPostModelAckExpiryCheckpointSelectsOnlyItsInstalledPartial
     )
     events = workflow.get("on", workflow.get(True))
     assert workflow["permissions"] == {"contents": "read"} and set(events) == {
-        "pull_request", "push"} and events["push"] == {"branches": ["master"]}, (
+        "pull_request"}, (
         "Canonical master jobs remain read-only; this expiry job remains behind its draft guard."
     )
-    assert events["pull_request"] == {"branches": ["develop", "master"], "types": [
+    assert events["pull_request"] == {"branches": ["master"], "types": [
         "opened", "reopened", "synchronize", "ready_for_review", "converted_to_draft", "edited",
     ]}, "The expiry marker must retain supported body-edit admission and all original PR events."
     assert job["runs-on"] == "ubuntu-24.04" and job["timeout-minutes"] == 6 and (
@@ -1094,10 +1137,10 @@ def test_ContentHeaderIpv6WorkerCheckpointSelectsOnlyItsInstalledWorkerCase() ->
     )
     events = workflow.get("on", workflow.get(True))
     assert workflow["permissions"] == {"contents": "read"} and set(events) == {
-        "pull_request", "push"} and events["push"] == {"branches": ["master"]}, (
+        "pull_request"}, (
         "Canonical master jobs remain read-only; this IPv6 worker remains behind its draft guard."
     )
-    assert events["pull_request"] == {"branches": ["develop", "master"], "types": [
+    assert events["pull_request"] == {"branches": ["master"], "types": [
         "opened", "reopened", "synchronize", "ready_for_review", "converted_to_draft", "edited",
     ]}, "The worker marker requires supported body-edit admission and every original PR event."
     assert set(job) == {"if", "name", "runs-on", "timeout-minutes", "env", "steps"} and (
@@ -1820,3 +1863,20 @@ def test_WorkflowReaderObservesSourceEditsAndPreservesParserDiagnostics(tmp_path
 
     finally:
         ParseWorkflow.cache_clear()
+
+
+def test_MasterProtectionRetainsAllSixCheckNames():
+    """Match the matrix-expanded OS checks and both required platform jobs to branch protection."""
+
+    jobs = Workflow("python-quality.yml")["jobs"]
+    quality = jobs["quality"]
+    lanes = {quality["name"].replace("${{ matrix.python }}", cell["python"])
+             .replace("${{ matrix.os }}", cell["os"])
+             for cell in quality["strategy"]["matrix"]["include"]}
+    names = lanes | {jobs["container-quality"]["name"], jobs["synthetic-lab"]["name"]}
+    assert names == {"Python 3.13 / ubuntu-24.04", "Python 3.14 / ubuntu-24.04",
+                     "Python 3.13 / windows-2022", "Python 3.13 / macos-15",
+                     "Container configuration and quality", "Synthetic lab lifecycle"}, (
+        "Renaming a protected check would break master promotion")
+    assert names <= MASTER_JOBS["python-quality.yml"].keys(), (
+        "The release receipt must also enforce all six protected check names")
