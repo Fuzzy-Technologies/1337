@@ -1,0 +1,1829 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Справочник по сохранённым SBOM и образам · редакторская вычитка</title>
+<style>
+body{font:1rem/1.5 system-ui,sans-serif;margin:0 auto;padding:1.8rem 3%;max-width:98rem;color:#18222b;background:#f8fafb}
+main,header,nav{margin:auto}nav ul{display:flex;flex-wrap:wrap;gap:.3rem 1.3rem;list-style:none;padding:0}
+a{color:#17527d}h1,h2,h3{line-height:1.25}details{padding:.8rem 1rem;border-top:1px solid #ccd8e0;background:white}
+summary{font-weight:650;cursor:pointer;overflow-wrap:anywhere}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}code,small{overflow-wrap:anywhere}
+small{color:#415765}@media(max-width:800px){.pair{grid-template-columns:1fr}}@media print{details>*{display:block}nav{display:none}}
+</style><header><h1>Справочник по сохранённым SBOM и образам</h1>
+<p>Редакторская вычитка 8 страниц и 60 описаний API. Слева приведён канонический английский текст, справа — его русская версия со статусом <code>review</code>. Имена параметров, исключений и программных интерфейсов сохранены.</p>
+<p><small>Коммит <code>1eef99722f6dc9c927c0f162d567c2b839fab0eb</code></small></p></header><nav><ul>
+<li><a href="#cyclonedx_license_policy">cyclonedx_license_policy</a></li>
+<li><a href="#image_evidence">image_evidence</a></li>
+<li><a href="#image_layer_view">image_layer_view</a></li>
+<li><a href="#image_package_layer_view">image_package_layer_view</a></li>
+<li><a href="#image_sbom_view">image_sbom_view</a></li>
+<li><a href="#sbom_commands">sbom_commands</a></li>
+<li><a href="#sbom_graph">sbom_graph</a></li>
+<li><a href="#sbom_spdx">sbom_spdx</a></li>
+</ul></nav><main>
+<section id="cyclonedx_license_policy"><h2><code>fuzzy1337.cyclonedx_license_policy</code></h2>
+<details open><summary>Предметная страница</summary>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>docs/site/content/en/api/fuzzy1337.cyclonedx_license_policy.md</small><pre># Original CycloneDX license-policy projection
+
+Internal opt-in `EvaluateVerifiedCycloneDxLicenses` reads one original CycloneDX
+JSON inventory using the existing model, evidence, provenance and image
+owners. It verifies original workspace, source, scope, provider version, time,
+manifest and bytes, then reuses the complete existing inventory admission. Its
+in-memory inventory candidate is discarded. There is no CLI, network collection,
+model save or evidence publication.
+
+The default `cyclonedx-1.6-original-license-policy-v1` result retains original
+component indexes, `bom-ref` aliases and license-occurrence indexes, canonical
+package references, exact source text/field, image digest kind and complete
+supplied provenance. Repeated aliases sharing a package and repeated license
+entries remain independent. Root license fields do not supply package assertions.
+
+Exact expression-only choices reuse the existing caller-authored expression
+policy. Exact `license.id` choices require one syntactic identifier; an operator
+inside an ID is unsupported. Accepted choices with extra fields yield explicit
+unknown. Omitted and empty lists produce distinct unknown information states;
+malformed inventories rejected by the existing owner refuse the whole call.
+Each v1 occurrence has `source_role=&quot;not-classified&quot;`.
+
+Select `profile=&quot;cyclonedx-1.6-owned-license-policy-v2&quot;` to read exact CycloneDX
+1.6 `declared` and `concluded` acknowledgement values alongside the policy
+decision. V2 requires the current saved model and matching owned-import custody
+in the workspace. It verifies the original acquisition and selected image
+digest/kind before evaluation. Invalid or misplaced roles, additional choice
+fields and mixed or multiple-expression arrays yield explicit unknown rows.
+The source role records the publisher&#x27;s claim. Each policy decision remains
+independent, including when several occurrences share a canonical package.
+
+Select `profile=&quot;cyclonedx-1.7-owned-license-policy-v1&quot;` for the exact original
+1.7 product acquisition. This profile verifies the closed 1.7 inventory and
+evaluates each identifier and expression independently, including mixed 1.7
+arrays. It retains original component and license coordinates, explicit source
+roles, and the original evidence identity.
+
+Existing four-MiB source and finite JSON/array limits remain in force. Additional
+ceilings are 4096 projected rows and one MiB of complete canonical result JSON.
+Refusal returns no partial projection. Reopening retained original evidence
+works after complete workspace relocation and deletion of the selected input
+file. ADR 0129 defines v1, ADR 0171 defines owned v2, and ADR 0179 defines the
+owned 1.7 profile. All use the existing saved schemas and
+`spdx-expression-policy-v1` matcher.
+
+::: fuzzy1337.cyclonedx_license_policy
+</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/site/content/ru/api/fuzzy1337.cyclonedx_license_policy.md</small><pre># Проверка исходных лицензионных сведений CycloneDX по политике {#original-cyclonedx-license-policy-projection}
+
+Внутреннюю функцию `EvaluateVerifiedCycloneDxLicenses` вызывают явно для одного
+исходного перечня компонентов CycloneDX JSON. Штатные средства проверяют рабочее
+пространство, источник, область, версию поставщика данных, время, манифест и
+исходные байты. Затем выполняется полная проверка допустимости инвентаризации.
+Построенный в памяти вариант модели отбрасывается. Функция не предоставляет
+отдельного CLI, не собирает данные из сети и не записывает модель или материалы.
+
+По умолчанию профиль `cyclonedx-1.6-original-license-policy-v1` сохраняет
+исходные индексы компонентов и вхождений лицензий, локальные имена `bom-ref`,
+канонические ссылки на пакеты, точное поле и текст источника, вид дайджеста
+образа и все переданные сведения о происхождении. Каждое имя одного и того же
+пакета и каждое повторное вхождение лицензии рассматриваются отдельно.
+Лицензионные поля корневого объекта не переносятся на пакеты.
+
+Если запись содержит только выражение, применяется заданная вызывающей стороной
+политика выражений. Для записи с `license.id` допустим ровно один синтаксический
+идентификатор. Оператор внутри идентификатора не поддерживается. Если
+инвентаризация допускает запись с лишними полями, результат этой записи
+неизвестен. Пропущенный и пустой списки дают различные неизвестные состояния.
+Если сама инвентаризация не прошла проверку, отклоняется весь вызов. В профиле
+v1 у каждого вхождения `source_role=&quot;not-classified&quot;`.
+
+Профиль `profile=&quot;cyclonedx-1.6-owned-license-policy-v2&quot;` вместе с результатом
+политики возвращает исходное указание роли CycloneDX 1.6 — `declared` или
+`concluded`. Нужны текущая сохранённая модель и запись о получении этого
+оригинала средствами импорта в рабочем пространстве. До оценки сверяются запись,
+дайджест выбранного образа и вид дайджеста. Ошибочная или неверно расположенная
+роль, дополнительные поля варианта, смешанный массив или массив с несколькими
+выражениями дают строки с неизвестным результатом. Роль передаёт утверждение
+издателя. Вхождения одного канонического пакета получают независимые результаты.
+
+Профиль `profile=&quot;cyclonedx-1.7-owned-license-policy-v1&quot;` принимает именно
+оригинал, полученный командой импорта версии 1.7. После проверки по закрытому
+профилю этой версии каждый идентификатор и каждое выражение оцениваются
+независимо, в том числе в смешанном массиве. Сохраняются исходные позиции
+компонентов и лицензий, заданные источником роли и ссылка на исходный материал.
+
+Размер источника ограничен четырьмя МиБ. Сохраняются и ограничения на JSON и
+массивы. В результате допустимы до 4096 строк и до одного МиБ канонического
+JSON целиком. При отказе частичного результата нет. Сохранённый оригинал можно
+проверить после переноса всего рабочего пространства и удаления входного файла.
+Первый профиль определён в ADR 0129, профиль v2 для сохранённых данных — в
+ADR 0171, профиль 1.7 — в ADR 0179. Все три используют существующие схемы
+хранения и правила сопоставления `spdx-expression-policy-v1`.
+
+::: fuzzy1337.cyclonedx_license_policy
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.cyclonedx_license_policy.EvaluateVerifiedCycloneDxLicenses</summary>
+<p><code>def EvaluateVerifiedCycloneDxLicenses(state: ModelState, record: EvidenceRecord, provenance: ModelProvenance, image_identity: ImageIdentity, workspace_root: Path, policy: LicensePolicy, *, profile: str=CYCLONEDX_LICENSE_POLICY_PROFILE) -&gt; dict[str, object]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/cyclonedx_license_policy.py</small><pre>Verify one original CycloneDX inventory and project its independent license assertions.
+
+Args:
+    state: Existing owning immutable model snapshot; no returned candidate is persisted.
+    record: Exact original sbom acquisition manifest retained in the owning evidence store.
+    provenance: Existing source/scope/time/version attribution matching the original manifest.
+    image_identity: Explicit config or manifest identity bound to the source container root.
+    workspace_root: Existing owning workspace, including a relocated evidence/model store.
+    policy: Explicit exact LicensePolicy; its normalized rules and digest accompany the result.
+    profile: Default 1.6 SDK projection, or an exact owned 1.6 or 1.7 projection.
+
+Returns:
+    Bounded detached source/component/occurrence coordinates and separate policy results.
+    Missing/empty license lists and unsupported accepted choices remain explicit unknowns.
+    Sibling entries are never combined and no package/image compliance result is produced.
+
+Raises:
+    ValueError: Typed inputs, selected source custody, inventory or result bounds fail.
+    EvidenceError: Original manifest, bytes or physical owning evidence integrity fails.
+
+This function reads local evidence, reuses the original inventory owner&#x27;s full validation,
+and discards its in-memory candidate. It performs no network, collection or storage writes.
+The owned profiles report source-supplied acknowledgements using the existing expression
+matcher. The 1.7 profile evaluates identifier and expression occurrences independently
+when they coexist in one array.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.cyclonedx_license_policy.EvaluateVerifiedCycloneDxLicenses.txt</small><pre>Проверяет один исходный перечень компонентов CycloneDX и отдельно обрабатывает каждое содержащееся в нём утверждение о лицензии.
+
+Args:
+    state: Существующий неизменяемый снимок модели рабочего пространства. Подготовленный вариант модели не записывается.
+    record: Точный исходный манифест получения SBOM в хранилище материалов этого рабочего пространства.
+    provenance: Зафиксированные источник, область, время и версия, соответствующие исходному манифесту.
+    image_identity: Явно выбранный дайджест конфигурации или манифеста, привязанный к корневому контейнеру источника.
+    workspace_root: Существующее рабочее пространство. Хранилище материалов и модели может быть перенесено вместе с ним.
+    policy: Явно переданный объект точного типа LicensePolicy. Его нормализованные правила и дайджест включаются в результат.
+    profile: Профиль SDK для 1.6 по умолчанию либо один из точных профилей получения средствами продукта для 1.6 или 1.7.
+
+Returns:
+    Независимые от входных объектов координаты источника, компонента и вхождения и отдельные решения политики в пределах лимитов. Пропущенные и пустые списки лицензий и допущенные инвентаризацией, но неподдерживаемые варианты получают явные неизвестные состояния. Соседние записи не объединяются. Соответствие всего пакета или образа не оценивается.
+
+Raises:
+    ValueError: Не прошли проверку типы входных данных, история получения выбранного источника, инвентаризация или лимиты результата.
+    EvidenceError: Нарушена целостность исходного манифеста, байтов либо физического хранилища материалов.
+
+Функция читает локальные материалы, повторяет полную проверку исходной инвентаризации и отбрасывает построенный в памяти вариант модели. Сетевой обмен, сбор и запись в хранилище не выполняются. Для профилей получения средствами продукта выводятся указанные источником роли с применением существующего механизма сопоставления выражений. Профиль 1.7 оценивает каждое вхождение идентификатора и выражения независимо, даже когда они находятся в одном массиве.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.cyclonedx_license_policy.LicenseChoice</summary>
+<p><code>def LicenseChoice(choice: dict[str, object], policy: LicensePolicy, *, classifyAcknowledgement: bool=False, supportedArray: bool=True) -&gt; dict[str, object]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/cyclonedx_license_policy.py</small><pre>Evaluate one original accepted occurrence without combining sibling license choices.
+
+Args:
+    choice: Original choice already admitted by the unchanged CycloneDX inventory owner.
+    policy: Exact caller-authored policy; unconfigured atoms remain unknown.
+    classifyAcknowledgement: Interpret exact CycloneDX source roles when explicitly selected.
+    supportedArray: Whether the occurrence belongs to a supported license array shape.
+
+Returns:
+    Exact source text, field and explicit role with a separate syntax-policy result.
+    Extra fields, compound IDs and invalid source roles remain unknown.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.cyclonedx_license_policy.LicenseChoice.txt</small><pre>Оценивает одно допустимое вхождение лицензии из оригинала независимо от соседних вариантов.
+
+Args:
+    choice: Исходный вариант, прошедший штатную проверку инвентаризации CycloneDX.
+    policy: Точная политика вызывающей стороны. Не настроенные в ней элементы выражения остаются неизвестными.
+    classifyAcknowledgement: Учитывать указанные в CycloneDX роли источника, если это явно выбрано.
+    supportedArray: Принадлежит ли вхождение массиву с поддерживаемой структурой.
+
+Returns:
+    Точный исходный текст, поле и явная роль вместе с отдельным результатом синтаксической проверки по политике. Варианты с лишними полями, составные идентификаторы и недопустимые роли источника дают неизвестный результат.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.cyclonedx_license_policy.VerifyOwnedSource</summary>
+<p><code>def VerifyOwnedSource(state: ModelState, record: EvidenceRecord, provenance: ModelProvenance, image: ImageIdentity, root: Path, sourceProfile: str) -&gt; None</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/cyclonedx_license_policy.py</small><pre>Require the saved source mapping before an owned policy reads original bytes.
+
+Args:
+    state: Exact current saved model snapshot containing original product custody.
+    record: Selected original acquisition manifest retained by the workspace.
+    provenance: Exact saved attribution for that original acquisition and image.
+    image: Selected explicit image digest and digest kind.
+    root: Physical owning workspace root containing model, workspace and evidence.
+    sourceProfile: Exact product source profile that originally retained the bytes.
+
+Raises:
+    ValueError: Saved state, source custody or selected image mapping differs.
+    EvidenceError: Original manifest integrity verification fails.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.cyclonedx_license_policy.VerifyOwnedSource.txt</small><pre>Проверяет сохранённую привязку источника до чтения оригинала политикой для материалов, полученных средствами продукта.
+
+Args:
+    state: Точный текущий сохранённый снимок модели с записью продукта о получении оригинала.
+    record: Выбранный исходный манифест получения, сохранённый рабочим пространством.
+    provenance: Точные сохранённые сведения о происхождении для этой операции получения и образа.
+    image: Выбранный явный дайджест образа и указание его вида.
+    root: Физический корень рабочего пространства с хранилищами модели, рабочего пространства и материалов.
+    sourceProfile: Точный профиль продукта, который изначально сохранил байты.
+
+Raises:
+    ValueError: Изменилось сохранённое состояние, запись о получении источника или привязка к выбранному образу.
+    EvidenceError: Не прошла проверка целостности исходного манифеста.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.cyclonedx_license_policy.__doc__</summary>
+<p><code>module fuzzy1337.cyclonedx_license_policy</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/cyclonedx_license_policy.py</small><pre>Internal read-only policy matching for independent original CycloneDX license occurrences.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.cyclonedx_license_policy.__doc__.txt</small><pre>Внутренняя проверка исходных вхождений лицензий CycloneDX по политике. Вхождения оцениваются независимо, проверка работает только на чтение.
+</pre></section>
+</div></details>
+</section>
+<section id="image_evidence"><h2><code>fuzzy1337.image_evidence</code></h2>
+<details open><summary>Предметная страница</summary>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>docs/site/content/en/api/fuzzy1337.image_evidence.md</small><pre># fuzzy1337.image_evidence
+
+This Internal producer helper packages actual original artifact outcome,
+prepared request, physical stage and observed collection window into
+`ImageOperationCapture`. Its detached schema-one envelope contains the original
+schema-two SDK metadata and exact payloads expected by the canonical
+`fuzzy1337.synthetic_images` consumer. `Provenance()` attributes each captured
+stream and receipt to that operation&#x27;s actual invocation/execution.
+
+Construction validates typed original objects and increasing clock readings.
+Serialization preserves original source facts without retaining mutable caller
+aliases. This helper performs no filesystem inspection, record verification,
+execution authorization, interpretation, model application or persistence.
+The canonical consumer owns six-role verification, historical replay and the
+fresh paired acceptance boundary. Governed orchestration and durable saves
+belong to `fuzzy1337.image_workflow`.
+
+See [Closed synthetic image workflow](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/IMAGE_WORKFLOW.md).
+
+::: fuzzy1337.image_evidence
+</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/site/content/ru/api/fuzzy1337.image_evidence.md</small><pre># Запись исходных результатов операции с образом {#fuzzy1337image_evidence}
+
+Внутренний модуль создаёт `ImageOperationCapture` из фактического результата
+операции с артефактом, подготовленного запроса, физического этапа обработки и
+наблюдавшегося интервала сбора. Независимый от объектов вызывающего кода
+контейнер схемы 1 включает исходные метаданные SDK схемы 2 и полное содержимое,
+которое ожидает `fuzzy1337.synthetic_images`. Метод `Provenance()` связывает
+каждый записанный поток и квитанцию с фактическими вызовом и выполнением этой
+операции.
+
+При создании проверяются типы исходных объектов и возрастание показаний часов.
+Сериализация сохраняет исходные факты и не хранит ссылок на изменяемые объекты
+вызывающего кода. Модуль не осматривает файловую систему, не проверяет записи,
+не выдаёт разрешений на выполнение, не интерпретирует материал и не изменяет
+или сохраняет модель. Проверка шести ролей материалов, воспроизведение прошлых
+наблюдений и приёмка новой пары операций относятся к `fuzzy1337.synthetic_images`.
+Ход операций по заданным правилам и запись в постоянное хранилище обеспечивает
+`fuzzy1337.image_workflow`. [Обработка синтетического образа](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/IMAGE_WORKFLOW.md)
+
+::: fuzzy1337.image_evidence
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_evidence.Detached</summary>
+<p><code>def Detached(value: object) -&gt; dict[str, object]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_evidence.py</small><pre>Serialize original SDK facts through their owner without retaining caller aliases.
+
+Args:
+    value: Typed original SDK payload or first-party capture document.
+
+Returns:
+    Detached canonical finite JSON object, without verification or authority.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_evidence.Detached.txt</small><pre>Сериализует исходные сведения средствами SDK, которому принадлежат данные. Ссылки на изменяемые объекты вызывающей стороны не сохраняются.
+
+Args:
+    value: Типизированная исходная нагрузка SDK или документ, записанный самим продуктом.
+
+Returns:
+    Самостоятельный канонический JSON-объект с конечными значениями. Сериализация сама по себе не подтверждает подлинность и не предоставляет полномочий.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_evidence.ImageOperationCapture</summary>
+<p><code>class ImageOperationCapture; public-fields: outcome: ArtifactExecutionOutcome; prepared: PreparedArtifact; stage: ArtifactStage; started_at: str; finished_at: str</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_evidence.py</small><pre>Original per-operation outcome/request/stage and actual observed collection window.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_evidence.ImageOperationCapture.txt</small><pre>Сохраняет фактический результат отдельной операции, исходный запрос, этап обработки и наблюдавшийся интервал сбора данных.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_evidence.ImageOperationCapture.Envelope</summary>
+<p><code>def Envelope(self) -&gt; dict[str, object]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_evidence.py</small><pre>Produce the exact schema-one envelope consumed by the canonical image interpreter.
+
+Returns:
+    Detached original schema-two SDK facts, complete payloads and collection readings.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_evidence.ImageOperationCapture.Envelope.txt</small><pre>Создаёт контейнер точной схемы 1, который принимает штатный интерпретатор материалов образа.
+
+Returns:
+    Независимая от исходных объектов копия сведений SDK схемы 2, полного содержимого записанных данных и показаний времени сбора.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_evidence.ImageOperationCapture.Provenance</summary>
+<p><code>def Provenance(self) -&gt; EvidenceProvenance</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_evidence.py</small><pre>Attribute captured streams/receipt to this operation&#x27;s actual invocation and execution.
+
+Returns:
+    Original owning-workspace/source facts; never authority or interpretation provenance.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_evidence.ImageOperationCapture.Provenance.txt</small><pre>Привязывает записанные потоки и квитанцию к фактическим вызову и выполнению данной операции.
+
+Returns:
+    Исходные сведения о рабочем пространстве и источнике. Они не дают разрешений и не описывают происхождение последующей интерпретации.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_evidence.ImageOperationCapture.__post_init__</summary>
+<p><code>def __post_init__(self) -&gt; None</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_evidence.py</small><pre>Require typed original SDK objects and increasing clock readings without I/O.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_evidence.ImageOperationCapture.__post_init__.txt</small><pre>Проверяет типы исходных объектов SDK и возрастание показаний часов без операций ввода-вывода.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_evidence.__doc__</summary>
+<p><code>module fuzzy1337.image_evidence</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_evidence.py</small><pre>Original image operation capture production; interpretation belongs to synthetic_images.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_evidence.__doc__.txt</small><pre>Формирует запись исходной операции с образом. Интерпретацию выполняет модуль synthetic_images.
+</pre></section>
+</div></details>
+</section>
+<section id="image_layer_view"><h2><code>fuzzy1337.image_layer_view</code></h2>
+<details open><summary>Предметная страница</summary>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>docs/site/content/en/api/fuzzy1337.image_layer_view.md</small><pre># Internal retained image file attribution
+
+`ViewRetainedImageFiles` reopens the caller-selected completion evidence in its
+current workspace. It then verifies layer digests and resolves the selected
+image-relative paths to visible file suppliers. The schema-one result preserves
+the original archive, config, ordered layers and file member coordinates. Each
+row refers to an input position and contains a verified supplier or a fixed
+unknown reason. The view accepts a relocated workspace and reads retained
+originals.
+
+::: fuzzy1337.image_layer_view
+</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/site/content/ru/api/fuzzy1337.image_layer_view.md</small><pre># Определение исходного слоя файла {#internal-retained-image-file-attribution}
+
+Внутренняя функция `ViewRetainedImageFiles` повторно открывает запись о
+завершении экспорта, выбранную вызывающей стороной в текущем рабочем
+пространстве. Она проверяет дайджесты слоёв и для каждого указанного пути
+относительно образа определяет, из какого слоя и элемента архива взят видимый
+файл. В результате схемы 1 сохраняются сведения об исходном архиве, конфигурации,
+порядке слоёв и положении файлов в архиве. Каждая строка соответствует позиции
+во входном списке. В ней указан подтверждённый источник файла либо одна из
+предусмотренных причин, по которой его установить нельзя. Проверка читает
+сохранённые оригиналы и работает также после переноса рабочего пространства.
+
+::: fuzzy1337.image_layer_view
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_layer_view.ViewRetainedImageFiles</summary>
+<p><code>def ViewRetainedImageFiles(workspaceRoot: Path, completionRecordReference: str, filePaths: tuple[str, ...] | list[str]) -&gt; dict[str, object]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_layer_view.py</small><pre>Resolve visible ordinary files to verified suppliers in one retained export.
+
+Args:
+    workspaceRoot: Existing or relocated workspace owning the selected original export.
+    completionRecordReference: Completion evidence ID returned by the original export.
+    filePaths: Ordered explicit image-relative POSIX paths, bounded to 4096 selections.
+
+Returns:
+    The original archive and config identities, ordered DiffIDs, and the supplier or
+    explicit unknown outcome for each input position.
+
+Raises:
+    ValueError: Selection bounds, original custody, layer structure, or saved basis differ.
+    OSError: The owning workspace cannot be opened.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_layer_view.ViewRetainedImageFiles.txt</small><pre>Определяет, какой слой и элемент архива предоставляют видимый обычный файл в выбранном сохранённом экспорте.
+
+Args:
+    workspaceRoot: Существующее или перенесённое рабочее пространство, которому принадлежит выбранный исходный экспорт.
+    completionRecordReference: Идентификатор записи о завершении, возвращённый первоначальным экспортом.
+    filePaths: Упорядоченные явно заданные пути POSIX относительно образа. Допустимо до 4096 позиций.
+
+Returns:
+    Идентификаторы исходного архива и конфигурации, упорядоченные DiffID и результат по каждой позиции входного списка. Для известного файла указывается источник, для неизвестного — явная причина.
+
+Raises:
+    ValueError: Нарушены ограничения выборки, не подтверждена история получения оригинала либо изменилась структура слоёв или исходный сохранённый снимок.
+    OSError: Не удалось открыть рабочее пространство, которому принадлежат данные.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_layer_view.__doc__</summary>
+<p><code>module fuzzy1337.image_layer_view</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_layer_view.py</small><pre>Read-only file attribution from an explicitly selected completed image export.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_layer_view.__doc__.txt</small><pre>Определяет происхождение файлов без записи по явно выбранному завершённому экспорту образа.
+</pre></section>
+</div></details>
+</section>
+<section id="image_package_layer_view"><h2><code>fuzzy1337.image_package_layer_view</code></h2>
+<details open><summary>Предметная страница</summary>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>docs/site/content/en/api/fuzzy1337.image_package_layer_view.md</small><pre># Internal retained image package attribution
+
+`ViewRetainedImagePackages` verifies the independently selected original
+export and native scan completion records. The records must agree on the
+explicit config image and full archive bytes. Each original SCAN package
+occurrence retains its report coordinates, canonical package and containment
+references, and separate file and package layer outcomes. The result records
+the current saved workspace/model pins and original evidence IDs. It can be
+replayed after relocation using the same selected originals.
+
+::: fuzzy1337.image_package_layer_view
+</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/site/content/ru/api/fuzzy1337.image_package_layer_view.md</small><pre># Определение исходных слоёв пакета и файла {#internal-retained-image-package-attribution}
+
+Внутренняя функция `ViewRetainedImagePackages` проверяет две независимо
+выбранные исходные записи о завершении — экспорта и сканирования штатным
+провайдером. Обе записи должны указывать на явно выбранную конфигурацию образа
+и совпадать по полному содержимому архива. Для каждого вхождения пакета в
+исходном отчёте SCAN сохраняются его позиция в отчёте, каноническая ссылка на
+пакет и ссылки на связи вложенности. Слой файла и слой пакета определяются
+отдельно. В результате зафиксированы идентификатор рабочего пространства, ревизии
+рабочего пространства и модели, SHA-256 снимка модели и идентификаторы исходных
+материалов. После переноса рабочего пространства проверку можно повторить
+на тех же оригиналах.
+
+::: fuzzy1337.image_package_layer_view
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_package_layer_view.FileAttribution</summary>
+<p><code>def FileAttribution(package: dict[str, object], layers: VerifiedImageLayers) -&gt; dict[str, object]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_package_layer_view.py</small><pre>Resolve a supported original FilePath without exposing it in the view.
+
+Args:
+    package: One original package occurrence with an optional source path.
+    layers: Verified image namespace with ordinary file suppliers.
+
+Returns:
+    Supplier coordinates or a fixed reason why the source path has no attribution.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_package_layer_view.FileAttribution.txt</small><pre>Определяет источник файла по исходному полю FilePath поддерживаемого вида. Сам путь в отчёт не включается.
+
+Args:
+    package: Одно исходное вхождение пакета, в котором может быть указан путь к файлу.
+    layers: Проверенное пространство имён образа со сведениями о происхождении обычных файлов.
+
+Returns:
+    Положение источника файла или предопределённая причина, по которой источник файла по этому пути не установлен.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_package_layer_view.PackageAttribution</summary>
+<p><code>def PackageAttribution(package: dict[str, object], ordinals: dict[str, list[int]], file: dict[str, object]) -&gt; dict[str, object]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_package_layer_view.py</small><pre>Require a unique original DiffID and agreement with any supported original path.
+
+Args:
+    package: One original package occurrence with optional layer claims.
+    ordinals: Verified DiffID positions, including repeats.
+    file: Separate archive supplier outcome for the occurrence&#x27;s exact original path.
+
+Returns:
+    Verified package layer coordinates or a fixed reason for unknown attribution.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_package_layer_view.PackageAttribution.txt</small><pre>Требует единственного подходящего исходного DiffID и согласованности с исходным путём, если для него поддерживается проверка.
+
+Args:
+    package: Одно исходное вхождение пакета, в котором могут быть указаны сведения о слое.
+    ordinals: Проверенные позиции DiffID в последовательности слоёв, включая повторы.
+    file: Независимый результат поиска элемента архива, предоставляющего файл по точному исходному пути этого вхождения.
+
+Returns:
+    Проверенные координаты слоя пакета или предопределённая причина, по которой этот слой установить нельзя.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_package_layer_view.PackageOccurrences</summary>
+<p><code>def PackageOccurrences(workspace: WorkspaceState, model: ModelState, imageReference: str, scan: NativeImageScanReplay, layers: VerifiedImageLayers) -&gt; list[dict[str, object]]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_package_layer_view.py</small><pre>Bind original report coordinates to exact retained canonical package membership.
+
+Args:
+    workspace: Frozen saved owner of the original acquisitions and package references.
+    model: Frozen saved basis retaining the original image and package provenance.
+    imageReference: Canonical reference of the explicitly selected config image.
+    scan: Verified original native completion with the admitted report and provenance.
+    layers: Verified ordered DiffIDs and visible ordinary file suppliers.
+
+Returns:
+    Bounded original occurrence rows in report order, including repeated package identities.
+
+Raises:
+    ValueError: Original ordered DiffIDs, canonical membership or occurrence bounds differ.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_package_layer_view.PackageOccurrences.txt</small><pre>Связывает позиции в оригинальном отчёте с подтверждёнными связями вложенности канонических пакетов в сохранённой модели.
+
+Args:
+    workspace: Зафиксированный снимок рабочего пространства, где хранятся исходные записи получения и ссылки на пакеты.
+    model: Зафиксированный сохранённый снимок модели со сведениями о происхождении образа и пакетов.
+    imageReference: Каноническая ссылка на явно выбранную конфигурацию образа.
+    scan: Проверенная запись о завершении штатного сканирования с принятым отчётом и сведениями о его происхождении.
+    layers: Проверенная последовательность DiffID и сведения о том, какие элементы слоёв предоставляют видимые обычные файлы.
+
+Returns:
+    Ограниченный по числу строк перечень исходных вхождений в порядке отчёта. Повторные вхождения одного пакета сохранены.
+
+Raises:
+    ValueError: Не совпали исходная последовательность DiffID или канонические связи вложенности либо нарушены ограничения на вхождения.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_package_layer_view.ViewRetainedImagePackages</summary>
+<p><code>def ViewRetainedImagePackages(workspaceRoot: Path, exportCompletionRecordReference: str, scanCompletionRecordReference: str, image: ImageIdentity) -&gt; dict[str, object]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_package_layer_view.py</small><pre>Verify both original completions and project one config image&#x27;s package occurrences.
+
+Args:
+    workspaceRoot: Existing or relocated workspace owning both selected completions.
+    exportCompletionRecordReference: Exact successful Docker-save completion evidence ID.
+    scanCompletionRecordReference: Exact admitted native Trivy completion evidence ID.
+    image: Explicit config identity that independently selects both originals.
+
+Returns:
+    The saved workspace/model basis, original evidence identities, ordered DiffIDs, and
+    separate file and package outcomes at original zero-based result and package indices.
+    A verified file carries its original layer and tar member coordinates. Unknown outcomes
+    carry fixed reasons. The projection is Internal and performs no writes or execution.
+
+Raises:
+    ValueError: Selected identities, originals, membership, layer structure or quotas fail,
+        or the saved workspace or model changed during verification.
+    EvidenceError: Required selected evidence is absent or corrupt.
+    OSError: Owning workspace state cannot be opened.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_package_layer_view.ViewRetainedImagePackages.txt</small><pre>Проверяет обе исходные записи о завершении и выбирает вхождения пакетов для одной конфигурации образа.
+
+Args:
+    workspaceRoot: Существующее или перенесённое рабочее пространство, которому принадлежат обе выбранные записи.
+    exportCompletionRecordReference: Точный идентификатор записи об успешном завершении экспорта Docker-save.
+    scanCompletionRecordReference: Точный идентификатор принятой записи о завершении штатного сканирования Trivy.
+    image: Явно указанная конфигурация образа, по которой можно независимо выбрать каждый из двух оригиналов.
+
+Returns:
+    Идентификатор рабочего пространства, ревизии рабочего пространства и модели, SHA-256 снимка модели, идентификаторы исходных материалов, упорядоченные DiffID и отдельные результаты для файла и пакета. Позиции результата и пакета соответствуют исходному отчёту и отсчитываются от нуля. Для подтверждённого файла указываются исходный слой и координаты элемента в tar. Для неизвестного исхода приводится одна из предопределённых причин. Представление имеет статус Internal. Чтение не выполняет программ и не записывает данные.
+
+Raises:
+    ValueError: Выбранные идентификаторы, оригиналы, состав пакетов, структура слоёв или лимиты не прошли проверку, либо за время проверки изменилась сохранённая модель или рабочее пространство.
+    EvidenceError: Обязательный выбранный материал отсутствует или повреждён.
+    OSError: Не удалось открыть состояние рабочего пространства, которому принадлежат данные.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_package_layer_view.__doc__</summary>
+<p><code>module fuzzy1337.image_package_layer_view</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_package_layer_view.py</small><pre>Internal read-only package and file attribution across two original image completions.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_package_layer_view.__doc__.txt</small><pre>Внутреннее определение происхождения файлов и пакетов по двум исходным записям о завершении операций с образом. Работает только на чтение.
+</pre></section>
+</div></details>
+</section>
+<section id="image_sbom_view"><h2><code>fuzzy1337.image_sbom_view</code></h2>
+<details open><summary>Предметная страница</summary>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>docs/site/content/en/api/fuzzy1337.image_sbom_view.md</small><pre># fuzzy1337.image_sbom_view
+
+This Internal command implementation projects one explicitly selected image from
+an evidence-verified saved workspace. `ImageSbomView`, `RunImageSbomView` and
+`MAX_IMAGE_SBOM_VIEW_BYTES` are implementation details, not supported Python SDK
+extension contracts. Use the installed `1337 sbom image` product interface.
+
+The view pins the saved model revision and snapshot digest. It follows original
+package containment and reports only explicit configured Docker image-use links.
+Config and manifest digest kinds remain distinct even for equal checksum bytes.
+Original source custody, source-specific byte limits and the existing report
+owner are verified before output. The command performs no tool invocation,
+network request, evidence write or model/workspace Save.
+
+Returned package and relation references preserve original attribution. Missing
+inventory and runtime reachability remain unknown; license facts establish no
+compliance result. Output is bounded to one MiB, changed saved bases refuse, and
+retained original corruption prevents a successful view. See
+[Owned SBOM commands](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_IMPORT.md).
+
+Each containment edge requires exact selected-image provenance. Original SPDX
+relationship claims restrict only their own provenance context; a separate
+selected context remains eligible. Unclaimed foreign-only edges cannot transfer
+inventory through a shared canonical package.
+
+An explicit `--license-policy ID` adds a bounded original-SPDX-graph assertion
+projection. `ImageLicensePolicyView` reparses the exact retained acquisition,
+source context and aliases before matching declared and concluded roles
+independently. For retained CycloneDX 1.6 and 1.7 sources, the command also
+reports a separate result for each license occurrence in `cyclonedx_sources`.
+CycloneDX 1.5 supports inventory only. The view returns original observation/source references and the caller
+policy digest, with unknown source states and no package/image compliance
+verdict. Default output remains unchanged. The additional source/assertion bounds
+and unchanged output limit refuse the complete query when exceeded.
+
+::: fuzzy1337.image_sbom_view
+</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/site/content/ru/api/fuzzy1337.image_sbom_view.md</small><pre># Просмотр состава сохранённого образа {#fuzzy1337image_sbom_view}
+
+Для просмотра одного образа используйте установленную команду `1337 sbom image`.
+Она читает сохранённое рабочее пространство после проверки исходных материалов.
+`ImageSbomView`, `RunImageSbomView` и `MAX_IMAGE_SBOM_VIEW_BYTES` — внутренние
+детали реализации. Публичный Python SDK не предоставляет их как точки расширения.
+
+Команда фиксирует ревизию сохранённой модели и дайджест снимка. В выборку входят
+исходные связи вложенности пакетов и явно заданные в конфигурации Docker связи
+использования образа. Дайджесты конфигурации и манифеста различаются по виду
+даже при равных байтах контрольной суммы. Перед выводом проверяются записи о
+получении оригиналов, ограничения размера каждого источника и сохранённый
+снимок штатными средствами формирования отчёта. Команда не запускает внешних
+инструментов, не отправляет сетевых запросов и не записывает материалы, модель
+или рабочее пространство.
+
+Ссылки на пакеты и связи сохраняют своё происхождение. Пробелы в инвентаризации
+и достижимость при выполнении остаются неизвестными. Сведения о лицензиях сами
+по себе не устанавливают соответствие требованиям. Вывод ограничен одним МиБ.
+Изменение исходной ревизии или повреждение сохранённого оригинала приводит к
+отказу. [Команды для сохранённых SBOM](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_IMPORT.md)
+
+Для каждого ребра вложенности требуется подтверждение происхождения именно
+от выбранного образа. Утверждение SPDX о связи ограничивает выбор внутри
+собственного контекста происхождения. Другой подтверждённый контекст выбранного
+образа остаётся допустимым. Общий канонический пакет не позволяет перенести в
+состав образа чужую связь, если её не подтвердил источник этого образа.
+
+Параметр `--license-policy ID` добавляет ограниченную выборку из утверждений
+исходного графа SPDX. `ImageLicensePolicyView` повторно разбирает оригинал из
+точной записи о получении, контекст источника и локальные имена. Роли declared
+и concluded проверяются независимо. Для сохранённых источников CycloneDX 1.6 и
+1.7 команда добавляет в `cyclonedx_sources` отдельный результат для каждого
+лицензионного вхождения. Для CycloneDX 1.5 доступна только инвентаризация.
+В результат входят ссылки на исходные наблюдения и материалы, дайджест
+политики вызывающей стороны и явно отмеченные неизвестные состояния. Общего вывода о соответствии пакета или образа нет.
+Без параметра набор полей прежний. Превышение любого лимита по источникам,
+утверждениям или объёму вывода отклоняет весь запрос.
+
+::: fuzzy1337.image_sbom_view
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_sbom_view.CycloneDxPolicySources</summary>
+<p><code>def CycloneDxPolicySources(model: ModelState, image: ImageIdentity, workspace: WorkspaceState, root: Path, policy: LicensePolicy) -&gt; list[dict[str, object]]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_sbom_view.py</small><pre>Evaluate original owned CycloneDX sources against the exact saved image inventory.
+
+Args:
+    model: Existing evidence-verified model basis selected by the image command.
+    image: Exact selected digest and kind from the current image view.
+    workspace: Existing saved workspace acknowledging source and object references.
+    root: Physical owning workspace path, including a relocated workspace.
+    policy: Explicit caller-authored license expression policy.
+
+Returns:
+    Original source and component occurrences with separate role and policy decisions.
+
+Raises:
+    SbomFailure: Saved inventory membership, source references or projection quotas differ.
+    ValueError: Original source profile or custody cannot be verified.
+    EvidenceError: The original manifest or content bytes fail integrity verification.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_sbom_view.CycloneDxPolicySources.txt</small><pre>Проверяет полученные продуктом оригиналы CycloneDX по политике в привязке к точному сохранённому составу образа.
+
+Args:
+    model: Снимок существующей модели, выбранный командой просмотра образа после проверки исходных материалов.
+    image: Точное значение и вид дайджеста из текущего представления образа.
+    workspace: Сохранённое рабочее пространство, в котором подтверждены ссылки на источники и объекты.
+    root: Физический путь к рабочему пространству, которому принадлежат данные, в том числе после переноса.
+    policy: Явно заданная вызывающей стороной политика для лицензионных выражений.
+
+Returns:
+    Сведения об оригинальных источниках и вхождениях компонентов. Для каждого отдельно указаны роль и результат проверки по политике.
+
+Raises:
+    SbomFailure: Состав сохранённой инвентаризации или ссылки на источник не совпали либо не соблюдены лимиты выборки.
+    ValueError: Проверка профиля исходного документа или записи о его получении не прошла.
+    EvidenceError: Нарушена целостность исходного манифеста или байтов содержимого.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_sbom_view.ImageLicensePolicyView</summary>
+<p><code>def ImageLicensePolicyView(model: ModelState, image: ImageIdentity, packages: Sequence[str], workspace: WorkspaceState, root: Path, policy: LicensePolicy) -&gt; dict[str, object]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_sbom_view.py</small><pre>Reparse exact original owned SPDX graph assertions before matching their license roles.
+
+Args:
+    model: Evidence-verified saved model selected by the read-only image command.
+    image: Exact selected config/manifest identity, never an equal-byte digest alias.
+    packages: Original containment-selected package references from that same image view.
+    workspace: Exact saved owner retaining the original acquisition manifest IDs.
+    root: Existing physical owning workspace path selected by the command.
+    policy: Explicit caller-authored bounded policy; unconfigured atoms remain unknown.
+
+Returns:
+    Separate declared/concluded assertion decisions with original observation/source references
+    and a reproducible policy digest. No package, image or compliance verdict is aggregated.
+
+Raises:
+    SbomFailure: Original custody, exact interpretation equality or projection quotas fail.
+    ValueError: Original source context or profile cannot be revalidated.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_sbom_view.ImageLicensePolicyView.txt</small><pre>Заново разбирает утверждения из полученного и сохранённого продуктом оригинала графа SPDX, затем проверяет сведения для каждой лицензионной роли.
+
+Args:
+    model: Сохранённая модель, выбранная командой просмотра образа после проверки материалов.
+    image: Точный выбранный идентификатор конфигурации или манифеста. Совпадения байтов с дайджестом другого вида недостаточно.
+    packages: Исходные ссылки на пакеты, выбранные по связям вложенности в этом же представлении образа.
+    workspace: Сохранённое рабочее пространство, содержащее идентификаторы исходных манифестов получения.
+    root: Выбранный командой физический путь к существующему рабочему пространству, которому принадлежат данные.
+    policy: Явная политика вызывающей стороны с ограничениями размера. Элементы выражений, для которых нет правил, остаются неизвестными.
+
+Returns:
+    Отдельные решения по утверждениям с ролями declared и concluded, ссылки на исходные наблюдения и материалы, воспроизводимый дайджест политики. Общий вывод по пакету, образу или соблюдению требований не формируется.
+
+Raises:
+    SbomFailure: Не удалось подтвердить получение оригинала или точное совпадение его интерпретации, либо превышены лимиты выборки.
+    ValueError: Не удалось повторно проверить исходный контекст или профиль.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_sbom_view.ImageSbomView</summary>
+<p><code>def ImageSbomView(model: ModelState, image: ImageIdentity) -&gt; dict[str, object]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_sbom_view.py</small><pre>Select saved containment and Docker associations for exactly one immutable image.
+
+Args:
+    model: Owner-read, evidence-verified canonical snapshot.
+    image: Explicit config or manifest identity; equal bytes never merge their meanings.
+
+Returns:
+    Sorted original references, without creating transitive edges or runtime assessments.
+
+Raises:
+    SbomFailure: The selected identity is absent or contradicts its image fields.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_sbom_view.ImageSbomView.txt</small><pre>Выбирает сохранённые связи вложенности и связи Docker для одного точно указанного неизменяемого образа.
+
+Args:
+    model: Канонический снимок, прочитанный штатным владельцем данных после проверки исходных материалов.
+    image: Явная идентификация конфигурации либо манифеста. При одинаковых байтах дайджеста виды объектов остаются различными.
+
+Returns:
+    Отсортированные исходные ссылки. Транзитивные связи и оценки состояния при выполнении не создаются.
+
+Raises:
+    SbomFailure: Выбранный идентификатор отсутствует или противоречит полям образа.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_sbom_view.RecheckImageLicenseManifests</summary>
+<p><code>def RecheckImageLicenseManifests(store: SbomEvidenceStore, licenseView: dict[str, object]) -&gt; None</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_sbom_view.py</small><pre>Verify the exact contributing acquisition manifests before publication.
+
+Args:
+    store: The existing image workspace&#x27;s evidence owner.
+    licenseView: The completed policy projection with its original acquisition identities.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_sbom_view.RecheckImageLicenseManifests.txt</small><pre>Повторно проверяет перед выдачей результата точные манифесты тех операций получения, которые вошли в выборку.
+
+Args:
+    store: Штатное хранилище материалов текущего рабочего пространства образа.
+    licenseView: Завершённая выборка по политике с идентификаторами исходных операций получения.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_sbom_view.RunImageSbomView</summary>
+<p><code>def RunImageSbomView(arguments: Sequence[str], output: TextIO, *, json_output: bool) -&gt; int</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_sbom_view.py</small><pre>Verify the saved owners and original evidence before exposing one bounded image view.
+
+Args:
+    arguments: Explicit workspace, immutable digest and digest kind selections.
+    output: Caller-owned terminal destination; no original bytes or paths are emitted.
+    json_output: Emit the Internal schema-one result instead of a concise human view.
+
+Returns:
+    Zero for a verified view, two for invalid configuration, four for refused saved state,
+    or 130 for interruption. No persistence operation is performed.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_sbom_view.RunImageSbomView.txt</small><pre>Проверяет сохранённые данные штатными средствами и сверяет с оригиналами перед выводом ограниченного по объёму отчёта об одном образе.
+
+Args:
+    arguments: Явно указанные рабочее пространство, неизменяемый дайджест и его вид.
+    output: Назначение терминального вывода, заданное вызывающей стороной. Исходные байты и пути не выводятся.
+    json_output: Выводить результат внутренней схемы 1 в JSON. По умолчанию используется краткий текст для оператора.
+
+Returns:
+    Код 0 при успешной проверке, 2 при недопустимой конфигурации, 4 при отказе по сохранённому состоянию, 130 при прерывании. Запись в хранилище не выполняется.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.image_sbom_view.__doc__</summary>
+<p><code>module fuzzy1337.image_sbom_view</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/image_sbom_view.py</small><pre>Internal read-only image inventory and explicitly configured Docker use projection.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.image_sbom_view.__doc__.txt</small><pre>Внутренний просмотр состава образа и явно заданных в конфигурации связей использования образа Docker. Данные читаются без записи.
+</pre></section>
+</div></details>
+</section>
+<section id="sbom_commands"><h2><code>fuzzy1337.sbom_commands</code></h2>
+<details open><summary>Предметная страница</summary>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>docs/site/content/en/api/fuzzy1337.sbom_commands.md</small><pre># fuzzy1337.sbom_commands
+
+The installed CLI and interactive shell expose Experimental contract-version-one
+`sbom import spdx-graph`, `sbom import cyclonedx-1.5`, `sbom import cyclonedx`,
+`sbom import cyclonedx-1.7`, and the read-only `sbom image` view. This module
+is their Internal implementation. All classes,
+functions, methods and helpers, including `SbomParser`, `RunSbomCommands`,
+`SbomFailure`, `SbomArgumentParser`, `SbomEvidenceStore`, `SbomPath`,
+`ReadOwnedSbom`, `CheckBases`, `CheckKnownSbomSources`, `SourceFact`,
+`ApplySourceFact` and `ReferenceProposal`, remain Internal. Their importability
+does not establish a supported Python SDK or extension interface.
+
+Import requires an existing workspace/model and workspace-local offline scope,
+an explicit run reference, image SHA-256 digest and `config`/`manifest` digest
+kind, and current model/workspace revision bases. Digest kind is never inferred
+from checksum equality, an archive or source bytes. The unchanged
+`ApplyVerifiedSpdxGraph` or `ApplyVerifiedCycloneDx` SDK creates the image and
+canonical package linkage according to the explicitly selected source profile.
+Scope attributes offline evidence and grants no collection or execution authority.
+
+File mode requires explicit `--file`, `--owner`, `--read-consent-reference`,
+`--source-id` and `--source-version`; optional `--provider-version` is declared
+metadata, not an observed tool invocation. Both revision bases, current scope
+and workspace object references validate before selected bytes are read. One
+regular single-link original file is bounded to four MiB before reading, with
+non-following path and parent checks and owned descriptor closure. Full same-path
+and same-handle physical identities remain stable. Existing Windows ctime
+tolerance applies only across path/handle views, preserving same-view checks.
+Original bytes remain complete unredacted evidence; choose owned non-secret
+exports suitable for retention.
+
+CycloneDX file mode additionally requires a lowercase `--expected-sha256` of
+the complete original file. Its pin grammar validates before source reads, and
+its digest must match before evidence publication. Each CycloneDX command selects
+an explicit inventory profile. The profile-tagged original read fact records the
+actual product operation. Repeated scalar flags and option abbreviations are
+refused.
+
+Retained mode requires `--evidence` naming the exact original acquisition
+manifest, independently bound to a known `sbom-import-source` custody observation.
+Original source/version/provider/time, image digest/kind, run, scope and read
+descriptions remain unchanged. Content SHA-256 is distinct from manifest identity;
+same-byte different acquisitions and changed context cannot borrow original
+custody. File-mode overrides and unknown SDK raw-only acquisitions fail before
+selected raw reads. A different image kind needs its own original file acquisition.
+CycloneDX replay also refuses a replacement source hash. Workspace references or
+already normalized SDK objects cannot substitute missing product read custody.
+
+Before generic owning evidence reads in either import mode or the saved image
+view, `CheckKnownSbomSources`
+preflights every known original SBOM blob&#x27;s four-MiB ceiling and physical size.
+All same-SHA or same-locator aliases in workspace/model references and original
+manifests retain the original role, media type and size. Known custody originals
+present only in the model remain independently verified after a prior workspace
+save failed. Older originals retain their own source/provider/scope context and
+their scopes validate through the existing owner. Unrelated larger non-SBOM
+evidence keeps its own existing generic owner budgets. Its optional incoming
+reference is absent only for a saved-state view; all known original custody is
+still checked before the unchanged report owner verifies the saved snapshot.
+
+The unchanged graph transition and original custody observation compose one
+in-memory model revision, followed by the existing model CAS and independent
+workspace CAS owners. Nested containment, direct/inverse source coordinates,
+shared aliases, inert license facts, prior findings and operator triage survive.
+Dependency claims remain UNKNOWN for runtime reachability without separate
+verified assessments; license metadata asserts no compliance result. Exact known
+original replay is a byte-preserving no-op, including after workspace relocation.
+
+The Internal schema-one terminal summary separates `acquisition_commit`,
+`model_commit` and `workspace_commit`: `not-attempted`, `unknown`, `confirmed` or
+explicit CAS refusal `not-committed`. Lost acknowledgement remains unknown even
+when bytes were saved, and later failure preserves prior confirmed owners.
+There is no cross-store atomicity or rollback claim. Exit `0` requires confirmed
+completion, `2` means invalid configuration, `4` means source/integrity/
+normalization/storage failure or uncertainty, and `130` means interruption.
+Diagnostics exclude selected paths and original contents; static help reads no
+local state. Shell history protects the command arguments before dispatch.
+
+This product adds no scanner execution, archive extraction, daemon or registry
+access, remote retrieval, native grant, implicit read consent, inferred score or
+Core/SDK schema change. The existing flat SPDX and graph SDK contracts remain
+unchanged.
+
+The read-only image route accepts an optional explicit `--license-policy ID`
+with repeated `--allow-license`/`--deny-license` atoms. Policy output keeps
+original owned SPDX graph assertions and CycloneDX 1.6 and 1.7 license
+occurrences separate and preserves their source and image attribution. It
+reports each occurrence&#x27;s policy outcome independently. CycloneDX 1.5 is
+an inventory profile. Invalid policy is refused before saved owners are read.
+
+See [Owned SPDX graph import](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_IMPORT.md)
+and [ADR 0082](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0082-owned-offline-spdx-graph-import.md).
+The separate [owned CycloneDX import](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_CYCLONEDX_IMPORT.md)
+is defined by [ADR 0154](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0154-owned-offline-cyclonedx-import.md).
+
+::: fuzzy1337.sbom_commands
+</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/site/content/ru/api/fuzzy1337.sbom_commands.md</small><pre># Импорт локального SBOM и просмотр состава образа {#fuzzy1337sbom_commands}
+
+В установленном CLI и интерактивной оболочке доступны экспериментальные
+команды контракта версии 1 — `sbom import spdx-graph`, `sbom import cyclonedx-1.5`,
+`sbom import cyclonedx`, `sbom import cyclonedx-1.7` и команда чтения
+`sbom image`. Этот модуль имеет статус Internal. Его классы, методы и функции,
+включая `SbomParser`, `RunSbomCommands`, `SbomFailure`, `SbomArgumentParser`,
+`SbomEvidenceStore`, `SbomPath`, `ReadOwnedSbom`, `CheckBases`,
+`CheckKnownSbomSources`, `SourceFact`, `ApplySourceFact` и `ReferenceProposal`,
+не образуют публичного SDK для Python или интерфейса расширения.
+
+## Какие данные нужны для импорта {#import-inputs}
+
+Укажите существующие модель и рабочее пространство, его локальную область для
+ранее полученных данных, ссылку на запуск, SHA-256 образа, вид дайджеста
+(`config` или `manifest`) и текущие ревизии модели и рабочего пространства.
+По контрольной сумме, архиву или байтам источника вид дайджеста определить
+нельзя. В зависимости от явно выбранного профиля `ApplyVerifiedSpdxGraph` или
+`ApplyVerifiedCycloneDx` создаёт объект образа и связывает с ним канонические
+пакеты. Область определяет происхождение локального материала и сама по себе
+не разрешает сбор или выполнение.
+
+Для первого чтения файла нужны `--file`, `--owner`, `--read-consent-reference`,
+`--source-id` и `--source-version`. Необязательный `--provider-version` фиксирует
+заявленную версию поставщика данных. Вызов инструмента при этом не наблюдается.
+До чтения байтов проверяются обе ревизии, текущая область и ссылки на объекты
+рабочего пространства. Принимается один обычный файл с одной жёсткой ссылкой
+размером до четырёх МиБ. Проверяются сам путь и родительские каталоги без
+перехода по ссылкам. Открытый дескриптор закрывается после чтения. При
+повторных проверках файла по пути и по дескриптору его физические признаки
+должны сохраняться. В Windows допуск для ctime применяется только при сравнении
+данных, полученных разными способами. Сравнения по одному и тому же пути или
+дескриптору остаются строгими. Оригинал сохраняется целиком, без удаления
+чувствительных полей. Выбирайте принадлежащий вам экспорт, пригодный для
+хранения и не содержащий секретов.
+
+Команды импорта CycloneDX требуют также `--expected-sha256` полного исходного
+файла в нижнем регистре. Формат проверяется до чтения, совпадение — до записи
+материала. Каждая команда выбирает конкретный профиль инвентаризации. В записи
+о фактическом чтении указываются этот профиль и выполненная операция продукта.
+Сокращённые имена параметров и повторение скалярных флагов отклоняются.
+
+## Как прочитать уже полученный оригинал {#retained-source}
+
+Через `--evidence` передайте идентификатор точного исходного манифеста получения.
+Требуется независимо подтверждённая связь манифеста с известным наблюдением
+`sbom-import-source`. Сохраняются исходные источник и его версия, поставщик
+данных, время, дайджест образа и его вид, запуск, область и описание чтения.
+SHA-256 содержимого и идентификатор манифеста имеют разный смысл. Две операции
+получения одинаковых байтов не взаимозаменяемы. При изменении контекста исходная
+запись тоже не подходит. Параметры файлового режима и материалы SDK, для
+которых известны только байты, отклоняются до чтения. Для другого вида дайджеста
+образа нужно отдельное исходное чтение из файла. При воспроизведении CycloneDX
+нельзя подменить хеш источника. Ссылки рабочего пространства и нормализованные
+объекты SDK не заменяют отсутствующую запись продукта о чтении.
+
+В обоих режимах импорта и при просмотре образа `CheckKnownSbomSources`
+проверяет физический размер каждого известного оригинала SBOM и предел четыре
+МиБ до общего чтения материалов из хранилища. В манифестах и ссылках рабочего
+пространства или модели все записи с тем же SHA либо местоположением содержимого
+должны совпадать с оригиналом по роли, типу содержимого и размеру. Если запись
+рабочего пространства прежде завершилась ошибкой и оригинал известен только
+модели, он также проходит независимую проверку. У прежних оригиналов сохраняются
+свои источник, поставщик данных и область. Действительность области проверяет
+её штатный владелец. Для более крупных материалов других типов действуют их
+собственные лимиты. Только при просмотре сохранённого состояния входной ссылки
+может не быть. Все известные записи о получении всё равно проверяются до
+проверки снимка штатными средствами формирования отчёта.
+
+## Результаты и повторение {#results-and-replay}
+
+Изменения графа и наблюдение об исходном чтении составляют одну ревизию модели
+в памяти. Сначала сохраняется модель, затем независимо сохраняется рабочее
+пространство. Каждый владелец данных сверяет ожидаемую ревизию (CAS).
+Вложенность пакетов, прямые и обратные координаты исходных связей, общие имена,
+сведения о лицензиях, прежние находки и решения оператора сохраняются. Без
+отдельной подтверждённой оценки достижимость зависимости при выполнении имеет
+значение UNKNOWN. Метаданные лицензии не устанавливают соответствие требованиям.
+Точное повторение известного чтения сохраняет байты без изменений, в том числе
+после переноса рабочего пространства.
+
+Итоговая запись внутренней схемы 1 содержит отдельные поля
+`acquisition_commit`, `model_commit` и `workspace_commit`. Возможные состояния —
+`not-attempted`, `unknown`, `confirmed` и `not-committed` при явном отказе CAS.
+При потере подтверждения исход остаётся неизвестным, даже если байты записаны.
+Позднейший сбой сохраняет уже подтверждённые записи. Общей транзакции или
+отката между хранилищами нет. Код выхода `0` означает подтверждённое завершение,
+`2` — недопустимую конфигурацию, `4` — отказ по источнику, целостности,
+нормализации, хранению либо неопределённый результат, `130` — прерывание.
+Диагностика не выводит выбранные пути и содержимое. Статическая справка не
+читает локальное состояние. Интерактивная оболочка защищает аргументы от записи
+в историю до передачи команды обработчику.
+
+Импорт не запускает сканер, не распаковывает архив, не обращается к демону или
+реестру, не загружает данные из сети и не выдаёт разрешения на штатный запуск
+или подразумеваемого согласия на чтение. Он не вычисляет оценку по косвенным
+признакам. Схемы Core и SDK, контракты плоского и графового импорта SPDX прежние.
+
+## Лицензионная политика при просмотре {#image-license-policy}
+
+Для `sbom image` можно явно указать `--license-policy ID` и повторяемые
+`--allow-license` и `--deny-license` для отдельных элементов политики. Исходные
+утверждения графа SPDX и вхождения лицензий CycloneDX 1.6 и 1.7 сохраняют
+отдельные привязки к источнику и образу. Каждое вхождение получает свой
+результат проверки. CycloneDX 1.5 поддерживает инвентаризацию. Ошибочная
+политика отклоняется до чтения сохранённых данных.
+
+[Импорт графа SPDX](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_IMPORT.md) ·
+[ADR 0082](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0082-owned-offline-spdx-graph-import.md) ·
+[Импорт CycloneDX](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_CYCLONEDX_IMPORT.md) ·
+[ADR 0154](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0154-owned-offline-cyclonedx-import.md)
+
+::: fuzzy1337.sbom_commands
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.ApplySourceFact</summary>
+<p><code>def ApplySourceFact(state: ModelState, delta: ModelDelta, fact: Observation) -&gt; tuple[ModelState, ModelDelta]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Fold custody into the SDK&#x27;s one in-memory revision while preserving exact no-op replay.
+
+Args:
+    state: Unchanged SDK proposal with prior graph, finding and operator facts retained.
+    delta: SDK aggregate transition from the original explicit model basis.
+    fact: Exact immutable original-manifest custody observation.
+
+Returns:
+    One combined proposal and delta, without storage or a second model revision.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.ApplySourceFact.txt</small><pre>Добавляет сведения о получении оригинала в ту же ревизию, которую SDK построил в памяти. Точное воспроизведение оставляет модель без изменений.
+
+Args:
+    state: Подготовленный SDK вариант модели, в котором сохранены прежний граф, находки и решения оператора.
+    delta: Совокупные изменения SDK относительно явно выбранного исходного снимка модели.
+    fact: Точное неизменяемое наблюдение о получении материала с привязкой к исходному манифесту.
+
+Returns:
+    Совмещённый вариант модели и набор изменений. Дополнительная ревизия модели не создаётся, запись в хранилище не производится.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.CheckBases</summary>
+<p><code>def CheckBases(root: Path, workspace: WorkspaceState, model: ModelState, scope: ScopeSnapshot) -&gt; None</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Refuse observed owner changes without claiming atomic isolation across separate stores.
+
+Args:
+    root: Existing physical owning workspace.
+    workspace: Explicit selected or confirmed saved workspace snapshot.
+    model: Explicit selected or confirmed saved model snapshot.
+    scope: Existing workspace-local attribution snapshot, never an execution grant.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.CheckBases.txt</small><pre>Отклоняет операцию, если наблюдаемое состояние одного из владельцев данных изменилось. Проверка не обеспечивает атомарную изоляцию независимых хранилищ.
+
+Args:
+    root: Корень существующего рабочего пространства, в котором хранятся данные.
+    workspace: Явно выбранный снимок рабочего пространства или снимок с подтверждённым сохранением.
+    model: Явно выбранный снимок модели или снимок с подтверждённым сохранением.
+    scope: Существующий локальный снимок области для привязки происхождения. Он не даёт разрешения на выполнение.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.CheckKnownSbomSources</summary>
+<p><code>def CheckKnownSbomSources(store: SbomEvidenceStore, reference: EvidenceReference | None, workspace: WorkspaceState, model: ModelState) -&gt; None</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Guard every known original SBOM blob and all aliases before generic raw verification.
+
+Args:
+    store: Existing owning evidence metadata reader, not a retrieval mechanism.
+    reference: Exact incoming original SBOM reference, or None for a saved-state view.
+    workspace: Current selected workspace metadata before any generic owning raw read.
+    model: Complete current model including old originals in their own attribution contexts.
+
+Raises:
+    SbomFailure: An original SBOM exceeds its ceiling or any same-blob alias changes metadata.
+    EvidenceError: Original manifest metadata or physical owning paths cannot verify.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.CheckKnownSbomSources.txt</small><pre>Проверяет каждый известный исходный объект SBOM и все ссылки на те же байты перед общей проверкой содержимого.
+
+Args:
+    store: Существующее хранилище, читающее метаданные материалов. Загрузка из внешних источников не выполняется.
+    reference: Точная входная ссылка на оригинал SBOM или None при просмотре сохранённого состояния.
+    workspace: Выбранные метаданные текущего рабочего пространства до общего чтения исходных байтов.
+    model: Полная текущая модель, включая прежние оригиналы и соответствующие им обстоятельства получения.
+
+Raises:
+    SbomFailure: Оригинал SBOM превышает лимит или одна из ссылок на те же байты указывает другие метаданные.
+    EvidenceError: Не удалось подтвердить метаданные исходного манифеста или физические пути хранилища.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.ReadOwnedSbom</summary>
+<p><code>def ReadOwnedSbom(path: Path, consent: ArtifactReadConsent, clock: Callable[[], datetime]) -&gt; tuple[bytes, str, str]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Read one explicit consented regular file under the unchanged four-MiB SDK ceiling.
+
+Args:
+    path: Original owned file selected explicitly, never an archive extraction or remote URL.
+    consent: Exact descriptive actor/read-record references, not a scan or execution grant.
+    clock: Owning observation clock immediately around the actual bounded read.
+
+Returns:
+    Original unmodified bytes and actual local-read timestamps after stable identity checks.
+
+Raises:
+    SbomFailure: Consent, type, single-link ownership, byte limit or identity is refused.
+    OSError: The selected original file or descriptor cannot be read or inspected.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.ReadOwnedSbom.txt</small><pre>Читает один явно выбранный обычный файл по оформленному согласию. Действует ограничение SDK в четыре МиБ.
+
+Args:
+    path: Выбранный оригинал, принадлежащий оператору. Извлечение из архива и удалённые URL не поддерживаются.
+    consent: Точные ссылки на исполнителя и запись согласия на чтение. Полномочий на сканирование или выполнение они не дают.
+    clock: Часы наблюдения. Показания снимаются непосредственно до и после фактического чтения с ограничением размера.
+
+Returns:
+    Неизменённые исходные байты и фактические отметки времени локального чтения после проверки, что идентичность файла сохранилась.
+
+Raises:
+    SbomFailure: Не прошли проверку согласие, тип файла, условие одной жёсткой ссылки, размер или идентичность файла.
+    OSError: Не удалось осмотреть или прочитать выбранный оригинал либо его дескриптор.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.ReferenceProposal</summary>
+<p><code>def ReferenceProposal(workspace: WorkspaceState, model: ModelState, record: EvidenceRecord, scope: ScopeSnapshot) -&gt; WorkspaceState</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Retain old references and the original imported source through the workspace CAS owner.
+
+Args:
+    workspace: Original workspace basis at its independent expected revision.
+    model: Exact successfully saved canonical model.
+    record: Independently pinned immutable original SBOM acquisition.
+    scope: Existing local attribution scope, never live execution permission.
+
+Returns:
+    Workspace proposal retaining original evidence and all canonical object references.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.ReferenceProposal.txt</small><pre>Готовит ссылки для сохранения через CAS рабочего пространства, сохраняя старые ссылки и вновь импортированный оригинал.
+
+Args:
+    workspace: Исходный снимок рабочего пространства с собственной ожидаемой ревизией.
+    model: Точная каноническая модель, сохранение которой подтверждено.
+    record: Независимо зафиксированная неизменяемая запись получения оригинала SBOM.
+    scope: Существующая локальная область привязки происхождения. Разрешение на выполнение отдельно.
+
+Returns:
+    Предлагаемое состояние рабочего пространства со ссылками на оригинал и все канонические объекты.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.RunSbomCommands</summary>
+<p><code>def RunSbomCommands(arguments: Sequence[str], output: TextIO, *, json_output: bool=False, clock: Callable[[], datetime]=UtcNow) -&gt; int</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Dispatch saved viewing or bounded original inventory acquisition and independent CAS saves.
+
+Args:
+    arguments: Explicit source, image semantics, offline scope/run and both revision bases.
+    output: Caller-owned terminal stream excluding original bytes and selected paths.
+    json_output: Emit one Internal schema-one outcome with independent acknowledgements.
+    clock: Local-read observation clock; retained original replay never calls it.
+
+Returns:
+    Zero after confirmed import, two for configuration refusal, four for integrity/storage
+    failure or unknown acknowledgement, and 130 for interruption. No rollback or atomic
+    cross-store transaction is claimed when one owner has already committed.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.RunSbomCommands.txt</small><pre>Выбирает просмотр сохранённых данных либо получение ограниченного по размеру оригинала и независимые операции сохранения с проверкой ревизий (CAS).
+
+Args:
+    arguments: Явно заданные источник, вид дайджеста образа, локальная область и запуск, ожидаемые ревизии обоих хранилищ.
+    output: Поток вывода вызывающей стороны. Исходные байты и выбранные пути в него не включаются.
+    json_output: Выводить итог внутренней схемы 1 с отдельными подтверждениями операций.
+    clock: Часы наблюдения за локальным чтением. При воспроизведении сохранённого оригинала не вызываются.
+
+Returns:
+    Код 0 после подтверждённого импорта, 2 при ошибке конфигурации, 4 при нарушении целостности, ошибке хранения или неизвестном подтверждении, 130 при прерывании. Общей транзакции между хранилищами нет. Успешная запись одного владельца не откатывается.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.SbomArgumentParser</summary>
+<p><code>class SbomArgumentParser(argparse.ArgumentParser); public-fields: error = Error</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Keep argparse grammar while excluding untrusted values from diagnostics.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomArgumentParser.txt</small><pre>Сохраняет грамматику argparse и исключает непроверенные значения из диагностических сообщений.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.SbomArgumentParser.Error</summary>
+<p><code>def Error(self, message: str) -&gt; Never</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Fail with a fixed category instead of the unretained framework diagnostic.
+
+Args:
+    message: Framework diagnostic which may contain rejected input values.
+
+Returns:
+    Never returns; invalid explicit arguments become configuration refusal.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomArgumentParser.Error.txt</small><pre>Завершает разбор с заданной категорией ошибки. Исходная диагностика argparse не сохраняется.
+
+Args:
+    message: Сообщение argparse, которое может содержать отклонённые входные значения.
+
+Returns:
+    Управление не возвращается. Недопустимые явные аргументы приводят к отказу по конфигурации.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.SbomEvidenceStore</summary>
+<p><code>class SbomEvidenceStore(LocalEvidenceStore)</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Check selected original manifest metadata and its four-MiB ceiling before eager reads.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomEvidenceStore.txt</small><pre>Перед полным чтением проверяет метаданные выбранного исходного манифеста и соблюдение ограничения в четыре МиБ.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.SbomEvidenceStore.CheckReference</summary>
+<p><code>def CheckReference(self, reference: EvidenceReference) -&gt; None</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Require the exact original offline JSON SBOM role and bounded byte count.
+
+Args:
+    reference: Original manifest reference, never a content digest used as custody.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomEvidenceStore.CheckReference.txt</small><pre>Требует точную роль исходного локального SBOM в формате JSON и число байтов в пределах лимита.
+
+Args:
+    reference: Ссылка исходного манифеста. Один дайджест содержимого не подтверждает историю получения.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.SbomEvidenceStore.Get</summary>
+<p><code>def Get(self, evidence_id: str) -&gt; EvidenceRecord</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Preflight the selected actual manifest before the owner&#x27;s eager raw verification.
+
+Args:
+    evidence_id: Explicit original selected SBOM manifest identity.
+
+Returns:
+    Original record after exact original metadata and raw-byte verification.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomEvidenceStore.Get.txt</small><pre>Предварительно проверяет выбранный манифест до полной проверки исходных байтов штатным хранилищем.
+
+Args:
+    evidence_id: Явно выбранный идентификатор исходного манифеста SBOM.
+
+Returns:
+    Исходная запись после сверки точных метаданных оригинала и его байтов.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.SbomEvidenceStore.Manifest</summary>
+<p><code>def Manifest(self, evidence_id: str, *, selected: bool=True) -&gt; EvidenceRecord</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Parse original manifest identity without reading any referenced raw blob.
+
+Args:
+    evidence_id: Explicit original canonical manifest identity.
+    selected: Enforce SBOM source constraints; false inspects unrelated alias metadata only.
+
+Returns:
+    Exact original typed record, with no current execution or custody authority inferred.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomEvidenceStore.Manifest.txt</small><pre>Разбирает идентификатор исходного манифеста без чтения объектов, на которые тот ссылается.
+
+Args:
+    evidence_id: Явно указанный канонический идентификатор исходного манифеста.
+    selected: Применять ограничения к источнику SBOM. При False осматриваются только метаданные посторонних ссылок для сравнения.
+
+Returns:
+    Точная типизированная запись оригинала. Она сама по себе не подтверждает текущих полномочий на выполнение или получение материала.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.SbomEvidenceStore.Read</summary>
+<p><code>def Read(self, reference: EvidenceReference) -&gt; bytes</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Apply the selected source ceiling before the unchanged evidence owner&#x27;s raw read.
+
+Args:
+    reference: Exact original selected offline SBOM reference.
+
+Returns:
+    Original verified raw bytes without normalization or remote retrieval.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomEvidenceStore.Read.txt</small><pre>Применяет лимит выбранного источника перед штатным чтением исходных байтов из хранилища.
+
+Args:
+    reference: Точная ссылка на выбранный оригинал локального SBOM.
+
+Returns:
+    Проверенные исходные байты без нормализации и обращения к удалённому источнику.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.SbomFailure</summary>
+<p><code>class SbomFailure(RuntimeError)</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Carry a fixed failure category without reflecting rejected source, path or consent values.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomFailure.txt</small><pre>Содержит предопределённую категорию отказа. Отклонённые значения источника, пути и согласия в сообщение не включаются.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.SbomFailure.__init__</summary>
+<p><code>def __init__(self, category: str, status: int=4) -&gt; None</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Retain only an implementation-owned category and terminal process status.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomFailure.__init__.txt</small><pre>Сохраняет только категорию, заданную реализацией, и итоговый код процесса.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.SbomParser</summary>
+<p><code>def SbomParser() -&gt; argparse.ArgumentParser</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Declare explicit original acquisition, known custody replay and saved image viewing.
+
+Returns:
+    Internal parser requiring explicit image semantics and action-specific owner selections.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomParser.txt</small><pre>Задаёт синтаксис первого чтения оригинала, воспроизведения известной записи о получении и просмотра сохранённого образа.
+
+Returns:
+    Внутренний анализатор аргументов. Он требует явного указания вида дайджеста образа и выбора исходных объектов для конкретной операции.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.SbomPath</summary>
+<p><code>def SbomPath(path: Path) -&gt; Path</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Require a bounded explicit lexical path and reject linked parent directories.
+
+Args:
+    path: Explicit owning workspace or original caller-selected non-secret source file.
+
+Returns:
+    Absolute lexical path without following source links or resolving discovery targets.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomPath.txt</small><pre>Проверяет явно заданный путь с ограничением длины и отклоняет путь, если его родительский каталог является ссылкой.
+
+Args:
+    path: Явно выбранное рабочее пространство или исходный файл вызывающей стороны, не содержащий секретов.
+
+Returns:
+    Абсолютный путь, построенный лексически. Ссылки не разыменовываются, поиск объектов не выполняется.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.SourceFact</summary>
+<p><code>def SourceFact(state: ModelState, record: EvidenceRecord, provenance: ModelProvenance, image: ImageIdentity, consent: ArtifactReadConsent | None, *, profile: str=&#x27;spdx-graph&#x27;) -&gt; Observation</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Bind known product custody to the independently selected original acquisition manifest.
+
+Args:
+    state: Exact owning model before import or retained replay.
+    record: Original offline manifest; raw-content SHA alone never identifies custody.
+    provenance: Exact original source/time/scope plus explicit image/run interpretation.
+    image: Explicit config/manifest semantics retained separately from checksum equality.
+    consent: Explicit file acquisition description, or None for known original replay.
+    profile: Original product profile; another profile cannot borrow its read custody.
+
+Returns:
+    Original unchanged custody fact, or first file-mode custody observation.
+
+Raises:
+    SbomFailure: Unknown retained custody, original context or read description changes.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SourceFact.txt</small><pre>Связывает известную продукту запись о чтении с независимо выбранным исходным манифестом получения.
+
+Args:
+    state: Точная модель рабочего пространства до импорта или воспроизведения.
+    record: Исходный локальный манифест. Одного SHA содержимого недостаточно для установления обстоятельств получения.
+    provenance: Исходные источник, время и область, а также явно указанные образ и запуск.
+    image: Явно выбранный вид дайджеста конфигурации или манифеста. Совпадение контрольных сумм учитывается отдельно.
+    consent: Явное описание чтения файла или None для воспроизведения известного оригинала.
+    profile: Профиль продукта, выполнивший исходное чтение. Перенос записи о получении между профилями недопустим.
+
+Returns:
+    Исходное неизменённое наблюдение о получении либо наблюдение, созданное при первом чтении файла.
+
+Raises:
+    SbomFailure: История сохранённого оригинала неизвестна либо изменились исходный контекст или описание чтения.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_commands.__doc__</summary>
+<p><code>module fuzzy1337.sbom_commands</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_commands.py</small><pre>Internal owned offline SBOM import and read-only verified image inventory commands.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_commands.__doc__.txt</small><pre>Внутренние команды для импорта локального SBOM с учётом происхождения и просмотра проверенного состава образа без записи.
+</pre></section>
+</div></details>
+</section>
+<section id="sbom_graph"><h2><code>fuzzy1337.sbom_graph</code></h2>
+<details open><summary>Предметная страница</summary>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>docs/site/content/en/api/fuzzy1337.sbom_graph.md</small><pre># fuzzy1337.sbom_graph
+
+This Experimental library adds an explicit opt-in SPDX 2.3 local package graph
+profile. The supported surface is `SPDX_GRAPH_IMPORT_VERSION` and
+`ApplyVerifiedSpdxGraph`; all remaining helpers are Internal. The existing flat
+SPDX inventory profile and canonical image/package identities remain unchanged.
+
+Admission revalidates exact typed inputs and verifies the original immutable
+offline evidence manifest and bytes. One described CONTAINER root requires a
+checksum matching the caller&#x27;s explicit config/manifest image identity. Nested
+containment must form a rooted acyclic graph covering every package, including
+after canonical PURL aliases collapse. Only direct source containment edges are
+emitted. Local dependency claims and their inverses use attributed RELATED_TO
+relations; cycles imply no runtime reachability or transitive relation.
+
+Original relationship coordinates retain manifest, content, image and local-to-
+canonical endpoint bindings. Declared/concluded licenses and missing/NONE/
+NOASSERTION states remain distinct inert facts without compliance evaluation.
+The returned model/delta requires explicit model-store CAS saving. Actual
+save/reopen/relocate/replay preserves original evidence and existing finding
+triage. No scanner receipt or execution/retrieval authorization is created.
+File/external-document graphs, scoped LicenseRef definitions, vulnerability/VEX
+graphs, signatures and broader layer/runtime coverage remain outside this
+profile. See [Verified local SPDX graph claims](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_GRAPH.md).
+
+::: fuzzy1337.sbom_graph
+</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/site/content/ru/api/fuzzy1337.sbom_graph.md</small><pre># Локальный граф пакетов SPDX 2.3 {#fuzzy1337sbom_graph}
+
+Экспериментальный профиль позволяет явно выбрать импорт локального графа из
+SPDX 2.3. Поддерживаемый интерфейс состоит из `SPDX_GRAPH_IMPORT_VERSION` и
+`ApplyVerifiedSpdxGraph`. Остальные функции и классы имеют статус Internal.
+Профиль использует те же идентификаторы образов и пакетов, что и плоская
+инвентаризация SPDX. Выбор графа не меняет поведение плоского профиля.
+
+При импорте проверяются точные типы переданных объектов, неизменяемый манифест
+исходного локального материала и сами байты. Документ должен описывать один
+корневой объект CONTAINER. Его контрольная сумма должна совпасть с явно заданным
+дайджестом конфигурации или манифеста образа. Граф вложенности должен быть ацикличным,
+и от корня до каждого пакета должен существовать путь. Оба условия проверяются
+как для исходного графа, так и после объединения локальных имён одного
+канонического PURL.
+
+В модель попадают только прямые связи вложенности из источника. Для заявленных
+зависимостей и их обратных форм создаются связи RELATED_TO со сведениями о
+происхождении. Даже если такие связи образуют цикл, из него нельзя вывести
+транзитивную зависимость или достижимость при выполнении. Для каждой исходной
+связи сохраняются её координаты, идентификатор манифеста, SHA-256 документа,
+ссылка на образ и соответствие локальных идентификаторов обоих концов
+каноническим ссылкам.
+
+Роли лицензий declared и concluded учитываются отдельно. Пропущенное поле,
+NONE и NOASSERTION остаются различимыми сведениями источника. Оценка соблюдения
+лицензии в этот профиль не входит. Для записи возвращённых модели и изменений
+нужно явно сохранить модель с проверкой ожидаемой ревизии (CAS). Сохранение,
+повторное открытие, перенос и воспроизведение сохраняют исходные материалы и
+прежние решения по находкам. Импорт не создаёт квитанцию сканера и не выдаёт
+разрешений на запуск или получение данных.
+
+Графы файлов и внешних документов, определения LicenseRef в области документа,
+графы уязвимостей и VEX, подписи, а также более широкое описание слоёв и среды
+выполнения выходят за границы профиля. [Граф SPDX и проверка его источника](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_GRAPH.md)
+
+::: fuzzy1337.sbom_graph
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_graph.ApplyVerifiedSpdxGraph</summary>
+<p><code>def ApplyVerifiedSpdxGraph(state: ModelState, record: EvidenceRecord, provenance: ModelProvenance, image_identity: ImageIdentity, workspace_root: Path) -&gt; tuple[ModelState, ModelDelta]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_graph.py</small><pre>Opt in to bounded local SPDX graph claims through original evidence and canonical model.
+
+Args:
+    state: Original validated same-workspace basis snapshot; existing triage is retained.
+    record: Explicit immutable independently acquired offline sbom EvidenceRecord.
+    provenance: Matching acquisition attribution with no invocation or execution fabrication.
+    image_identity: Caller-declared config or manifest identity bound to one root checksum.
+    workspace_root: Owned existing or relocated workspace retaining the original source.
+
+Returns:
+    One atomic in-memory transition. The caller owns LocalModelStore.Save and its CAS check.
+    Dependency relations describe source claims; they assert no runtime reachability.
+
+Raises:
+    ValueError: Typed inputs, manifest bindings, package/graph/license profile or basis fail.
+    EvidenceError: Original immutable manifest or raw source bytes fail verification.
+    OSError: Owning workspace metadata or evidence cannot be read.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_graph.ApplyVerifiedSpdxGraph.txt</small><pre>Применяет явно выбранный профиль локального графа SPDX к канонической модели, используя проверенный исходный материал и ограничения профиля.
+
+Args:
+    state: Проверенный исходный снимок того же рабочего пространства. Сохраняются прежние решения оператора по находкам.
+    record: Явно выбранная неизменяемая запись EvidenceRecord о независимо полученном локальном материале SBOM.
+    provenance: Сведения о локальном получении, соответствующие исходному манифесту. В provenance поле execution должно иметь значение None. Для исходного манифеста поля execution и invocation_sha256 также должны иметь значение None.
+    image_identity: Указанный вызывающим кодом вид дайджеста (конфигурация или манифест) и его значение, привязанное к контрольной сумме единственного корня.
+    workspace_root: Корень исходного или перенесённого рабочего пространства, в котором хранится оригинал.
+
+Returns:
+    Одно атомарное изменение в памяти. За вызов LocalModelStore.Save и проверку ожидаемой ревизии (CAS) отвечает вызывающая сторона. Связи зависимостей отражают утверждения источника. Их достижимость при выполнении требует отдельного подтверждения.
+
+Raises:
+    ValueError: Не прошли проверку типы входных объектов, привязка манифеста, профиль пакетов, графа или лицензий либо исходный снимок.
+    EvidenceError: Нарушена целостность исходного неизменяемого манифеста или байтов материала.
+    OSError: Не удалось прочитать метаданные или материалы из рабочего пространства, которому они принадлежат.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_graph.CheckContainment</summary>
+<p><code>def CheckContainment(root: str, nodes: set[str], edges: set[tuple[str, str]]) -&gt; None</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_graph.py</small><pre>Require a bounded rooted DAG covering every catalog node without recursive traversal.
+
+Args:
+    root: Explicitly described image, not a guessed dependency root.
+    nodes: Local source IDs or canonical references after package alias correlation.
+    edges: Explicit containment claims only; dependencies never establish membership.
+
+Raises:
+    ValueError: A containment cycle, incoming root edge or disconnected node exists.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_graph.CheckContainment.txt</small><pre>Проверяет без рекурсии, что граф вложенности укладывается в лимиты, ацикличен и охватывает все узлы каталога от заданного корня.
+
+Args:
+    root: Образ, который документ явно описывает как корень. По зависимостям корень не определяется.
+    nodes: Локальные идентификаторы источника или канонические ссылки после сопоставления локальных имён пакетов.
+    edges: Явные утверждения о вложенности. Зависимость сама по себе не включает пакет в состав образа.
+
+Raises:
+    ValueError: В графе вложенности есть цикл, входящая связь корня или узел, недостижимый от корня.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_graph.GraphCandidates</summary>
+<p><code>def GraphCandidates(raw: bytes, workspace_id: str, record: EvidenceRecord, provenance: ModelProvenance, image_identity: ImageIdentity) -&gt; tuple[list[SecurityObject], list[Relation], list[Observation]]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_graph.py</small><pre>Produce source-bound graph interpretations without filesystem, process or network I/O.
+
+Args:
+    raw: Original bytes already verified against the exact immutable source manifest.
+    workspace_id: Existing model workspace identity.
+    record: Verified original manifest, never a fabricated producer receipt.
+    provenance: Revalidated matching source acquisition attribution.
+    image_identity: Explicit root checksum and hash-kind semantics.
+
+Returns:
+    Fully validated canonical objects, exact source relations and inert licensing facts.
+
+Raises:
+    ValueError: Source profile, licensing, package linkage or canonical containment fails.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_graph.GraphCandidates.txt</small><pre>Извлекает из графа утверждения с привязкой к оригиналу. Не обращается к файловой системе, другим процессам или сети.
+
+Args:
+    raw: Байты оригинала, уже сверенные с его точным неизменяемым манифестом.
+    workspace_id: Идентификатор рабочего пространства существующей модели.
+    record: Проверенный исходный манифест. Созданная задним числом квитанция поставщика недопустима.
+    provenance: Повторно проверенные сведения о получении этого источника.
+    image_identity: Явная контрольная сумма корня и вид объекта, для которого она вычислена.
+
+Returns:
+    Проверенные канонические объекты, точные связи из источника и сведения о лицензиях без оценки соответствия.
+
+Raises:
+    ValueError: Профиль источника, лицензии, привязки пакетов или канонический граф вложенности не прошли проверку.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_graph.GraphCatalog</summary>
+<p><code>def GraphCatalog(payload: dict[str, object], image_identity: ImageIdentity) -&gt; SourceCatalog</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_graph.py</small><pre>Validate the explicit local graph profile as a pure transformation of original JSON.
+
+Args:
+    payload: Strictly decoded SPDX 2.3 document whose envelope was already validated.
+    image_identity: Caller-declared config/manifest semantics, never inferred from checksums.
+
+Returns:
+    One checksum-bound root, local package rows and exact original relationship coordinates.
+
+Raises:
+    ValueError: Package, root, relationship, checksum or containment claims are unsupported.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_graph.GraphCatalog.txt</small><pre>Проверяет явно выбранный профиль локального графа чистым преобразованием исходного JSON.
+
+Args:
+    payload: Строго декодированный документ SPDX 2.3 с уже проверенной структурой верхнего уровня.
+    image_identity: Явное указание вызывающей стороны на конфигурацию или манифест. По контрольной сумме этот выбор не определяется.
+
+Returns:
+    Единственный корень, привязанный к контрольной сумме, локальные записи пакетов и точные позиции исходных связей.
+
+Raises:
+    ValueError: Утверждение о пакете, корне, связи, контрольной сумме или вложенности не поддерживается.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_graph.RevalidateInputs</summary>
+<p><code>def RevalidateInputs(state: ModelState, record: EvidenceRecord, provenance: ModelProvenance, image_identity: ImageIdentity) -&gt; None</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_graph.py</small><pre>Reconstruct exact typed inputs before reading evidence or trusting frozen instance fields.
+
+Args:
+    state: Original canonical basis snapshot, including its existing triage history.
+    record: Original manifest identity with exact typed reference and acquisition provenance.
+    provenance: Offline attribution bound to the original source by VerifyRecords.
+    image_identity: Explicit validated hash-kind identity.
+
+Raises:
+    ValueError: Subclasses, untyped inputs, mutated frozen fields or offline execution appear.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_graph.RevalidateInputs.txt</small><pre>Заново строит входные объекты требуемых типов до чтения материалов или использования полей неизменяемых экземпляров.
+
+Args:
+    state: Исходный канонический снимок, включая историю решений по находкам.
+    record: Исходный манифест с точной типизированной ссылкой и сведениями о получении.
+    provenance: Обстоятельства локального получения, связь которых с оригиналом проверяет VerifyRecords.
+    image_identity: Явно выбранный проверенный дайджест с указанием вида объекта.
+
+Raises:
+    ValueError: Передан подкласс или объект неверного типа, изменено поле неизменяемого объекта либо локальному материалу приписано выполнение.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_graph.SourceCatalog</summary>
+<p><code>class SourceCatalog; public-fields: root_id: str; packages: dict[str, dict[str, object]]; edges: tuple[SourceEdge, ...]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_graph.py</small><pre>Hold an internal validated local catalog without accepting detached graphs as evidence.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_graph.SourceCatalog.txt</small><pre>Внутренний проверенный локальный каталог. Для подтверждения происхождения графа необходимы связанные с ним исходные материалы.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_graph.SourceEdge</summary>
+<p><code>class SourceEdge; public-fields: index: int; original_source: str; original_kind: str; original_target: str; source: str; kind: str; target: str</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_graph.py</small><pre>Retain an original relationship coordinate beside its normalized direction.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_graph.SourceEdge.txt</small><pre>Сохраняет исходные координаты связи вместе с её направлением после нормализации.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_graph.__doc__</summary>
+<p><code>module fuzzy1337.sbom_graph</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_graph.py</small><pre>Experimental original-evidence-backed local SPDX containment and dependency claims.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_graph.__doc__.txt</small><pre>Экспериментальный профиль локальных связей вложенности и зависимостей SPDX, подтверждаемых исходными материалами.
+</pre></section>
+</div></details>
+</section>
+<section id="sbom_spdx"><h2><code>fuzzy1337.sbom_spdx</code></h2>
+<details open><summary>Предметная страница</summary>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>docs/site/content/en/api/fuzzy1337.sbom_spdx.md</small><pre># fuzzy1337.sbom_spdx
+
+This Experimental library interprets verified offline SPDX 2.3 JSON package
+inventory through the existing image/model/evidence contracts. The supported
+surface is `SPDX_IMPORT_VERSION` and `ApplyVerifiedSpdx`; other helpers remain
+Internal. One described CONTAINER root, explicit flat package containment and
+versioned PURLs are required. Original bytes remain immutable.
+
+The returned model/delta requires an explicit existing model-store save. Scoped
+source aliases preserve document identities, declared/concluded licensing roles
+remain distinct, and exact replay preserves prior finding triage. A generic SPDX
+checksum verifies equality to a caller-declared image digest, not its OCI kind or
+artifact completeness. The importer grants no execution or retrieval authority.
+General dependency/file graphs, external documents, scoped LicenseRef meanings,
+VEX, signatures, SPDX 3 and complete SPDX validation are outside this delivery.
+See [Verified SPDX inventory](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_SPDX.md).
+
+::: fuzzy1337.sbom_spdx
+</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/site/content/ru/api/fuzzy1337.sbom_spdx.md</small><pre># Плоский перечень пакетов SPDX 2.3 {#fuzzy1337sbom_spdx}
+
+Экспериментальный профиль читает проверенный локальный документ SPDX 2.3 JSON,
+используя существующие контракты образов, модели и хранилища материалов.
+Поддерживаемый интерфейс — `SPDX_IMPORT_VERSION` и `ApplyVerifiedSpdx`.
+Остальные функции и классы имеют статус Internal. Документ должен описывать
+один корень CONTAINER, прямо перечислять входящие в него пакеты и указывать
+для каждого пакета PURL с версией. Исходные байты сохраняются без изменений.
+
+Функция возвращает модель и набор изменений. Для записи нужно явно вызвать
+сохранение в существующем хранилище модели. Локальные имена источника сохраняют
+идентификаторы документа в пределах его области. Заявленная лицензия (declared)
+и лицензия, установленная по результатам анализа (concluded), сохраняются
+отдельно. Точное воспроизведение сохраняет прежние решения оператора по находкам.
+
+Контрольная сумма SPDX позволяет проверить равенство с указанным дайджестом
+образа. Вид объекта OCI должен указать вызывающий код; полноту артефакта эта
+проверка не устанавливает. Импорт не выдаёт разрешения на выполнение или
+получение материалов. Общие графы зависимостей и файлов, внешние документы,
+толкование LicenseRef в области документа, VEX, подписи, SPDX 3 и полная
+валидация спецификации SPDX выходят за границы профиля. [Проверка перечня пакетов SPDX](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SBOM_SPDX.md)
+
+::: fuzzy1337.sbom_spdx
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_spdx.ApplyVerifiedSpdx</summary>
+<p><code>def ApplyVerifiedSpdx(state: ModelState, record: EvidenceRecord, provenance: ModelProvenance, image_identity: ImageIdentity, workspace_root: Path) -&gt; tuple[ModelState, ModelDelta]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_spdx.py</small><pre>Interpret verified SPDX package inventory through the existing image/model boundaries.
+
+Args:
+    state: Canonical owning workspace snapshot, not a separate SBOM database.
+    record: Explicit independently acquired immutable sbom evidence manifest.
+    provenance: Matching acquisition context without an invented execution outcome.
+    image_identity: Explicit caller-declared config/manifest root checksum semantics.
+    workspace_root: Owned workspace whose evidence store verifies the original bytes.
+
+Returns:
+    One immutable model transition preserving raw evidence and existing finding disposition.
+
+Raises:
+    ValueError: Profile, graph, package identity, provenance or licensing is unsupported.
+    EvidenceError: The immutable evidence manifest or bytes fail integrity verification.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_spdx.ApplyVerifiedSpdx.txt</small><pre>Читает проверенный перечень пакетов SPDX в рамках существующих контрактов образа и модели.
+
+Args:
+    state: Канонический снимок рабочего пространства, в котором хранятся данные. Отдельная база SBOM не требуется.
+    record: Явно выбранный неизменяемый манифест независимо полученного материала SBOM.
+    provenance: Соответствующие оригиналу обстоятельства локального получения. Поле execution должно иметь значение None.
+    image_identity: Указанный вызывающей стороной вид дайджеста образа (конфигурация или манифест) для контрольной суммы корня.
+    workspace_root: Рабочее пространство, хранилище материалов которого проверяет исходные байты.
+
+Returns:
+    Одно неизменяемое изменение модели с сохранением исходного материала и прежних решений по находкам.
+
+Raises:
+    ValueError: Не поддерживается профиль, граф, идентификатор пакета, происхождение или лицензионная информация.
+    EvidenceError: Нарушена целостность неизменяемого манифеста или байтов материала.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_spdx.SpdxCatalog</summary>
+<p><code>class SpdxCatalog; public-fields: root_id: str; packages: dict[str, dict[str, object]]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_spdx.py</small><pre>Internal validated source graph; document identities never replace canonical model keys.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_spdx.SpdxCatalog.txt</small><pre>Внутренний проверенный граф источника. Идентификаторы документа сохраняются отдельно от канонических ключей модели.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_spdx.SpdxGraph</summary>
+<p><code>def SpdxGraph(payload: dict[str, object], image_identity: ImageIdentity) -&gt; SpdxCatalog</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_spdx.py</small><pre>Require one described image and explicit complete flat package containment.
+
+Args:
+    payload: Supported strictly decoded SPDX document.
+    image_identity: Caller-declared config/manifest checksum interpretation.
+
+Returns:
+    Validated local package catalog and the unique checksum-bound image root.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_spdx.SpdxGraph.txt</small><pre>Требует один описанный образ и полный явный перечень пакетов, непосредственно входящих в него.
+
+Args:
+    payload: Строго декодированный документ поддерживаемого профиля SPDX.
+    image_identity: Заданная вызывающей стороной интерпретация контрольной суммы как дайджеста конфигурации или манифеста.
+
+Returns:
+    Проверенный локальный каталог пакетов и единственный корень образа, привязанный к контрольной сумме.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_spdx.SpdxHeader</summary>
+<p><code>def SpdxHeader(payload: dict[str, object]) -&gt; None</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_spdx.py</small><pre>Validate the supported envelope without retaining private creation or namespace material.
+
+Args:
+    payload: Already strictly decoded and byte/node/depth-bounded document.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_spdx.SpdxHeader.txt</small><pre>Проверяет поддерживаемые поля верхнего уровня. Закрытые данные о создании документа и пространстве имён не сохраняются.
+
+Args:
+    payload: Уже строго декодированный документ с проверенными ограничениями по числу байтов, узлов и глубине вложенности.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_spdx.SpdxIdentifier</summary>
+<p><code>def SpdxIdentifier(value: object, *, document: bool=False) -&gt; str</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_spdx.py</small><pre>Require one bounded local identifier without resolving external SPDX documents.
+
+Args:
+    value: Supplied structural identifier, never a retrieval URL.
+    document: Whether the reserved document identifier is permitted.
+
+Returns:
+    Validated local SPDX identifier unchanged.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_spdx.SpdxIdentifier.txt</small><pre>Проверяет один локальный идентификатор с ограничением длины. Внешние документы SPDX не разыменовываются.
+
+Args:
+    value: Идентификатор, указанный в структуре документа. Он не используется как URL для получения данных.
+    document: Разрешено ли зарезервированное обозначение самого документа.
+
+Returns:
+    Исходный локальный идентификатор SPDX после проверки, без изменений.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_spdx.SpdxJson</summary>
+<p><code>def SpdxJson(raw: bytes) -&gt; dict[str, object]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_spdx.py</small><pre>Reuse strict JSON budgets and reject unpaired Unicode even in ignored fields.
+
+Args:
+    raw: Verified original document bytes, not a filename or retrieval address.
+
+Returns:
+    Strict finite JSON object with valid Unicode keys and string values.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_spdx.SpdxJson.txt</small><pre>Применяет строгие ограничения на JSON и отклоняет непарные суррогатные коды Unicode, в том числе в игнорируемых полях.
+
+Args:
+    raw: Проверенные исходные байты документа. Путь к файлу или адрес загрузки недопустимы.
+
+Returns:
+    Строго проверенный JSON-объект в пределах установленных лимитов, с корректным Unicode в ключах и строковых значениях.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_spdx.SpdxLicense</summary>
+<p><code>def SpdxLicense(value: object, *, present: bool) -&gt; dict[str, object]</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_spdx.py</small><pre>Preserve license information states without evaluating or conflating source roles.
+
+Args:
+    value: Bounded declared/concluded expression or an SPDX information-state sentinel.
+    present: Whether the source field is present rather than omitted.
+
+Returns:
+    Non-secret information-state/expression metadata, without compliance conclusions.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_spdx.SpdxLicense.txt</small><pre>Сохраняет состояния лицензионной информации. Роли исходных утверждений учитываются отдельно и не оцениваются.
+
+Args:
+    value: Выражение допустимой длины для роли declared или concluded либо одно из специальных значений SPDX.
+    present: Присутствует ли это поле в источнике.
+
+Returns:
+    Метаданные о состоянии информации или самом выражении без секретов и выводов о соответствии.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_spdx.SpdxPurl</summary>
+<p><code>def SpdxPurl(record: dict[str, object], *, root: bool=False) -&gt; PackageIdentity | None</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_spdx.py</small><pre>Bind one versioned package reference without importing CPE/URL/security links as findings.
+
+Args:
+    record: Consumed package fields with explicit local source identity.
+    root: True for the caller-bound image root, whose OCI PURL is unsupported.
+
+Returns:
+    Existing canonical package identity, or None for the image root.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_spdx.SpdxPurl.txt</small><pre>Связывает пакет с одной ссылкой, содержащей версию. Упоминания CPE, URL и ссылки по безопасности не превращаются в находки.
+
+Args:
+    record: Обрабатываемые поля пакета с его явным локальным идентификатором в источнике.
+    root: Значение True означает корень образа, заданный вызывающей стороной. Для корня OCI PURL не поддерживается.
+
+Returns:
+    Существующий канонический идентификатор пакета или None для корня образа.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_spdx.SpdxUnsupported</summary>
+<p><code>def SpdxUnsupported(record: dict[str, object]) -&gt; None</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_spdx.py</small><pre>Reject nonempty semantic graphs instead of silently flattening their meaning.
+
+Args:
+    record: Consumed document or package fields within the source JSON budget.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_spdx.SpdxUnsupported.txt</small><pre>Отклоняет непустые графовые структуры, смысл которых потерялся бы при преобразовании к плоскому перечню.
+
+Args:
+    record: Обрабатываемые поля документа или пакета в пределах ограничений исходного JSON.
+</pre></section>
+</div></details>
+<details><summary>fuzzy1337.sbom_spdx.__doc__</summary>
+<p><code>module fuzzy1337.sbom_spdx</code></p>
+<div class="pair">
+<section lang="en"><h3>English</h3><small>src/fuzzy1337/sbom_spdx.py</small><pre>Experimental verified offline SPDX 2.3 package inventory through existing image contracts.</pre></section>
+<section lang="ru"><h3>Русский</h3><small>docs/i18n/symbols/ru/fuzzy1337.sbom_spdx.__doc__.txt</small><pre>Экспериментальная локальная инвентаризация пакетов проверенного документа SPDX 2.3 через существующие контракты образов.
+</pre></section>
+</div></details>
+</section>
+</main></html>

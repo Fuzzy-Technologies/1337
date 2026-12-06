@@ -1,0 +1,226 @@
+{
+  "added_translations": 137,
+  "base": "379b5b98e57268d8c26d8dce89c148f2b8d47500",
+  "commits": [
+    "478a437d1613b7bb384ee8177eeba45c34af749c",
+    "159d79a9d59a9d3a403425deea5589b738509871",
+    "70c64f41578847b8f687626043cc62a48e9f5c62",
+    "9fd7485c5530bc4cf9a3d1ba193a558476aaee9e",
+    "4d37acfdd4092394b2162598dadb28b9e554b72a"
+  ],
+  "english_http": {
+    "evidence": {
+      "fragment": "fuzzy1337.evidence.LocalEvidenceStore.ReadManifest",
+      "http": 200,
+      "route": "/1337/api/latest/en/api/fuzzy1337.evidence/",
+      "state": "canonical",
+      "units": 28
+    },
+    "findings": {
+      "fragment": "fuzzy1337.findings.Findings",
+      "http": 200,
+      "route": "/1337/api/latest/en/api/fuzzy1337.findings/",
+      "state": "canonical",
+      "units": 19
+    },
+    "model": {
+      "fragment": "fuzzy1337.model.LocalModelStore.Open",
+      "http": 200,
+      "route": "/1337/api/latest/en/api/fuzzy1337.model/",
+      "state": "canonical",
+      "units": 45
+    },
+    "report_formats": {
+      "fragment": "fuzzy1337.report_formats.RenderHtml",
+      "http": 200,
+      "route": "/1337/api/latest/en/api/fuzzy1337.report_formats/",
+      "state": "canonical",
+      "units": 26
+    },
+    "reporting": {
+      "fragment": "fuzzy1337.reporting.ReportSnapshot",
+      "http": 200,
+      "route": "/1337/api/latest/en/api/fuzzy1337.reporting/",
+      "state": "canonical",
+      "units": 18
+    },
+    "workspace": {
+      "fragment": "fuzzy1337.workspace.LocalWorkspaceStore.Open",
+      "http": 200,
+      "route": "/1337/api/latest/en/api/fuzzy1337.workspace/",
+      "state": "canonical",
+      "units": 32
+    }
+  },
+  "english_russian_pairs_sha256": "969de188fceeec9ee0eb4224834d0c7247feb79a611737a126e2381b1f10446c",
+  "http": {
+    "evidence": {
+      "fragment": "fuzzy1337.evidence.LocalEvidenceStore.ReadManifest",
+      "http": 200,
+      "route": "/1337/api/latest/ru/api/fuzzy1337.evidence/",
+      "state": "review",
+      "units": 28
+    },
+    "findings": {
+      "fragment": "fuzzy1337.findings.Findings",
+      "http": 200,
+      "route": "/1337/api/latest/ru/api/fuzzy1337.findings/",
+      "state": "review",
+      "units": 19
+    },
+    "model": {
+      "fragment": "fuzzy1337.model.LocalModelStore.Open",
+      "http": 200,
+      "route": "/1337/api/latest/ru/api/fuzzy1337.model/",
+      "state": "review",
+      "units": 45
+    },
+    "report_formats": {
+      "fragment": "fuzzy1337.report_formats.RenderHtml",
+      "http": 200,
+      "route": "/1337/api/latest/ru/api/fuzzy1337.report_formats/",
+      "state": "review",
+      "units": 26
+    },
+    "reporting": {
+      "fragment": "fuzzy1337.reporting.ReportSnapshot",
+      "http": 200,
+      "route": "/1337/api/latest/ru/api/fuzzy1337.reporting/",
+      "state": "review",
+      "units": 18
+    },
+    "workspace": {
+      "fragment": "fuzzy1337.workspace.LocalWorkspaceStore.Open",
+      "http": 200,
+      "route": "/1337/api/latest/ru/api/fuzzy1337.workspace/",
+      "state": "review",
+      "units": 32
+    }
+  },
+  "installed_wheel_example": {
+    "corrupt_blob_read": "EvidenceIntegrityError",
+    "different_manifest_ids": [
+      "sha256:03f25a1b399b04e1486770d6b61e9ec891a550245f1f0f33372bf2da19421e21",
+      "sha256:df523b5f0c8de3fa6c4e4ca9f50ebd662a2bd0b61b194a0cff4ef661e24fa87f"
+    ],
+    "manifest_read_after_blob_corruption": true,
+    "read_exact_bytes": true,
+    "same_blob_sha256": "a6145ae2ec3f9872ec200e864442ef497dd92a265ae1a5188fbea970cbf129fd"
+  },
+  "junit": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 743
+  },
+  "junit_sha256": "b3b2236874ee0962eb29467cf1b81aa9bd5ea79164015ea25e76e8e9a2739b60",
+  "ordinary_manifest_sha256": "f7c73c287bab8559107f03cd8df82074e0c7b24005625dc88032118940f5d155",
+  "per_locale": {
+    "en": {
+      "files": 260,
+      "pages": 213
+    },
+    "ru": {
+      "files": 260,
+      "pages": 213
+    }
+  },
+  "preview_state": "editorial review only",
+  "production_approved_in_package": 0,
+  "release_outstanding": {
+    "missing": 3226,
+    "review": 232
+  },
+  "release_task": 598,
+  "rendered_signature_parity": {
+    "evidence": {
+      "exact_headings_and_signatures": 28,
+      "sha256": "57e637b38f3ed7d34ff1817704be8e98b710f288926ac0bcadb981c02dd4c4f1"
+    },
+    "findings": {
+      "exact_headings_and_signatures": 19,
+      "sha256": "71d02480e6a41cb58d5a364f45e4193ea0c76beb85b026afb295864951a0c111"
+    },
+    "model": {
+      "exact_headings_and_signatures": 45,
+      "sha256": "338b29ffa47ef8d1f7b54914b4b82b5cfb64e06424a739d3793da08ba5226d0d"
+    },
+    "report_formats": {
+      "exact_headings_and_signatures": 26,
+      "sha256": "d8431e83cecc2c46e2aa31b9ed6a91e5d0f7d1b4a5757f1cc14f08738e2a8336"
+    },
+    "reporting": {
+      "exact_headings_and_signatures": 18,
+      "sha256": "2fbc566e1490f326687c30b8e1c73954a2aef30b83585b921e8a557a1da28671"
+    },
+    "workspace": {
+      "exact_headings_and_signatures": 32,
+      "sha256": "9514b1d54bb12e992862795be0bc6bd4b35354591ee16f13f47e71fc94d3698d"
+    }
+  },
+  "reproducible": true,
+  "review_roles": [
+    "editorial",
+    "technical"
+  ],
+  "review_units": 176,
+  "revision_bound_review_pairs": "969de188fceeec9ee0eb4224834d0c7247feb79a611737a126e2381b1f10446c",
+  "runtimeImported": false,
+  "source": "4d37acfdd4092394b2162598dadb28b9e554b72a",
+  "sourceUnchanged": true,
+  "standard_http": {
+    "evidence": {
+      "fragment": "fuzzy1337.evidence.LocalEvidenceStore.ReadManifest",
+      "http": 200,
+      "route": "/1337/api/latest/ru/api/fuzzy1337.evidence/",
+      "state": "fallback",
+      "units": 28
+    },
+    "findings": {
+      "fragment": "fuzzy1337.findings.Findings",
+      "http": 200,
+      "route": "/1337/api/latest/ru/api/fuzzy1337.findings/",
+      "state": "fallback",
+      "units": 19
+    },
+    "model": {
+      "fragment": "fuzzy1337.model.LocalModelStore.Open",
+      "http": 200,
+      "route": "/1337/api/latest/ru/api/fuzzy1337.model/",
+      "state": "fallback",
+      "units": 45
+    },
+    "report_formats": {
+      "fragment": "fuzzy1337.report_formats.RenderHtml",
+      "http": 200,
+      "route": "/1337/api/latest/ru/api/fuzzy1337.report_formats/",
+      "state": "fallback",
+      "units": 26
+    },
+    "reporting": {
+      "fragment": "fuzzy1337.reporting.ReportSnapshot",
+      "http": 200,
+      "route": "/1337/api/latest/ru/api/fuzzy1337.reporting/",
+      "state": "fallback",
+      "units": 18
+    },
+    "workspace": {
+      "fragment": "fuzzy1337.workspace.LocalWorkspaceStore.Open",
+      "http": 200,
+      "route": "/1337/api/latest/ru/api/fuzzy1337.workspace/",
+      "state": "fallback",
+      "units": 32
+    }
+  },
+  "targets": {
+    "evidence": 28,
+    "findings": 19,
+    "model": 45,
+    "report_formats": 26,
+    "reporting": 18,
+    "workspace": 32
+  },
+  "task": 686,
+  "tree": "d476139d5232ec3b2f50c4f5891e8ed26c51775d",
+  "wheel_sha256": "4349bdd7296f0b7c76d739086bcbd28e4b2f33da756e6ac4a3c6ab69c1fcf9ed"
+}

@@ -1,0 +1,54 @@
+{
+  "issue": 687,
+  "author_head": "1eef99722f6dc9c927c0f162d567c2b839fab0eb",
+  "author_tree": "57aefe1656f322e9e1a9699f6a26ded3674d2737",
+  "base": "379b5b98e57268d8c26d8dce89c148f2b8d47500",
+  "canonical_hash_updates": [
+    "page:api.fuzzy1337.image-sbom-view"
+  ],
+  "local_tests": 326,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "review_units": 68,
+  "review_pages": 8,
+  "review_symbols": 60,
+  "semantic_checks": {
+    "Args": 40,
+    "Returns": 34,
+    "Raises": 17,
+    "parameters": 123,
+    "exceptions": 30
+  },
+  "changed_files": 70,
+  "locale_validator": "pass",
+  "markdown_tables": "pass",
+  "git_diff_check": "pass",
+  "clean_checkout_build": {
+    "sha256_of_original_report": "7c9308c3198730f68284721356aaf2b510e945899e1240011922998d3493c729",
+    "wheel_sha256": "bfcc5176faf21b5f3e64eeb8f2e0b995aeb004dfedec97213deffc0b6ced36a0",
+    "both_renders_byte_identical": true,
+    "tracked_sources_unchanged": true,
+    "product_imported": false,
+    "locales": {
+      "en": {
+        "pages": 213,
+        "files": 260,
+        "generated_file_inventory_sha256": "450fbf54889fc620f03dc7628972092d174c6a2afdfa6b50f90295e201db9575"
+      },
+      "ru": {
+        "pages": 213,
+        "files": 260,
+        "generated_file_inventory_sha256": "8a0107d3fcb2a8da9de556510fc74bd18d10138df39ba8e43ae613dc8cbfe44e"
+      }
+    }
+  },
+  "original_junit_sha256": "bab4a7889f23cb9c967d869c1f73559989f235adc7c4f89761e31dd715731940",
+  "portable_junit_sha256": "1fbc98c6d30c8f418e8b61edc8d86377e291c592c74b67b45edbeb9f4ad0b29e",
+  "chromium_immutable_content_fragments_reopened_per_edition": {
+    "canonical": 68,
+    "fallback": 68,
+    "review": 68
+  },
+  "editorial_state": "Independent engineering review completed. The 68 translation records are in review, without human approval records. Production retains the canonical English fallback for these units."
+}

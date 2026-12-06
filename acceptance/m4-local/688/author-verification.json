@@ -1,0 +1,30 @@
+{
+  "base": "379b5b98e57268d8c26d8dce89c148f2b8d47500",
+  "head": "dbb28d89de9f18e151851c92cb4fb6a3ded1b6d1",
+  "tracked_changes_remain": false,
+  "tests": {
+    "locale_and_saved_inputs": 202,
+    "saved_cache_redirect_cookie_forms": 180
+  },
+  "units": {
+    "page": 4,
+    "symbol": 34,
+    "args": 46,
+    "raises": 16,
+    "yields": 1
+  },
+  "all_pages_per_locale": 213,
+  "reproducible": true,
+  "source_unchanged": true,
+  "runtime_imported": false,
+  "wheel_sha256": "94c2f39e644355c11d3ff0e12c33d162be58327da14ee41644e90619cab97530",
+  "all_four_full_id_sets_count": 70,
+  "links_checked_per_variant": {
+    "en": 914,
+    "ordinary_ru": 914,
+    "candidate_ru": 914
+  },
+  "unmapped_descriptions_in_scope": 0,
+  "ordinary_ru": "English fallback pending approval",
+  "candidate_ru": "review"
+}

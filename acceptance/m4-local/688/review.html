@@ -1,0 +1,635 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Проверка переводов · Сохранённые веб-ответы</title><style>html{font:16px/1.6 system-ui;color:#202331}body{max-width:1450px;margin:2rem auto;padding:0 2rem}article{border-top:1px solid #abb3bf;padding:1rem 0}h1{font-size:1.8rem}h2{font:600 1.1rem ui-monospace,monospace;overflow-wrap:anywhere}.pair{display:grid;grid-template-columns:1fr 1fr;gap:2rem}section{min-width:0}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:850px){.pair{grid-template-columns:1fr}}</style><main><h1>Сохранённые веб-ответы · Сверка английского оригинала и русского перевода</h1><p>Материалы для редакторского и технического ревью. Английский текст слева, русский справа. В обычной сборке состояние <code>review</code> сохраняет английский текст с пометкой о языке.</p><article id="page-api.fuzzy1337.web-cache-posture"><h2>page:api.fuzzy1337.web-cache-posture</h2><div class="pair"><section lang="en"><h1>Saved cache posture</h1>
+<p>Review explicitly selected sensitivity and bounded saved Cache-Control values. Unsupported or ambiguous policy remains unknown.</p>
+<p>::: fuzzy1337.web_cache_posture</p></section><section lang="ru"><h1>Политика кэширования сохранённого ответа { #saved-cache-posture }</h1>
+<p>Оператор указывает, содержит ли ответ чувствительные данные, и передаёт
+сохранённые значения полей <code>Cache-Control</code>. Если значение неоднозначно
+или выходит за пределы поддерживаемого синтаксиса, политика остаётся
+неизвестной (<code>unknown</code>). Проверка описывает политику из заголовка.
+Фактическое сохранение или выдачу ответа из кэша она не проверяет.</p>
+<p>::: fuzzy1337.web_cache_posture</p></section></div></article><article id="page-api.fuzzy1337.web-posture-comparison"><h2>page:api.fuzzy1337.web-posture-comparison</h2><div class="pair"><section lang="en"><h1>Saved response posture comparison</h1>
+<p><code>ComparePostureFacts</code> accepts two reviewed results from the same saved
+response profile. It compares fixed facts without matching individual
+rows and preserves incomplete coverage by section.</p>
+<p><code>CompareSuppliedResponsePosture</code> reads the original observation files and
+adds both content digests. See the
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SAVED_RESPONSE_REVIEW.md">saved response guide</a>.</p>
+<p>::: fuzzy1337.web_posture_comparison</p></section><section lang="ru"><h1>Сравнение двух сохранённых ответов { #saved-response-posture-comparison }</h1>
+<p><code>ComparePostureFacts</code> сопоставляет сводные показатели двух сохранённых
+наблюдений одного профиля, <code>redirect</code> или <code>session</code>. Соответствие между
+отдельными формами или cookie функция не устанавливает.</p>
+<p>Если ни одно наблюдение не содержит HTML, раздел форм опускается.
+Если HTML есть только с одной стороны, результат раздела — <code>unassessed</code>.
+Проверенный документ без форм даёт нулевые счётчики, пригодные для
+сравнения. Если в любом сопоставимом разделе обнаружено изменение,
+общий результат — <code>changed</code>, даже когда другой раздел остался без оценки.</p>
+<p><code>CompareSuppliedResponsePosture</code> читает файлы обоих наблюдений и добавляет
+в результат SHA-256 каждого файла. Порядок выбора данных для сравнения
+описан в <a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/guide/ru/saved-responses/index.md">руководстве по сохранённым ответам</a>.</p>
+<p>::: fuzzy1337.web_posture_comparison</p></section></div></article><article id="page-api.fuzzy1337.web-redirect-posture"><h2>page:api.fuzzy1337.web-redirect-posture</h2><div class="pair"><section lang="en"><h1>Supplied redirect posture</h1>
+<p><code>ViewSavedRedirectPosture</code> interprets an explicit saved HTTP status and its
+Location metadata. The result contains a fixed classification and Location
+field count.</p>
+<p>::: fuzzy1337.web_redirect_posture</p></section><section lang="ru"><h1>Перенаправление в сохранённом HTTP-ответе { #supplied-redirect-posture }</h1>
+<p><code>ViewSavedRedirectPosture</code> принимает URL ответа, сохранённый код статуса
+HTTP и значения отдельных полей <code>Location</code>. Функция возвращает количество
+полей и классифицирует перенаправление, например переход с HTTPS на HTTP.
+Адрес назначения берётся из сохранённого заголовка. Сетевого перехода
+по этому адресу не происходит.</p>
+<p>::: fuzzy1337.web_redirect_posture</p></section></div></article><article id="page-api.fuzzy1337.web-session-posture"><h2>page:api.fuzzy1337.web-session-posture</h2><div class="pair"><section lang="en"><h1>Supplied session and credential-form posture</h1>
+<p><code>AssessSessionCookiePosture</code> reviews the operator's pre-redacted session
+cookie attribute facts, including the SameSite=None and Secure combination.
+Rows distinguish applicable, expired, unrelated and unresolved cookie context.
+<code>AssessCredentialFormPosture</code> reviews the static credential forms in the
+supplied HTML document. Both return fixed statuses and observations with
+positions. Supported form actions can identify a declared origin change.</p>
+<p>::: fuzzy1337.web_session_posture</p></section><section lang="ru"><h1>Сеансовые cookie и формы ввода пароля { #supplied-session-and-credential-form-posture }</h1>
+<p><code>AssessSessionCookiePosture</code> проверяет атрибуты выбранных оператором
+сеансовых cookie, в том числе сочетание <code>SameSite=None</code> и <code>Secure</code>.
+Перед проверкой оператор удаляет значения cookie. Для каждой записи
+можно указать, что она относится к сеансу, просрочена, имеет другое
+назначение или что её применимость неизвестна.</p>
+<p><code>AssessCredentialFormPosture</code> разбирает формы ввода пароля в сохранённом
+HTML-документе. Обе функции возвращают позиции записей, статусы и коды
+наблюдений. Для поддерживаемых форм проверка сопоставляет источник
+документа (схему, узел и порт) с объявленным адресом отправки. Наблюдение
+описывает разметку формы. Отправка формы и проверка входа в учётную
+запись в эту операцию не входят.</p>
+<p>::: fuzzy1337.web_session_posture</p></section></div></article><article id="symbol-fuzzy1337.web_cache_posture.AssessSavedCachePosture"><h2>symbol:fuzzy1337.web_cache_posture.AssessSavedCachePosture</h2><div class="pair"><section lang="en"><pre>Report selected cache hardening observations for operator-designated sensitive content.
+
+Args:
+    sensitive: Explicit boolean sensitivity designation for the response content.
+    cacheControlValues: Exact list of at most 64 strings, one per Cache-Control
+        occurrence in the supplied response. An empty list records field absence.
+
+Returns:
+    The status (``assessed`` or ``unknown``) and an ordered list of fixed observation
+    identifiers. Unsupported syntax yields ``unknown`` with no observations. So does
+    ``private`` with ``public`` or ``s-maxage`` when ``no-store`` is absent. For assessed
+    sensitive responses without ``no-store``, the list records its omission and, when
+    ``public`` or ``s-maxage`` is present, explicit shared-cache policy. An admitted
+    ``no-store`` suppresses both observations. The result describes supplied policy only.
+
+Raises:
+    ValueError: The sensitivity designation or field occurrence list has an invalid shape.</pre></section><section lang="ru"><pre>Проверяет политику кэширования ответа, чувствительность которого указал оператор.
+
+Args:
+    sensitive: Явное логическое значение: содержит ли ответ чувствительные данные.
+    cacheControlValues: Список длиной не более 64 строк. Каждая строка представляет
+        одно поле `Cache-Control` в предоставленном ответе. Пустой список означает,
+        что поле отсутствовало.
+
+Returns:
+    Статус `assessed` или `unknown` и упорядоченный список кодов наблюдений.
+    При неподдерживаемом синтаксисе результат — `unknown` с пустым списком.
+    Тот же результат даёт сочетание `private` с `public` или `s-maxage`
+    в отсутствие `no-store`. Для оценённого чувствительного ответа проверка
+    отмечает отсутствие `no-store`, а при наличии `public` или `s-maxage`
+    также отмечает явную политику для общего кэша. Распознанная директива
+    `no-store` исключает оба наблюдения. Результат описывает переданную политику.
+
+Raises:
+    ValueError: Неверно задан признак чувствительности или список значений полей.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_cache_posture.CacheControlDirectives"><h2>symbol:fuzzy1337.web_cache_posture.CacheControlDirectives</h2><div class="pair"><section lang="en"><pre>Reduce bounded Cache-Control field occurrences to supported directive names.
+
+Args:
+    cacheControlValues: Supplied field values in occurrence order, each at most 4096
+        ASCII characters and together at most 16384 characters before trimming.
+
+Returns:
+    Unique, lowercase directive names, or None for unsupported syntax, duplicated
+    directives, or text that exceeds either limit. The profile covers bare flags and
+    unquoted decimal freshness values of one to ten digits. Only space and horizontal
+    tab around complete comma-separated directives are accepted as whitespace.</pre></section><section lang="ru"><pre>Выделяет поддерживаемые имена директив из значений полей `Cache-Control`.
+
+Args:
+    cacheControlValues: Значения полей в порядке их появления. До удаления
+        окружающих пробелов допускается не более 4096 символов ASCII в каждом
+        значении и не более 16384 символов в сумме.
+
+Returns:
+    Множество уникальных имён директив в нижнем регистре. Возвращает `None`,
+    если синтаксис не поддерживается, директива повторяется или превышен один
+    из лимитов. Допускаются директивы без аргументов и сроки свежести,
+    записанные без кавычек числом от одной до десяти цифр. Директивы разделяются запятыми.
+    Вокруг отдельной директивы допустимы только пробелы и горизонтальная табуляция.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_cache_posture.__doc__"><h2>symbol:fuzzy1337.web_cache_posture.__doc__</h2><div class="pair"><section lang="en"><pre>Assess a closed Cache-Control profile from supplied saved response metadata.</pre></section><section lang="ru"><pre>Проверяет поддерживаемые директивы `Cache-Control` по предоставленным сведениям из сохранённого ответа.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_posture_comparison.ComparePostureFacts"><h2>symbol:fuzzy1337.web_posture_comparison.ComparePostureFacts</h2><div class="pair"><section lang="en"><pre>Compare supported summaries derived from two explicitly selected saved observations.
+
+Args:
+    profile: Common completed review profile, either redirect or session.
+    baseline: Nested result from the supplied response review of the baseline.
+    candidate: Nested result from the supplied response review of the candidate.
+
+Returns:
+    Per-section aggregate counts and outcomes. Any comparable change establishes
+    a changed overall outcome. Without one, incomplete coverage yields unassessed.
+    Only supplied sections are included, with no positions or source identifiers.
+
+Raises:
+    ValueError: The profile or either reviewed result has an unsupported shape or value.</pre></section><section lang="ru"><pre>Сравнивает сводки по двум явно выбранным сохранённым наблюдениям.
+
+Args:
+    profile: Общий профиль завершённых проверок, `redirect` или `session`.
+    baseline: Вложенный результат проверки исходного ответа.
+    candidate: Вложенный результат проверки сравниваемого ответа.
+
+Returns:
+    Счётчики и результат для каждого предоставленного раздела. Изменение в любом
+    сопоставимом разделе даёт общий результат `changed`. Если изменения не
+    обнаружены, но оценка неполна, общий результат — `unassessed`. В сводки не
+    входят позиции записей и идентификаторы источников.
+
+Raises:
+    ValueError: Профиль, структура или значение одного из результатов не поддерживается.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_posture_comparison.ComparePostureSection"><h2>symbol:fuzzy1337.web_posture_comparison.ComparePostureSection</h2><div class="pair"><section lang="en"><pre>Compare section summaries only when both have complete assessment coverage.
+
+Args:
+    baseline: Baseline summary and whether its coverage supports comparison.
+    candidate: Candidate summary and whether its coverage supports comparison.
+
+Returns:
+    Both summaries and one supported comparison outcome.</pre></section><section lang="ru"><pre>Сравнивает сводки раздела, если данных для оценки достаточно с обеих сторон.
+
+Args:
+    baseline: Сводка исходного наблюдения и признак достаточности её данных для сравнения.
+    candidate: Сводка сравниваемого наблюдения и такой же признак.
+
+Returns:
+    Обе сводки и один из предусмотренных результатов сравнения.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_posture_comparison.CountPostureRows"><h2>symbol:fuzzy1337.web_posture_comparison.CountPostureRows</h2><div class="pair"><section lang="en"><pre>Count exact statuses and supported observations without retaining row positions.
+
+Args:
+    value: Generated posture rows.
+    codes: Fixed observation codes for the selected kind of row.
+    limit: Maximum supported count and source position.
+    cookieRows: Whether rows may be expired or unrelated cookie records.
+
+Returns:
+    Status counts and observation counts, including zero counts.
+
+Raises:
+    ValueError: A row or its observations are outside the supported result contract.</pre></section><section lang="ru"><pre>Подсчитывает строки по статусам и поддерживаемым наблюдениям без сохранения позиций строк.
+
+Args:
+    value: Строки результата проверки.
+    codes: Допустимые коды наблюдений для этого вида строк.
+    limit: Верхняя граница для количества строк и для позиции строки в исходных данных.
+    cookieRows: Допускаются ли строки с истёкшими cookie или с cookie иного назначения.
+
+Returns:
+    Счётчики по статусам и кодам наблюдений, в том числе нулевые.
+
+Raises:
+    ValueError: Строка или её наблюдения нарушают контракт результата проверки.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_posture_comparison.PostureCheck"><h2>symbol:fuzzy1337.web_posture_comparison.PostureCheck</h2><div class="pair"><section lang="en"><pre>Aggregate section comparison with independent summaries for the two snapshots.</pre></section><section lang="ru"><pre>Итог сравнения одного раздела с отдельными сводками для исходного и сравниваемого наблюдений.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_posture_comparison.RequirePostureFields"><h2>symbol:fuzzy1337.web_posture_comparison.RequirePostureFields</h2><div class="pair"><section lang="en"><pre>Require the fixed fields of one generated posture record.
+
+Args:
+    value: Record from a completed observation review.
+    fields: Exact field names of the expected record.
+
+Returns:
+    The checked record.
+
+Raises:
+    ValueError: The record type or fields are unsupported.</pre></section><section lang="ru"><pre>Проверяет, что запись результата содержит ровно предусмотренные поля.
+
+Args:
+    value: Запись из завершённой проверки наблюдения.
+    fields: Точный набор имён полей для этой записи.
+
+Returns:
+    Проверенная запись.
+
+Raises:
+    ValueError: Тип записи или набор полей не поддерживается.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_posture_comparison.SummarizeCookiePosture"><h2>symbol:fuzzy1337.web_posture_comparison.SummarizeCookiePosture</h2><div class="pair"><section lang="en"><pre>Summarize selected cookie facts with explicit unknown and expired counts.
+
+Args:
+    value: Generated cookie posture result from one observation.
+
+Returns:
+    Cookie counts and whether the supplied cookie set is completely assessed.</pre></section><section lang="ru"><pre>Подсчитывает результаты по выбранным cookie, отдельно учитывая неизвестный статус и истёкший срок действия.
+
+Args:
+    value: Результат проверки cookie по одному наблюдению.
+
+Returns:
+    Счётчики для cookie и признак того, удалось ли оценить весь переданный набор.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_posture_comparison.SummarizeFormPosture"><h2>symbol:fuzzy1337.web_posture_comparison.SummarizeFormPosture</h2><div class="pair"><section lang="en"><pre>Summarize document status and form rows, distinguishing absent HTML from empty rows.
+
+Args:
+    value: Generated form posture result, or None for a cookie-only observation.
+
+Returns:
+    Form counts when supplied and whether supported HTML permits comparison.
+
+Raises:
+    ValueError: The document status or form facts are unsupported.</pre></section><section lang="ru"><pre>Формирует сводку по статусу документа и формам. Различает отсутствие HTML и пустой список форм.
+
+Args:
+    value: Результат проверки форм или `None`, если наблюдение содержит только cookie.
+
+Returns:
+    Счётчики по формам, когда данные о формах переданы, и признак того, допускает
+    ли проверенная разметка сравнение.
+
+Raises:
+    ValueError: Статус документа или сведения о формах не поддерживаются.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_posture_comparison.SummarizeRedirectPosture"><h2>symbol:fuzzy1337.web_posture_comparison.SummarizeRedirectPosture</h2><div class="pair"><section lang="en"><pre>Summarize redirect classification and occurrence count with assessment coverage.
+
+Args:
+    value: Nested redirect result from a completed observation review.
+
+Returns:
+    Redacted redirect facts and whether they support comparison.
+
+Raises:
+    ValueError: The redirect facts are outside the supported result contract.</pre></section><section lang="ru"><pre>Формирует сводку по виду перенаправления и количеству полей `Location` для сравнения.
+
+Args:
+    value: Вложенный результат завершённой проверки перенаправления.
+
+Returns:
+    Сведения о перенаправлении без исходных адресов и признак того, достаточно
+    ли этих данных для сравнения.
+
+Raises:
+    ValueError: Сведения о перенаправлении нарушают контракт результата проверки.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_posture_comparison.__doc__"><h2>symbol:fuzzy1337.web_posture_comparison.__doc__</h2><div class="pair"><section lang="en"><pre>Compare redacted response posture summaries without inferring row identities.</pre></section><section lang="ru"><pre>Сравнивает сводки по сохранённым ответам после удаления исходных значений.
+Отдельные записи двух ответов при сравнении не отождествляются.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_redirect_posture.CanonicalHost"><h2>symbol:fuzzy1337.web_redirect_posture.CanonicalHost</h2><div class="pair"><section lang="en"><pre>Normalize strict IP literals or ASCII DNS labels without a resolver.
+
+Args:
+    host: The isolated host from the authority grammar.
+
+Returns:
+    A canonical host for comparison, or None for unsupported host syntax.</pre></section><section lang="ru"><pre>Приводит IP-адрес в строгой записи или DNS-имя из меток ASCII к каноническому
+виду. Обращений к DNS нет.
+
+Args:
+    host: Узел, выделенный из компонента полномочий URI.
+
+Returns:
+    Каноническое представление узла для сравнения либо `None` при
+    неподдерживаемом синтаксисе.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_redirect_posture.ClassifyLocation"><h2>symbol:fuzzy1337.web_redirect_posture.ClassifyLocation</h2><div class="pair"><section lang="en"><pre>Compare origins only after validating both inputs&#x27; applicable syntax.
+
+Args:
+    sourceUrl: Absolute source URL with a supported HTTP origin.
+    locationValue: One saved URI reference from a Location field.
+
+Returns:
+    A fixed origin classification, including an HTTPS downgrade or
+    an unsupported source or destination reference.</pre></section><section lang="ru"><pre>Сравнивает источники после проверки синтаксиса исходного адреса и ссылки назначения.
+
+Args:
+    sourceUrl: Абсолютный URL ответа с поддерживаемым источником HTTP(S).
+    locationValue: Одна URI-ссылка из сохранённого поля `Location`.
+
+Returns:
+    Один из предусмотренных результатов сравнения источников. Среди результатов —
+    переход с HTTPS на HTTP, неподдерживаемая ссылка на источник или назначение.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_redirect_posture.HttpOrigin"><h2>symbol:fuzzy1337.web_redirect_posture.HttpOrigin</h2><div class="pair"><section lang="en"><pre>Accept only explicit HTTP(S) origins with unambiguous authority syntax.
+
+Args:
+    scheme: Normalized scheme of the absolute reference.
+    authority: Its host and optional port.
+
+Returns:
+    The normalized scheme, host and effective port, or None when the
+    parts cannot establish a supported HTTP origin.</pre></section><section lang="ru"><pre>Определяет источник HTTP(S) по явно заданной схеме и однозначному адресу узла.
+
+Args:
+    scheme: Нормализованная схема абсолютной URI-ссылки.
+    authority: Узел и необязательный порт этой ссылки.
+
+Returns:
+    Нормализованная схема, узел и действующий порт. Если определить поддерживаемый
+    источник HTTP по этим частям невозможно, возвращает `None`.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_redirect_posture.ReferenceAuthority"><h2>symbol:fuzzy1337.web_redirect_posture.ReferenceAuthority</h2><div class="pair"><section lang="en"><pre>Validate the bounded ASCII reference syntax outside the authority itself.
+
+Args:
+    value: A complete absolute or relative reference.
+
+Returns:
+    The optional scheme and authority of a valid reference, or None when
+    its syntax is invalid or the input exceeds the supported bounds.</pre></section><section lang="ru"><pre>Проверяет синтаксис URI-ссылки в пределах допустимой длины и набора ASCII.
+Сам компонент полномочий (`authority`) проверяется отдельно.
+
+Args:
+    value: Полностью заданная абсолютная или относительная URI-ссылка.
+
+Returns:
+    Схема и компонент полномочий ссылки, каждый из которых может отсутствовать.
+    При ошибке синтаксиса или превышении ограничений возвращает `None`.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_redirect_posture.ViewSavedRedirectPosture"><h2>symbol:fuzzy1337.web_redirect_posture.ViewSavedRedirectPosture</h2><div class="pair"><section lang="en"><pre>Classify one caller-supplied redirect response from its saved metadata.
+
+Each value represents one separately observed field occurrence. This pure
+interpreter establishes no source custody and performs no network or writes.
+
+Args:
+    sourceUrl: Absolute HTTP(S) response URL, with at most 4096 ASCII characters.
+        Authority accepts plain ASCII DNS names or strict IP literals.
+    status: HTTP response status in the 100 to 599 range. Only 301, 302, 303,
+        307 and 308 are assessed.
+    locationValues: Exact tuple of Location field values. A single value must
+        be a nonempty URI reference with at most 4096 ASCII characters.
+
+Returns:
+    The field count and a fixed classification. A valid HTTPS-to-HTTP
+    reference is reported as a downgrade before other origin comparisons.
+
+Raises:
+    ValueError: The argument shape or status range is invalid.</pre></section><section lang="ru"><pre>Классифицирует одно перенаправление по сохранённым данным, переданным вызывающей стороной.
+
+Каждое значение соответствует отдельно наблюдавшемуся полю `Location`. Функция
+обрабатывает значения в памяти. Она не устанавливает происхождение оригинала,
+не обращается к сети и не записывает данные.
+
+Args:
+    sourceUrl: Абсолютный HTTP(S)-адрес ответа длиной до 4096 символов ASCII.
+        Узлом может быть обычное DNS-имя в ASCII или IP-адрес в строгой записи.
+    status: Код статуса HTTP от 100 до 599. Проверка перенаправления применяется
+        только к кодам 301, 302, 303, 307 и 308.
+    locationValues: Кортеж значений отдельных полей `Location`. Если значение одно,
+        оно должно быть непустой URI-ссылкой длиной до 4096 символов ASCII.
+
+Returns:
+    Количество полей и один из предусмотренных результатов классификации.
+    Для допустимой ссылки с HTTPS на HTTP результатом будет переход на менее
+    защищённый протокол независимо от остальных различий между источниками.
+
+Raises:
+    ValueError: Неверна структура аргументов или код статуса выходит за допустимые границы.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_redirect_posture.__doc__"><h2>symbol:fuzzy1337.web_redirect_posture.__doc__</h2><div class="pair"><section lang="en"><pre>Offline origin classification of explicitly supplied HTTP Location metadata.</pre></section><section lang="ru"><pre>Сопоставляет источники по значениям HTTP-поля `Location`, которые оператор передал для офлайн-проверки.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.AssessCredentialFormPosture"><h2>symbol:fuzzy1337.web_session_posture.AssessCredentialFormPosture</h2><div class="pair"><section lang="en"><pre>Read credential form posture from complete operator-supplied static HTML.
+
+Args:
+    documentUrl: Explicit ordinary absolute HTTP(S) document locator, kept in memory.
+    html: Complete UTF-8 HTML text up to 262144 bytes, with sensitive values removed
+        before use. Only bounded lexical markup and ordinary form defaults are supported.
+
+Returns:
+    One-based source positions among supported form start tags and fixed observations for
+    forms with password inputs. Submission observations describe declared markup,
+    including changes of normalized HTTP(S) origin for supported named password forms.
+    Unknown covers unresolved or unsupported markup, behavior or control association.
+
+Raises:
+    ValueError: The explicit URL or document text is malformed or outside the input bounds.</pre></section><section lang="ru"><pre>Проверяет формы ввода пароля по полному статическому HTML-документу, предоставленному оператором.
+
+Args:
+    documentUrl: Явно заданный абсолютный HTTP(S)-адрес документа. Хранится в памяти.
+    html: Полный текст HTML размером до 262144 байтов в UTF-8. До передачи функции
+        чувствительные значения удаляют. Поддерживаются ограниченный набор лексических
+        конструкций и стандартные значения параметров форм по умолчанию.
+
+Returns:
+    Позиции форм с полем ввода пароля и предусмотренные для них наблюдения.
+    Позиции отсчитываются с единицы среди поддерживаемых начальных тегов форм.
+    Наблюдения об отправке описывают объявленную разметку. Для поддерживаемой
+    формы с включённым именованным полем пароля наблюдение о смене источника
+    появляется, только если нормализованные HTTP(S)-источники документа и адреса
+    отправки различаются. Статус `unknown` указывает на неоднозначную или
+    неподдерживаемую разметку, поведение или принадлежность поля к форме.
+
+Raises:
+    ValueError: Адрес документа или исходный текст некорректен либо выходит за
+        допустимые пределы.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.AssessSessionCookiePosture"><h2>symbol:fuzzy1337.web_session_posture.AssessSessionCookiePosture</h2><div class="pair"><section lang="en"><pre>Assess explicit flag omissions and SameSite policy on selected session cookies.
+
+Args:
+    cookieFacts: A list of at most 128 pre-redacted objects. Each contains only
+        secure and http_only (true, false or null), same_site (strict, lax, none,
+        omitted, invalid or unknown), and applicability (applicable, expired, unrelated
+        or unknown). Unrelated denotes a known non-session purpose.
+
+Returns:
+    One position-only row per selected cookie. Expired, unrelated and applicability-unknown
+    rows have no observations. For applicable cookies, SameSite=None with an explicitly
+    absent Secure flag is reported alongside the flag omission. Unknown attributes keep
+    the row unknown while preserving any independently observable policy facts.
+
+Raises:
+    ValueError: The supplied facts do not match the closed, bounded attribute contract.</pre></section><section lang="ru"><pre>Проверяет отсутствие флагов и политику `SameSite` у выбранных сеансовых cookie.
+
+Args:
+    cookieFacts: Список до 128 объектов после удаления чувствительных данных.
+        Допустимы только поля `secure` и `http_only` (значения `true`,
+        `false` или `null`), `same_site` (`strict`, `lax`, `none`, `omitted`,
+        `invalid` или `unknown`) и `applicability` (`applicable`, `expired`,
+        `unrelated` или `unknown`). Значение `unrelated` указывает, что у cookie
+        заведомо иное назначение и она не относится к сеансу.
+
+Returns:
+    По одной строке на cookie. Для идентификации используется только позиция.
+    У просроченной cookie, у cookie иного назначения и при неизвестной применимости
+    список наблюдений пуст. Если у применимой cookie явно отсутствует `Secure`,
+    при `SameSite=None` проверка отмечает и отсутствие флага, и это сочетание.
+    Неизвестный атрибут оставляет статус строки `unknown`. Подтверждённые по
+    другим атрибутам наблюдения сохраняются.
+
+Raises:
+    ValueError: Структура или значения атрибутов выходят за пределы профиля либо превышен лимит.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.AssessSessionFormPosture"><h2>symbol:fuzzy1337.web_session_posture.AssessSessionFormPosture</h2><div class="pair"><section lang="en"><pre>Check selected static POST forms for a recognized, enabled hidden field name.
+
+Args:
+    documentUrl: Explicit HTTP(S) source URL used for destination resolution.
+    html: Complete operator-supplied static HTML.
+    contexts: One context per source form in document order. Each is applicable,
+        expired, unrelated, or unknown. Context is supplied, never authenticated here.
+
+Returns:
+    Redacted posture rows. Field values and supplied names are never retained.
+    Only an applicable, supported same-origin HTTPS POST can be assessed.
+
+Raises:
+    ValueError: The source or supplied context list is outside the bounded profile.</pre></section><section lang="ru"><pre>Проверяет, есть ли в выбранных статических POST-формах включённое скрытое поле с распознаваемым именем.
+
+Args:
+    documentUrl: Явно заданный HTTP(S)-адрес документа для разрешения адреса отправки.
+    html: Полный статический HTML-документ, предоставленный оператором.
+    contexts: По одному значению на форму в порядке исходного документа. Допустимы
+        `applicable`, `expired`, `unrelated` и `unknown`. Применимость указывает
+        оператор. Функция не подтверждает её независимо и не проверяет вход в учётную запись.
+
+Returns:
+    Строки результата без значений полей и без переданных имён. Оценка возможна
+    только для применимой формы, у которой в поддерживаемой разметке объявлена
+    отправка методом POST по HTTPS на тот же источник.
+
+Raises:
+    ValueError: Источник или список переданных контекстов выходит за пределы профиля.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.AssessSessionUrlPosture"><h2>symbol:fuzzy1337.web_session_posture.AssessSessionUrlPosture</h2><div class="pair"><section lang="en"><pre>Classify session parameter-name presence from redacted URL observations.
+
+Args:
+    facts: Rows with pre-redacted name lists and a declared applicability state.
+
+Returns:
+    Input-ordered positions, statuses, and fixed observation codes.
+
+Raises:
+    ValueError: The rows do not meet the offline session URL profile.</pre></section><section lang="ru"><pre>Проверяет наличие имён сеансовых параметров в предоставленных сведениях об URL.
+
+Args:
+    facts: Строки со списками имён параметров после удаления значений и с явно
+        указанной применимостью каждой строки.
+
+Returns:
+    Позиции в порядке входных строк, статусы и коды предусмотренных наблюдений.
+
+Raises:
+    ValueError: Строки выходят за рамки профиля офлайн-проверки сеансовых URL.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.CollectCredentialForms"><h2>symbol:fuzzy1337.web_session_posture.CollectCredentialForms</h2><div class="pair"><section lang="en"><pre>Collect supported lexical form ownership and detect unresolved submission context.
+
+Args:
+    html: The complete UTF-8-bounded HTML source.
+    documentOrigin: Normalized explicit HTTP(S) origin for this document.
+    allForms: Include forms without password controls for session-form review.
+
+Returns:
+    Supported credential-form facts and a document-wide ambiguity flag.
+
+Raises:
+    ValueError: Unsupported markup or inconsistent boundaries prevent form attribution.</pre></section><section lang="ru"><pre>По поддерживаемой разметке определяет принадлежность элементов к формам и
+отмечает случаи, когда условия отправки установить невозможно.
+
+Args:
+    html: Весь исходный HTML-документ в пределах установленного размера в байтах UTF-8.
+    documentOrigin: Нормализованный HTTP(S)-источник, явно заданный для этого документа.
+    allForms: Включать в проверку профиля `session-form` формы без поля ввода пароля.
+
+Returns:
+    Сведения о формах, которые удалось извлечь, и признак неоднозначности для всего документа.
+
+Raises:
+    ValueError: Неподдерживаемая разметка или противоречивые границы элементов не
+        позволяют установить их принадлежность к формам.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.CookiePosture"><h2>symbol:fuzzy1337.web_session_posture.CookiePosture</h2><div class="pair"><section lang="en"><pre>Policy observations for the individually selected, pre-redacted cookie facts.</pre></section><section lang="ru"><pre>Наблюдения о политике cookie по атрибутам каждой выбранной cookie после удаления чувствительных данных.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.CredentialFormFacts"><h2>symbol:fuzzy1337.web_session_posture.CredentialFormFacts</h2><div class="pair"><section lang="en"><pre>Keep a source position and reduced submission and control facts for one static form.</pre></section><section lang="ru"><pre>Позиция одной статической формы в исходном документе, сведения об отправке формы и её элементах ввода.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.FormPosture"><h2>symbol:fuzzy1337.web_session_posture.FormPosture</h2><div class="pair"><section lang="en"><pre>Document assessment status and supported source-position observations.</pre></section><section lang="ru"><pre>Статус оценки документа и поддерживаемые наблюдения с позициями форм в исходной разметке.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.PostureAttributeValue"><h2>symbol:fuzzy1337.web_session_posture.PostureAttributeValue</h2><div class="pair"><section lang="en"><pre>Decode only exact printable ASCII references within relevant attributes.
+
+Args:
+    value: Raw attribute text from one already bounded markup token.
+
+Returns:
+    One decoded value or None for an unsupported or ambiguous reference.</pre></section><section lang="ru"><pre>В значениях проверяемых атрибутов декодирует только однозначные символьные ссылки,
+которые обозначают печатные символы ASCII.
+
+Args:
+    value: Необработанный текст атрибута из одной лексемы разметки с уже проверенной длиной.
+
+Returns:
+    Декодированное значение или `None`, если ссылка не поддерживается или неоднозначна.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.PostureAttributes"><h2>symbol:fuzzy1337.web_session_posture.PostureAttributes</h2><div class="pair"><section lang="en"><pre>Parse a bounded start token and retain only supported attribute facts.
+
+Args:
+    tail: Complete bounded markup between a start tag name and its final delimiter.
+
+Returns:
+    Attributes of interest and whether the token uses self-closing syntax.
+
+Raises:
+    ValueError: The token has duplicate attributes or unsupported attribute grammar.</pre></section><section lang="ru"><pre>Разбирает начальный тег в пределах заданной длины и оставляет только проверяемые атрибуты.
+
+Args:
+    tail: Весь фрагмент разметки после имени тега и до его конечного разделителя.
+
+Returns:
+    Проверяемые атрибуты и признак того, что в теге использована самозакрывающаяся запись.
+
+Raises:
+    ValueError: Атрибут повторяется или синтаксис атрибутов не поддерживается.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.PostureMarkup"><h2>symbol:fuzzy1337.web_session_posture.PostureMarkup</h2><div class="pair"><section lang="en"><pre>Yield strict lexical tokens with comments and common raw-text contents suppressed.
+
+Args:
+    html: The complete UTF-8-bounded HTML source.
+
+Yields:
+    Tag name, end-tag status, reduced attributes and self-closing status.
+
+Raises:
+    ValueError: Source markup is unsupported, incomplete or exceeds the token budget.</pre></section><section lang="ru"><pre>Выделяет лексемы поддерживаемой HTML-разметки, пропуская комментарии и содержимое
+распознаваемых элементов с необрабатываемым текстом.
+
+Args:
+    html: Весь исходный HTML-документ в пределах установленного размера в байтах UTF-8.
+
+Yields:
+    Имя тега, признак закрывающего тега, отобранные атрибуты и признак
+    самозакрывающейся записи.
+
+Raises:
+    ValueError: Разметка не поддерживается, обрывается или превышает лимит лексем.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.PostureRow"><h2>symbol:fuzzy1337.web_session_posture.PostureRow</h2><div class="pair"><section lang="en"><pre>One redacted observation row in the caller&#x27;s original input or source order.</pre></section><section lang="ru"><pre>Строка результата без исходных значений. Позиция соответствует порядку во входном списке или документе.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.PostureUrlOrigin"><h2>symbol:fuzzy1337.web_session_posture.PostureUrlOrigin</h2><div class="pair"><section lang="en"><pre>Reduce an ordinary URL reference to its normalized HTTP(S) origin.
+
+Args:
+    value: A supplied locator or action reference up to 2048 ASCII characters.
+    documentOrigin: Known origin for a default or relative action. Omit it when an
+        explicit absolute document locator is required.
+
+Returns:
+    The scheme, canonical host and effective port, or None for unsupported or
+    ambiguous references.</pre></section><section lang="ru"><pre>Определяет нормализованный источник HTTP(S) для URL-ссылки.
+
+Args:
+    value: Переданный URL или ссылка из атрибута `action` длиной до 2048 символов ASCII.
+    documentOrigin: Известный источник документа для относительного адреса отправки
+        или адреса по умолчанию. Опустите этот аргумент, если требуется явный
+        абсолютный URL документа.
+
+Returns:
+    Схема, каноническое имя узла и действующий порт. При неподдерживаемой или
+    неоднозначной ссылке возвращает `None`.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.ReadStaticForms"><h2>symbol:fuzzy1337.web_session_posture.ReadStaticForms</h2><div class="pair"><section lang="en"><pre>Read bounded static forms and indicate ambiguity in document-wide ownership.
+
+Args:
+    documentUrl: Absolute HTTP(S) document locator from the selected observation.
+    html: Complete bounded HTML supplied for this offline review.
+    allForms: Include forms without password controls.
+
+Returns:
+    Document origin, ordered forms and an ambiguity flag.
+
+Raises:
+    ValueError: The URL or source text is outside the profile.</pre></section><section lang="ru"><pre>Разбирает статические формы в пределах профиля и отмечает неоднозначность
+принадлежности элементов к формам на уровне документа.
+
+Args:
+    documentUrl: Абсолютный HTTP(S)-адрес документа из выбранного наблюдения.
+    html: Полный текст HTML в пределах лимита размера, предоставленный для офлайн-проверки.
+    allForms: Включать формы без полей ввода пароля.
+
+Returns:
+    Источник документа, формы в исходном порядке и признак неоднозначности.
+
+Raises:
+    ValueError: URL или текст документа выходит за пределы профиля.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.SessionNamePresent"><h2>symbol:fuzzy1337.web_session_posture.SessionNamePresent</h2><div class="pair"><section lang="en"><pre>Reduce a supplied parameter-name list to presence or unknown.
+
+Args:
+    value: Pre-redacted parameter names, or None for an unknown URL portion.
+    accepted: Lowercase names recognized by the selected posture profile.
+
+Returns:
+    Whether a recognized name is present, or None when the input is unknown.
+
+Raises:
+    ValueError: The supplied names exceed the profile or its limits.</pre></section><section lang="ru"><pre>Определяет, встречается ли известное имя параметра в предоставленном списке.
+
+Args:
+    value: Имена параметров после удаления значений либо `None`, если сведения
+        об этой части URL отсутствуют.
+    accepted: Имена в нижнем регистре, которые распознаёт выбранный профиль.
+
+Returns:
+    Логический признак присутствия распознанного имени. Если исходные данные
+    неизвестны, возвращает `None`.
+
+Raises:
+    ValueError: Список имён не соответствует профилю или превышает его ограничения.
+</pre></section></div></article><article id="symbol-fuzzy1337.web_session_posture.__doc__"><h2>symbol:fuzzy1337.web_session_posture.__doc__</h2><div class="pair"><section lang="en"><pre>Produce passive session-cookie and credential-form posture from supplied offline facts.</pre></section><section lang="ru"><pre>По предоставленным офлайн-данным проверяет атрибуты сеансовых cookie и свойства форм ввода пароля.
+</pre></section></div></article></main></html>

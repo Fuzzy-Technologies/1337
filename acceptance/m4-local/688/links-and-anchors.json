@@ -1,0 +1,42 @@
+{
+  "web_cache_posture": {
+    "anchor": "saved-cache-posture",
+    "matching_ids": 12,
+    "rendered_description_pairs": 3,
+    "unique_relative_links_checked": {
+      "en": 223,
+      "ordinary_ru": 223,
+      "candidate_ru": 223
+    }
+  },
+  "web_session_posture": {
+    "anchor": "supplied-session-and-credential-form-posture",
+    "matching_ids": 25,
+    "rendered_description_pairs": 16,
+    "unique_relative_links_checked": {
+      "en": 236,
+      "ordinary_ru": 236,
+      "candidate_ru": 236
+    }
+  },
+  "web_redirect_posture": {
+    "anchor": "supplied-redirect-posture",
+    "matching_ids": 15,
+    "rendered_description_pairs": 6,
+    "unique_relative_links_checked": {
+      "en": 226,
+      "ordinary_ru": 226,
+      "candidate_ru": 226
+    }
+  },
+  "web_posture_comparison": {
+    "anchor": "saved-response-posture-comparison",
+    "matching_ids": 18,
+    "rendered_description_pairs": 9,
+    "unique_relative_links_checked": {
+      "en": 229,
+      "ordinary_ru": 229,
+      "candidate_ru": 229
+    }
+  }
+}

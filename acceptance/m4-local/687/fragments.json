@@ -1,0 +1,131 @@
+{
+  "cyclonedx_license_policy": {
+    "title_fragment": "original-cyclonedx-license-policy-projection",
+    "original_article_ids": [
+      "fuzzy1337.cyclonedx_license_policy",
+      "fuzzy1337.cyclonedx_license_policy.EvaluateVerifiedCycloneDxLicenses",
+      "fuzzy1337.cyclonedx_license_policy.LicenseChoice",
+      "fuzzy1337.cyclonedx_license_policy.VerifyOwnedSource",
+      "original-cyclonedx-license-policy-projection"
+    ],
+    "new_section_ids": [],
+    "localized_symbols": 4
+  },
+  "image_evidence": {
+    "title_fragment": "fuzzy1337image_evidence",
+    "original_article_ids": [
+      "fuzzy1337.image_evidence",
+      "fuzzy1337.image_evidence.Detached",
+      "fuzzy1337.image_evidence.ImageOperationCapture",
+      "fuzzy1337.image_evidence.ImageOperationCapture.Envelope",
+      "fuzzy1337.image_evidence.ImageOperationCapture.Provenance",
+      "fuzzy1337.image_evidence.ImageOperationCapture.__post_init__",
+      "fuzzy1337image_evidence"
+    ],
+    "new_section_ids": [],
+    "localized_symbols": 6
+  },
+  "image_layer_view": {
+    "title_fragment": "internal-retained-image-file-attribution",
+    "original_article_ids": [
+      "fuzzy1337.image_layer_view",
+      "fuzzy1337.image_layer_view.ViewRetainedImageFiles",
+      "internal-retained-image-file-attribution"
+    ],
+    "new_section_ids": [],
+    "localized_symbols": 2
+  },
+  "image_package_layer_view": {
+    "title_fragment": "internal-retained-image-package-attribution",
+    "original_article_ids": [
+      "fuzzy1337.image_package_layer_view",
+      "fuzzy1337.image_package_layer_view.FileAttribution",
+      "fuzzy1337.image_package_layer_view.PackageAttribution",
+      "fuzzy1337.image_package_layer_view.PackageOccurrences",
+      "fuzzy1337.image_package_layer_view.ViewRetainedImagePackages",
+      "internal-retained-image-package-attribution"
+    ],
+    "new_section_ids": [],
+    "localized_symbols": 5
+  },
+  "image_sbom_view": {
+    "title_fragment": "fuzzy1337image_sbom_view",
+    "original_article_ids": [
+      "fuzzy1337.image_sbom_view",
+      "fuzzy1337.image_sbom_view.CycloneDxPolicySources",
+      "fuzzy1337.image_sbom_view.ImageLicensePolicyView",
+      "fuzzy1337.image_sbom_view.ImageSbomView",
+      "fuzzy1337.image_sbom_view.RecheckImageLicenseManifests",
+      "fuzzy1337.image_sbom_view.RunImageSbomView",
+      "fuzzy1337image_sbom_view"
+    ],
+    "new_section_ids": [],
+    "localized_symbols": 6
+  },
+  "sbom_commands": {
+    "title_fragment": "fuzzy1337sbom_commands",
+    "original_article_ids": [
+      "fuzzy1337.sbom_commands",
+      "fuzzy1337.sbom_commands.ApplySourceFact",
+      "fuzzy1337.sbom_commands.CheckBases",
+      "fuzzy1337.sbom_commands.CheckKnownSbomSources",
+      "fuzzy1337.sbom_commands.ReadOwnedSbom",
+      "fuzzy1337.sbom_commands.ReferenceProposal",
+      "fuzzy1337.sbom_commands.RunSbomCommands",
+      "fuzzy1337.sbom_commands.SbomArgumentParser",
+      "fuzzy1337.sbom_commands.SbomArgumentParser.Error",
+      "fuzzy1337.sbom_commands.SbomEvidenceStore",
+      "fuzzy1337.sbom_commands.SbomEvidenceStore.CheckReference",
+      "fuzzy1337.sbom_commands.SbomEvidenceStore.Get",
+      "fuzzy1337.sbom_commands.SbomEvidenceStore.Manifest",
+      "fuzzy1337.sbom_commands.SbomEvidenceStore.Read",
+      "fuzzy1337.sbom_commands.SbomFailure",
+      "fuzzy1337.sbom_commands.SbomFailure.__init__",
+      "fuzzy1337.sbom_commands.SbomParser",
+      "fuzzy1337.sbom_commands.SbomPath",
+      "fuzzy1337.sbom_commands.SourceFact",
+      "fuzzy1337sbom_commands"
+    ],
+    "new_section_ids": [
+      "image-license-policy",
+      "import-inputs",
+      "results-and-replay",
+      "retained-source"
+    ],
+    "localized_symbols": 19
+  },
+  "sbom_graph": {
+    "title_fragment": "fuzzy1337sbom_graph",
+    "original_article_ids": [
+      "fuzzy1337.sbom_graph",
+      "fuzzy1337.sbom_graph.ApplyVerifiedSpdxGraph",
+      "fuzzy1337.sbom_graph.CheckContainment",
+      "fuzzy1337.sbom_graph.GraphCandidates",
+      "fuzzy1337.sbom_graph.GraphCatalog",
+      "fuzzy1337.sbom_graph.RevalidateInputs",
+      "fuzzy1337.sbom_graph.SourceCatalog",
+      "fuzzy1337.sbom_graph.SourceEdge",
+      "fuzzy1337sbom_graph"
+    ],
+    "new_section_ids": [],
+    "localized_symbols": 8
+  },
+  "sbom_spdx": {
+    "title_fragment": "fuzzy1337sbom_spdx",
+    "original_article_ids": [
+      "fuzzy1337.sbom_spdx",
+      "fuzzy1337.sbom_spdx.ApplyVerifiedSpdx",
+      "fuzzy1337.sbom_spdx.SpdxCatalog",
+      "fuzzy1337.sbom_spdx.SpdxGraph",
+      "fuzzy1337.sbom_spdx.SpdxHeader",
+      "fuzzy1337.sbom_spdx.SpdxIdentifier",
+      "fuzzy1337.sbom_spdx.SpdxJson",
+      "fuzzy1337.sbom_spdx.SpdxLicense",
+      "fuzzy1337.sbom_spdx.SpdxPurl",
+      "fuzzy1337.sbom_spdx.SpdxUnsupported",
+      "fuzzy1337sbom_spdx"
+    ],
+    "new_section_ids": [],
+    "localized_symbols": 10
+  }
+}

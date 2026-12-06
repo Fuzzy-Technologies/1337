@@ -1,0 +1,52 @@
+{
+  "base": "379b5b98e57268d8c26d8dce89c148f2b8d47500",
+  "head": "1eef99722f6dc9c927c0f162d567c2b839fab0eb",
+  "tree": "57aefe1656f322e9e1a9699f6a26ded3674d2737",
+  "manifest_units": 68,
+  "new_review_units": 68,
+  "canonical_updates": [
+    "page:api.fuzzy1337.image-sbom-view"
+  ],
+  "identical_sections_and_fields": {
+    "Args": 40,
+    "Returns": 34,
+    "Raises": 17,
+    "parameters": 123,
+    "exceptions": 30
+  },
+  "files": 70,
+  "modules": {
+    "cyclonedx_license_policy": {
+      "pages": 1,
+      "symbols": 4
+    },
+    "image_evidence": {
+      "pages": 1,
+      "symbols": 6
+    },
+    "image_layer_view": {
+      "pages": 1,
+      "symbols": 2
+    },
+    "image_package_layer_view": {
+      "pages": 1,
+      "symbols": 5
+    },
+    "image_sbom_view": {
+      "pages": 1,
+      "symbols": 6
+    },
+    "sbom_commands": {
+      "pages": 1,
+      "symbols": 19
+    },
+    "sbom_graph": {
+      "pages": 1,
+      "symbols": 8
+    },
+    "sbom_spdx": {
+      "pages": 1,
+      "symbols": 10
+    }
+  }
+}
