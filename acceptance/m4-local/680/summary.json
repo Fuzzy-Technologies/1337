@@ -1,0 +1,25 @@
+{
+  "base": "485f47843d3b652dac250bab72aa505bc85c8183",
+  "candidate": "75be01e9abf5375741252bfb3d107f717fcfd22d",
+  "changed_file": "tests/functional/owned_relationship_fixture.py",
+  "errors": 0,
+  "exact_source_after_reversing_names": true,
+  "failures": 0,
+  "identical_ast_after_reversing_names": true,
+  "naming_baseline": [
+    "tests/functional/owned_relationship_fixture.py: new naming drift: local top.Prepare:csr_uid",
+    "tests/functional/owned_relationship_fixture.py: new naming drift: local top.Prepare:current_uid"
+  ],
+  "naming_violations_after": 0,
+  "normalized_ast_sha256": "3637e287d37a89768842ba45e5bcb22b1fb1fbe46dcc2452bfda15dc9ab8e4d0",
+  "references": {
+    "csrUid": 2,
+    "currentUid": 4
+  },
+  "ruff": "All checks passed!",
+  "skipped": 0,
+  "source_after_sha256": "02c871834860ee8a84e28de04011a0ab4b900bf5b11ed8472cac098aa3581c54",
+  "source_before_sha256": "a24b5f08a8d92183834fd8c2c318d7f4d4a2fa60b0114221ff091486df0b81da",
+  "tests": 33,
+  "tree": "b8eff06768c6e3118c63e6db6bfd739b34ac002b"
+}
