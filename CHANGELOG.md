@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 126 — v0.4.126 — 2026-12-06
+
+#### Digest
+
+- Keep credentials in malformed endpoint URLs out of SDK exception logs.
+
+#### Security
+
+- Discard the URL parser exception when rejecting a malformed authority.
+  The GraphQL importer and other callers of URL target normalization report a
+  fixed error even when the parser diagnostic contains the original userinfo.
+
 ### Patch 125 — v0.4.125 — 2026-12-06
 
 #### Digest
