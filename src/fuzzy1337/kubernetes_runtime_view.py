@@ -128,7 +128,7 @@ def MatchDeclarations(
 
 def VerifyManifestConfig(
     store: LocalEvidenceStore, workspace: WorkspaceState, manifest: str,
-    expected: str, config: str,
+    expected: str, config: str, scanScope: str,
 ) -> EvidenceRecord:
     """Check original OCI manifest custody and its native scan config descriptor.
 
@@ -138,6 +138,7 @@ def VerifyManifestConfig(
         manifest: Caller-selected evidence record for one OCI image manifest.
         expected: Manifest SHA-256 from the selected repository-qualified image.
         config: Exact config SHA-256 established by native scan completion.
+        scanScope: Registered artifact scope from the verified native scan acquisition.
 
     Returns:
         Original manifest acquisition after digest, provenance and descriptor checks.
@@ -158,7 +159,7 @@ def VerifyManifestConfig(
         or ref not in workspace.evidence_references
         or not 1 <= ref.size_bytes <= _MAX_MANIFEST_BYTES
         or "sha256:" + ref.sha256 != expected or source.workspace_id != workspace.workspace_id
-        or source.scope_reference not in workspace.scope_references or source.source_version != "1"
+        or source.scope_reference != scanScope or source.source_version != "1"
         or source.source_id != "image.oci-manifest" or source.execution is not None
         or source.invocation_sha256 is not None):
         raise ValueError("OCI image manifest differs from the selected digest or original custody")
@@ -301,7 +302,7 @@ def ViewRetainedKubernetesImageUse(
     else:
         manifest = VerifyManifestConfig(
             LocalEvidenceStore(store.root), workspace, manifestRecordReference,
-            selected.rsplit("@", 1)[1], scan.image.digest,
+            selected.rsplit("@", 1)[1], scan.image.digest, scan.native.provenance.scope_reference,
         )
 
     batch = BuildInventoryCandidates(model, fact.provenance, fact.subject_reference, raw,

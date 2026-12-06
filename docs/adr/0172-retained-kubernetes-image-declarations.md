@@ -34,7 +34,9 @@ Live correlation and verification of a running image remain separate work.
 
 A caller may explicitly select a third acknowledged evidence record with role
 `oci-image-manifest`, media type `application/vnd.oci.image.manifest.v1+json`,
-source `image.oci-manifest` version `1` and the owning workspace and scope.
+source `image.oci-manifest` version `1` and the owning workspace. Its scope
+must equal the artifact scope from the verified native scan. The cluster
+observation keeps the scope of its own original Kubernetes List acquisition.
 This record contains at most 64 KiB of original OCI single-image manifest JSON.
 Its SHA-256 must equal the digest in the declared image reference. Its config
 descriptor must identify the exact config admitted from the native scan.

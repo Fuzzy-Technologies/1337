@@ -291,7 +291,9 @@ identifies its admitted config image. The result is bounded, read-only and
 portable after workspace relocation. See [ADR 0172](adr/0172-retained-kubernetes-image-declarations.md).
 
 Supply the optional `manifestRecordReference` argument to bind the declared
-digest to an acknowledged original OCI image manifest. The view verifies its
+digest to an acknowledged original OCI image manifest. The manifest must share
+the native scan acquisition’s artifact scope. The Kubernetes List keeps its
+separately granted cluster scope. The view verifies the manifest’s
 `config.digest` against the config saved by the successful native scan. A
 Running Pod with a matching regular container name, running state, containerd
 ID and reported manifest image ID can then expose `reported_runtime_use`.

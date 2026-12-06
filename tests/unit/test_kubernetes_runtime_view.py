@@ -370,7 +370,9 @@ def test_UnsupportedSelectedOciManifestIsRefused(kubeImageUse):
 
 
 @pytest.mark.parametrize("kubeImageUse", ["running"], indirect=True)
-@pytest.mark.parametrize("change", ["unacknowledged", "wrong-role", "wrong-digest", "removed"])
+@pytest.mark.parametrize("change", [
+    "unacknowledged", "wrong-role", "wrong-digest", "other-scope", "removed",
+])
 def test_OciManifestUseRequiresOriginalCustodyThroughCompletion(kubeImageUse, monkeypatch, change):
     """Refuse an acquisition substitution or a manifest that disappears during the projection."""
 
@@ -393,6 +395,21 @@ def test_OciManifestUseRequiresOriginalCustodyThroughCompletion(kubeImageUse, mo
         workspace.Save(replace(state, evidence_references=(*state.evidence_references,
             record.reference), evidence_record_references=(*state.evidence_record_references,
                                                            record.evidence_id)))
+
+    elif change == "other-scope":
+        registry = LocalScopeStore(case.root)
+        other = registry.Create(ScopeSnapshot("other-artifact", state.workspace_id))
+        origin = replace(record.provenance, scope_reference=other.Reference())
+        alternate = evidence.Put(evidence.Read(record.reference), record.reference.role,
+                                 record.reference.media_type, origin)
+        assert alternate.reference == record.reference and (
+            alternate.evidence_id != record.evidence_id
+        ), (
+            "Identical OCI bytes acquired under another scope must have different provenance"
+        )
+        record = alternate
+        workspace.Save(replace(state, scope_references=(*state.scope_references, other.Reference()),
+            evidence_record_references=(*state.evidence_record_references, record.evidence_id)))
 
     elif change == "wrong-digest":
         target = "registry.invalid/owned/sbom@sha256:" + "f" * 64
