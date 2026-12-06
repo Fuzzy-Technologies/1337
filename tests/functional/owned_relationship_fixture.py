@@ -90,7 +90,10 @@ def Prepare(directory, config):
         Create("RoleBinding", _ACTOR, version=_GROUP + "/v1",
                subjects=[{"kind": "User", "name": _ACTOR, "apiGroup": _GROUP}],
                roleRef={"kind": "Role", "name": _ACTOR, "apiGroup": _GROUP})
-        Command(["openssl", "req", "-new", "-newkey", "rsa:2048", "-nodes", "-sha256",
+        (directory / "request.cnf").write_text("[req]\ndistinguished_name=subject\n[subject]\n",
+                                               encoding="ascii")
+        Command(["openssl", "req", "-config", "request.cnf", "-new", "-newkey", "rsa:2048",
+                 "-nodes", "-sha256",
                  "-subj", "/CN=" + _ACTOR, "-keyout", "reader.key", "-out", "reader.csr"],
                 directory=directory)
         csr = base64.b64encode((directory / "reader.csr").read_bytes()).decode("ascii")
