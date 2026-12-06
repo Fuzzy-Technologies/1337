@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from fuzzy1337.adapters.trivy import ParseJson
+from fuzzy1337.evidence import LocalEvidenceStore
 from fuzzy1337.image_layer_archive import ImageFilePath, VerifiedImageLayers, VerifyImageLayers
 from fuzzy1337.images import (
     Digest,
@@ -255,5 +256,14 @@ def ViewRetainedImagePackages(workspaceRoot: Path, exportCompletionRecordReferen
 
     if workspaceStore.Open() != workspace or modelStore.Open() != model:
         raise ValueError("image package layer view saved basis changed during verification")
+
+    evidence = LocalEvidenceStore(workspaceStore.root / "evidence")
+
+    for record in (*export.operation_records, *scan.native.records):
+        if evidence.ReadManifest(record.evidence_id) != record:
+            raise ValueError("image package layer view original manifest changed")
+
+    evidence.ReadManifest(exportCompletionRecordReference)
+    evidence.ReadManifest(scanCompletionRecordReference)
 
     return output
