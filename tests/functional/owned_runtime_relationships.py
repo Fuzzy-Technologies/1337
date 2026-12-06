@@ -109,7 +109,8 @@ def VerifyCase(directory, parent, phase, oracle):
             meta["name"], "--scope", "live", "--context", "owned-here", "--kubeconfig",
             str(directory / "reader.json"), "--policy", str(policy), "--evidence",
             summary["evidence_id"], "--configuration", "--json"])
-        assert status == 0, "The installed, explicitly scoped read did not return an observation"
+        assert status == 0, (f"{phase} {kind} observation returned exit {status} "
+                             f"({result.get('failure')})")
         row = result["observation"]
         assert (row["resource_uid"], row["resource_version"], row["matches_saved_version"]) == (
             meta["uid"], meta["resourceVersion"], True), "The live and saved resource bases differ"
