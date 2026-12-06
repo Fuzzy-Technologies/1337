@@ -10,6 +10,7 @@ import json
 import subprocess
 import time
 from contextlib import ExitStack, contextmanager
+from uuid import UUID
 
 _NAMESPACE = "owned-relationships"
 _ACTOR = "owned-relationship-reader"
@@ -41,17 +42,25 @@ def Prepare(directory, config):
 
         meta = {"name": name, **({"namespace": _NAMESPACE} if scoped else {})}
 
-        return Kubectl("create", "-f", "-", payload={"apiVersion": version, "kind": kind,
-                       "metadata": meta, **fields})
+        uid = Kubectl("create", "-o", "jsonpath={.metadata.uid}", "-f", "-", payload={
+            "apiVersion": version, "kind": kind, "metadata": meta, **fields}).decode()
 
-    def DeleteOwned(kind, name):
-        """Confirm that the fixture object has disappeared from the local API."""
+        return str(UUID(uid))
 
-        Kubectl("delete", kind, name, "--wait=false")
+    def DeleteOwned(kind, name, uid):
+        """Remove only the cluster-scoped object returned by this invocation's create."""
+
+        routes = {"namespace": "/api/v1/namespaces/", "csr":
+                  "/apis/certificates.k8s.io/v1/certificatesigningrequests/"}
+        Kubectl("delete", "--raw", routes[kind] + name, "-f", "-", payload={"apiVersion": "v1",
+                "kind": "DeleteOptions", "preconditions": {"uid": uid}})
         deadline = time.monotonic() + 90
 
         while time.monotonic() < deadline:
-            if not Kubectl("get", kind, name, "--ignore-not-found", "-o", "name").strip():
+            current = Kubectl("get", kind, name, "--ignore-not-found", "-o",
+                              "jsonpath={.metadata.uid}").decode()
+
+            if current != uid:
                 return
 
             time.sleep(1)
@@ -67,8 +76,24 @@ def Prepare(directory, config):
     assert node["metadata"]["name"] == _NODE, "The fixture requires its explicitly named node"
 
     with ExitStack() as cleanup:
-        Create("Namespace", _NAMESPACE, scoped=False)
-        cleanup.callback(DeleteOwned, "namespace", _NAMESPACE)
+        previous = Create("Namespace", _NAMESPACE, scoped=False)
+        DeleteOwned("namespace", _NAMESPACE, previous)
+        current_uid = Create("Namespace", _NAMESPACE, scoped=False)
+        cleanup.callback(DeleteOwned, "namespace", _NAMESPACE, current_uid)
+        assert current_uid != previous, "The replacement must have a fresh UID"
+
+        try:
+            DeleteOwned("namespace", _NAMESPACE, previous)
+        except subprocess.CalledProcessError as conflict:
+            if b"(Conflict)" not in conflict.stderr:
+                raise
+        else:
+            raise AssertionError("The API accepted a stale UID for namespace deletion")
+
+        surviving = json.loads(Kubectl("get", "namespace", _NAMESPACE, "-o", "json"))["metadata"]
+        assert surviving["uid"] == current_uid and not surviving.get("deletionTimestamp"), (
+            "The stale cleanup affected a replacement namespace"
+        )
         Create("ServiceAccount", "owned-account", automountServiceAccountToken=False)
         spec = {"automountServiceAccountToken": False, "serviceAccountName": "owned-account",
                 "hostNetwork": True, "enableServiceLinks": False, "containers": [{
@@ -97,10 +122,11 @@ def Prepare(directory, config):
                  "-subj", "/CN=" + _ACTOR, "-keyout", "reader.key", "-out", "reader.csr"],
                 directory=directory)
         csr = base64.b64encode((directory / "reader.csr").read_bytes()).decode("ascii")
-        Create("CertificateSigningRequest", _ACTOR, version="certificates.k8s.io/v1", scoped=False,
-               spec={"request": csr, "signerName": "kubernetes.io/kube-apiserver-client",
-                     "expirationSeconds": 900, "usages": ["client auth"]})
-        cleanup.callback(DeleteOwned, "csr", _ACTOR)
+        csr_uid = Create("CertificateSigningRequest", _ACTOR, version="certificates.k8s.io/v1",
+                         scoped=False, spec={"request": csr, "expirationSeconds": 900,
+                         "signerName": "kubernetes.io/kube-apiserver-client",
+                         "usages": ["client auth"]})
+        cleanup.callback(DeleteOwned, "csr", _ACTOR, csr_uid)
         Kubectl("certificate", "approve", _ACTOR)
 
         for _ in range(30):

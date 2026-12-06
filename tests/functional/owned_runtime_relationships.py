@@ -179,5 +179,6 @@ def test_InstalledRelationshipsOnOwnedNode(tmp_path):
                 cases[phase] = VerifyCase(directory, parent, phase, oracle)
 
     receipt = {"schema_version": 1, "server_version": version, "fixture_cleaned": True,
+               "replacement_namespace_preserved": True,
                "cri_source_sha256": hashlib.sha256(raw).hexdigest(), "cases": cases}
     output.write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n", encoding="utf-8")

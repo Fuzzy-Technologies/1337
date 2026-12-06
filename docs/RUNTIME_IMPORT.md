@@ -404,6 +404,10 @@ the digest of its original inventory.
 Run the two checks locally. Use a disposable Linux amd64 node named
 `owned-node` running K3s v1.32.13+k3s1 with containerd and kubectl. The
 kubeconfig must select its loopback server at `https://127.0.0.1:6443`.
+The Kubernetes check requires administrative access in that disposable cluster,
+OpenSSL, a C compiler with static libc, and the matching kubectl and k3s binaries.
+The Docker check requires a local Docker Engine, access to its Unix socket,
+the Docker CLI and a C compiler with static libc.
 Install the candidate wheel non-editably into the test environment.
 From the checked-out source, create an image containing the static C idle
 program, import it into that node and run the installed product workflow.
@@ -421,7 +425,9 @@ python -m tests.functional.owned_docker_inventory --receipt _build/runtime-evide
 
 The test creates objects in a fresh `owned-relationships` namespace and issues
 a short-lived certificate for a reader restricted to GET on the three named
-resources. The working directory holds that certificate and the original CRI
+resources. Deletion uses the UID returned by each create. The test reuses
+a namespace name and confirms that a stale UID cannot delete its replacement.
+The working directory holds that certificate and the original CRI
 record during verification. The Kubernetes receipt includes resource identities,
 original and response digests, the CRI state and hashed container identity.
 The result describes reported runtime state and configured relationships.
