@@ -1,0 +1,47 @@
+{
+  "cases": {
+    "2.30.0": {
+      "archive_sha256": "90d1a0fe43c89e341e370221fb240591231e875895b1475d30ea28f37b178aa1",
+      "direct_upstream_exit": 0,
+      "image_config": "sha256:40c8ab65a62288db749df280ac51e57bac1ab64bf8b9da47fd34bada34e5bb1f",
+      "matches": [
+        [
+          "CVE-2023-32681",
+          "requests",
+          "2.30.0"
+        ]
+      ],
+      "packages": [
+        [
+          "requests",
+          "2.30.0",
+          [
+            "Apache-2.0"
+          ]
+        ]
+      ],
+      "report_sha256": "d0f4ebb2a977281bafc90e2d1f927858e93312e858c430aef99494ee31dc16e8",
+      "selected_advisory": "CVE-2023-32681"
+    },
+    "2.31.0": {
+      "archive_sha256": "b681fdb5e0214cd1ddc5272e77ed498af210d5e82bb7e23d3a0d885db54d84fb",
+      "direct_upstream_exit": 0,
+      "image_config": "sha256:89e56a633acb307039076e916a5537a963af87ae9bcdb79981154e620087cc5b",
+      "matches": [],
+      "packages": [
+        [
+          "requests",
+          "2.31.0",
+          [
+            "Apache-2.0"
+          ]
+        ]
+      ],
+      "report_sha256": "c487ca26dd4e8014310a2c51b842352c3d82df2ba4cc059a8ce4ef76114017d3",
+      "selected_advisory": "CVE-2023-32681"
+    }
+  },
+  "mode": "Real upstream executable directly in isolated local Linux network namespace; native product admission is independently tested",
+  "official_database": "ghcr.io/aquasecurity/trivy-db@sha256:4efa1d9d38f992c2472847b04b802f390924514574fad189f7d89e4c7e93ab00",
+  "provider": "Trivy 0.75.0"
+}

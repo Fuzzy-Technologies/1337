@@ -1,0 +1,59 @@
+{
+  "complete_database": {
+    "bytes": 1145757696,
+    "hash_seconds": 19.916586977000005,
+    "sha256": "583242b07c5a75ff61904c7b592f2138e7ce944e7a148fd342f5b7533f8c0f61"
+  },
+  "direct_upstream_tests": "advisory-boundary.json",
+  "full_db_controlled_outcomes": [
+    {
+      "completion": null,
+      "elapsed_seconds": 7.136092918999999,
+      "failure": {
+        "code": "provider",
+        "message": "Native image workflow could not complete"
+      },
+      "operations": [],
+      "profile": "complete official database, initial controlled run",
+      "source_sha256": "a76303bb37b63acfbcd8e445e88f38843e2973bb9ce1d4cd315bbf6b2bf07282",
+      "state": "failed"
+    },
+    {
+      "completion": null,
+      "elapsed_seconds": 6.994340095999988,
+      "failure": {
+        "code": "provider",
+        "message": "Native image workflow could not complete"
+      },
+      "operations": [],
+      "profile": "complete official database, repeat controlled run",
+      "source_sha256": "2f2b156ecd602229805527208b617e37666e4e3be6ac4ca7c315073769d92407",
+      "state": "failed"
+    }
+  ],
+  "host_direct_product_preflight": "Original strict gate could not establish process ownership and network namespace evidence in the host sandbox. The controlled positive case used a separate local Linux VM.",
+  "host_refusal_original_junit_sha256": "a6d65adf3da81c6bf306242a2247d8dd2c1193ef66103cec44b48740ee94911b",
+  "initial_cold_selected_db": {
+    "completion": null,
+    "elapsed_seconds": 20.19905704000007,
+    "failure": {
+      "code": "timeout",
+      "message": "Native image owned process did not succeed"
+    },
+    "operations": [
+      {
+        "execution": {
+          "duration_seconds": 4.855633992999856,
+          "exit_code": -9,
+          "state": "timed_out"
+        },
+        "operation": "version",
+        "termination": "timeout"
+      }
+    ],
+    "profile": "cold one-vCPU guest, finite database",
+    "source_sha256": "8cbb532216ce0df50b3c9ec53e8ad8e7a4d25ecdb639367af93527dba673c816",
+    "state": "failed"
+  },
+  "successful_controlled_profile_receipt": "sha256:a0d007854a4a0021a06bcddafe3ca970d9bf2eb7644ce35c7cbcf2ce8170b61b"
+}

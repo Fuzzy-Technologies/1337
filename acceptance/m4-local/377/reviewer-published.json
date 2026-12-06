@@ -1,0 +1,13 @@
+{
+  "published": "e38ec8b55d0f5d14cc0a5b3c037d87ffbdf419cc",
+  "tree": "347653e15a23f576f77ce4a8749cc9af5b3a8831",
+  "wheel_sha256": "791d4ab667590a8c5956b3da360081fd1ceb87c911bdfa01d011711ea6bccfc6",
+  "installed_files_compared": 219,
+  "tested_from_clean_zip_sha256": "ec7bd2b851ac46d600c593316c61b3d1c01acfc03496424f92c5c5a347c6b771",
+  "archive_members_verified": 41,
+  "passed": 74,
+  "skipped": 0,
+  "ruff": "passed",
+  "mypy_source_files": 212,
+  "naming": "passed"
+}

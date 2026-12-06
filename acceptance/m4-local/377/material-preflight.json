@@ -1,0 +1,50 @@
+{
+  "case": "Complete pinned upstream database, unchanged product material preview",
+  "interpretation": "Both original workflow runs stopped before a provider operation. The independent re-run of their ordinary initial material observation returned a worker timeout. The complete database alone required 18.45 s to hash in this guest; the original worker has a 6 s execution deadline.",
+  "own_terminal_measurement": {
+    "elapsed_seconds": 7.101739,
+    "exception": "NativeImageObservationError",
+    "material_worker": [
+      {
+        "exit_code": -9,
+        "observed_seconds": 7.011970393999999,
+        "state": "timed_out",
+        "stderr_bytes": 0,
+        "stdout_bytes": 0,
+        "termination": "timeout"
+      }
+    ],
+    "material_worker_timeout_seconds": 6,
+    "message": "native material is unverified",
+    "mode": "Read-only product material preview, normal original worker. Python monitoring observed the terminal return of the parent executor. Child worker was uninstrumented.",
+    "status": "refused",
+    "unbounded_measurement_before_observation": {
+      "archive": {
+        "bytes": 20480,
+        "seconds": 0.002491,
+        "sha256": "b681fdb5e0214cd1ddc5272e77ed498af210d5e82bb7e23d3a0d885db54d84fb"
+      },
+      "binary": {
+        "bytes": 172765344,
+        "seconds": 2.699509,
+        "sha256": "93f9da8e4ba5e0c1c76d8234ed2494cf9afb0a96fd21953e424bb795f3299b8e"
+      },
+      "complete_database": {
+        "bytes": 1145757696,
+        "seconds": 18.453329,
+        "sha256": "583242b07c5a75ff61904c7b592f2138e7ce944e7a148fd342f5b7533f8c0f61"
+      }
+    }
+  },
+  "same_host_acceleration": {
+    "compiled_backends": [
+      "tcg",
+      "kvm"
+    ],
+    "kvm_device_present": false,
+    "kvm_initialization": "failed to initialize kvm: No such file or directory",
+    "native_host_ownership_error": "Linux owned-child interface is unavailable",
+    "native_host_process_children": false,
+    "user_mode_linux_ptrace_self_check": "EPERM"
+  }
+}

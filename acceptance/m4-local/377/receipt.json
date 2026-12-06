@@ -1,0 +1,83 @@
+{
+  "author_base": "af753c4083f36630fd7de3718f5b9cc53382a86e",
+  "author_head": "41bd4b87d71a79023d881bdd32a01aecc3f3bc9b",
+  "author_tree": "347653e15a23f576f77ce4a8749cc9af5b3a8831",
+  "checks": {
+    "contracts-junit.xml": {
+      "original_sha256": "9d5124ab7c306e979771624ceb8b1703b4945504867f95ef904c5566c72a024b",
+      "published_sha256": "c95097f7fe5ce2800bb67a663c90838fa7f247e9d7da2c199f1adbbc5881c050",
+      "summary": {
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "30",
+        "time": "4.667"
+      }
+    },
+    "inventory-junit.xml": {
+      "original_sha256": "d3bcfc50b7055efdae88e9bbc364bf66ec286c40564817610cead7ebcca0c02d",
+      "published_sha256": "25cf86f481e45c518371ba1bf7b62c84826c09a80799a680c5a89812b8ff23b6",
+      "summary": {
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "771",
+        "time": "51.499"
+      }
+    },
+    "runtime-junit.xml": {
+      "original_sha256": "a5f155678f37f44d949643c62e88b2d0c88e42d9577816a535e95496e98285dc",
+      "published_sha256": "3a7c9344ece20152fc3bbf63a7acbd3f01ee79323982d94927fb689f27ebc318",
+      "summary": {
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "4",
+        "time": "2.572"
+      }
+    },
+    "state-junit.xml": {
+      "original_sha256": "ae954fae06c6da261fbb9845989069a53589137415835b7a845400166dc5b6ad",
+      "published_sha256": "f3bef3c8fef70a2eb3327c59b5bac920b8dee2ade72add00550f8554f6b9c8d0",
+      "summary": {
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "24",
+        "time": "4.666"
+      }
+    }
+  },
+  "combined_module_statement_and_branch_coverage_percent": 94.7,
+  "github_candidate": "e38ec8b55d0f5d14cc0a5b3c037d87ffbdf419cc",
+  "house_checks": {
+    "git_diff_check": "pass",
+    "locale_validation": "pass",
+    "markdown_tables": "pass",
+    "mypy": "212 source files, pass",
+    "python_naming": "pass",
+    "ruff": "pass",
+    "source_documentation": "pass"
+  },
+  "implementation_head": "f3e2ec1589d3236b5802f863fc06be6bfc510fc1",
+  "issue": 377,
+  "module_coverage_percent": {
+    "docker_runtime_view.py": 88.29,
+    "image_package_layer_view.py": 98.65,
+    "kubernetes_runtime_view.py": 97.61
+  },
+  "original_implementation_base": "8733e6fc1b160245426d51c327a96a32117fef26",
+  "owner": "Local isolated synthetic acceptance, 2026-12-06",
+  "platform": "Linux x86_64; Python 3.13; Docker Engine 27.5.1; K3s v1.32.13+k3s1; Trivy 0.75.0. No external NIC on the guest.",
+  "portable_replay": {
+    "bytes": 44160,
+    "bytes_policy": "Original evidence bytes retain their content addresses. Only replay-required local workspace state is included.",
+    "extraction_and_exact_head_replay": "passed all four functional checks from a new empty directory",
+    "files": 41,
+    "native_completion": "sha256:a0d007854a4a0021a06bcddafe3ca970d9bf2eb7644ce35c7cbcf2ce8170b61b",
+    "zip_sha256": "ec7bd2b851ac46d600c593316c61b3d1c01acfc03496424f92c5c5a347c6b771"
+  },
+  "pr": 662,
+  "review": "Local functional and quality evidence for the synchronized PR candidate. The integration record owns required CI and squash.",
+  "wheel_sha256": "791d4ab667590a8c5956b3da360081fd1ceb87c911bdfa01d011711ea6bccfc6"
+}

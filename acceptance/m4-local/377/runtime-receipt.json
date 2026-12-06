@@ -1,0 +1,106 @@
+{
+  "direct_docker_sources": {
+    "exited": "cf07d2a0124469c04fd5d49ced2450c255285a0036eb04972331a5c0e76d8e11",
+    "running": "5ad862b95cde0a95af0136867b12e0ab38317633a63ae69b7e34e8f1be9f28bf"
+  },
+  "docker_provider": {
+    "exited": {
+      "capture_workspace_commit": "confirmed",
+      "independent_inspect_sha256": "dbd63a8a34dfc3a4db880beb254417b861e5964a96b8b9c4ad0c0f4de2304c36",
+      "inventory_manifest": "sha256:504db55c6ad0038be72d7f418547cc4d462c4e1c35d55728a9910d0eb534fa72",
+      "provider_sha256": "9d6ae9d2938d5b85dbb2bce19b61b85160df5b9a5404aeb85f5621607e491334",
+      "receipt": "sha256:b9d1959f55f67064817dc1d8e2e1c3e532776e8e10c555f0ccca75d737002b4b",
+      "status": "succeeded"
+    },
+    "running": {
+      "capture_workspace_commit": "confirmed",
+      "independent_inspect_sha256": "97b9e9176748451aebc8623fd3702bfb2d1967e9642f8ca8de5768dcdf705f53",
+      "inventory_manifest": "sha256:d6ba04b4c0828e942de69d020b65e3d61b7003514f5fbbaee6b419eb67a2e907",
+      "provider_sha256": "56a8a92ff767b7fe89b265d3baf0510963c78960695a4f2b220633a42e1b268d",
+      "receipt": "sha256:c7765c6a70b7ce62f17a5ea5c514937e893b5967d1d7f255691ab9b79d31cdd1",
+      "status": "succeeded"
+    }
+  },
+  "fixture_oracle": {
+    "config": "sha256:89e56a633acb307039076e916a5537a963af87ae9bcdb79981154e620087cc5b",
+    "docker_archive_sha256": "b681fdb5e0214cd1ddc5272e77ed498af210d5e82bb7e23d3a0d885db54d84fb",
+    "docker_states": [
+      "running",
+      "exited"
+    ],
+    "fixture_id": "owned-local-runtime-image-v1",
+    "kubernetes_runtime_use": {
+      "sbom-running": true,
+      "sbom-waiting": null
+    },
+    "manifest": "sha256:ec1c4fac32d5736e1bb2c79c989c55da65a9a7bff5b190d06d9d12000320fef5",
+    "packages": [
+      {
+        "name": "requests",
+        "source_licenses": [
+          "Apache-2.0"
+        ],
+        "version": "2.31.0"
+      }
+    ],
+    "repository": "registry.invalid/owned/sbom",
+    "schema_version": 1
+  },
+  "independent_cri_container_id_sha256": "f1c6cb39a9620109067c8835404a2ff80f738310f6a11ef472a2f34c48e0cd88",
+  "independent_cri_state": "CONTAINER_RUNNING",
+  "kubernetes_reader": {
+    "names": [
+      "sbom-running",
+      "sbom-waiting"
+    ],
+    "namespace": "owned-sbom",
+    "principal": "system:serviceaccount:owned-sbom:observation-reader",
+    "verbs": [
+      "get"
+    ]
+  },
+  "native_completion": "sha256:a0d007854a4a0021a06bcddafe3ca970d9bf2eb7644ce35c7cbcf2ce8170b61b",
+  "native_material": "Official Trivy 0.75.0 executable and 36,864-byte selected original database slice",
+  "native_operations": [
+    {
+      "acceptance_refusal": null,
+      "execution": {
+        "duration_seconds": 2.071799724999998,
+        "exit_code": 0,
+        "state": "succeeded"
+      },
+      "operation": "version",
+      "termination": "process_exit"
+    },
+    {
+      "acceptance_refusal": null,
+      "execution": {
+        "duration_seconds": 2.8667843639999973,
+        "exit_code": 0,
+        "state": "succeeded"
+      },
+      "operation": "scan",
+      "termination": "process_exit"
+    }
+  ],
+  "native_workspace_archive_sha256": "349ec6f22387ccd9456d0338f80d37427a02e20e6f3d376491545ca1f32e0451",
+  "pod_states": {
+    "sbom-running": {
+      "container_id_sha256": "f1c6cb39a9620109067c8835404a2ff80f738310f6a11ef472a2f34c48e0cd88",
+      "phase": "Running",
+      "reported_image": "registry.invalid/owned/sbom@sha256:ec1c4fac32d5736e1bb2c79c989c55da65a9a7bff5b190d06d9d12000320fef5",
+      "state": "running"
+    },
+    "sbom-waiting": {
+      "container_id_sha256": "677af9becabe7bee31577464d5749ce396eac32c91071a8967da7215bc300e8f",
+      "phase": "Running",
+      "reported_image": "registry.invalid/owned/sbom@sha256:ec1c4fac32d5736e1bb2c79c989c55da65a9a7bff5b190d06d9d12000320fef5",
+      "state": "waiting"
+    }
+  },
+  "raw_material": "Original records, archives and acquisition manifests were verified locally. This public report preserves digests and case outcomes.",
+  "selected_database_sha256": "6998223266e2ceb143aeb45fb4ec8bf9d1436ff1459eb333dc8183b1fe3d4b17",
+  "source_cri_sha256": "2f3e2fb68bbd04ed89f4b1b8e30af6c01709527d2372ab9fa082929c8b27c53b",
+  "source_manifest_sha256": "ec1c4fac32d5736e1bb2c79c989c55da65a9a7bff5b190d06d9d12000320fef5",
+  "source_pod_list_sha256": "0fb76f6e29473ea9cbd1b9016bbfc9de836d1bd0061c4b45f0c54d4138fea9e3"
+}
