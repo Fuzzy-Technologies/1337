@@ -1,0 +1,23 @@
+{
+  "issue": 686,
+  "pull_request": 689,
+  "source_base": "379b5b98e57268d8c26d8dce89c148f2b8d47500",
+  "author_commit": "4d37acfdd4092394b2162598dadb28b9e554b72a",
+  "published_commit": "35a90adf604ef86422fdcaa0313df71c91107bea",
+  "reviewed_tree": "d476139d5232ec3b2f50c4f5891e8ed26c51775d",
+  "develop_squash": "7f388a6fd2718e54c93dce11d2131e9b889a3f55",
+  "develop_tree": "d476139d5232ec3b2f50c4f5891e8ed26c51775d",
+  "verified_merge_tree": true,
+  "owner_local_tests": 743,
+  "independent_local_tests": 239,
+  "landed_local_tests": 239,
+  "landed_failures": 0,
+  "landed_errors": 0,
+  "landed_skipped": 0,
+  "human_translation_release_signoff": "pending",
+  "local_test_selection": [
+    "tests/unit/test_api_reference.py",
+    "tests/unit/test_locale_documentation.py",
+    "tests/unit/test_documentation_render.py"
+  ]
+}

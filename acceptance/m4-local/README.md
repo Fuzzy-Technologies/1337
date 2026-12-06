@@ -1,5 +1,13 @@
 # M4 local verification
 
+## Russian reference review on develop
+
+Three local acceptance reports include the reviewed texts, author checks and repeat runs on the merged commits. Project-wide release approval is tracked in #598.
+
+- [Offline reporting (#686)](686/README.md)
+- [SBOM and image evidence (#687)](687/README.md)
+- [Saved-response posture (#688)](688/README.md)
+
 ## Verified on 6 December at develop 379b5b98
 
 - [Offline URL diagnostic confidentiality](682/README.md) covers the affected SDK, installed-product exercise and squash verification.
