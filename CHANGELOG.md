@@ -8,6 +8,13 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 124 — v0.4.124 — 2026-12-06
+
+#### Added
+
+- Add local acceptance for configured runtime relationships using a disposable
+  K3s node, separate API and CRI observations, and a relocated workspace report.
+
 ### Patch 123 — v0.4.123 — 2026-12-06
 
 #### Added

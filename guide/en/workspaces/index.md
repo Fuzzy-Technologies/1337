@@ -28,3 +28,12 @@ python -m fuzzy1337 report export portal-review/workspace --format json --output
 ```
 
 Choose a new output file. In the unchanged [saved demo](../saved-web/), the new export matches the original `portal-review/reports/model.json` byte for byte. See [report formats](../reports/) to hand the result to an engineer or a CI system.
+
+## Verify runtime state after relocation
+
+On a disposable K3s node, import the local image into containerd and run the test
+with that node's kubeconfig. The named API read checks the declared image and
+security settings. A separate CRI inspection confirms the running container by
+ID. The Pod whose selector matches no node reports Pending with no container ID.
+After moving the workspace, compare the original SHA-256 in the report with the
+receipt. [K3s and Docker commands](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/RUNTIME_IMPORT.md#verify-runtime-relationships-on-a-disposable-node).

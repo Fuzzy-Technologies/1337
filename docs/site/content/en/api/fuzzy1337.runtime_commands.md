@@ -121,4 +121,11 @@ and [ADR 0078](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/
 The Kubernetes profile is defined by
 [ADR 0079](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0079-owned-offline-kubernetes-runtime-import.md).
 
+On a node with kubelet, install the wheel, import the idle image into containerd
+and run the test with the disposable node's kubeconfig. The test compares image
+and security settings with the named API response. It independently verifies
+the running container ID and state through CRI, checks the Pending Pod for an
+absent container ID, then verifies the original SHA-256 in the relocated report.
+See the [local Kubernetes and Docker verification steps](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/RUNTIME_IMPORT.md#verify-runtime-relationships-on-a-disposable-node).
+
 ::: fuzzy1337.runtime_commands
