@@ -367,3 +367,49 @@ def test_UnsupportedSelectedOciManifestIsRefused(kubeImageUse):
     with pytest.raises(ValueError):
         viewModule.ViewRetainedKubernetesImageUse(case.root, case.record.evidence_id,
             case.receipt, case.selected, case.proof.evidence_id)
+
+
+@pytest.mark.parametrize("kubeImageUse", ["running"], indirect=True)
+@pytest.mark.parametrize("change", ["unacknowledged", "wrong-role", "wrong-digest", "removed"])
+def test_OciManifestUseRequiresOriginalCustodyThroughCompletion(kubeImageUse, monkeypatch, change):
+    """Refuse an acquisition substitution or a manifest that disappears during the projection."""
+
+    case = kubeImageUse
+    workspace = LocalWorkspaceStore(case.root)
+    evidence = LocalEvidenceStore(case.root / "evidence")
+    record = case.proof
+    state = workspace.Open()
+    target = case.selected
+    failure = (ValueError, EvidenceError)
+
+    if change == "unacknowledged":
+        references = tuple(item for item in state.evidence_record_references
+                           if item != record.evidence_id)
+        workspace.Save(replace(state, evidence_record_references=references))
+
+    elif change == "wrong-role":
+        record = evidence.Put(evidence.Read(record.reference), "unrelated-document",
+                              record.reference.media_type, record.provenance)
+        workspace.Save(replace(state, evidence_references=(*state.evidence_references,
+            record.reference), evidence_record_references=(*state.evidence_record_references,
+                                                           record.evidence_id)))
+
+    elif change == "wrong-digest":
+        target = "registry.invalid/owned/sbom@sha256:" + "f" * 64
+
+    else:
+        project = viewModule.MatchReportedUses
+
+        def RemoveAfterProjection(*args, **kwargs):
+            """Remove the acquisition after row derivation while retaining the original blob."""
+
+            result = project(*args, **kwargs)
+            evidence.StoragePath(("records", record.evidence_id[7:] + ".json")).unlink()
+
+            return result
+
+        monkeypatch.setattr(viewModule, "MatchReportedUses", RemoveAfterProjection)
+
+    with pytest.raises(failure, match="manifest|digest"):
+        viewModule.ViewRetainedKubernetesImageUse(case.root, case.record.evidence_id,
+                                                 case.receipt, target, record.evidence_id)
