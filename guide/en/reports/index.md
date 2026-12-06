@@ -29,3 +29,8 @@ Open `review.html` in a browser. Keep the command's JSON result alongside it to 
 | `junit` | Give a [CI job](../ci/) a test-report artifact.                   |
 
 For another format, change both the value of `--format` and the output filename. Check the exit status before publishing a report.
+
+For Python integrations, the [offline API overview]({{ '/api/latest/en/' | relative_url }}#choose-an-interface)
+links to the workspace, model, findings, evidence and reporting interfaces.
+Use the evidence reference to check original bytes and the reporting reference
+to check all artifacts linked to a model snapshot.
