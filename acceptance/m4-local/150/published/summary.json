@@ -1,0 +1,24 @@
+{
+  "base": "ec6ec03b7073a39f2162a81879fe4d925a455763",
+  "candidate": "ee3295a1452770d0e1a659d537caf5b45c591da2",
+  "junit_sha256": {
+    "docker": "8511056c0f3033234259039426a68d6edbd1a9d38e952c2657523a4e7b09506e",
+    "guides": "9314cad11943d26566eae8371ce4ccb5768cbe159d1986f63ed1010e8a9d3e39",
+    "kubernetes": "e41b51f3e7f36d03b55eff2c35f7438d45293af0126866ce5a26f04de2d32e25",
+    "targeted": "21b0888306c37d953f7e9e17d6a35e3ef235bb37fddd51154d54572e90c12d65"
+  },
+  "tests": {
+    "docker": 1,
+    "guides": 141,
+    "kubernetes": 1,
+    "targeted": 538
+  },
+  "tree": "837ad08574b52ad180d026c4ca64b8e494db9528",
+  "verified_sha256": {
+    "docker.json": "2c46c8b1997d33e1c0a5f1b39d8928653e555a92d3d9006efd2d9f86bdcad10e",
+    "docker.junit.xml": "8511056c0f3033234259039426a68d6edbd1a9d38e952c2657523a4e7b09506e",
+    "environment.json": "b9af8325cbe22ebc9649165025f8ba54cca47d6887b34229deca55d64e2a5cea",
+    "kubernetes.json": "0c14d08958f46b3610ebc5d50a59286739a384a8ba458e9e86763e230281798a",
+    "kubernetes.junit.xml": "e41b51f3e7f36d03b55eff2c35f7438d45293af0126866ce5a26f04de2d32e25"
+  }
+}

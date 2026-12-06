@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="44.752" timestamp="2026-12-06T10:25:12.765221+00:00"><testcase classname="tests.functional.test_published_docker" name="test_InstalledCollector" time="40.339" /></testsuite></testsuites>

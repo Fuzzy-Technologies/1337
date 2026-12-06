@@ -1,0 +1,52 @@
+{
+  "cases": {
+    "Pending": {
+      "manifest": "sha256:5da64f73f1b83aa44939324f0f352f1e8b7d83e29d86dd98ba7056e74805757b",
+      "original_sha256": "799b16bcd22a9e05b002d766130d51a0ff1cad68f164c9e8d3c9dae7c3b252cc",
+      "report_sha256": "11376f4596aa4340555c749e65fb57d3b8fdf49c00f25d47df0a397627267b86",
+      "resources": {
+        "Deployment": {
+          "resource_version": "1891",
+          "response_sha256": "ef488c181c2a77ab296eecfb7dbdc22cbf4737fad32c8bfb0dbf68f5f19c8d1b",
+          "uid": "961255d8-5e5e-4db6-a398-ce145c77447d"
+        },
+        "Pod": {
+          "resource_version": "1898",
+          "response_sha256": "971ccd4938a0ea2067b3147732bc2d8b45a67d80eadfdc3d4d018c3747650124",
+          "uid": "d4fa89ba-b61c-4c31-9c08-d1d6dd3c8142"
+        }
+      },
+      "runtime": {
+        "reported_container": null,
+        "reported_phase": "Pending"
+      }
+    },
+    "Running": {
+      "manifest": "sha256:2190c782b5f518b2732d46160466141e07a99e59f1cdcc66499a10c4e237405f",
+      "original_sha256": "fc695a2772283377593363018468e543d0af28f03c1e8f846bd7b00c66832ac2",
+      "report_sha256": "f38f60c2dbfb0156f378a304c889db3bcc9c56785dab0189cf6cc946e80a6b53",
+      "resources": {
+        "Deployment": {
+          "resource_version": "1891",
+          "response_sha256": "ef488c181c2a77ab296eecfb7dbdc22cbf4737fad32c8bfb0dbf68f5f19c8d1b",
+          "uid": "961255d8-5e5e-4db6-a398-ce145c77447d"
+        },
+        "Pod": {
+          "resource_version": "1905",
+          "response_sha256": "ff2c688377fa667145f32fb33de48a031a435b16766dfa5194281325f6c8977d",
+          "uid": "7ae954d7-1831-4490-9249-0c73c3399f70"
+        }
+      },
+      "runtime": {
+        "container_id_sha256": "90e637a19bcd5617ea49838c05b2c874e2329468d01108dcd578c6d956b9f1fc",
+        "cri_state": "CONTAINER_RUNNING",
+        "reported_phase": "Running"
+      }
+    }
+  },
+  "cri_source_sha256": "b43cab446ef6f7f077841245c160e3cc90b541773f7597d6e1f81e3c50d01257",
+  "fixture_cleaned": true,
+  "replacement_namespace_preserved": true,
+  "schema_version": 1,
+  "server_version": "v1.32.13+k3s1"
+}
