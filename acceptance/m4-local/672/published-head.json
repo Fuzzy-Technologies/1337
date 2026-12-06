@@ -1,0 +1,16 @@
+{
+  "github_head": "b2e99766cc78c62d99eb4ed9f93cecc519b2eb55",
+  "local_author_commit": "64c62f7a457d9a9a89e3e6ebefd83b49ad5e254f",
+  "verified_common_tree": "33ad10cb458f24ba5ae072c7e85ca5eb2242cc16",
+  "checkout": "Fresh detached checkout of the published branch head",
+  "actionlint": "All workflow files passed",
+  "junit": {
+    "tests": 668,
+    "failures": 0,
+    "skipped": 0,
+    "errors": 0
+  },
+  "original_sha256": "4956716c686261fae17c79ed1c45d81b10db44394bfd7bce228faad026536027",
+  "published_sha256": "1f9ce5b767d770a0ddecf08c8a202c7ab9abc1a1887acdb93317c8adddb72316",
+  "command": "python -m pytest -q -o addopts= tests/unit/test_release_delivery.py tests/unit/test_release_finalize.py tests/unit/test_release_recovery.py tests/unit/test_documentation_publication_policy.py tests/unit/test_ci_workflows.py -k 'RepositoryWorkflowEventMatrix or MasterPromotionRunNames or Release or Master or Publication or WorkflowEvidence'"
+}

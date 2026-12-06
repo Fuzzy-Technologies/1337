@@ -1,0 +1,69 @@
+{
+  "base": "8733e6fc1b160245426d51c327a96a32117fef26",
+  "candidate": "64c62f7a457d9a9a89e3e6ebefd83b49ad5e254f",
+  "candidate_tree": "33ad10cb458f24ba5ae072c7e85ca5eb2242cc16",
+  "coverage_percent_with_branches": {
+    "tools/documentation_publication_policy.py": 98.25,
+    "tools/release_delivery.py": 93.27
+  },
+  "distinct_nodeids": 757,
+  "environment": {
+    "actionlint": "1.7.7",
+    "actionlint_download_sha256": "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757",
+    "pytest": "9.2.0",
+    "python": "3.13.5",
+    "ruff": "0.17.6",
+    "system": "Linux x86_64"
+  },
+  "evidence_format": "JUnit case identities, outcomes and timings retained. Hostname omitted.",
+  "historical_tags": {
+    "v0.3.0": "04a2ea7f83fa57cda887e916df02daea8eb7313a",
+    "v0.4.0": "034baaefddda77558e09beb320ad57c30db8d2ce"
+  },
+  "issue": 672,
+  "nodeids_in_both_series": 668,
+  "recorded_at_utc": "2026-12-06T09:53:56.158968+00:00",
+  "repository": "Fuzzy-Technologies/1337",
+  "schema_version": 1,
+  "scope": "Local event declarations, required check identities, synthetic release API and Git metadata, release source verification, documentation policy and static analysis.",
+  "series": {
+    "author": {
+      "errors": 0,
+      "failures": 0,
+      "file": "junit-author.xml",
+      "passed": 757,
+      "seconds": 16.413,
+      "sha256": "85734b107c000d1e44f67f592c03c995d65d9436c4b4f167db5e19105a48a79a",
+      "skipped": 0,
+      "started_at": "2026-12-06T09:52:18.025460+00:00",
+      "tests": 757
+    },
+    "independent": {
+      "errors": 0,
+      "failures": 0,
+      "file": "junit-independent.xml",
+      "passed": 668,
+      "seconds": 11.355,
+      "sha256": "2e48e0997e760ade3ed64a038c907e939ad8946483f931e9b82ecd9e5734a909",
+      "skipped": 0,
+      "started_at": "2026-12-06T09:52:06.812401+00:00",
+      "tests": 668
+    }
+  },
+  "static_checks": {
+    "actionlint": {
+      "external_integrations": [],
+      "result": "pass",
+      "workflow_files": 18
+    },
+    "documentation_publication_policy": "pass",
+    "markdown_tables": "pass",
+    "ruff_changed_python": "pass",
+    "source_documentation_audit": {
+      "errors": 0,
+      "files": 852,
+      "result": "PASS"
+    },
+    "whitespace": "pass"
+  }
+}
