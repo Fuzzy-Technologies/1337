@@ -1,0 +1,15 @@
+{
+  "landed_commit": "92f495cab8e03d0358ba45eabf07b5b5af0941f3",
+  "reviewed_pr_head": "2fa194d491e241827653d310f596a2a1340f8e17",
+  "landed_tree": "b11904d6c70a8ef808da751a1f9ca3e97d775d43",
+  "expected_merge_tree_verified": true,
+  "wheel_sha256": "375cb6d7ac6056e7d9806588c1b81b4ba62371c70287e205f2bf05ddbac5b0b9",
+  "junit": {
+    "tests": 374,
+    "failures": 0,
+    "skipped": 0,
+    "errors": 0
+  },
+  "source_junit_sha256": "6291dc0d2940f956b8cdb781beec21f16dec176fbcb1674fd49467288275ca02",
+  "published_junit_sha256": "5462c31d08d7594641b192030fa8202d2349580811056a912cc06f1a6aba0077"
+}

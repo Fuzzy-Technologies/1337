@@ -1,0 +1,100 @@
+{
+  "denied_commands": 4,
+  "denied_requests": 0,
+  "deployment_source_sha256": "71177b5b9e711b65e780caace13c27d876aa54b9e8953b6cf1d0328cd5bb9d56",
+  "fixture_cleaned": true,
+  "kubelet_present": false,
+  "list_requests": 3,
+  "named_requests": 22,
+  "namespace_pages": [
+    {
+      "complete": false,
+      "configuration": false,
+      "limit": 1,
+      "resources": 1
+    },
+    {
+      "complete": true,
+      "configuration": false,
+      "limit": 8,
+      "resources": 2
+    },
+    {
+      "complete": true,
+      "configuration": true,
+      "limit": 8,
+      "resources": 2
+    }
+  ],
+  "object_identities": {
+    "ClusterRole": {
+      "resource_version": "203",
+      "uid": "4dce7377-6b13-466b-9054-99dbc7948ff3"
+    },
+    "ClusterRoleBinding": {
+      "resource_version": "204",
+      "uid": "08d6a8ff-7b2e-41cb-9fca-7a843cb5623d"
+    },
+    "Deployment": {
+      "resource_version": "196",
+      "uid": "570170f8-23f6-409b-9cef-1f82ab7be366"
+    },
+    "Ingress": {
+      "resource_version": "200",
+      "uid": "9f8da986-8854-457f-a6c6-a2caacf8f0c4"
+    },
+    "Namespace": {
+      "resource_version": "194",
+      "uid": "0a89fb33-6319-4b1f-9f48-075d42989472"
+    },
+    "NetworkPolicy": {
+      "resource_version": "199",
+      "uid": "4ced48df-daf7-4b5d-b8aa-6c86138107e6"
+    },
+    "Pod": {
+      "resource_version": "197",
+      "uid": "b564344d-91b1-45c4-9e8d-2b21f9b2f392"
+    },
+    "Role": {
+      "resource_version": "201",
+      "uid": "f03c847b-53a5-4588-8df9-316d701c5a46"
+    },
+    "RoleBinding": {
+      "resource_version": "202",
+      "uid": "144cfab6-eba4-40bf-b6d5-1cecde1fd178"
+    },
+    "Service": {
+      "resource_version": "198",
+      "uid": "5227046c-0503-4507-8a98-5b3b52a543e8"
+    },
+    "ServiceAccount": {
+      "resource_version": "195",
+      "uid": "6228bfce-459e-4908-8f63-bd231cdb3651"
+    }
+  },
+  "pod_phase": "Pending",
+  "scale": {
+    "desired": 2,
+    "live_version": "196",
+    "reported": 0,
+    "saved_version": "196",
+    "uid_matches_original": true
+  },
+  "scale_requests": 1,
+  "schema_version": 1,
+  "server_version": "v1.32.0",
+  "synthetic_canary_disclosed": false,
+  "verified_configuration_kinds": [
+    "Namespace",
+    "ServiceAccount",
+    "Deployment",
+    "Pod",
+    "Service",
+    "NetworkPolicy",
+    "Ingress",
+    "Role",
+    "RoleBinding",
+    "ClusterRole",
+    "ClusterRoleBinding"
+  ]
+}
