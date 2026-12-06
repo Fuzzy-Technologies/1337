@@ -78,9 +78,9 @@ def Prepare(directory, config):
     with ExitStack() as cleanup:
         previous = Create("Namespace", _NAMESPACE, scoped=False)
         DeleteOwned("namespace", _NAMESPACE, previous)
-        current_uid = Create("Namespace", _NAMESPACE, scoped=False)
-        cleanup.callback(DeleteOwned, "namespace", _NAMESPACE, current_uid)
-        assert current_uid != previous, "The replacement must have a fresh UID"
+        currentUid = Create("Namespace", _NAMESPACE, scoped=False)
+        cleanup.callback(DeleteOwned, "namespace", _NAMESPACE, currentUid)
+        assert currentUid != previous, "The replacement must have a fresh UID"
 
         try:
             DeleteOwned("namespace", _NAMESPACE, previous)
@@ -91,7 +91,7 @@ def Prepare(directory, config):
             raise AssertionError("The API accepted a stale UID for namespace deletion")
 
         surviving = json.loads(Kubectl("get", "namespace", _NAMESPACE, "-o", "json"))["metadata"]
-        assert surviving["uid"] == current_uid and not surviving.get("deletionTimestamp"), (
+        assert surviving["uid"] == currentUid and not surviving.get("deletionTimestamp"), (
             "The stale cleanup affected a replacement namespace"
         )
         Create("ServiceAccount", "owned-account", automountServiceAccountToken=False)
@@ -124,11 +124,11 @@ def Prepare(directory, config):
                  "-subj", "/CN=" + _ACTOR, "-keyout", "reader.key", "-out", "reader.csr"],
                 directory=directory)
         csr = base64.b64encode((directory / "reader.csr").read_bytes()).decode("ascii")
-        csr_uid = Create("CertificateSigningRequest", _ACTOR, version="certificates.k8s.io/v1",
+        csrUid = Create("CertificateSigningRequest", _ACTOR, version="certificates.k8s.io/v1",
                          scoped=False, spec={"request": csr, "expirationSeconds": 900,
                          "signerName": "kubernetes.io/kube-apiserver-client",
                          "usages": ["client auth"]})
-        cleanup.callback(DeleteOwned, "csr", _ACTOR, csr_uid)
+        cleanup.callback(DeleteOwned, "csr", _ACTOR, csrUid)
         Kubectl("certificate", "approve", _ACTOR)
 
         for _ in range(30):
