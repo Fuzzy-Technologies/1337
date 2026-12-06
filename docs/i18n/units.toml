@@ -8837,7 +8837,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.sbom_commands.md"
 sourceHash = "sha256:6936f1b4e33dbfd42e4fa72edbadfc78e740501889c76cebdc937c18c3127a44"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.sbom_commands.md"
 
 [[units]]
 id = "page:api.fuzzy1337.sbom-graph"
@@ -8856,7 +8857,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:d46b5a7c81305d6d81f7b50ba7f87c20e6b853b5b61c94aa28fd354c1f049fd4"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.ApplySourceFact.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.CheckBases"
@@ -8865,7 +8867,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:5f34fb2aed1714af6d2e4fa262e1bd1073a9288a7994550678791fa21bf98047"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.CheckBases.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.CheckKnownSbomSources"
@@ -8874,7 +8877,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:2daaa7bd3c31b263b4894d4d9de33edc3879c6fe0e646dd938769cc708da7709"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.CheckKnownSbomSources.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.ReadOwnedSbom"
@@ -8883,7 +8887,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:a808843ce87c022d0a826ee803a1e05b854f8cc4219992df5936b0156172c1e0"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.ReadOwnedSbom.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.ReferenceProposal"
@@ -8892,7 +8897,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:8528c1ab4af9e8b022ddba66438f3d2f11881ae81ac00581efae539a727977e3"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.ReferenceProposal.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.RunSbomCommands"
@@ -8901,7 +8907,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:62ab0ac2994634240851ebbdca18aac2a71c9db477e61d8b359bacd4760083e8"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.RunSbomCommands.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.SbomArgumentParser"
@@ -8910,7 +8917,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:7713f2635307c74c87aefbf611d07981e3c84632fdf6738f3c294b593f5d6d50"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomArgumentParser.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.SbomArgumentParser.Error"
@@ -8919,7 +8927,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:3e04ed64b9cb6d94188d30bd963d30a173c4954a035e38857480f66642a0d2f0"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomArgumentParser.Error.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.SbomEvidenceStore"
@@ -8928,7 +8937,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:01d5c9a9991b802d665e0a33977b3904f7e1c514f489283873e1233ba8e47dd7"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomEvidenceStore.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.SbomEvidenceStore.CheckReference"
@@ -8937,7 +8947,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:c0e8baf85cdeba6d9ae649b18e8bd6e224fef9cef5c844895514b0f67f3b91d3"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomEvidenceStore.CheckReference.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.SbomEvidenceStore.Get"
@@ -8946,7 +8957,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:5686021af2a45d84fa07e0cf852fccca4cdcbfbfd043dd169eb9269ab2eb5547"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomEvidenceStore.Get.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.SbomEvidenceStore.Manifest"
@@ -8955,7 +8967,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:2d9a170fb8249afd231e98d3687073fd05ec3ae96c53d125cbda07802c031572"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomEvidenceStore.Manifest.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.SbomEvidenceStore.Read"
@@ -8964,7 +8977,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:486bbb20c08e9d0fd7b64f3cab806ecc6180edccd243b30e5483583c41515fb2"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomEvidenceStore.Read.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.SbomFailure"
@@ -8973,7 +8987,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:a63bf91e6248384ad812d2c0c5be06c3036f4aac53eb986eff6cb602ac1729ac"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomFailure.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.SbomParser"
@@ -8982,7 +8997,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:e4e6deaf12534753301bbf9972bbf2b860b593013720b42d37b410feebdd2dcd"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomParser.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.SbomPath"
@@ -8991,7 +9007,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:e2be4673e44a3f7cc1c0d489f25dc25d6404c800dd8498304b058ddabb3a7f12"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomPath.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_commands.SourceFact"
@@ -9000,7 +9017,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:e2d837b92683d1b5e8c4319e4b03aa78b15f3d75364a6a2b69f54a023b472b6e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SourceFact.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_graph.ApplyVerifiedSpdxGraph"
@@ -21462,7 +21480,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.cyclonedx_license_policy.md"
 sourceHash = "sha256:f14be88e433268fdafc290956deade95ccd70e764de444583e97ad9c52f7fbba"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.cyclonedx_license_policy.md"
 
 [[units]]
 id = "symbol:fuzzy1337.cyclonedx_license_policy.EvaluateVerifiedCycloneDxLicenses"
@@ -21471,7 +21490,8 @@ sourcePath = "src/fuzzy1337/cyclonedx_license_policy.py"
 sourceHash = "sha256:f0716eb1f66c9019e3955a20c0a65941d4d1d54539e128c9d52e5f58c2a22f56"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.cyclonedx_license_policy.EvaluateVerifiedCycloneDxLicenses.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.cyclonedx_license_policy.LicenseChoice"
@@ -21480,7 +21500,8 @@ sourcePath = "src/fuzzy1337/cyclonedx_license_policy.py"
 sourceHash = "sha256:055b2272251891dae96e7136313f0147517411e91f759ccff308a3f6cf6c771d"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.cyclonedx_license_policy.LicenseChoice.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.cyclonedx_license_policy.VerifyOwnedSource"
@@ -21489,7 +21510,8 @@ sourcePath = "src/fuzzy1337/cyclonedx_license_policy.py"
 sourceHash = "sha256:3c8fa114dadd191cd42190f9d328267dd34ba9de0dc08dc867ca37d93efe556f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.cyclonedx_license_policy.VerifyOwnedSource.txt"
 
 [[units]]
 id = "page:api.fuzzy1337.intelligence-cve-https-commands"
@@ -25468,7 +25490,8 @@ sourcePath = "src/fuzzy1337/cyclonedx_license_policy.py"
 sourceHash = "sha256:35bf0e10ed39539b060a937f5752d2ab73cd779866ed533741717e4af818b9a9"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.cyclonedx_license_policy.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.demo.__doc__"
@@ -26687,7 +26710,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:850e05d8e38629cf0d3ed41ab327a047ea1cb50474b0f98ee4cf3378afef801a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.sbom_graph.__doc__"
@@ -29878,7 +29902,8 @@ sourcePath = "src/fuzzy1337/sbom_commands.py"
 sourceHash = "sha256:d6d9c5273e48b20dded24319de53d69e1e47e0aead785ca65b2a2508fad84023"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.sbom_commands.SbomFailure.__init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.scope.LocalScopeStore.__post_init__"
