@@ -5,7 +5,7 @@ selected namespace. It authenticates to a literal local address with the
 operator's mTLS context and revalidates the scope and policy. A separate
 configuration permission enables selected workload declarations, Pod phase,
 service ports and role declarations. A named Deployment's scale can also be
-compared with a retained original. Each observation records the response
+compared with a retained original by UID and opaque resource version. Each observation records the response
 digest. Raw responses, private metadata and credentials stay outside the result.
 
 The functions below implement the internal contract for these CLI operations.

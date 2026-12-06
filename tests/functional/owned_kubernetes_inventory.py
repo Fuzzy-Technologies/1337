@@ -223,6 +223,10 @@ def AuditInventory(api: LocalApi, root: Path) -> dict:
     assert status == 0, "Installed rollout CLI refused the admitted scale selection"
     currentScale = rollout["inventory"]["live_scale"]
     assert currentScale["resource_uid"] == saved["uid"], "Scale came from a different workload"
+    assert currentScale["resource_version"] == currentScale["saved_resource_version"] == (
+        saved["resourceVersion"]
+    ), "Scale and Deployment versions differ without an update"
+    assert currentScale["matches_saved_version"] is True, "Wrong opaque version comparison"
     assert (currentScale["desired_replicas"], currentScale["reported_replicas"]) == (2, 0), (
         "The unstarted Deployment should have two desired replicas and zero reported replicas"
     )
@@ -247,7 +251,9 @@ def AuditInventory(api: LocalApi, root: Path) -> dict:
                                   for kind, (uid, version) in identities.items()},
             "verified_configuration_kinds": list(configs), "namespace_pages": outcomes,
             "named_requests": 22, "list_requests": 3, "scale_requests": 1,
-            "scale": {"desired": 2, "reported": 0, "uid_matches_original": True},
+            "scale": {"desired": 2, "reported": 0, "uid_matches_original": True,
+                      "saved_version": currentScale["saved_resource_version"],
+                      "live_version": currentScale["resource_version"]},
             "denied_commands": 4,
             "denied_requests": 0, "synthetic_canary_disclosed": False}
 

@@ -55,6 +55,7 @@ from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceState
 _LIMITS = KubernetesInventoryLimits()
 _METADATA = "application/json;as=PartialObjectMetadata;g=meta.k8s.io;v=v1"
 _WORKLOADS = {"Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Pod", "Job", "CronJob"}
+_OPAQUE_VERSION = re.compile(r"[!-~]{1,253}")
 _UID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
 
 
@@ -450,7 +451,7 @@ def ResourceRows(observed: dict[str, object], kind: str, name: str | None,
         revision = listing.get("resourceVersion")
 
         if (not isinstance(marker, str) or not isinstance(revision, str)
-            or not re.fullmatch(r"[!-~]{1,253}", revision)
+            or not _OPAQUE_VERSION.fullmatch(revision)
             or (remaining is not None and (type(remaining) is not int or remaining < 0))
             or (remaining and not marker)):
             raise ValueError("invalid Kubernetes collection metadata")
@@ -476,7 +477,7 @@ def ResourceRows(observed: dict[str, object], kind: str, name: str | None,
 
         if (meta.get("namespace") != namespace or type(uid) is not str or not _UID.fullmatch(uid)
             or type(resourceVersion) is not str
-            or not re.fullmatch(r"[!-~]{1,253}", resourceVersion)
+            or not _OPAQUE_VERSION.fullmatch(resourceVersion)
             or selected in names or uid in uids or (name is not None and selected != name)):
             raise ValueError("unexpected Kubernetes resource identity")
 
@@ -575,6 +576,38 @@ def ReadAuthorized(root: Path, model: ModelState, workspace: WorkspaceState, clu
     return observed, receipt, Validate
 
 
+def OriginalMetadata(raw: bytes, kind: str, name: str | None,
+                      namespace: str | None) -> dict[str, object]:
+    """Select the original resource and validate its optional opaque version.
+
+    Args:
+        raw: Acknowledged, integrity-checked Kubernetes collection bytes.
+        kind: Exact Kubernetes kind selected by the operator.
+        name: Selected resource name.
+        namespace: Selected namespace for a namespaced resource.
+
+    Returns:
+        Original metadata for the matching resource identity.
+    """
+
+    for record in Decode(raw, _LIMITS):
+        metadata = Fields(record["metadata"])
+
+        if (record["kind"], metadata["name"], metadata.get("namespace") or None) == (
+            kind, name, namespace,
+        ):
+            version = metadata.get("resourceVersion")
+
+            if version is not None and (
+                not isinstance(version, str) or not _OPAQUE_VERSION.fullmatch(version)
+            ):
+                raise ValueError("invalid original Kubernetes resource version")
+
+            return metadata
+
+    raise ValueError("the selected resource is absent from the retained original")
+
+
 def ObserveResource(root: Path, cluster: str, kind: str, name: str | None, namespace: str | None,
                     manifest: str | None, *, config: Path, context: str, policy: Path,
                     scope: str, limit: int | None = None,
@@ -634,17 +667,7 @@ def ObserveResource(root: Path, cluster: str, kind: str, name: str | None, names
         if fact.subject_reference != cluster:
             raise ValueError("the selected original belongs to another cluster")
 
-        for record in Decode(raw, _LIMITS):
-            metadata = Fields(record["metadata"])
-
-            if (record["kind"], metadata["name"], metadata.get("namespace") or None) == (
-                kind, name, namespace,
-            ):
-                original = metadata
-                break
-
-        if original is None:
-            raise ValueError("the selected resource is absent from the retained original")
+        original = OriginalMetadata(raw, kind, name, namespace)
 
     mode = "configuration" if configuration else ("inventory" if limit is not None else "metadata")
     accept = "application/json" if configuration else _METADATA
@@ -719,11 +742,25 @@ def ObserveScale(root: Path, manifest: str, *, namespace: str, deployment: str, 
         raise ValueError("the selected Deployment is absent from the retained workload source")
 
     expected = matches[0]["resource_uid"]
+    evidence = RuntimeEvidenceStore(root / "evidence", profile="kubernetes-list")
+    record, fact, raw = ReadAcknowledgedRuntimeSource(evidence, workspace, model, manifest)
+    saved = OriginalMetadata(raw, "Deployment", deployment, namespace)
+
+    if (fact.subject_reference != cluster or saved["uid"] != expected
+        or record.reference.sha256 != original["list_source_sha256"]):
+        raise ValueError("the retained scale source differs from the original workload")
+
+    savedVersion = saved.get("resourceVersion")
     observed, receipt, validate = ReadAuthorized(
         root, model, workspace, cluster, route, "scale", {"resource_uid": expected},
         "application/json", 16384, config=config, context=context, scope=scope, policy=policy,
     )
     meta = Fields(observed.get("metadata"))
+
+    liveVersion = meta.get("resourceVersion")
+
+    if not isinstance(liveVersion, str) or not _OPAQUE_VERSION.fullmatch(liveVersion):
+        raise ValueError("invalid Kubernetes scale version")
 
     if (observed.get("kind") != "Scale" or observed.get("apiVersion") != "autoscaling/v1"
         or meta.get("uid") != expected or meta.get("name") != deployment
@@ -742,5 +779,10 @@ def ObserveScale(root: Path, manifest: str, *, namespace: str, deployment: str, 
 
     validate()
 
+    versionMatches = liveVersion == savedVersion if savedVersion is not None else None
+
     return {**original, "live_scale": {**receipt, "namespace": namespace, "name": deployment,
-            "resource_uid": expected, "desired_replicas": desired, "reported_replicas": reported}}
+            "resource_uid": expected, "resource_version": liveVersion,
+            "saved_resource_version": savedVersion,
+            "matches_saved_version": versionMatches,
+            "desired_replicas": desired, "reported_replicas": reported}}

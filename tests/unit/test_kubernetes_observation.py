@@ -490,7 +490,36 @@ def test_TypedCollectionMemberIdentity(kind, version, namespace, issue):
         with pytest.raises(ValueError):
             Decode(raw, KubernetesInventoryLimits())
 
-@pytest.mark.parametrize("case", ["ok", "wrong-uid", "wrong-name", "wrong-kind", "wrong-namespace",
+
+@pytest.mark.parametrize("version", [None, "opaque-234", "", "two\nlines", 12])
+def test_OriginalOpaqueVersion(version):
+    """Allow older sources without versions and validate any retained value before comparison."""
+
+    path = FIXTURES / "kubernetes-deployments.apiserver-v1.32.0.json"
+    document = json.loads(path.read_bytes())
+    meta = document["items"][0]["metadata"]
+
+    if version is None:
+        del meta["resourceVersion"]
+
+    else:
+        meta["resourceVersion"] = version
+
+    def Select():
+        """Resolve the retained version using the original named source."""
+
+        return inventory.OriginalMetadata(json.dumps(document).encode(), "Deployment", _NAME, _NS)
+
+    if version in (None, "opaque-234"):
+        assert Select().get("resourceVersion") == version, "Incorrect original resource version"
+
+    else:
+        with pytest.raises(ValueError):
+            Select()
+
+
+@pytest.mark.parametrize("case", ["ok", "changed-version", "bad-version", "wrong-uid",
+                                  "wrong-name", "wrong-kind", "wrong-namespace",
                                   "negative", "bool", "missing", "foreign", "replaced-source"])
 def test_CompareOneScaleAgainstRetainedDeployment(basis, case, monkeypatch):
     """Report one separately sourced replica observation only for the retained Deployment UID."""
@@ -498,12 +527,16 @@ def test_CompareOneScaleAgainstRetainedDeployment(basis, case, monkeypatch):
     root, _, manifest, meta, policy = basis
     monkeypatch.setattr(inventory, "Connection", lambda *_: ("127.0.0.1", 31001, Mock()))
     source = {"kind": "Scale", "apiVersion": "autoscaling/v1", "metadata": {
-              k: meta[k] for k in ("name", "uid", "namespace")}, "spec": {"replicas": 2},
+              k: meta[k] for k in ("name", "uid", "namespace", "resourceVersion")},
+              "spec": {"replicas": 2},
               "status": {"replicas": 0, "selector": "PRIVATE_LABEL"}}
     coordinates = {"wrong-uid": "uid", "wrong-name": "name", "wrong-namespace": "namespace"}
 
     if case in coordinates:
         source["metadata"][coordinates[case]] = "elsewhere"
+
+    elif case in ("changed-version", "bad-version"):
+        source["metadata"]["resourceVersion"] = "new-opaque" if case == "changed-version" else ""
 
     elif case == "wrong-kind":
         source["kind"] = "Pod"
@@ -535,10 +568,13 @@ def test_CompareOneScaleAgainstRetainedDeployment(basis, case, monkeypatch):
             scope="owned-live", namespace="different" if case == "foreign" else _NS,
             deployment="missing" if case == "missing" else _NAME)
 
-    if case == "ok":
+    if case in ("ok", "changed-version"):
         result = Observe()
         scale = result["live_scale"]
         assert scale["desired_replicas"] == 2 and scale["reported_replicas"] == 0, "Wrong replicas"
+        assert scale["saved_resource_version"] == meta["resourceVersion"], "Wrong saved revision"
+        assert scale["resource_version"] == source["metadata"]["resourceVersion"], "Wrong live RV"
+        assert scale["matches_saved_version"] is (case == "ok"), "Opaque versions were miscompared"
         assert "PRIVATE_LABEL" not in json.dumps(result), "Raw label selector entered output"
 
     else:

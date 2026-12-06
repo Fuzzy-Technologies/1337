@@ -295,8 +295,10 @@ The CLI reports the context, workspace, cluster, policy, scope, exact target,
 time and response SHA-256. One five-second deadline covers the verified GET.
 Named metadata and scale responses are limited to 16 KiB, namespace pages
 and configuration responses to 64 KiB. No model or evidence writes occur.
-The optional scale operation compares the saved Deployment identity and reports
-desired and reported replicas; a zero value is preserved. With only `--evidence`,
+The optional scale operation compares the saved Deployment UID with the Scale
+response. It returns both opaque resource versions, their equality, and desired
+and reported replicas, including zero. A changed version with the same UID is a
+new observation. A missing version in an older original leaves equality unknown. With only `--evidence`,
 the rollout command continues to read the saved inventory offline.
 
 ## Correlate a retained Docker inspect with a native scan

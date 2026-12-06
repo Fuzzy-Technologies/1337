@@ -31365,7 +31365,7 @@ state = "missing"
 id = "page:api.fuzzy1337.kubernetes-observation"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.kubernetes_observation.md"
-sourceHash = "sha256:caad9ab0dda3ff71d64a5f5e5f8f699c148d0c794b7103e2b66a76caf8c16da6"
+sourceHash = "sha256:dfca0a6d29aab8eb1a3f3647e73533aa6a80bea01574c760c4dcc324bd12dc17"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"
@@ -31420,6 +31420,16 @@ reviewClass = "technical"
 [units.translations.ru]
 state = "review"
 path = "docs/i18n/symbols/ru/fuzzy1337._kubernetes_observation.ObserveScale.txt"
+
+[[units]]
+id = "symbol:fuzzy1337._kubernetes_observation.OriginalMetadata"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/_kubernetes_observation.py"
+sourceHash = "sha256:fd2565124f6ed296896e06afe7ea270f140aa93111f90063b89dfc4e44fd06de"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337._kubernetes_observation.OriginalMetadata.txt"
 
 [[units]]
 id = "symbol:fuzzy1337._kubernetes_observation.ReadAuthorized"
