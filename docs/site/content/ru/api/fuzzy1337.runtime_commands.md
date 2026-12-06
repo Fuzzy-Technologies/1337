@@ -55,4 +55,13 @@ Pod с ограничением размера и число реплик Deploy
 
 [Руководство по импорту и локальным наблюдениям](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/RUNTIME_IMPORT.md#observe-a-local-kubernetes-resource)
 
+Для проверки на узле с kubelet установите wheel, импортируйте локальный образ с
+программой ожидания в containerd и выполните тест с kubeconfig своего стенда.
+Тест сравнивает объявленные образ и настройки контейнера с именованным ответом
+API. У запущенного Pod он отдельно сверяет идентификатор контейнера и состояние
+Running через CRI. Для Pod, назначенного отсутствующему узлу, он проверяет фазу
+Pending и отсутствие идентификатора. После переноса рабочего пространства тест
+сверяет SHA-256 исходных данных в отчёте. Команды для K3s и Docker и форматы
+квитанций приведены в [руководстве по локальной проверке](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/RUNTIME_IMPORT.md#verify-runtime-relationships-on-a-disposable-node).
+
 ::: fuzzy1337.runtime_commands
