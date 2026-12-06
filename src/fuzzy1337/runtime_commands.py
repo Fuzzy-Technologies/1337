@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Internal owned offline runtime import with independent truthful storage acknowledgements."""
+"""Owned runtime imports, retained reviews and scoped local Kubernetes observations."""
 
 from __future__ import annotations
 
@@ -426,10 +426,10 @@ def ReadOwnedInspect(path: Path, consent: ArtifactReadConsent,
 
 
 def RuntimeParser() -> argparse.ArgumentParser:
-    """Declare explicit owned runtime imports and retained source reviews.
+    """Declare owned runtime imports, retained source reviews and scoped live observations.
 
     Returns:
-        Internal namespace parser without daemon, scanner, discovery or policy-grant options.
+        Internal parser for explicitly selected input, workload and authority.
     """
 
     parser = RuntimeArgumentParser(prog="1337 runtime", add_help=False,
@@ -834,11 +834,11 @@ def RunRetainedDockerReview(
 
 def RunRetainedKubernetesRollout(parser: argparse.ArgumentParser, arguments: Sequence[str],
                                  output: TextIO, *, jsonOutput: bool) -> int:
-    """Report one explicitly selected rollout review with fixed failure categories.
+    """Report a retained rollout and optionally one separately authorized Deployment scale.
 
     Args:
-        parser: Existing offline runtime grammar with value-free diagnostics.
-        arguments: Explicit owning workspace and acknowledged Kubernetes List manifest.
+        parser: Runtime grammar with value-free diagnostics.
+        arguments: Owning workspace, acknowledged Kubernetes List and optional live selection.
         output: Caller-owned terminal stream.
         jsonOutput: Emit the schema-one review instead of the short human summary.
 
@@ -912,7 +912,17 @@ def RunRetainedKubernetesRollout(parser: argparse.ArgumentParser, arguments: Seq
 
 def RunKubernetesObservation(parser: argparse.ArgumentParser, arguments: Sequence[str],
                              output: TextIO, *, structured: bool) -> int:
-    """Emit the selected Kubernetes observation or a fixed value-free refusal."""
+    """Emit the selected Kubernetes observation or a fixed value-free refusal.
+
+    Args:
+        parser: Runtime command parser with value-free input diagnostics.
+        arguments: Selected command and its explicit CLI arguments.
+        output: Caller-owned terminal output stream.
+        structured: Whether to emit the machine-readable JSON envelope.
+
+    Returns:
+        Zero for success, two for usage errors, four for refusal, or 130 for interruption.
+    """
 
     from fuzzy1337._kubernetes_observation import ObserveResource
 

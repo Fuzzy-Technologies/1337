@@ -200,7 +200,16 @@ def Name(value: object, *, namespace: bool = False) -> str:
 
 
 def ResourceRoute(kind: str, name: str | None, namespace: str | None) -> str:
-    """Build the one named or namespaced Kubernetes route for a supported inventory kind."""
+    """Build the one named or namespaced Kubernetes route for a supported inventory kind.
+
+    Args:
+        kind: Declared supported Kubernetes resource kind.
+        name: Exact resource name, omitted for a namespaced list.
+        namespace: Explicit namespace for a namespaced selection.
+
+    Returns:
+        One literal supported Kubernetes resource path.
+    """
 
     version = ResourceVersion(kind)
 
@@ -221,7 +230,14 @@ def ResourceRoute(kind: str, name: str | None, namespace: str | None) -> str:
 
 
 def ResourceVersion(kind: str) -> str:
-    """Return the version bound to one supported inventory kind."""
+    """Return the version bound to one supported inventory kind.
+
+    Args:
+        kind: Declared supported Kubernetes resource kind.
+
+    Returns:
+        The canonical native API version for the selected kind.
+    """
 
     if kind not in _VERSIONS:
         raise ValueError("unsupported Kubernetes resource kind")

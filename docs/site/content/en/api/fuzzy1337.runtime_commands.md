@@ -18,6 +18,12 @@ The read-only `runtime review-docker-lifecycle` and
 with `--evidence`. The output preserves source-reported container state and
 workload rollout fields with their original coordinates.
 
+The separate `runtime observe-kubernetes-resource` and
+`runtime inventory-kubernetes-namespace` commands read one local Kubernetes API
+resource or namespace page with scoped mTLS. The optional live flags on
+`runtime review-kubernetes-rollout` add a source-bound Deployment scale read.
+See [local Kubernetes observations](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/RUNTIME_IMPORT.md#observe-a-local-kubernetes-resource).
+
 Import requires an existing workspace/model, explicit profile anchor, existing
 local scope, run reference and exact caller-selected model/workspace revisions.
 New-file mode requires explicit `ArtifactReadConsent` actor and record references.

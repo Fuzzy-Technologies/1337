@@ -241,6 +241,64 @@ invalid evidence or an observed owner conflict returns `4`, and interruption
 returns `130`. Failure includes a fixed category. The review is read-only across
 model, workspace and evidence owners. See [ADR 0079](adr/0079-owned-offline-kubernetes-runtime-import.md#retained-workload-rollout-review).
 
+## Observe a local Kubernetes resource
+
+Select one existing cluster ASSET in the workspace and a JSON kubeconfig for that
+cluster. The context must reference a single cluster at a literal loopback HTTPS
+address and a single user with a client certificate and key. Specify physical
+PEM files in the same directory as the kubeconfig. The client verifies the
+server certificate and requires TLS 1.2 or newer. It reads no default context.
+
+Register the exact URL (including the page limit for a list) and the literal
+IP address as allowed targets in the workspace scope. Grant the appropriate
+SAFE capability to `runtime.kubernetes` with no additional privileges. The
+identity needs only the matching Kubernetes `get` or namespaced `list` right.
+
+| Purpose                     | Capability                         | Selected API path                           |
+| --------------------------- | ---------------------------------- | ------------------------------------------- |
+| Named resource metadata     | `runtime.kubernetes.metadata`      | One object by kind, namespace and name      |
+| One namespace page          | `runtime.kubernetes.inventory`     | One namespaced collection with `?limit=N`   |
+| Named or page configuration | `runtime.kubernetes.configuration` | Same named or collection selection          |
+| Deployment replica counts   | `runtime.kubernetes.scale`         | One named Deployment's `/scale` subresource |
+
+```bash
+1337 runtime observe-kubernetes-resource WORKSPACE --cluster "$CLUSTER_REFERENCE" \
+  --kind Deployment --namespace owned-inventory --name owned-demo \
+  --context local --kubeconfig ./kubernetes/context.json --policy ./runtime-policy.json \
+  --scope live --evidence "$INVENTORY_MANIFEST" --json
+
+1337 runtime inventory-kubernetes-namespace WORKSPACE --cluster "$CLUSTER_REFERENCE" \
+  --kind Pod --namespace owned-inventory --limit 8 --configuration \
+  --context local --kubeconfig ./kubernetes/context.json --policy ./runtime-policy.json \
+  --scope live --json
+
+1337 runtime review-kubernetes-rollout WORKSPACE --evidence "$INVENTORY_MANIFEST" \
+  --namespace owned-inventory --deployment owned-demo --context local \
+  --kubeconfig ./kubernetes/context.json --policy ./runtime-policy.json --scope live --json
+```
+
+The named read can select a previously unknown object. An optional acknowledged
+original binds the observation to the saved cluster and UID and compares its
+opaque resource version. A different UID fails the operation. For Namespace,
+ClusterRole and ClusterRoleBinding, omit the namespace and specify the object
+name. Cluster-wide list operations are outside the profile.
+
+The page limit ranges from one to eight. A partial page sets `complete` to
+false. Pagination tokens stay private and are never followed. Metadata-only
+reads request Kubernetes PartialObjectMetadata. Add `--configuration` to
+request the independently authorized allowlist of workload declarations,
+container images and flags, service ports, RBAC declarations and subject
+counts. `reported_pod_phase` comes from Pod status. Configured images and
+authorization rules do not determine runtime image use or effective privileges.
+
+The CLI reports the context, workspace, cluster, policy, scope, exact target,
+time and response SHA-256. One five-second deadline covers the verified GET.
+Named metadata and scale responses are limited to 16 KiB, namespace pages
+and configuration responses to 64 KiB. No model or evidence writes occur.
+The optional scale operation compares the saved Deployment identity and reports
+desired and reported replicas; a zero value is preserved. With only `--evidence`,
+the rollout command continues to read the saved inventory offline.
+
 ## Correlate a retained Docker inspect with a native scan
 
 Use the Internal SDK view with the exact original Docker inspect evidence
@@ -315,8 +373,8 @@ missing consent/source, stale model/workspace pins, physical links, malformed
 input and existing owner locks. Registered dispatcher tests retain truthful
 unknown acknowledgements before/after actual owner replacement and interruption.
 
-This advances #149 without completing live daemon/socket discovery, native
-runtime processes, physical runtime acceptance or broader workload profiles.
+These checks cover the Docker export importer. The [local Docker collector](#collect-a-selected-local-docker-workload)
+has its own running and stopped container acceptance.
 
 The Kubernetes console workflow preserves its independent 25-object, 46-relation,
 three-finding oracle and one source custody observation: three true positives,
@@ -325,9 +383,9 @@ file acquisition, cluster/scope setup, model/workspace CAS, refreshed triage,
 relocation, source-deleted retained replay, public reopen and JSON/SARIF consumers.
 Refusal and tripwire tests cover profile/context preflight before raw reads,
 unsupported exports, stale bases, physical links, owner locks and acknowledgement
-loss before/after actual replacement. Tasks #151/#152 remain open for live
-discovery, effective authorization, image/workload correlation and independently
-admitted physical reachability.
+loss before/after actual replacement. For the live Kubernetes collector, see
+[local API acceptance](KUBERNETES_INVENTORY.md#repeat-the-installed-kubernetes-inventory-acceptance).
+Actual privileges, reachability and image use require separate evidence.
 
 ## Collect a selected local Docker workload
 

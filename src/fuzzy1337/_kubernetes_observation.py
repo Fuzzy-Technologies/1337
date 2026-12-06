@@ -60,7 +60,17 @@ _UID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
 
 def Select(config: dict[str, object], section: str, singular: str, name: object
            ) -> dict[str, object]:
-    """Resolve exactly one named entry in the caller's kubeconfig."""
+    """Resolve exactly one named entry in the caller's kubeconfig.
+
+    Args:
+        config: Strictly decoded operator-selected kubeconfig.
+        section: Kubeconfig section containing the named entries.
+        singular: Payload member of the selected kubeconfig entry.
+        name: Exact entry name in the selected section.
+
+    Returns:
+        Unique selected kubeconfig payload.
+    """
 
     entries = Items(config.get(section), 128)
     matches = [Fields(entry) for entry in entries if Fields(entry).get("name") == name]
@@ -72,7 +82,15 @@ def Select(config: dict[str, object], section: str, singular: str, name: object
 
 
 def Certificate(directory: Path, value: object) -> Path:
-    """Accept only a singly linked, bounded regular file beside the explicit kubeconfig."""
+    """Accept only a singly linked, bounded regular file beside the explicit kubeconfig.
+
+    Args:
+        directory: Physical directory containing the selected kubeconfig.
+        value: Configured certificate or key filename.
+
+    Returns:
+        Checked physical PEM path.
+    """
 
     if not isinstance(value, str) or not value:
         raise ValueError("missing Kubernetes TLS file")
@@ -92,7 +110,16 @@ def Certificate(directory: Path, value: object) -> Path:
 
 def Connection(config: Path, context: str, cluster: object
                ) -> tuple[str, int, Callable[[], ssl.SSLContext]]:
-    """Bind the selected model cluster to a literal local address and verified file-backed mTLS."""
+    """Bind the selected model cluster to a literal local address and verified file-backed mTLS.
+
+    Args:
+        config: Explicit JSON kubeconfig path using sibling PEM files.
+        context: Operator-selected kubeconfig context.
+        cluster: Declared identity of the selected cluster.
+
+    Returns:
+        Verified local address, port and a deferred loader for the client credentials.
+    """
 
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._:-]{0,252}", context):
         raise ValueError("invalid Kubernetes context")
@@ -137,7 +164,15 @@ def Connection(config: Path, context: str, cluster: object
 
 
 async def ReadBody(reader: asyncio.StreamReader, maximum: int) -> bytes:
-    """Read one bounded, unencoded HTTP/1.1 JSON body with unambiguous length or chunk framing."""
+    """Read one bounded, unencoded HTTP/1.1 JSON body with unambiguous length or chunk framing.
+
+    Args:
+        reader: Authenticated HTTP response stream for this request.
+        maximum: Inclusive maximum size of the decoded JSON body in bytes.
+
+    Returns:
+        Complete original JSON bytes without HTTP framing.
+    """
 
     head = await reader.readuntil(b"\r\n\r\n")
     status, *lines = head[:-4].split(b"\r\n")
@@ -200,7 +235,20 @@ async def ReadBody(reader: asyncio.StreamReader, maximum: int) -> bytes:
 
 async def ReadJson(host: str, port: int, tls: ssl.SSLContext, route: str, accept: str,
                    validate: Callable[[], None], maximum: int) -> bytes:
-    """Send exactly one authorized GET within the common five-second wall-clock budget."""
+    """Send exactly one authorized GET within the common five-second wall-clock budget.
+
+    Args:
+        host: Verified loopback IP literal from the selected kubeconfig.
+        port: Port of the selected local Kubernetes API server.
+        tls: TLS context with server verification and the admitted client certificate.
+        route: Complete path of the selected resource, subresource or bounded page.
+        accept: Exact media representation requested from the selected API.
+        validate: Recheck the original authority and current saved owner basis.
+        maximum: Inclusive maximum size of the decoded JSON body in bytes.
+
+    Returns:
+        Complete bounded JSON response bytes.
+    """
 
     async with asyncio.timeout(5):
         validate()
@@ -222,7 +270,15 @@ async def ReadJson(host: str, port: int, tls: ssl.SSLContext, route: str, accept
 
 
 def Configuration(record: dict[str, object], kind: str) -> dict[str, object]:
-    """Project configuration without raw annotations, environment, commands or subject names."""
+    """Project configuration without raw annotations, environment, commands or subject names.
+
+    Args:
+        record: Explicit Kubernetes resource from the validated response.
+        kind: Declared supported Kubernetes resource kind.
+
+    Returns:
+        Selected configured fields and explicitly unknown values.
+    """
 
     spec = OptionalFields(record.get("spec"))
 
@@ -358,7 +414,20 @@ def Configuration(record: dict[str, object], kind: str) -> dict[str, object]:
 def ResourceRows(observed: dict[str, object], kind: str, name: str | None,
                  namespace: str | None, limit: int | None, configuration: bool
                  ) -> tuple[list[dict[str, object]], str | None, bool]:
-    """Bind the negotiated response to the selected kind, namespace, object and collection limit."""
+    """Bind the negotiated response to the selected kind, namespace, object and collection limit.
+
+    Args:
+        observed: Decoded Kubernetes response for this single request.
+        kind: Declared supported Kubernetes resource kind.
+        name: Exact resource name, omitted for a namespaced list.
+        namespace: Explicit namespace for a namespaced selection.
+        limit: Inclusive single-page ceiling of one to eight resources, absent for a named
+            read.
+        configuration: Whether the caller requested the separate configuration permission.
+
+    Returns:
+        Projected rows, collection resource version and page completeness.
+    """
 
     representation = kind if configuration else "PartialObjectMetadata"
     api = ResourceVersion(kind) if configuration else "meta.k8s.io/v1"
@@ -428,7 +497,26 @@ def ReadAuthorized(root: Path, model: ModelState, workspace: WorkspaceState, clu
                    route: str, mode: str, identity: dict[str, str], accept: str, maximum: int, *,
                    config: Path, context: str, scope: str, policy: Path
                    ) -> tuple[dict[str, object], dict[str, object], Callable[[], None]]:
-    """Acquire one authenticated JSON response and bind it to its original authority and basis."""
+    """Acquire one authenticated JSON response and bind it to its original authority and basis.
+
+    Args:
+        root: Existing workspace directory owning the registered cluster.
+        model: Current model snapshot containing the checked cluster anchor.
+        workspace: Current workspace snapshot associated with the model.
+        cluster: Declared identity of the selected cluster.
+        route: Complete path of the selected resource, subresource or bounded page.
+        mode: Metadata, inventory, configuration or scale capability selected by the command.
+        identity: Literal resource selectors bound into the authorization request.
+        accept: Exact media representation requested from the selected API.
+        maximum: Inclusive maximum size of the decoded JSON body in bytes.
+        config: Explicit JSON kubeconfig path using sibling PEM files.
+        context: Operator-selected kubeconfig context.
+        scope: Current workspace scope authorizing the full URL and local IP.
+        policy: Operator-selected policy containing the exact required capability.
+
+    Returns:
+        Decoded response, redacted receipt and final authority recheck.
+    """
 
     anchor = next(item for item in model.objects if item.Reference() == cluster)
     host, port, credentials = Connection(config, context, anchor.attributes.get("cluster_id"))
@@ -495,6 +583,25 @@ def ObserveResource(root: Path, cluster: str, kind: str, name: str | None, names
 
     When supplied, the acknowledged original binds a named read to the same cluster and UID.
     The returned digest identifies the API response. Raw bytes and credentials are discarded.
+
+    Args:
+        root: Existing workspace directory owning the registered cluster.
+        cluster: Declared identity of the selected cluster.
+        kind: Declared supported Kubernetes resource kind.
+        name: Exact resource name, omitted for a namespaced list.
+        namespace: Explicit namespace for a namespaced selection.
+        manifest: Acknowledged retained Kubernetes List manifest for the selected cluster.
+        config: Explicit JSON kubeconfig path using sibling PEM files.
+        context: Operator-selected kubeconfig context.
+        policy: Operator-selected policy containing the exact required capability.
+        scope: Current workspace scope authorizing the full URL and local IP.
+        limit: Inclusive single-page ceiling of one to eight resources, absent for a named
+            read.
+        configuration: Whether the caller requested the separate configuration permission.
+
+    Returns:
+        Read-only observation with provenance and optional comparison to the retained
+        UID/version.
     """
 
     route = ResourceRoute(kind, name, namespace)
@@ -575,7 +682,21 @@ def ObserveResource(root: Path, cluster: str, kind: str, name: str | None, names
 
 def ObserveScale(root: Path, manifest: str, *, namespace: str, deployment: str, config: Path,
                  context: str, scope: str, policy: Path) -> dict[str, object]:
-    """Compare the desired and reported replica counts for one source-bound live Deployment."""
+    """Compare the desired and reported replica counts for one source-bound live Deployment.
+
+    Args:
+        root: Existing workspace directory owning the registered cluster.
+        manifest: Acknowledged retained Kubernetes List manifest for the selected cluster.
+        namespace: Explicit namespace for a namespaced selection.
+        deployment: Exact name of the Deployment in the retained original.
+        config: Explicit JSON kubeconfig path using sibling PEM files.
+        context: Operator-selected kubeconfig context.
+        scope: Current workspace scope authorizing the full URL and local IP.
+        policy: Operator-selected policy containing the exact required capability.
+
+    Returns:
+        Retained inventory with a separately attributed live replica observation.
+    """
 
     original = ViewRetainedKubernetesRollout(root, manifest)
     model = LocalModelStore(root).Open()

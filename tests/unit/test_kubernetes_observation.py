@@ -140,11 +140,12 @@ def test_RecheckBeforeTransmitting(stage, monkeypatch):
 
 
 @pytest.fixture(name="transport")
-def Transport(tmp_path, monkeypatch):
+def Transport(request, monkeypatch):
     """Prepare a synthetic kubeconfig with no real PKI or external processes."""
 
-    filename = tmp_path / "context.json"
-    pem = tmp_path / "fixture.pem"
+    directory = request.getfixturevalue("tmp_path")
+    filename = directory / "context.json"
+    pem = directory / "fixture.pem"
     pem.write_text("test data for the mocked TLS context")
     data = {"apiVersion": "v1", "kind": "Config", "current-context": "not-selected",
             "clusters": [{"name": "owned-cluster", "cluster": {
@@ -360,10 +361,10 @@ def test_BindResourcePage(row):
 
 
 @pytest.fixture(scope="module", name="basis")
-def Basis(tmp_path_factory):
+def Basis(request):
     """Make one real stable workspace with an acknowledged API server DeploymentList."""
 
-    parent = tmp_path_factory.mktemp("kubernetes")
+    parent = request.getfixturevalue("tmp_path_factory").mktemp("kubernetes")
     context = ConsoleContext(parent, profile="kubernetes-list")
     root, _, cluster, _, source = context
     source.write_bytes((FIXTURES / "kubernetes-deployments.apiserver-v1.32.0.json").read_bytes())
