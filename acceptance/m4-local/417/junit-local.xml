@@ -1,0 +1,102 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests">
+  <testsuite name="pytest" errors="0" failures="0" skipped="0" tests="97" time="1.296" timestamp="2026-12-06T09:28:33.639495+00:00">
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormFindingsRemainPrivateAndPortable" time="0.088" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormRecognizesOnlyNamedEnabledHiddenControls[_csrf]" time="0.001" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormRecognizesOnlyNamedEnabledHiddenControls[csrf_token]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormRecognizesOnlyNamedEnabledHiddenControls[csrfmiddlewaretoken]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormRecognizesOnlyNamedEnabledHiddenControls[__RequestVerificationToken]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormRecognizesOnlyNamedEnabledHiddenControls[csrf&amp;#95;token]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormKeepsDeclaredProfileAndUncertainSubmitPaths[&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;input type=&quot;hidden&quot; name=&quot;csrf_token2&quot;&gt;&lt;/form&gt;-assessed-codes0]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormKeepsDeclaredProfileAndUncertainSubmitPaths[&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;input type=&quot;text&quot; name=&quot;csrf_token&quot;&gt;&lt;/form&gt;-assessed-codes1]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormKeepsDeclaredProfileAndUncertainSubmitPaths[&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;!-- &lt;input type=&quot;hidden&quot; name=&quot;csrf_token&quot;&gt; --&gt;&lt;/form&gt;-assessed-codes2]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormKeepsDeclaredProfileAndUncertainSubmitPaths[&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;input type=&quot;hidden&quot; name=&quot;CSRF_TOKEN&quot;&gt;&lt;/form&gt;-assessed-codes3]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormKeepsDeclaredProfileAndUncertainSubmitPaths[&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;input type=&quot;hidden&quot; name=&quot;&amp;NoSuchName;&quot;&gt;&lt;/form&gt;-unknown-codes4]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormKeepsDeclaredProfileAndUncertainSubmitPaths[&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;button formmethod=&quot;get&quot;&gt;Submit&lt;/button&gt;&lt;/form&gt;-unknown-codes5]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormKeepsDeclaredProfileAndUncertainSubmitPaths[&lt;form method=&quot;post&quot; action=&quot;http://account.example.test/&quot;&gt;&lt;/form&gt;-unknown-codes6]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormKeepsDeclaredProfileAndUncertainSubmitPaths[&lt;form method=&quot;post&quot; action=&quot;https://different.example.test/&quot;&gt;&lt;/form&gt;-unknown-codes7]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormKeepsDeclaredProfileAndUncertainSubmitPaths[&lt;form method=&quot;get&quot;&gt;&lt;/form&gt;-unknown-codes8]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormUnknownDocumentsProduceNoAbsenceClaim[&lt;form&gt;]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormUnknownDocumentsProduceNoAbsenceClaim[&lt;script&gt;document.write('disabled')&lt;/script&gt;&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;/form&gt;]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormUnknownDocumentsProduceNoAbsenceClaim[&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;input type=&quot;hidden&quot; name=&quot;csrf_token&quot; form=&quot;other&quot;&gt;&lt;/form&gt;]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormUnknownDocumentsProduceNoAbsenceClaim[&lt;fieldset disabled&gt;&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;/form&gt;&lt;/fieldset&gt;]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormUnknownDocumentsProduceNoAbsenceClaim[&lt;form&gt;&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;/form&gt;&lt;/form&gt;]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormRefusesUnmatchedOrOversizedContext[&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;/form&gt;-contexts0]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormRefusesUnmatchedOrOversizedContext[&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;/form&gt;-contexts1]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormRefusesUnmatchedOrOversizedContext[&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;/form&gt;-contexts2]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormRefusesUnmatchedOrOversizedContext[-contexts3]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormRefusesUnmatchedOrOversizedContext[&lt;form method=&quot;post&quot; action=&quot;/update&quot;&gt;&lt;/form&gt;-applicable]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormRefusesUnmatchedOrOversizedContext[html5-contexts5]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionFormAcceptsInclusiveLimitAndEmptyDocument" time="0.001" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionReducerRefusesImpossibleRows[session-form-forms-rows0-assessed]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionReducerRefusesImpossibleRows[session-form-forms-rows1-unknown]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionReducerRefusesImpossibleRows[session-form-forms-rows2-assessed]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionReducerRefusesImpossibleRows[session-form-forms-rows3-assessed]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionReducerRefusesImpossibleRows[session-form-forms-rows4-assessed]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionReducerRefusesImpossibleRows[session-form-forms-rows5-assessed]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionReducerRefusesImpossibleRows[session-url-urls-rows6-None]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionReducerRefusesImpossibleRows[session-url-urls-rows7-None]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionReducerRefusesImpossibleRows[session-url-urls-rows8-None]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SavedSessionValidatorRejectsOutOfProfileStoredObservations" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_InapplicableInputsRemainDistinctFromUnknownAndFixedAfterReopen" time="0.057" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_InvalidInapplicableSummaryCannotRetainObservations[session]" time="0.001" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_InvalidInapplicableSummaryCannotRetainObservations[session-form]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_InvalidInapplicableSummaryCannotRetainObservations[session-url]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_InvalidInapplicableSummaryCannotRetainObservations[cache]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_PostureReviewResolvesOnlyRecordedSessionForTheSelectedGet" time="0.034" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SessionLinkRequiresBothSelectionsAndConcreteDocument[cookie-only]" time="0.002" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SessionLinkRequiresBothSelectionsAndConcreteDocument[session-url]" time="0.002" />
+    <testcase classname="tests.unit.test_saved_session_forms" name="test_SessionLinkRequiresBothSelectionsAndConcreteDocument[wrong-flags]" time="0.001" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_CookieCombinationRequiresExplicitFactsAndRelevantSession[changes0-assessed-observations0]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_CookieCombinationRequiresExplicitFactsAndRelevantSession[changes1-assessed-observations1]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_CookieCombinationRequiresExplicitFactsAndRelevantSession[changes2-unknown-observations2]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_CookieCombinationRequiresExplicitFactsAndRelevantSession[changes3-assessed-observations3]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_CookieCombinationRequiresExplicitFactsAndRelevantSession[changes4-unknown-observations4]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_CookieCombinationRequiresExplicitFactsAndRelevantSession[changes5-unknown-observations5]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_CookieCombinationRequiresExplicitFactsAndRelevantSession[changes6-expired-observations6]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_CookieCombinationRequiresExplicitFactsAndRelevantSession[changes7-unrelated-observations7]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_CookieCombinationRequiresExplicitFactsAndRelevantSession[changes8-unknown-observations8]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_ComparisonRefusesInconsistentSavedCookieFacts[cookies-unrelated-codes0]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_ComparisonRefusesInconsistentSavedCookieFacts[forms-unrelated-codes1]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_ComparisonRefusesInconsistentSavedCookieFacts[cookies-assessed-codes2]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_ComparisonRefusesInconsistentSavedCookieFacts[cookies-unknown-codes3]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_ComparisonRefusesInconsistentSavedCookieFacts[cookies-assessed-codes4]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersRefuseImpossibleSourceFacts[cookies-assessed-rows0]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersRefuseImpossibleSourceFacts[forms-assessed-rows1]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersRefuseImpossibleSourceFacts[cookies-assessed-rows2]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersRefuseImpossibleSourceFacts[cookies-assessed-rows3]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersRefuseImpossibleSourceFacts[cookies-assessed-rows4]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersRefuseImpossibleSourceFacts[forms-unknown-rows5]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersRefuseImpossibleSourceFacts[forms-unknown-rows6]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersRefuseImpossibleSourceFacts[forms-unknown-rows7]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersRefuseImpossibleSourceFacts[forms-assessed-rows8]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersRefuseImpossibleSourceFacts[forms-unknown-rows9]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersRefuseImpossibleSourceFacts[forms-assessed-rows10]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersRefuseImpossibleSourceFacts[forms-assessed-rows11]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SavedSessionReducersPreserveIndependentPartialFormObservations" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_cookies" name="test_SelectedCookieReviewComparisonAndScanStayOffline" time="0.091" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewPreservesApplicabilityAndPartialObservations" time="0.002" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows0]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows1]" time="0.001" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows2]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows3]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows4]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows5]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows6]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows7]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows8]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows9]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows10]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows11]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows12]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRejectsNonNameInputsWithFixedDiagnostics[rows13]" time="0.001" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewUsesTheDeclaredCaseInsensitiveQueryNames[sessionid]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewUsesTheDeclaredCaseInsensitiveQueryNames[SESSION_ID]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewUsesTheDeclaredCaseInsensitiveQueryNames[jsessionid]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewUsesTheDeclaredCaseInsensitiveQueryNames[PHPSESSID]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewUsesTheDeclaredCaseInsensitiveQueryNames[ASP.NET_SessionId]" time="0.000" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewAdmitsItsInclusiveBounds" time="0.002" />
+    <testcase classname="tests.unit.test_saved_session_url_posture" name="test_SavedSessionUrlReviewRetainsSourceProvenanceInScanAndRefusesComparison" time="0.043" />
+    <testcase classname="tests.integration.test_owned_saved_session_posture" name="test_OwnedHttpsSessionFactsReopenAfterTheSelectedResponsesDisappear" time="0.184" />
+  </testsuite>
+</testsuites>

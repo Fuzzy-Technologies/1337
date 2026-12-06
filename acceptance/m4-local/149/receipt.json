@@ -1,0 +1,43 @@
+{
+  "commit": "8733e6fc1b160245426d51c327a96a32117fef26",
+  "execution_environment": "local, CPython 3.13.5",
+  "issue": 149,
+  "junit_publication": "The published XML retains each recorded test, status and duration. The ephemeral host identifier is omitted. Both byte hashes are provided.",
+  "observations": [
+    "The replayed projection, command handling, model and custody checks used explicitly supplied synthetic inputs and a local stand-in executable where required.",
+    "This JUnit run does not include physical Docker Engine execution."
+  ],
+  "published_junit": {
+    "junit-local.xml": {
+      "errors": 0,
+      "failures": 0,
+      "original_sha256": "2d0d9263be02583bfc770ac24f9ca14901bc3d5ac9d7166b93e641f6f95cd600",
+      "published_sha256": "81ed3bb2a318d37ba7db1731e0e69c3df1a4deecf65f0dd66383243dbdd134ba",
+      "skipped": 0,
+      "tests": 141
+    }
+  },
+  "pull_request": 671,
+  "pytest": {
+    "argv": [
+      "python",
+      "-m",
+      "pytest",
+      "-n0",
+      "--no-cov",
+      "-o",
+      "addopts=",
+      "-q",
+      "tests/unit/test_docker_inventory.py",
+      "tests/unit/test_docker_live_inventory.py",
+      "tests/contract/test_docker_inventory_contract.py",
+      "tests/integration/test_docker_inventory_model.py"
+    ]
+  },
+  "tree": "042c117458cd7e36d5be130dc7bd91fdd948a3d8",
+  "wheel": {
+    "filename": "1337-0.3.0-py3-none-any.whl",
+    "installed_package_members_verified": 218,
+    "sha256": "03b3eebaef050306160aa51051cd12813c4b0d2fad652baf2cd438ee00a433ea"
+  }
+}

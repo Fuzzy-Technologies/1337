@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests">
+  <testsuite name="pytest" errors="0" failures="0" skipped="0" tests="10" time="9.316" timestamp="2026-12-06T09:28:12.945032+00:00">
+    <testcase classname="tests.e2e.test_quick_https_private_ca" name="test_InstalledScopedCaPreservesVerifiedTransportEvidence[trusted-None-contacts0]" time="1.240" />
+    <testcase classname="tests.e2e.test_quick_https_private_ca" name="test_InstalledScopedCaPreservesVerifiedTransportEvidence[truncated-protocol-contacts1]" time="0.877" />
+    <testcase classname="tests.e2e.test_quick_https_private_ca" name="test_InstalledScopedCaPreservesVerifiedTransportEvidence[invalid-header-protocol-contacts2]" time="0.898" />
+    <testcase classname="tests.e2e.test_quick_https_private_ca" name="test_InstalledScopedCaPreservesVerifiedTransportEvidence[expired-tls-contacts3]" time="0.987" />
+    <testcase classname="tests.e2e.test_quick_https_private_ca" name="test_InstalledScopedCaPreservesVerifiedTransportEvidence[missing-intermediate-tls-contacts4]" time="0.901" />
+    <testcase classname="tests.e2e.test_quick_https_private_ca" name="test_InstalledScopedCaPreservesVerifiedTransportEvidence[default-trust-tls-contacts5]" time="0.932" />
+    <testcase classname="tests.e2e.test_quick_https_private_ca" name="test_InstalledScopedCaPreservesVerifiedTransportEvidence[wrong-ip-tls-contacts6]" time="0.834" />
+    <testcase classname="tests.e2e.test_quick_https_private_ca" name="test_InstalledScopedCaPreservesVerifiedTransportEvidence[trusted-gzip-None-contacts7]" time="0.892" />
+    <testcase classname="tests.e2e.test_quick_https_private_ca" name="test_InstalledScopedCaPreservesVerifiedTransportEvidence[trusted-keepalive-None-contacts8]" time="0.876" />
+    <testcase classname="tests.e2e.test_quick_https_private_ca" name="test_InstalledScopedCaPreservesVerifiedTransportEvidence[denied-None-contacts9]" time="0.766" />
+  </testsuite>
+</testsuites>

@@ -1,0 +1,207 @@
+{
+  "commit": "6e2c09ca7f410f1e0db9d2fe19c164eb73e2b957",
+  "executed_utc": "2026-12-06T09:28:12.945032+00:00",
+  "https": [
+    {
+      "cli_exit": 4,
+      "retained": [
+        "tls"
+      ],
+      "scenario": "default-trust",
+      "tcp_tls_http": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "cli_exit": 3,
+      "retained": [],
+      "scenario": "denied",
+      "tcp_tls_http": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "cli_exit": 4,
+      "retained": [
+        "tls"
+      ],
+      "scenario": "expired",
+      "tcp_tls_http": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "cli_exit": 4,
+      "retained": [
+        "protocol"
+      ],
+      "scenario": "invalid-header",
+      "tcp_tls_http": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "cli_exit": 4,
+      "retained": [
+        "tls"
+      ],
+      "scenario": "missing-intermediate",
+      "tcp_tls_http": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "cli_exit": 4,
+      "retained": [
+        "protocol"
+      ],
+      "scenario": "truncated",
+      "tcp_tls_http": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "cli_exit": 0,
+      "retained": [
+        200
+      ],
+      "scenario": "trusted",
+      "tcp_tls_http": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "cli_exit": 0,
+      "retained": [
+        200
+      ],
+      "scenario": "trusted-gzip",
+      "tcp_tls_http": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "cli_exit": 0,
+      "retained": [
+        200
+      ],
+      "scenario": "trusted-keepalive",
+      "tcp_tls_http": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "cli_exit": 4,
+      "retained": [
+        "tls"
+      ],
+      "scenario": "wrong-ip",
+      "tcp_tls_http": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "issue": 97,
+  "junit": {
+    "crs-junit.xml": {
+      "errors": 0,
+      "failures": 0,
+      "sha256": "9dc667b1ec5bcd2e8c1e237b6d03bd4eef0bd1780676f3c50d977d767225c1ba",
+      "skipped": 0,
+      "tests": 1
+    },
+    "https-junit.xml": {
+      "errors": 0,
+      "failures": 0,
+      "sha256": "8dd833eee314a3647a48ff2589c2abe9e7e699073a5824cf54f5ae7bb4de6c7f",
+      "skipped": 0,
+      "tests": 10
+    },
+    "transport-junit.xml": {
+      "errors": 0,
+      "failures": 0,
+      "sha256": "9385fbc67a6900c5cacbca850366cbd7a0862e8914a752a1157768d29a48184e",
+      "skipped": 0,
+      "tests": 150
+    }
+  },
+  "junit_publication": "The published XML retains each recorded test, status and duration. The ephemeral host identifier is omitted. Both byte hashes are provided.",
+  "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+  "published_junit": {
+    "crs-junit.xml": {
+      "errors": 0,
+      "failures": 0,
+      "original_sha256": "9dc667b1ec5bcd2e8c1e237b6d03bd4eef0bd1780676f3c50d977d767225c1ba",
+      "published_sha256": "a33f0eee75ff10fe0830aa84361add509ed65e6276f5ce7c10feb53595f70e2c",
+      "skipped": 0,
+      "tests": 1
+    },
+    "https-junit.xml": {
+      "errors": 0,
+      "failures": 0,
+      "original_sha256": "8dd833eee314a3647a48ff2589c2abe9e7e699073a5824cf54f5ae7bb4de6c7f",
+      "published_sha256": "98681b68a1bbdea67f7f22e000a8a61bb9f74935bd6808495e089c0c48fe2e75",
+      "skipped": 0,
+      "tests": 10
+    },
+    "transport-junit.xml": {
+      "errors": 0,
+      "failures": 0,
+      "original_sha256": "9385fbc67a6900c5cacbca850366cbd7a0862e8914a752a1157768d29a48184e",
+      "published_sha256": "b8519a62973ac2aa3eb413a50e13c69d769f466b1b0adcb5675bb523f6ec055a",
+      "skipped": 0,
+      "tests": 150
+    }
+  },
+  "pull_request": 668,
+  "python": "3.13.5",
+  "repository": "Fuzzy-Technologies/1337",
+  "run_location": "local ephemeral Debian 13 amd64, loopback only",
+  "tree": "1b96ea14366e41a9c0fd05d166062d4cbd16c17e",
+  "waf": {
+    "backend_paths": [
+      "/open-sample"
+    ],
+    "crs_log_observed": true,
+    "engine_loaded": true,
+    "fixture_policy_denial_observed": true,
+    "model_findings": 0,
+    "package_hashes_verified": 8,
+    "package_oracle_sha256": "d255d9ce72d5705f51e9355b0dd2c248a12cea7ab01433d6775b72d6b3aa022f",
+    "routes": {
+      "/held-sample": 403,
+      "/open-sample": 200
+    },
+    "template_sha256": "0aa21f662ffca16a6e07050ff5ea06111c907b161b890222cba32835beada594",
+    "versions": {
+      "apache": "2.4.71",
+      "crs": "3.3.7",
+      "modsecurity": "2.9.11"
+    }
+  },
+  "wheel": {
+    "filename": "1337-0.3.0-py3-none-any.whl",
+    "installed_distribution_members_verified": 217,
+    "sha256": "2bea15379d80d91f9f8707c5589a2e6f09732d5a55c461c7b9504b76f60ba84e"
+  }
+}

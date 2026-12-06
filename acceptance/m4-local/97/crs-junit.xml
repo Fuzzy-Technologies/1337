@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests">
+  <testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="1.346" timestamp="2026-12-06T09:28:52.213649+00:00">
+    <testcase classname="tests.e2e.test_pinned_crs_transport" name="test_InstalledGetObservesPinnedCrsIntermediary" time="1.203" />
+  </testsuite>
+</testsuites>

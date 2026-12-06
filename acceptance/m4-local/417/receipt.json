@@ -1,0 +1,44 @@
+{
+  "commit": "5657a96272d74e99e69d7b87096d3e06345ca55f",
+  "execution_environment": "local, CPython 3.13.5",
+  "issue": 417,
+  "junit_publication": "The published XML retains each recorded test, status and duration. The ephemeral host identifier is omitted. Both byte hashes are provided.",
+  "observations": [
+    "The four ordinary fixture HTTPS requests exercised a session-bound settings page, a fixed page, expiry and a public decoy.",
+    "With new sockets forbidden, saved input assessment produced six assessed and six inapplicable inputs, and three distinct informational posture observations.",
+    "After deletion of the inputs and relocation, the CLI verified one retained evidence record. The synthetic credential marker was absent from the saved files."
+  ],
+  "published_junit": {
+    "junit-local.xml": {
+      "errors": 0,
+      "failures": 0,
+      "original_sha256": "81d217c3bddfeb3888dcf18a0c74c251247d0295e9ac4bfab1136b667fff72eb",
+      "published_sha256": "6f8c6bbca9c4f82619e4740b16c91cc50bdd79aa66a0246da0eb31cf33ea1b45",
+      "skipped": 0,
+      "tests": 97
+    }
+  },
+  "pull_request": 670,
+  "pytest": {
+    "argv": [
+      "python",
+      "-m",
+      "pytest",
+      "-n0",
+      "--no-cov",
+      "-o",
+      "addopts=",
+      "-q",
+      "tests/unit/test_saved_session_forms.py",
+      "tests/unit/test_saved_session_cookies.py",
+      "tests/unit/test_saved_session_url_posture.py",
+      "tests/integration/test_owned_saved_session_posture.py"
+    ]
+  },
+  "tree": "a0844608df551f189f6134e3a676ee3f4098e81d",
+  "wheel": {
+    "filename": "1337-0.3.0-py3-none-any.whl",
+    "installed_package_members_verified": 217,
+    "sha256": "24195a8c749fb7fe95233ed1bf9d2b678c7630d5917760d41c1d2a898b431a91"
+  }
+}
