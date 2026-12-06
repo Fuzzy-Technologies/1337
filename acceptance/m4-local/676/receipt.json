@@ -1,0 +1,29 @@
+{
+  "added_assertion_messages": 7,
+  "base": "92f495cab8e03d0358ba45eabf07b5b5af0941f3",
+  "diff_check": "passed",
+  "head": "4f20991bf996f71964d430c16823117e9f0a105f",
+  "issue": 676,
+  "modules": {
+    "tests.unit.test_python_style": 26,
+    "tests.unit.test_release_delivery": 214
+  },
+  "remaining_ast_identical": true,
+  "ruff": "passed",
+  "ruff_command": "../../.venv/bin/ruff check .",
+  "run_timestamp": "2026-12-06T10:12:30.634466+00:00",
+  "test_command": "PYTHONPATH=\"$PWD/src\" ../../.venv/bin/python -m pytest -n0 --no-cov -o addopts= -q tests/unit/test_python_style.py tests/unit/test_release_delivery.py --junitxml=_build/checks/junit.xml",
+  "test_counts": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 240
+  },
+  "tree": "9ea3e0026a13d61c45dd9c493bd5c0442cb8fed0",
+  "author_original_junit_sha256": "38c16cf1e635caec79f60aedc1fe4a295c2e6bffec9e382523bfa68163d84234",
+  "published_sha": "96d2317439b540f3932e0ea8f579b5672c68eea1",
+  "public_junit_sha256": {
+    "published.xml": "dab43a6389db2afdef842926a5003e1d5114b1b54f46f65da37bb87acfd5b911",
+    "author.xml": "78315e32db4516db81570a695028fce5cb4e2f41896904f0192f131918822177"
+  }
+}
