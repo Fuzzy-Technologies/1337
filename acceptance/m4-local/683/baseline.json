@@ -1,0 +1,21 @@
+{
+  "base": "8871fca2abe5870fc0d64879f9e80fdddf731f6e",
+  "checks": [
+    {
+      "test": "test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput[False-latest]",
+      "result": "passed"
+    },
+    {
+      "test": "test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput[False-0.5.0]",
+      "result": "passed"
+    },
+    {
+      "test": "test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput[True-latest]",
+      "result": "failed"
+    },
+    {
+      "test": "test_ReleaseRejectsWorkingLocaleUrlWithEnglishOutput[True-0.5.0]",
+      "result": "failed"
+    }
+  ]
+}

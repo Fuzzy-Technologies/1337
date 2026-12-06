@@ -1,0 +1,32 @@
+{
+  "route": "/1337/api/0.5.0/ru/",
+  "status": 200,
+  "lang": "ru",
+  "mixed_paragraph": "Читатель может открыть сохранённый отчёт. The reader can open a saved report.",
+  "sha256": "955aeb0a6f89f72e9532b778f63f6ee8f008c81c098cfd389a3b8e7a8578e7be",
+  "rejected": "api/0.5.0/ru/index.html: main content repeats English prose",
+  "reject_exit": 1,
+  "corrected_exit": 0,
+  "corrected_evidence": {
+    "api/0.5.0": {
+      "en": 1,
+      "ru": 1
+    },
+    "api/latest": {
+      "en": 1,
+      "ru": 1
+    },
+    "guide": {
+      "en": 2,
+      "ru": 2
+    },
+    "product": {
+      "en": 1,
+      "ru": 1
+    },
+    "versions": {
+      "en": 1,
+      "ru": 1
+    }
+  }
+}

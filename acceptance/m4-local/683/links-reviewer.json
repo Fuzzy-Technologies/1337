@@ -1,0 +1,16 @@
+[
+  {
+    "overview": "/1337/api/latest/en/",
+    "rendered_href": "https://fuzzy-technologies.com/1337/guide/en/guided-assessment/",
+    "guide": "/1337/guide/en/guided-assessment/",
+    "document_language": "en",
+    "guide_http": 200
+  },
+  {
+    "overview": "/1337/api/latest/ru/",
+    "rendered_href": "/1337/guide/ru/guided-assessment/",
+    "guide": "/1337/guide/ru/guided-assessment/",
+    "document_language": "ru",
+    "guide_http": 200
+  }
+]

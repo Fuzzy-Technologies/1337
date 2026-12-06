@@ -1,0 +1,197 @@
+{
+  "observed_at": "2026-12-06T14:24:40.654726+00:00",
+  "routes": [
+    {
+      "url": "https://fuzzy-technologies.com/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/",
+      "html_lang": "en",
+      "sha256": "8872484bcd3c0c186e975f34c792aa813889d59fa9df8b3be3e99d8dfb08e2e4",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/ru/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/ru/",
+      "html_lang": "ru",
+      "sha256": "bb27003baf3d8730e699ebbb1b31e21f182a43df5100f8b1fa90cd9465dd6226",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/",
+      "html_lang": "en",
+      "sha256": "17c5afe115d9a323e61d84a8133fbcafba5affb592636995f37e47443ad32dee",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/ru/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/ru/",
+      "html_lang": "ru",
+      "sha256": "e4b9ba826f5ae52dd25ccbc29c6126fbde4aed5358f81e3b6252aba3334d5cda",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/guide/en/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/guide/en/",
+      "html_lang": "en",
+      "sha256": "74b7e953392a1f444fec63dddef67915669f7f385a3eea0536ef3eab15561b66",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/guide/en/quickstart/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/guide/en/quickstart/",
+      "html_lang": "en",
+      "sha256": "9ffa02d1e9adab215877a8725c0c1325d620fba34252937f24fb2a08c5da50bb",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/guide/en/saved-web/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/guide/en/saved-web/",
+      "html_lang": "en",
+      "sha256": "ca7e11b69c5efcf330d740c014be9b19caddcd91be0bc2b32b3ae7560009507c",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/guide/en/guided-assessment/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/guide/en/guided-assessment/",
+      "html_lang": "en",
+      "sha256": "c2491a0cc3227a641a2b5e5484e9ff1998dd0dedfd184e3c201464411783c6ed",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/api/latest/en/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/api/latest/en/",
+      "html_lang": "en",
+      "sha256": "04a6eeba389083ac685f5355e6fbdcc047aab27d8813390f2537c877061c8a49",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/versions/en/",
+      "http": 404,
+      "final_url": "https://fuzzy-technologies.com/1337/versions/en/",
+      "html_lang": null,
+      "sha256": "b620507312c5e97566a3c6cfaf99144fefc18a0da7d941401dfa0f5f58fb0368",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/guide/0.4.0/en/",
+      "http": 404,
+      "final_url": "https://fuzzy-technologies.com/1337/guide/0.4.0/en/",
+      "html_lang": null,
+      "sha256": "b620507312c5e97566a3c6cfaf99144fefc18a0da7d941401dfa0f5f58fb0368",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/api/0.3.0/en/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/api/0.3.0/en/",
+      "html_lang": "en",
+      "sha256": "b99b297d8d9844d0051c8da667717bbba3a96c86e684519d45542b0f252dac3b",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/api/0.4.0/en/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/api/0.4.0/en/",
+      "html_lang": "en",
+      "sha256": "b453346f7bf4ecc5960feb6459b2ef0717385466061d172581549ce4dde0e30e",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/guide/ru/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/guide/ru/",
+      "html_lang": "ru",
+      "sha256": "b979471fec847165304818cae85c5d992eb8297e374bd0546476368a5db8e9d3",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/guide/ru/quickstart/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/guide/ru/quickstart/",
+      "html_lang": "ru",
+      "sha256": "e080281d0e5f950b57568464d35770ce25c3ea90a45574a843411ec3290b20cb",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/guide/ru/saved-web/",
+      "http": 404,
+      "final_url": "https://fuzzy-technologies.com/1337/guide/ru/saved-web/",
+      "html_lang": null,
+      "sha256": "b620507312c5e97566a3c6cfaf99144fefc18a0da7d941401dfa0f5f58fb0368",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/guide/ru/guided-assessment/",
+      "http": 404,
+      "final_url": "https://fuzzy-technologies.com/1337/guide/ru/guided-assessment/",
+      "html_lang": null,
+      "sha256": "b620507312c5e97566a3c6cfaf99144fefc18a0da7d941401dfa0f5f58fb0368",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/api/latest/ru/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/api/latest/ru/",
+      "html_lang": "ru",
+      "sha256": "6a1e7248de7ee4461c21f0de8fa411acaf0e3be4317df4d5d02ac70fb4f9eb83",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/versions/ru/",
+      "http": 404,
+      "final_url": "https://fuzzy-technologies.com/1337/versions/ru/",
+      "html_lang": null,
+      "sha256": "b620507312c5e97566a3c6cfaf99144fefc18a0da7d941401dfa0f5f58fb0368",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/guide/0.4.0/ru/",
+      "http": 404,
+      "final_url": "https://fuzzy-technologies.com/1337/guide/0.4.0/ru/",
+      "html_lang": null,
+      "sha256": "b620507312c5e97566a3c6cfaf99144fefc18a0da7d941401dfa0f5f58fb0368",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/api/0.3.0/ru/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/api/0.3.0/ru/",
+      "html_lang": "ru",
+      "sha256": "3011ca0d641dd19a75f3fbd8f011cc147ba6d2fbd9b207dc4fb87fb03821870f",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/1337/api/0.4.0/ru/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/1337/api/0.4.0/ru/",
+      "html_lang": "ru",
+      "sha256": "e174bb4e8f4c78ed590451552085bb12df8a7dbe8260830c817caf3481b97d0a",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/manuals/1337/0.3.0/en/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/manuals/1337/0.3.0/en/",
+      "html_lang": "en",
+      "sha256": "ee45b2671a7ba3b0f3400b06978f5e84c78cb2532d8f7608b25543889e19f05a",
+      "exit": 0
+    },
+    {
+      "url": "https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/",
+      "http": 200,
+      "final_url": "https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/",
+      "html_lang": "ru",
+      "sha256": "435f0b13c8a64b3c9adaed275a0195cd6fdd2641a8b2a7153851a4ffaffb4697",
+      "exit": 0
+    }
+  ]
+}

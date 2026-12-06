@@ -1,5 +1,12 @@
 # M4 local verification
 
+## Verified on 6 December at develop 379b5b98
+
+- [Offline URL diagnostic confidentiality](682/README.md) covers the affected SDK, installed-product exercise and squash verification.
+- [Localized guide links and release validation](683/README.md) includes the browser controls, original archive checks, public route observations and remaining translation work for #598.
+- [Named Pod authorization](152/README.md) reproduces a grant, a denial and a revocation for the same Kubernetes client.
+- [Recorded saved-evidence handoff, 2:10](124/handoff-film/README.md) includes the film, English and Russian captions, a fresh recipient report, original frames and an independent integrity check. The canonical attack-path showcase remains open in #124.
+
 [Ведомость приёмки на русском](README-ru.md)
 
 Use the per-task reports to reproduce a result on its recorded source revision. Test counts belong to each run. Some independent runs repeat the same cases. The issue threads track acceptance and integration.
