@@ -129,8 +129,12 @@ def NormalizeUrl(value: str) -> str:
         port = parsed.port
         hostname = parsed.hostname
 
-    except ValueError as error:
-        raise ValueError("URL authority is invalid") from error
+    except ValueError:
+        # Parser errors can contain the complete authority, including userinfo.
+        parsed = None
+
+    if parsed is None:
+        raise ValueError("URL authority is invalid")
 
     if (
         parsed.scheme not in {"http", "https"}

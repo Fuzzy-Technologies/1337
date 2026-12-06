@@ -6,6 +6,11 @@ an introspection query nor assumes introspection is enabled. Supply exact source
 bytes yourself; descriptions grant no transport, authentication or scope
 authority.
 
+Supply a concrete HTTP(S) endpoint URL without userinfo, a query or a fragment.
+If the URL parser rejects a malformed authority, the SDK raises `ValueError`
+with the message `URL authority is invalid`. A standard exception traceback
+omits the rejected authority and any embedded credentials.
+
 ```python
 from fuzzy1337.graphql_import import ImportGraphQl, GenerateGraphQlRequest
 

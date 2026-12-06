@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import traceback
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -269,6 +270,23 @@ def test_EndpointContextCannotCarryRuntimeValuesOrImplicitResolution(endpoint_ur
 
     with pytest.raises(ValueError):
         Imported(endpointUrl=endpoint_url)
+
+
+def test_MalformedEndpointAuthorityKeepsUserinfoOutOfTracebacks():
+    """A URL parser diagnostic must not echo credentials from an invalid authority."""
+
+    marker = "synthetic-operator-password"
+    endpoint = f"https://operator:{marker}@example.test\N{FULLWIDTH COLON}443/graphql"
+
+    with pytest.raises(ValueError, match="URL authority is invalid") as caught:
+        Imported(endpointUrl=endpoint)
+
+    assert marker not in "".join(traceback.format_exception(caught.value)), (
+        "A standard traceback included userinfo from the rejected endpoint"
+    )
+    assert caught.value.__cause__ is None and caught.value.__context__ is None, (
+        "The public error retained the URL parser exception"
+    )
 
 
 def test_ExactOriginalBytesWorkspaceAndEndpointBindGenerationReference():
