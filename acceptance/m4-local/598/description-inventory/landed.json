@@ -1,0 +1,17 @@
+{
+  "pull_request": 692,
+  "issue": 598,
+  "squash": "313b48239da3a5dbea2d9feeb2ee0c3bdcac99d5",
+  "published": "9ee84b990907bd0fb731c3f3357f091b22eb4061",
+  "base": "84fb76eafb8b315abf70dea1668557a08c59750a",
+  "tree": "e4b1adfa2c797569c12f22a367d3cffb38d41e0d",
+  "verified_merge_tree": true,
+  "landed_local_tests": 239,
+  "approved": 0,
+  "missing": 3122,
+  "review": 344,
+  "release_gate_exit": 1,
+  "release_diagnostics": 3466,
+  "coverage": "All 3308 displayed API descriptions in the Russian reference have ledger IDs.",
+  "review_zip_sha256": "7e6353f6bce0ea044f0e4347abafa2a31b285601d1548f3c2b8ab26ff5a88246"
+}
