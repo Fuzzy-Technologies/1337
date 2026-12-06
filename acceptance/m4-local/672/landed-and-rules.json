@@ -1,0 +1,360 @@
+{
+  "branch_rules": {
+    "after-develop": [
+      {
+        "ruleset_id": 22443943,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "deletion"
+      },
+      {
+        "ruleset_id": 22443943,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "non_fast_forward"
+      },
+      {
+        "parameters": {
+          "allowed_merge_methods": [
+            "merge",
+            "squash",
+            "rebase"
+          ],
+          "dismiss_stale_reviews_on_push": false,
+          "dismissal_restriction": {
+            "allowed_actors": [],
+            "enabled": false
+          },
+          "require_code_owner_review": false,
+          "require_extra_approval_for_unattributed_changes": true,
+          "require_last_push_approval": false,
+          "required_approving_review_count": 0,
+          "required_review_thread_resolution": true,
+          "required_reviewers": []
+        },
+        "ruleset_id": 22443943,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "pull_request"
+      },
+      {
+        "parameters": {
+          "code_scanning_tools": [
+            {
+              "alerts_threshold": "errors",
+              "security_alerts_threshold": "high_or_higher",
+              "tool": "CodeQL"
+            }
+          ]
+        },
+        "ruleset_id": 22443943,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "code_scanning"
+      }
+    ],
+    "after-master": [
+      {
+        "ruleset_id": 22443526,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "deletion"
+      },
+      {
+        "ruleset_id": 22443526,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "non_fast_forward"
+      },
+      {
+        "parameters": {
+          "allowed_merge_methods": [
+            "merge",
+            "squash",
+            "rebase"
+          ],
+          "dismiss_stale_reviews_on_push": false,
+          "dismissal_restriction": {
+            "allowed_actors": [],
+            "enabled": false
+          },
+          "require_code_owner_review": false,
+          "require_extra_approval_for_unattributed_changes": true,
+          "require_last_push_approval": false,
+          "required_approving_review_count": 0,
+          "required_review_thread_resolution": true,
+          "required_reviewers": []
+        },
+        "ruleset_id": 22443526,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "pull_request"
+      },
+      {
+        "parameters": {
+          "do_not_enforce_on_create": true,
+          "required_status_checks": [
+            {
+              "context": "Synthetic lab lifecycle",
+              "integration_id": 15368
+            },
+            {
+              "context": "Python 3.14 / ubuntu-24.04",
+              "integration_id": 15368
+            },
+            {
+              "context": "Python 3.13 / macos-15",
+              "integration_id": 15368
+            },
+            {
+              "context": "Container configuration and quality",
+              "integration_id": 15368
+            },
+            {
+              "context": "Python 3.13 / ubuntu-24.04",
+              "integration_id": 15368
+            },
+            {
+              "context": "Python 3.13 / windows-2022",
+              "integration_id": 15368
+            }
+          ],
+          "strict_required_status_checks_policy": false
+        },
+        "ruleset_id": 22443526,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "required_status_checks"
+      },
+      {
+        "parameters": {
+          "code_scanning_tools": [
+            {
+              "alerts_threshold": "errors",
+              "security_alerts_threshold": "high_or_higher",
+              "tool": "CodeQL"
+            }
+          ]
+        },
+        "ruleset_id": 22443526,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "code_scanning"
+      }
+    ],
+    "before-develop": [
+      {
+        "ruleset_id": 22443943,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "deletion"
+      },
+      {
+        "ruleset_id": 22443943,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "non_fast_forward"
+      },
+      {
+        "parameters": {
+          "allowed_merge_methods": [
+            "merge",
+            "squash",
+            "rebase"
+          ],
+          "dismiss_stale_reviews_on_push": false,
+          "dismissal_restriction": {
+            "allowed_actors": [],
+            "enabled": false
+          },
+          "require_code_owner_review": false,
+          "require_extra_approval_for_unattributed_changes": true,
+          "require_last_push_approval": false,
+          "required_approving_review_count": 0,
+          "required_review_thread_resolution": true,
+          "required_reviewers": []
+        },
+        "ruleset_id": 22443943,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "pull_request"
+      },
+      {
+        "parameters": {
+          "do_not_enforce_on_create": true,
+          "required_status_checks": [
+            {
+              "context": "Synthetic lab lifecycle",
+              "integration_id": 15368
+            },
+            {
+              "context": "Python 3.14 / ubuntu-24.04",
+              "integration_id": 15368
+            },
+            {
+              "context": "Python 3.13 / macos-15",
+              "integration_id": 15368
+            },
+            {
+              "context": "Container configuration and quality",
+              "integration_id": 15368
+            },
+            {
+              "context": "Python 3.13 / ubuntu-24.04",
+              "integration_id": 15368
+            },
+            {
+              "context": "Python 3.13 / windows-2022",
+              "integration_id": 15368
+            }
+          ],
+          "strict_required_status_checks_policy": false
+        },
+        "ruleset_id": 22443943,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "required_status_checks"
+      },
+      {
+        "parameters": {
+          "code_scanning_tools": [
+            {
+              "alerts_threshold": "errors",
+              "security_alerts_threshold": "high_or_higher",
+              "tool": "CodeQL"
+            }
+          ]
+        },
+        "ruleset_id": 22443943,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "code_scanning"
+      }
+    ],
+    "before-master": [
+      {
+        "ruleset_id": 22443526,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "deletion"
+      },
+      {
+        "ruleset_id": 22443526,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "non_fast_forward"
+      },
+      {
+        "parameters": {
+          "allowed_merge_methods": [
+            "merge",
+            "squash",
+            "rebase"
+          ],
+          "dismiss_stale_reviews_on_push": false,
+          "dismissal_restriction": {
+            "allowed_actors": [],
+            "enabled": false
+          },
+          "require_code_owner_review": false,
+          "require_extra_approval_for_unattributed_changes": true,
+          "require_last_push_approval": false,
+          "required_approving_review_count": 0,
+          "required_review_thread_resolution": true,
+          "required_reviewers": []
+        },
+        "ruleset_id": 22443526,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "pull_request"
+      },
+      {
+        "parameters": {
+          "do_not_enforce_on_create": true,
+          "required_status_checks": [
+            {
+              "context": "Synthetic lab lifecycle",
+              "integration_id": 15368
+            },
+            {
+              "context": "Python 3.14 / ubuntu-24.04",
+              "integration_id": 15368
+            },
+            {
+              "context": "Python 3.13 / macos-15",
+              "integration_id": 15368
+            },
+            {
+              "context": "Container configuration and quality",
+              "integration_id": 15368
+            },
+            {
+              "context": "Python 3.13 / ubuntu-24.04",
+              "integration_id": 15368
+            },
+            {
+              "context": "Python 3.13 / windows-2022",
+              "integration_id": 15368
+            }
+          ],
+          "strict_required_status_checks_policy": false
+        },
+        "ruleset_id": 22443526,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "required_status_checks"
+      },
+      {
+        "parameters": {
+          "code_scanning_tools": [
+            {
+              "alerts_threshold": "errors",
+              "security_alerts_threshold": "high_or_higher",
+              "tool": "CodeQL"
+            }
+          ]
+        },
+        "ruleset_id": 22443526,
+        "ruleset_source": "Fuzzy-Technologies/1337",
+        "type": "code_scanning"
+      }
+    ]
+  },
+  "effective_rules_accessed_utc": "2026-12-06T10:04:52.793745+00:00",
+  "hosted_check_runs": [
+    {
+      "conclusion": "success",
+      "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47636287449/job/146040161194",
+      "name": "complete-parent-features"
+    },
+    {
+      "conclusion": "success",
+      "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47636287449/job/146040111425",
+      "name": "close-linked-tasks"
+    },
+    {
+      "conclusion": "success",
+      "html_url": "https://github.com/Fuzzy-Technologies/1337/runs/146038385020",
+      "name": "CodeQL"
+    },
+    {
+      "conclusion": "success",
+      "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47635699599/job/146038230964",
+      "name": "Analyze (python)"
+    },
+    {
+      "conclusion": "success",
+      "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47635699599/job/146038230941",
+      "name": "Analyze (javascript-typescript)"
+    },
+    {
+      "conclusion": "success",
+      "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47635699599/job/146038230724",
+      "name": "Analyze (actions)"
+    }
+  ],
+  "landed_commit": "4061cf186ab019150425192a1b8ae18897aa7a6e",
+  "landed_local_routing_tests": 13,
+  "landed_tree": "33ad10cb458f24ba5ae072c7e85ca5eb2242cc16",
+  "pr": 673,
+  "pr_head": "b2e99766cc78c62d99eb4ed9f93cecc519b2eb55",
+  "reviewed_tree_matches_landed": true,
+  "workflow_runs": [
+    {
+      "conclusion": "success",
+      "event": "pull_request",
+      "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47636287449",
+      "name": "Close merged tasks",
+      "path": ".github/workflows/close-merged-tasks.yml"
+    },
+    {
+      "conclusion": "success",
+      "event": "dynamic",
+      "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47635699599",
+      "name": "PR #673",
+      "path": "dynamic/github-code-scanning/codeql"
+    }
+  ]
+}
