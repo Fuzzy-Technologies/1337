@@ -458,6 +458,8 @@ Review an acknowledged original.
   review-docker-isolation WORKSPACE --evidence sha256:MANIFEST
   review-docker-lifecycle WORKSPACE --evidence sha256:MANIFEST
   review-kubernetes-rollout WORKSPACE --evidence sha256:MANIFEST
+    [--kubeconfig FILE --context CONTEXT --namespace NAMESPACE --deployment NAME
+     --policy FILE --scope SCOPE_ID]
 
 Observe an explicitly authorized local Kubernetes API.
   observe-kubernetes-resource WORKSPACE --cluster OBJECT_REFERENCE --kind KIND
@@ -491,6 +493,11 @@ Observe an explicitly authorized local Kubernetes API.
     rollout = actions.add_parser("review-kubernetes-rollout", add_help=False)
     rollout.add_argument("workspace", type=Path)
     rollout.add_argument("--evidence", required=True)
+    rollout.add_argument("--kubeconfig", type=Path)
+    rollout.add_argument("--policy", type=Path)
+
+    for field in ("context", "scope", "namespace", "deployment"):
+        rollout.add_argument("--" + field)
 
     for action in ("observe-kubernetes-resource", "inventory-kubernetes-namespace"):
         resource = actions.add_parser(action, add_help=False)
@@ -859,7 +866,23 @@ def RunRetainedKubernetesRollout(parser: argparse.ArgumentParser, arguments: Seq
         RequireEvidenceDigest(options.evidence[7:])
         root = RuntimePath(options.workspace)
         phase = "integrity"
-        inventory = ViewRetainedKubernetesRollout(root, options.evidence)
+        live = (options.kubeconfig, options.context, options.namespace, options.deployment,
+                options.policy, options.scope)
+
+        if any(value is not None for value in live):
+            if not all(live):
+                raise RuntimeFailure("configuration", 2)
+
+            from fuzzy1337._kubernetes_observation import ObserveScale
+
+            phase = "workload-observation"
+            inventory = ObserveScale(root, options.evidence, config=options.kubeconfig,
+                                     context=options.context, namespace=options.namespace,
+                                     deployment=options.deployment, policy=options.policy,
+                                     scope=options.scope)
+
+        else:
+            inventory = ViewRetainedKubernetesRollout(root, options.evidence)
 
     except RuntimeFailure as error:
         outcome["failure"], status = error.category, error.status

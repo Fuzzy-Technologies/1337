@@ -89,7 +89,9 @@ def CreateResources(api: LocalApi) -> bytes:
                      for _, oneGroup, resource, oneName, scoped in _CASES if scoped == namespaced]
 
             if namespaced:
-                rules.append({"apiGroups": [""], "resources": ["pods"], "verbs": ["list"]})
+                rules.extend([{"apiGroups": [""], "resources": ["pods"], "verbs": ["list"]},
+                              {"apiGroups": ["apps"], "resources": ["deployments/scale"],
+                               "resourceNames": ["owned-demo"], "verbs": ["get"]}])
 
             content = {"rules": rules}
 
@@ -126,8 +128,9 @@ def AuditInventory(api: LocalApi, root: Path) -> dict:
     assert status == 0, "CLI failed to import the API server's unmodified DeploymentList"
     routes = [Route(*case[1:]) for case in _CASES]
     lists = [f"{_PODS}?limit={size}" for size in (1, 8)]
+    scale = f"/apis/apps/v1/namespaces/{_NAMESPACE}/deployments/owned-demo/scale"
     targets = (Target(TargetKind.IP, "127.0.0.1"),
-               *(Target(TargetKind.URL, api.url + route) for route in [*routes, *lists]))
+               *(Target(TargetKind.URL, api.url + route) for route in [*routes, *lists, scale]))
     store = LocalScopeStore(workspace)
     current = store.Create(ScopeSnapshot("live", "runtime-console",
         ScopeAuthorization(AuthorizationState.GRANTED, "owned-operator", "inventory"),
@@ -136,7 +139,7 @@ def AuditInventory(api: LocalApi, root: Path) -> dict:
     permissions = [{"capability_id": "runtime.kubernetes." + capability,
                     "adapter_id": "runtime.kubernetes",
                     "maximum_impact": "SAFE", "granted_privileges": []}
-                   for capability in ("metadata", "configuration", "inventory")]
+                   for capability in ("metadata", "configuration", "inventory", "scale")]
     policy.write_text(json.dumps({"policy_id": "owned", "revision": 0, "maximum_impact": "SAFE",
                                   "permissions": permissions, "max_authorization_seconds": 30}))
     common = [str(workspace), "--cluster", cluster.Reference(), "--kubeconfig",
@@ -176,7 +179,7 @@ def AuditInventory(api: LocalApi, root: Path) -> dict:
 
             if kind == "Deployment":
                 assert row["matches_saved_version"] is True, "Saved Deployment version changed"
-                assert identity == (saved["uid"], saved["resourceVersion"]), "Original UID/RV changed"
+                assert identity == (saved["uid"], saved["resourceVersion"]), "Wrong UID/RV"
 
     assert configs["Pod"]["reported_pod_phase"] == "Pending", "The fixture has no running kubelet"
     assert all(configs[kind]["containers"][0]["configured_image"] == _IMAGE
@@ -187,7 +190,7 @@ def AuditInventory(api: LocalApi, root: Path) -> dict:
     assert configs["ServiceAccount"]["automountServiceAccountToken"] is False, "Wrong token policy"
     assert configs["NetworkPolicy"]["policy_types"] == ["Ingress"], "Wrong direction declaration"
     assert configs["Ingress"]["rules_count"] is None, "Omitted rules must stay unknown"
-    assert len(configs["Role"]["rules"]) == 9, "Unexpected number of namespaced rules"
+    assert len(configs["Role"]["rules"]) == 10, "Unexpected number of namespaced rules"
     assert len(configs["ClusterRole"]["rules"]) == 3, "Unexpected number of cluster rules"
     assert all(configs[kind]["subject_counts"]["User"] == 1
                for kind in ("RoleBinding", "ClusterRoleBinding")), "Invalid subject count"
@@ -213,6 +216,17 @@ def AuditInventory(api: LocalApi, root: Path) -> dict:
         requests.append(("list", f"{_PODS}?limit={size}", 200))
 
     assert api.ReaderRequests() == requests, "The client followed pagination or issued extra GETs"
+    status, rollout = Console(root, ["runtime", "review-kubernetes-rollout", str(workspace),
+        "--evidence", imported["evidence_id"], "--kubeconfig", str(root / "reader.json"),
+        "--context", CONTEXT, "--scope", "live", "--policy", str(policy), "--namespace", _NAMESPACE,
+        "--deployment", "owned-demo", "--json"])
+    assert status == 0, "Installed rollout CLI refused the admitted scale selection"
+    currentScale = rollout["inventory"]["live_scale"]
+    assert currentScale["resource_uid"] == saved["uid"], "Scale came from a different workload"
+    assert (currentScale["desired_replicas"], currentScale["reported_replicas"]) == (2, 0), (
+        "The unstarted Deployment should have two desired replicas and zero reported replicas"
+    )
+    requests.append(("get", scale, 200))
     foreign = named.copy()
     foreign[foreign.index("--context") + 1] = "unselected"
 
@@ -232,7 +246,9 @@ def AuditInventory(api: LocalApi, root: Path) -> dict:
             "object_identities": {kind: {"uid": uid, "resource_version": version}
                                   for kind, (uid, version) in identities.items()},
             "verified_configuration_kinds": list(configs), "namespace_pages": outcomes,
-            "named_requests": 22, "list_requests": 3, "denied_commands": 4,
+            "named_requests": 22, "list_requests": 3, "scale_requests": 1,
+            "scale": {"desired": 2, "reported": 0, "uid_matches_original": True},
+            "denied_commands": 4,
             "denied_requests": 0, "synthetic_canary_disclosed": False}
 
 

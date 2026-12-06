@@ -39,7 +39,8 @@ from fuzzy1337.kubernetes_inventory import (
     ServicePorts,
     UniqueFields,
 )
-from fuzzy1337.model import LocalModelStore
+from fuzzy1337.kubernetes_runtime_view import ViewRetainedKubernetesRollout
+from fuzzy1337.model import LocalModelStore, ModelState
 from fuzzy1337.nucleiscan import ReadConfiguration, ReadNucleiPolicy
 from fuzzy1337.policy import PolicyContext, PolicyEngine, UtcNow
 from fuzzy1337.runtime_commands import (
@@ -49,7 +50,7 @@ from fuzzy1337.runtime_commands import (
     RuntimePath,
 )
 from fuzzy1337.scope import LocalScopeStore, Target, TargetKind
-from fuzzy1337.workspace import LocalWorkspaceStore
+from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceState
 
 _LIMITS = KubernetesInventoryLimits()
 _METADATA = "application/json;as=PartialObjectMetadata;g=meta.k8s.io;v=v1"
@@ -89,7 +90,8 @@ def Certificate(directory: Path, value: object) -> Path:
     return selected
 
 
-def Connection(config: Path, context: str, cluster: object) -> tuple[str, int, ssl.SSLContext]:
+def Connection(config: Path, context: str, cluster: object
+               ) -> tuple[str, int, Callable[[], ssl.SSLContext]]:
     """Bind the selected model cluster to a literal local address and verified file-backed mTLS."""
 
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._:-]{0,252}", context):
@@ -118,13 +120,20 @@ def Connection(config: Path, context: str, cluster: object) -> tuple[str, int, s
         or origin.password is not None or origin.port == 0 or "%" in str(host)):
         raise ValueError("Kubernetes endpoint must be a literal loopback HTTPS origin")
 
-    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    tls.minimum_version = ssl.TLSVersion.TLSv1_2
-    tls.load_verify_locations(cafile=Certificate(config.parent, server["certificate-authority"]))
-    tls.load_cert_chain(Certificate(config.parent, user["client-certificate"]),
-                        Certificate(config.parent, user["client-key"]), password="")
+    def Credentials() -> ssl.SSLContext:
+        """Load the explicit PEM material only after the operation is authorized."""
 
-    return str(host), origin.port or 443, tls
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        tls.minimum_version = ssl.TLSVersion.TLSv1_2
+        authority = Certificate(config.parent, server["certificate-authority"])
+        tls.load_verify_locations(cafile=authority)
+        tls.load_cert_chain(Certificate(config.parent, user["client-certificate"]),
+                            Certificate(config.parent, user["client-key"]), password="")
+
+        return tls
+
+    return str(host), origin.port or 443, Credentials
+
 
 
 async def ReadBody(reader: asyncio.StreamReader, maximum: int) -> bytes:
@@ -415,6 +424,69 @@ def ResourceRows(observed: dict[str, object], kind: str, name: str | None,
     return rows, version, not bool(continuation)
 
 
+def ReadAuthorized(root: Path, model: ModelState, workspace: WorkspaceState, cluster: str,
+                   route: str, mode: str, identity: dict[str, str], accept: str, maximum: int, *,
+                   config: Path, context: str, scope: str, policy: Path
+                   ) -> tuple[dict[str, object], dict[str, object], Callable[[], None]]:
+    """Acquire one authenticated JSON response and bind it to its original authority and basis."""
+
+    anchor = next(item for item in model.objects if item.Reference() == cluster)
+    host, port, credentials = Connection(config, context, anchor.attributes.get("cluster_id"))
+    authority = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+    endpoint = Target(TargetKind.URL, f"https://{authority}{route}")
+    address = Target(TargetKind.IP, host)
+    capability = CapabilityDescriptor("runtime.kubernetes." + mode, "runtime.kubernetes",
+                                      ImpactLevel.SAFE)
+    request = AdapterRequest(capability.identifier, endpoint.Reference(), ImpactLevel.SAFE,
+                             {"context": context, "cluster": cluster, **identity})
+    invocation = AdapterInvocation(capability.adapter_id, request, ("GET", endpoint.value), 5, "1")
+    engine = PolicyEngine()
+
+    def Current() -> PolicyContext:
+        """Read the current scope and policy for the selected API coordinates."""
+
+        snapshot = LocalScopeStore(root).Open(scope)
+
+        if snapshot.workspace_id != workspace.workspace_id:
+            raise ValueError("Kubernetes scope belongs to another workspace")
+
+        return PolicyContext(snapshot, ReadNucleiPolicy(policy), endpoint, (endpoint, address))
+
+    grant = engine.Authorize(invocation, capability, Current(), at=UtcNow())
+
+    if grant.authorization.granted_privileges:
+        raise ValueError("Kubernetes observations require an unprivileged grant")
+
+    def Validate() -> None:
+        """Stop when the original plan, model, workspace or authority has changed."""
+
+        engine.Validate(grant, invocation, capability, Current(), at=UtcNow())
+
+        if LocalModelStore(root).Open() != model or LocalWorkspaceStore(root).Open() != workspace:
+            raise ValueError("the Kubernetes observation basis changed")
+
+    Validate()
+    tls = credentials()
+
+    try:
+        body = asyncio.run(ReadJson(host, port, tls, route, accept, Validate, maximum))
+        finished = UtcNow().isoformat()
+        observed = Fields(json.loads(body.decode("utf-8"), object_pairs_hook=UniqueFields,
+                                     parse_float=FiniteFloat, parse_constant=RejectConstant))
+
+    except (asyncio.LimitOverrunError, asyncio.IncompleteReadError, RecursionError):
+        raise ValueError("invalid bounded Kubernetes API response") from None
+
+    receipt: dict[str, object] = {
+        "context": context, "target": endpoint.value, "policy": grant.plan.policy_reference,
+        "scope": grant.plan.scope_reference, "workspace_id": workspace.workspace_id,
+        "cluster_reference": cluster, "response_sha256": hashlib.sha256(body).hexdigest(),
+        "observed_at": finished,
+    }
+
+    return observed, receipt, Validate
+
+
 def ObserveResource(root: Path, cluster: str, kind: str, name: str | None, namespace: str | None,
                     manifest: str | None, *, config: Path, context: str, policy: Path,
                     scope: str, limit: int | None = None,
@@ -445,7 +517,6 @@ def ObserveResource(root: Path, cluster: str, kind: str, name: str | None, names
         raise ValueError("Kubernetes model belongs to another workspace")
 
     RequireRuntimeAnchor(model, "kubernetes-list", cluster)
-    anchor = next(item for item in model.objects if item.Reference() == cluster)
     evidence = RuntimeEvidenceStore(root / "evidence", profile="kubernetes-list")
     source = None
     original = None
@@ -468,57 +539,19 @@ def ObserveResource(root: Path, cluster: str, kind: str, name: str | None, names
         if original is None:
             raise ValueError("the selected resource is absent from the retained original")
 
-    host, port, tls = Connection(config, context, anchor.attributes.get("cluster_id"))
-    authority = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
-    endpoint = Target(TargetKind.URL, f"https://{authority}{route}")
-    address = Target(TargetKind.IP, host)
     mode = "configuration" if configuration else ("inventory" if limit is not None else "metadata")
-    capability = CapabilityDescriptor("runtime.kubernetes." + mode, "runtime.kubernetes",
-                                      ImpactLevel.SAFE)
-    request = AdapterRequest(capability.identifier, endpoint.Reference(), ImpactLevel.SAFE,
-                             {"context": context, "cluster": cluster, "resource_kind": kind,
-                              **({"name": name} if name is not None else {"limit": str(limit)})})
-    invocation = AdapterInvocation(capability.adapter_id, request, ("GET", endpoint.value), 5, "1")
-    engine = PolicyEngine()
-
-    def Current() -> PolicyContext:
-        """Read the current scope and policy for the selected API coordinates."""
-
-        snapshot = LocalScopeStore(root).Open(scope)
-
-        if snapshot.workspace_id != workspace.workspace_id:
-            raise ValueError("Kubernetes scope belongs to another workspace")
-
-        return PolicyContext(snapshot, ReadNucleiPolicy(policy), endpoint, (endpoint, address))
-
-    grant = engine.Authorize(invocation, capability, Current(), at=UtcNow())
-
-    if grant.authorization.granted_privileges:
-        raise ValueError("Kubernetes observations require an unprivileged grant")
-
-    def Validate() -> None:
-        """Stop when the original plan, model, workspace or authority has changed."""
-
-        engine.Validate(grant, invocation, capability, Current(), at=UtcNow())
-
-        if models.Open() != model or workspaces.Open() != workspace:
-            raise ValueError("the Kubernetes observation basis changed")
-
     accept = "application/json" if configuration else _METADATA
 
     if not configuration and limit is not None:
         accept = accept.replace("PartialObjectMetadata;", "PartialObjectMetadataList;")
 
-    try:
-        body = asyncio.run(ReadJson(host, port, tls, route, accept, Validate,
-                                    65536 if configuration or limit is not None else 16384))
-        finished = UtcNow().isoformat()
-        observed = Fields(json.loads(body.decode("utf-8"), object_pairs_hook=UniqueFields,
-                                     parse_float=FiniteFloat, parse_constant=RejectConstant))
-
-    except (asyncio.LimitOverrunError, asyncio.IncompleteReadError, RecursionError):
-        raise ValueError("invalid bounded Kubernetes API response") from None
-
+    identity = {"resource_kind": kind, **({"name": name} if name is not None
+                                          else {"limit": str(limit)})}
+    observed, receipt, validate = ReadAuthorized(
+        root, model, workspace, cluster, route, mode, identity, accept,
+        65536 if configuration or limit is not None else 16384,
+        config=config, context=context, scope=scope, policy=policy,
+    )
     rows, version, complete = ResourceRows(observed, kind, name, namespace, limit, configuration)
 
     if original is not None and rows[0]["resource_uid"] != original["uid"]:
@@ -527,13 +560,7 @@ def ObserveResource(root: Path, cluster: str, kind: str, name: str | None, names
     if source and evidence.ReadManifest(source.evidence_id) != source:
         raise ValueError("the selected Kubernetes evidence changed")
 
-    Validate()
-    receipt: dict[str, object] = {
-        "context": context, "target": endpoint.value, "policy": grant.plan.policy_reference,
-        "scope": grant.plan.scope_reference, "workspace_id": workspace.workspace_id,
-        "cluster_reference": cluster, "response_sha256": hashlib.sha256(body).hexdigest(),
-        "observed_at": finished,
-    }
+    validate()
 
     if limit is not None:
         return {**receipt, "kind": kind, "namespace": namespace, "limit": limit,
@@ -544,3 +571,55 @@ def ObserveResource(root: Path, cluster: str, kind: str, name: str | None, names
     return {**receipt, **rows[0], "source_manifest": manifest,
             "source_sha256": source.reference.sha256 if source else None,
             "matches_saved_version": rows[0]["resource_version"] == saved if saved else None}
+
+
+def ObserveScale(root: Path, manifest: str, *, namespace: str, deployment: str, config: Path,
+                 context: str, scope: str, policy: Path) -> dict[str, object]:
+    """Compare the desired and reported replica counts for one source-bound live Deployment."""
+
+    original = ViewRetainedKubernetesRollout(root, manifest)
+    model = LocalModelStore(root).Open()
+    workspace = LocalWorkspaceStore(root).Open()
+    cluster = original["list_cluster_reference"]
+    rows = original["workloads"]
+    route = ResourceRoute("Deployment", deployment, namespace) + "/scale"
+
+    if (not isinstance(rows, list) or not isinstance(cluster, str)
+        or model.workspace_id != original["workspace_id"]
+        or workspace.workspace_id != model.workspace_id
+        or model.revision != original["model_revision"]
+        or workspace.revision != original["workspace_revision"]):
+        raise ValueError("the retained inventory and current model or workspace differ")
+
+    matches = [row for row in rows if row["resource_kind"] == "Deployment"
+               and row["name"] == deployment and row["namespace"] == namespace]
+
+    if len(matches) != 1 or not isinstance(matches[0]["resource_uid"], str):
+        raise ValueError("the selected Deployment is absent from the retained workload source")
+
+    expected = matches[0]["resource_uid"]
+    observed, receipt, validate = ReadAuthorized(
+        root, model, workspace, cluster, route, "scale", {"resource_uid": expected},
+        "application/json", 16384, config=config, context=context, scope=scope, policy=policy,
+    )
+    meta = Fields(observed.get("metadata"))
+
+    if (observed.get("kind") != "Scale" or observed.get("apiVersion") != "autoscaling/v1"
+        or meta.get("uid") != expected or meta.get("name") != deployment
+        or meta.get("namespace") != namespace):
+        raise ValueError("the scale response has a different Deployment identity")
+
+    desired = Fields(observed.get("spec")).get("replicas")
+    reported = Fields(observed.get("status")).get("replicas")
+
+    if (type(desired) is not int or type(reported) is not int
+        or not 0 <= desired <= 2147483647 or not 0 <= reported <= 2147483647):
+        raise ValueError("invalid Deployment scale replica counts")
+
+    if ViewRetainedKubernetesRollout(root, manifest) != original:
+        raise ValueError("the retained workload changed during scale acquisition")
+
+    validate()
+
+    return {**original, "live_scale": {**receipt, "namespace": namespace, "name": deployment,
+            "resource_uid": expected, "desired_replicas": desired, "reported_replicas": reported}}
