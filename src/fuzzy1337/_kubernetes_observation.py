@@ -1,0 +1,546 @@
+# SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
+# SPDX-License-Identifier: Apache-2.0
+
+"""Read a named resource or one namespace page from an authorized local Kubernetes API."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import ipaddress
+import json
+import re
+import ssl
+from collections.abc import Callable
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from fuzzy1337.adapters import AdapterInvocation, AdapterRequest, ImpactLevel
+from fuzzy1337.evidence import CheckStorageEntry
+from fuzzy1337.executors.contracts import CapabilityDescriptor
+from fuzzy1337.kubernetes_inventory import (
+    AutoscalerFacts,
+    Decode,
+    DisruptionBudgetFacts,
+    EndpointSliceFacts,
+    Fields,
+    FiniteFloat,
+    ImageDeclaration,
+    Items,
+    KubernetesInventoryLimits,
+    Name,
+    OptionalBool,
+    OptionalFields,
+    PodSpec,
+    RejectConstant,
+    ResourceRoute,
+    ResourceVersion,
+    Rules,
+    ServicePorts,
+    UniqueFields,
+)
+from fuzzy1337.model import LocalModelStore
+from fuzzy1337.nucleiscan import ReadConfiguration, ReadNucleiPolicy
+from fuzzy1337.policy import PolicyContext, PolicyEngine, UtcNow
+from fuzzy1337.runtime_commands import (
+    ReadAcknowledgedRuntimeSource,
+    RequireRuntimeAnchor,
+    RuntimeEvidenceStore,
+    RuntimePath,
+)
+from fuzzy1337.scope import LocalScopeStore, Target, TargetKind
+from fuzzy1337.workspace import LocalWorkspaceStore
+
+_LIMITS = KubernetesInventoryLimits()
+_METADATA = "application/json;as=PartialObjectMetadata;g=meta.k8s.io;v=v1"
+_WORKLOADS = {"Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Pod", "Job", "CronJob"}
+_UID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
+
+
+def Select(config: dict[str, object], section: str, singular: str, name: object
+           ) -> dict[str, object]:
+    """Resolve exactly one named entry in the caller's kubeconfig."""
+
+    entries = Items(config.get(section), 128)
+    matches = [Fields(entry) for entry in entries if Fields(entry).get("name") == name]
+
+    if not isinstance(name, str) or not name or len(matches) != 1:
+        raise ValueError("ambiguous Kubernetes context selection")
+
+    return Fields(matches[0].get(singular))
+
+
+def Certificate(directory: Path, value: object) -> Path:
+    """Accept only a singly linked, bounded regular file beside the explicit kubeconfig."""
+
+    if not isinstance(value, str) or not value:
+        raise ValueError("missing Kubernetes TLS file")
+
+    selected = directory / value
+
+    if selected.parent != directory:
+        raise ValueError("Kubernetes TLS files must be siblings of the selected config")
+
+    info = CheckStorageEntry(RuntimePath(selected), False)
+
+    if info.st_nlink != 1 or not 1 <= info.st_size <= 65536:
+        raise ValueError("invalid Kubernetes TLS file")
+
+    return selected
+
+
+def Connection(config: Path, context: str, cluster: object) -> tuple[str, int, ssl.SSLContext]:
+    """Bind the selected model cluster to a literal local address and verified file-backed mTLS."""
+
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._:-]{0,252}", context):
+        raise ValueError("invalid Kubernetes context")
+
+    config = RuntimePath(config)
+    data = Fields(ReadConfiguration(config))
+
+    if data.get("apiVersion") != "v1" or data.get("kind") != "Config":
+        raise ValueError("unsupported kubeconfig")
+
+    selected = Select(data, "contexts", "context", context)
+    server = Select(data, "clusters", "cluster", selected.get("cluster"))
+    user = Select(data, "users", "user", selected.get("user"))
+    url = server.get("server")
+
+    if (selected.get("cluster") != cluster or set(server) != {"server", "certificate-authority"}
+        or set(user) != {"client-certificate", "client-key"} or not isinstance(url, str)):
+        raise ValueError("unapproved Kubernetes identity or transport")
+
+    origin = urlsplit(url)
+    host = ipaddress.ip_address(origin.hostname or "")
+
+    if (not host.is_loopback or origin.scheme != "https" or origin.query or origin.fragment
+        or origin.path not in ("", "/") or origin.username is not None
+        or origin.password is not None or origin.port == 0 or "%" in str(host)):
+        raise ValueError("Kubernetes endpoint must be a literal loopback HTTPS origin")
+
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    tls.minimum_version = ssl.TLSVersion.TLSv1_2
+    tls.load_verify_locations(cafile=Certificate(config.parent, server["certificate-authority"]))
+    tls.load_cert_chain(Certificate(config.parent, user["client-certificate"]),
+                        Certificate(config.parent, user["client-key"]), password="")
+
+    return str(host), origin.port or 443, tls
+
+
+async def ReadBody(reader: asyncio.StreamReader, maximum: int) -> bytes:
+    """Read one bounded, unencoded HTTP/1.1 JSON body with unambiguous length or chunk framing."""
+
+    head = await reader.readuntil(b"\r\n\r\n")
+    status, *lines = head[:-4].split(b"\r\n")
+
+    if status.split(b" ", 2)[:2] != [b"HTTP/1.1", b"200"]:
+        raise ValueError("Kubernetes API refused the selected resource")
+
+    headers: dict[bytes, list[bytes]] = {}
+
+    for line in lines:
+        key, separator, value = line.partition(b":")
+
+        if not separator or not re.fullmatch(rb"[!#$%&'*+.^_`|~0-9a-zA-Z-]+", key):
+            raise ValueError("invalid Kubernetes response header")
+
+        headers.setdefault(key.lower(), []).append(value.strip())
+
+    if headers.get(b"content-type") != [b"application/json"] or b"content-encoding" in headers:
+        raise ValueError("unsupported Kubernetes response media type")
+
+    lengths = headers.get(b"content-length", [])
+
+    if b"transfer-encoding" not in headers:
+        if (len(lengths) != 1 or not re.fullmatch(rb"[0-9]{1,5}", lengths[0])
+            or not 1 <= int(lengths[0]) <= maximum):
+            raise ValueError("invalid Kubernetes response length")
+
+        return await reader.readexactly(int(lengths[0]))
+
+    if headers[b"transfer-encoding"] != [b"chunked"] or lengths:
+        raise ValueError("unsupported Kubernetes response framing")
+
+    raw = bytearray()
+
+    for _ in range(129):
+        line = await reader.readuntil(b"\r\n")
+
+        if not re.fullmatch(rb"[0-9A-Fa-f]{1,5}\r\n", line):
+            raise ValueError("invalid Kubernetes chunk framing")
+
+        size = int(line[:-2], 16)
+
+        if len(raw) + size > maximum:
+            raise ValueError("Kubernetes response exceeds its byte budget")
+
+        if size:
+            raw.extend(await reader.readexactly(size))
+
+        if await reader.readexactly(2) != b"\r\n":
+            raise ValueError("invalid Kubernetes chunk terminator")
+
+        if not size:
+            if not raw:
+                raise ValueError("empty Kubernetes response")
+
+            return bytes(raw)
+
+    raise ValueError("Kubernetes response exceeds its chunk budget")
+
+
+async def ReadJson(host: str, port: int, tls: ssl.SSLContext, route: str, accept: str,
+                   validate: Callable[[], None], maximum: int) -> bytes:
+    """Send exactly one authorized GET within the common five-second wall-clock budget."""
+
+    async with asyncio.timeout(5):
+        validate()
+        reader, writer = await asyncio.open_connection(host, port, ssl=tls, server_hostname=host,
+                                                       limit=8192)
+
+        try:
+            validate()
+            authority = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+            writer.write((f"GET {route} HTTP/1.1\r\nHost: {authority}\r\nAccept: {accept}\r\n"
+                          "Accept-Encoding: identity\r\nConnection: close\r\n\r\n").encode("ascii"))
+
+            await writer.drain()
+
+            return await ReadBody(reader, maximum)
+
+        finally:
+            writer.transport.abort()
+
+
+def Configuration(record: dict[str, object], kind: str) -> dict[str, object]:
+    """Project configuration without raw annotations, environment, commands or subject names."""
+
+    spec = OptionalFields(record.get("spec"))
+
+    if kind in _WORKLOADS:
+        pod = PodSpec(record)
+        state: dict[str, object] = {}
+
+        if kind == "Pod":
+            phase = OptionalFields(record.get("status")).get("phase")
+
+            if phase not in (None, "Pending", "Running", "Succeeded", "Failed", "Unknown"):
+                raise ValueError("unsupported Kubernetes Pod phase")
+
+            state["reported_pod_phase"] = phase
+
+        if pod is None:
+            return {**state, "containers": None, "pod_spec_known": False}
+
+        if not Items(pod.get("containers"), _LIMITS.max_containers):
+            raise ValueError("the supplied Pod specification needs regular containers")
+
+        containers = []
+        names: set[str] = set()
+
+        for section in ("containers", "initContainers", "ephemeralContainers"):
+            for value in Items(pod.get(section, []), _LIMITS.max_containers):
+                container = Fields(value)
+                name = Name(container.get("name"), namespace=True)
+
+                if name in names or len(names) >= _LIMITS.max_containers:
+                    raise ValueError("invalid Kubernetes container count or duplicate name")
+
+                names.add(name)
+                security = OptionalFields(container.get("securityContext"))
+                image = container.get("image")
+                containers.append({
+                    "name": name, "category": section,
+                    "configured_image": ImageDeclaration(image) if image is not None else None,
+                    **{flag: OptionalBool(security.get(flag)) for flag in (
+                        "privileged", "allowPrivilegeEscalation", "readOnlyRootFilesystem",
+                        "runAsNonRoot",
+                    )},
+                })
+
+        account = pod.get("serviceAccountName")
+
+        return {**state, "containers": containers, "pod_spec_known": True,
+                "service_account": Name(account) if account is not None else None,
+                **{flag: OptionalBool(pod.get(flag)) for flag in (
+                    "hostNetwork", "hostPID", "hostIPC", "automountServiceAccountToken",
+                )}}
+
+    if kind in {"Role", "ClusterRole"}:
+        rules = record.get("rules")
+
+        return {"rules": None if rules is None else [
+            {key: rule[key] for key in ("api_groups", "resources", "verbs")}
+            | {"resource_name_count": len(Items(rule["resource_names"] or [], _LIMITS.max_entries)),
+               "non_resource_url_count": len(Items(rule["non_resource_urls"] or [],
+                                                   _LIMITS.max_entries))}
+            for rule in Rules(record, _LIMITS)
+        ]}
+
+    if kind in {"RoleBinding", "ClusterRoleBinding"}:
+        role = Fields(record.get("roleRef"))
+        allowed = ("ClusterRole",) if kind == "ClusterRoleBinding" else ("ClusterRole", "Role")
+
+        if role.get("apiGroup") != "rbac.authorization.k8s.io" or role.get("kind") not in allowed:
+            raise ValueError("unsupported Kubernetes binding")
+
+        subjects = record.get("subjects")
+        counts = None
+
+        if subjects is not None:
+            counts = {"User": 0, "Group": 0, "ServiceAccount": 0}
+
+            for item in Items(subjects, _LIMITS.max_entries):
+                subject = Fields(item).get("kind")
+
+                if not isinstance(subject, str) or subject not in counts:
+                    raise ValueError("unsupported Kubernetes binding subject")
+
+                counts[subject] += 1
+
+        return {"role_kind": role["kind"], "role_name": Name(role.get("name")),
+                "subject_counts": counts}
+
+    if kind == "Service":
+        mode = spec.get("type")
+
+        if mode not in (None, "ClusterIP", "NodePort", "LoadBalancer", "ExternalName"):
+            raise ValueError("unsupported Kubernetes Service type")
+
+        return {"type": mode, "ports": ServicePorts(spec.get("ports"), _LIMITS)}
+
+    if kind == "ServiceAccount":
+        token = OptionalBool(record.get("automountServiceAccountToken"))
+
+        return {"automountServiceAccountToken": token}
+
+    if kind == "NetworkPolicy":
+        types = spec.get("policyTypes")
+
+        if types is not None and any(item not in ("Ingress", "Egress") for item in Items(types, 2)):
+            raise ValueError("unsupported Kubernetes policy type")
+
+        return {"policy_types": types, **{
+            section + "_count": len(Items(spec[section], _LIMITS.max_entries))
+            if spec.get(section) is not None else None for section in ("ingress", "egress")
+        }}
+
+    if kind == "Ingress":
+        return {key + "_count": len(Items(spec[key], _LIMITS.max_entries))
+                if spec.get(key) is not None else None for key in ("rules", "tls")}
+
+    if kind == "EndpointSlice":
+        return EndpointSliceFacts(record, _LIMITS)
+
+    if kind == "PodDisruptionBudget":
+        return DisruptionBudgetFacts(spec)
+
+    if kind == "HorizontalPodAutoscaler":
+        return AutoscalerFacts(record, spec)
+
+    phase = OptionalFields(record.get("status")).get("phase")
+
+    if phase not in (None, "Active", "Terminating"):
+        raise ValueError("unsupported Kubernetes namespace phase")
+
+    return {"phase": phase}
+
+
+def ResourceRows(observed: dict[str, object], kind: str, name: str | None,
+                 namespace: str | None, limit: int | None, configuration: bool
+                 ) -> tuple[list[dict[str, object]], str | None, bool]:
+    """Bind the negotiated response to the selected kind, namespace, object and collection limit."""
+
+    representation = kind if configuration else "PartialObjectMetadata"
+    api = ResourceVersion(kind) if configuration else "meta.k8s.io/v1"
+    expected = representation if name is not None else representation + "List"
+
+    if observed.get("apiVersion") != api or observed.get("kind") != expected:
+        raise ValueError("unexpected Kubernetes response representation")
+
+    version = None
+    continuation = ""
+
+    if limit is None:
+        records: list[object] = [observed]
+
+    else:
+        records = Items(observed.get("items"), limit)
+        listing = Fields(observed.get("metadata"))
+        marker = listing.get("continue", "")
+        remaining = listing.get("remainingItemCount")
+        revision = listing.get("resourceVersion")
+
+        if (not isinstance(marker, str) or not isinstance(revision, str)
+            or not re.fullmatch(r"[!-~]{1,253}", revision)
+            or (remaining is not None and (type(remaining) is not int or remaining < 0))
+            or (remaining and not marker)):
+            raise ValueError("invalid Kubernetes collection metadata")
+
+        version, continuation = revision, marker
+
+    rows = []
+    names: set[str] = set()
+    uids: set[str] = set()
+
+    for item in records:
+        record = Fields(item)
+
+        if (record.get("apiVersion", api) != api
+            or record.get("kind", representation) != representation
+            or (not configuration and set(record) - {"apiVersion", "kind", "metadata"})):
+            raise ValueError("unexpected Kubernetes resource representation")
+
+        meta = Fields(record.get("metadata"))
+        selected = Name(meta.get("name"))
+        uid = meta.get("uid")
+        resourceVersion = meta.get("resourceVersion")
+
+        if (meta.get("namespace") != namespace or type(uid) is not str or not _UID.fullmatch(uid)
+            or type(resourceVersion) is not str
+            or not re.fullmatch(r"[!-~]{1,253}", resourceVersion)
+            or selected in names or uid in uids or (name is not None and selected != name)):
+            raise ValueError("unexpected Kubernetes resource identity")
+
+        names.add(selected)
+        uids.add(uid)
+        row: dict[str, object] = {"kind": kind, "namespace": namespace, "name": selected,
+                                 "resource_uid": uid, "resource_version": resourceVersion}
+
+        if configuration:
+            row["configuration"] = Configuration({**record, "kind": kind}, kind)
+
+        rows.append(row)
+
+    return rows, version, not bool(continuation)
+
+
+def ObserveResource(root: Path, cluster: str, kind: str, name: str | None, namespace: str | None,
+                    manifest: str | None, *, config: Path, context: str, policy: Path,
+                    scope: str, limit: int | None = None,
+                    configuration: bool = False) -> dict[str, object]:
+    """Read one local resource or namespace page with continuously checked explicit authority.
+
+    When supplied, the acknowledged original binds a named read to the same cluster and UID.
+    The returned digest identifies the API response. Raw bytes and credentials are discarded.
+    """
+
+    route = ResourceRoute(kind, name, namespace)
+
+    if name is None:
+        if manifest is not None or type(limit) is not int or not 1 <= limit <= 8:
+            raise ValueError("invalid Kubernetes collection budget or source")
+
+        route += f"?limit={limit}"
+
+    elif limit is not None:
+        raise ValueError("a named observation cannot use a page limit")
+
+    models = LocalModelStore(root)
+    workspaces = LocalWorkspaceStore(root)
+    model = models.Open()
+    workspace = workspaces.Open()
+
+    if workspace.workspace_id != model.workspace_id:
+        raise ValueError("Kubernetes model belongs to another workspace")
+
+    RequireRuntimeAnchor(model, "kubernetes-list", cluster)
+    anchor = next(item for item in model.objects if item.Reference() == cluster)
+    evidence = RuntimeEvidenceStore(root / "evidence", profile="kubernetes-list")
+    source = None
+    original = None
+
+    if manifest is not None:
+        source, fact, raw = ReadAcknowledgedRuntimeSource(evidence, workspace, model, manifest)
+
+        if fact.subject_reference != cluster:
+            raise ValueError("the selected original belongs to another cluster")
+
+        for record in Decode(raw, _LIMITS):
+            metadata = Fields(record["metadata"])
+
+            if (record["kind"], metadata["name"], metadata.get("namespace") or None) == (
+                kind, name, namespace,
+            ):
+                original = metadata
+                break
+
+        if original is None:
+            raise ValueError("the selected resource is absent from the retained original")
+
+    host, port, tls = Connection(config, context, anchor.attributes.get("cluster_id"))
+    authority = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+    endpoint = Target(TargetKind.URL, f"https://{authority}{route}")
+    address = Target(TargetKind.IP, host)
+    mode = "configuration" if configuration else ("inventory" if limit is not None else "metadata")
+    capability = CapabilityDescriptor("runtime.kubernetes." + mode, "runtime.kubernetes",
+                                      ImpactLevel.SAFE)
+    request = AdapterRequest(capability.identifier, endpoint.Reference(), ImpactLevel.SAFE,
+                             {"context": context, "cluster": cluster, "resource_kind": kind,
+                              **({"name": name} if name is not None else {"limit": str(limit)})})
+    invocation = AdapterInvocation(capability.adapter_id, request, ("GET", endpoint.value), 5, "1")
+    engine = PolicyEngine()
+
+    def Current() -> PolicyContext:
+        """Read the current scope and policy for the selected API coordinates."""
+
+        snapshot = LocalScopeStore(root).Open(scope)
+
+        if snapshot.workspace_id != workspace.workspace_id:
+            raise ValueError("Kubernetes scope belongs to another workspace")
+
+        return PolicyContext(snapshot, ReadNucleiPolicy(policy), endpoint, (endpoint, address))
+
+    grant = engine.Authorize(invocation, capability, Current(), at=UtcNow())
+
+    if grant.authorization.granted_privileges:
+        raise ValueError("Kubernetes observations require an unprivileged grant")
+
+    def Validate() -> None:
+        """Stop when the original plan, model, workspace or authority has changed."""
+
+        engine.Validate(grant, invocation, capability, Current(), at=UtcNow())
+
+        if models.Open() != model or workspaces.Open() != workspace:
+            raise ValueError("the Kubernetes observation basis changed")
+
+    accept = "application/json" if configuration else _METADATA
+
+    if not configuration and limit is not None:
+        accept = accept.replace("PartialObjectMetadata;", "PartialObjectMetadataList;")
+
+    try:
+        body = asyncio.run(ReadJson(host, port, tls, route, accept, Validate,
+                                    65536 if configuration or limit is not None else 16384))
+        finished = UtcNow().isoformat()
+        observed = Fields(json.loads(body.decode("utf-8"), object_pairs_hook=UniqueFields,
+                                     parse_float=FiniteFloat, parse_constant=RejectConstant))
+
+    except (asyncio.LimitOverrunError, asyncio.IncompleteReadError, RecursionError):
+        raise ValueError("invalid bounded Kubernetes API response") from None
+
+    rows, version, complete = ResourceRows(observed, kind, name, namespace, limit, configuration)
+
+    if original is not None and rows[0]["resource_uid"] != original["uid"]:
+        raise ValueError("the selected Kubernetes resource was replaced")
+
+    if source and evidence.ReadManifest(source.evidence_id) != source:
+        raise ValueError("the selected Kubernetes evidence changed")
+
+    Validate()
+    receipt: dict[str, object] = {
+        "context": context, "target": endpoint.value, "policy": grant.plan.policy_reference,
+        "scope": grant.plan.scope_reference, "workspace_id": workspace.workspace_id,
+        "cluster_reference": cluster, "response_sha256": hashlib.sha256(body).hexdigest(),
+        "observed_at": finished,
+    }
+
+    if limit is not None:
+        return {**receipt, "kind": kind, "namespace": namespace, "limit": limit,
+                "complete": complete, "resource_version": version, "resources": rows}
+
+    saved = original.get("resourceVersion") if original else None
+
+    return {**receipt, **rows[0], "source_manifest": manifest,
+            "source_sha256": source.reference.sha256 if source else None,
+            "matches_saved_version": rows[0]["resource_version"] == saved if saved else None}
