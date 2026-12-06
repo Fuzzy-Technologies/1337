@@ -8,6 +8,24 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 125 — v0.4.125 — 2026-12-06
+
+#### Digest
+
+- Verify saved image-use evidence and document the supported original SBOM profiles.
+
+#### Added
+
+- Correlate a named running Pod container with a native scan through an
+  original OCI manifest retained under the same artifact scope. Preserve
+  unknown runtime use for waiting containers and workload templates.
+
+#### Fixed
+
+- Recheck original runtime and scan manifests before returning saved
+  Docker and Kubernetes image-use associations. Recheck source acquisitions
+  for package and layer attribution.
+
 ### Patch 124 — v0.4.124 — 2026-12-06
 
 #### Added
