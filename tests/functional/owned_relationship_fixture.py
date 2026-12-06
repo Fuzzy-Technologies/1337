@@ -44,6 +44,20 @@ def Prepare(directory, config):
         return Kubectl("create", "-f", "-", payload={"apiVersion": version, "kind": kind,
                        "metadata": meta, **fields})
 
+    def DeleteOwned(kind, name):
+        """Confirm that the fixture object has disappeared from the local API."""
+
+        Kubectl("delete", kind, name, "--wait=false")
+        deadline = time.monotonic() + 90
+
+        while time.monotonic() < deadline:
+            if not Kubectl("get", kind, name, "--ignore-not-found", "-o", "name").strip():
+                return
+
+            time.sleep(1)
+
+        raise RuntimeError("The disposable fixture did not finish deletion")
+
     origin = Kubectl("config", "view", "--minify", "-o",
                      "jsonpath={.clusters[0].cluster.server}").decode()
     assert origin == "https://127.0.0.1:6443", "Use a disposable local K3s server on loopback"
@@ -54,7 +68,7 @@ def Prepare(directory, config):
 
     with ExitStack() as cleanup:
         Create("Namespace", _NAMESPACE, scoped=False)
-        cleanup.callback(Kubectl, "delete", "namespace", _NAMESPACE, "--wait=false")
+        cleanup.callback(DeleteOwned, "namespace", _NAMESPACE)
         Create("ServiceAccount", "owned-account", automountServiceAccountToken=False)
         spec = {"automountServiceAccountToken": False, "serviceAccountName": "owned-account",
                 "hostNetwork": True, "enableServiceLinks": False, "containers": [{
@@ -83,7 +97,7 @@ def Prepare(directory, config):
         Create("CertificateSigningRequest", _ACTOR, version="certificates.k8s.io/v1", scoped=False,
                spec={"request": csr, "signerName": "kubernetes.io/kube-apiserver-client",
                      "expirationSeconds": 900, "usages": ["client auth"]})
-        cleanup.callback(Kubectl, "delete", "csr", _ACTOR, "--wait=false")
+        cleanup.callback(DeleteOwned, "csr", _ACTOR)
         Kubectl("certificate", "approve", _ACTOR)
 
         for _ in range(30):
@@ -110,8 +124,20 @@ def Prepare(directory, config):
                   "users": [{"name": _ACTOR, "user": {"client-certificate": "reader.crt",
                                                       "client-key": "reader.key"}}]}
         (directory / "reader.json").write_text(json.dumps(reader), encoding="utf-8")
-        Kubectl("wait", "-n", _NAMESPACE, "--for=condition=Ready", "--timeout=25s",
-                "pod/owned-running")
+        deadline = time.monotonic() + 90
+
+        while time.monotonic() < deadline:
+            current = json.loads(Kubectl("get", "pod", "owned-running", "-n", _NAMESPACE,
+                                         "-o", "json"))
+            statuses = current.get("status", {}).get("containerStatuses", [])
+
+            if len(statuses) == 1 and statuses[0].get("ready"):
+                break
+
+            time.sleep(1)
+
+        else:
+            raise RuntimeError("The owned container did not become ready")
 
         for phase in ("running", "pending"):
             original = Kubectl("get", "-n", _NAMESPACE, "deployment/owned-template", "pod/owned-"
