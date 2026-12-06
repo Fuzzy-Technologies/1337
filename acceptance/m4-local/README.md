@@ -5,7 +5,7 @@
 - [Offline URL diagnostic confidentiality](682/README.md) covers the affected SDK, installed-product exercise and squash verification.
 - [Localized guide links and release validation](683/README.md) includes the browser controls, original archive checks, public route observations and remaining translation work for #598.
 - [Named Pod authorization](152/README.md) reproduces a grant, a denial and a revocation for the same Kubernetes client.
-- [Recorded saved-evidence handoff, 2:10](124/handoff-film/README.md) includes the film, English and Russian captions, a fresh recipient report, original frames and an independent integrity check. The canonical attack-path showcase remains open in #124.
+- [Offline handoff acceptance comment](https://github.com/Fuzzy-Technologies/1337/issues/124#issuecomment-7459122944) records the transfer and integrity check. The canonical recording remains open in #124.
 
 [Ведомость приёмки на русском](README-ru.md)
 
