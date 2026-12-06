@@ -140,7 +140,7 @@ def GateInputs():
 
         if "/git/commits/" in path:
             sha = path.rsplit("/", 1)[1]
-            assert sha in (SHA, MERGE)
+            assert sha in (SHA, MERGE), "Expected the landed commit or the tested PR merge commit"
             parents = [BASE] if sha == SHA else [BASE, HEAD]
             return {"sha": sha, "tree": {"sha": TREE},
                     "parents": [{"sha": item} for item in parents]}
@@ -149,10 +149,12 @@ def GateInputs():
             filename = path.split("/workflows/")[1].split("/")[0]
 
             if f"head_sha={SHA}&event=push&branch=master&per_page=100" in path:
-                assert filename == "documentation.yml"
+                assert filename == "documentation.yml", (
+                    "Master push evidence must select the Pages publication workflow")
                 return runs["publication"]
 
-            assert f"head_sha={HEAD}&event=pull_request&branch=develop&per_page=100" in path
+            assert f"head_sha={HEAD}&event=pull_request&branch=develop&per_page=100" in path, (
+                "Promotion evidence must select the develop PR's exact head and pull_request event")
             return runs[filename]
 
         return jobs[int(path.split("/runs/")[1].split("/")[0])]
@@ -1151,8 +1153,10 @@ def test_PublishedV040UsesItsOriginalNamedPushGate(profile, fault):
 
         if "/workflows/" in path:
             filename = path.split("/workflows/")[1].split("/")[0]
-            assert filename in ("python-quality.yml", "documentation.yml")
-            assert f"head_sha={sha}&event=push&branch=master&per_page=100" in path
+            assert filename in ("python-quality.yml", "documentation.yml"), (
+                "The v0.4.0 release used only the Python quality and documentation workflows")
+            assert f"head_sha={sha}&event=push&branch=master&per_page=100" in path, (
+                "Historical release evidence must select the master push for the v0.4.0 commit")
             runId = 1 if filename == "python-quality.yml" else 2
             return {"total_count": 1, "workflow_runs": [{"id": runId,
                 "run_number": 3, "run_attempt": 1, "event": "push", "head_branch": "master",
@@ -1176,5 +1180,7 @@ def test_PublishedV040UsesItsOriginalNamedPushGate(profile, fault):
 
     else:
         evidence = delivery.MasterChecks(sha, Fetch, profile=profile)
-        assert evidence["commit"] == sha and evidence["event"] == "push"
-        assert [row["run_id"] for row in evidence["accepted_workflows"]] == [1, 2]
+        assert evidence["commit"] == sha and evidence["event"] == "push", (
+            "Accepted v0.4.0 evidence must identify the released commit and its push event")
+        assert [row["run_id"] for row in evidence["accepted_workflows"]] == [1, 2], (
+            "Expected the original Python quality run 1 followed by documentation run 2")
