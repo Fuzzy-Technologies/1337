@@ -1,0 +1,14 @@
+{
+  "architecture": "x86_64",
+  "docker": "27.5.1",
+  "fixture_sha256": {
+    "owned_docker_inventory.py": "1e281801de272b8258f8ae54be10c5531f8dacc1ba9c601ec69e340b26e57ee6",
+    "owned_relationship_fixture.py": "a24b5f08a8d92183834fd8c2c318d7f4d4a2fa60b0114221ff091486df0b81da",
+    "owned_runtime_relationships.py": "6c833d86b2fba12efe5d74f31d7674e49dbc9e12bd62e15d1498a9c53792023a"
+  },
+  "installed_fuzzy1337_files_verified": 219,
+  "k3s": "v1.32.13+k3s1",
+  "kernel": "6.12.120-0-virt",
+  "python": "3.13.5",
+  "wheel_sha256": "375cb6d7ac6056e7d9806588c1b81b4ba62371c70287e205f2bf05ddbac5b0b9"
+}

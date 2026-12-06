@@ -1,0 +1,14 @@
+{
+  "en": {
+    "source": "guide/en/workspaces/index.md",
+    "rendered_html_sha256": "2c2306929f678ed55b1883bd2020cb99e65fa517875ada1845eabfddd5ed6293",
+    "anchor": "verify-runtime-relationships-on-a-disposable-node",
+    "api_reference_uses_english_fallback": false
+  },
+  "ru": {
+    "source": "guide/ru/workspaces/index.md",
+    "rendered_html_sha256": "4db85c0aaab471d31a24cf0e476511304f35a01d2a8c95d56948e8242d6eca84",
+    "anchor": "verify-runtime-relationships-on-a-disposable-node",
+    "api_reference_uses_english_fallback": true
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "base": "ec6ec03b7073a39f2162a81879fe4d925a455763",
+  "candidate": "86066cbc70a0e9516d756217ca8a1a32d4439333",
+  "candidate_tree": "837ad08574b52ad180d026c4ca64b8e494db9528",
+  "checks": {
+    "docker": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 1
+    },
+    "guides": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 141
+    },
+    "kubernetes": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 1
+    },
+    "targeted": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 538
+    }
+  },
+  "fixture_environment": "QEMU TCG, no network interface; local K3s and Docker on disposable Linux",
+  "sha256": {
+    "commands.md": "64843da2aa60800af3f46e3fa8ac4d694b306d749798d050cbb73051ca13e015",
+    "docker.json": "9465d61081ab8f9bd36b089ed5c25de8191c692eea981f9235aa4c5f3ec12669",
+    "docker.junit.xml": "a1d230bce17150597385a214fa0183ee68c5ea163c1a6884eb36f719be89c6b9",
+    "environment.json": "b9af8325cbe22ebc9649165025f8ba54cca47d6887b34229deca55d64e2a5cea",
+    "guides.junit.xml": "62b59ef6b6fc81859dd43f6794dad4b2452566aeb05637b3feb60963994c1dc4",
+    "kubernetes.json": "138a2cf756057860527310c2753ed5f349637998621415730703daf632a16109",
+    "kubernetes.junit.xml": "e5650ca6b3fbec9af9de67b4de2d3341761fbfb88ee4914e5f299164c04754e1",
+    "locale-validation.txt": "bb643ed8b8f771d5c55590416f4d96b4ea27728b11a2ca4c95705120f66abe26",
+    "localized-links.json": "a38ffd93067fa098604d0719b0c54119c0d2809d849e4c0c02f30e179703ace1",
+    "targeted.junit.xml": "b06ff3730433f5ee157886526d4104623dd04d70b5182fde5a63fb2a25f69271"
+  },
+  "task": 150,
+  "verified_utc": "2026-12-06T10:24:38.307102+00:00"
+}
