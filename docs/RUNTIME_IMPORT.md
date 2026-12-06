@@ -397,8 +397,8 @@ image, network, volume and port associations in the saved model. The Kubernetes
 acceptance compares a named Deployment and Pod with a second, read-only API
 observation of their UIDs, resource versions, container image and security-context
 fields. A CRI inspection on the node independently confirms the running
-container ID. The unscheduled Pod supplies its reported Pending phase and no
-container ID. Each Kubernetes case exports the relocated workspace and verifies
+container ID. The other Pod selects a hostname absent from the node labels. The
+scheduler reports it as unschedulable, with phase Pending and no container ID. Each Kubernetes case exports the relocated workspace and verifies
 the digest of its original inventory.
 
 Run the two checks locally. Use a disposable Linux amd64 node named

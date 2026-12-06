@@ -105,8 +105,9 @@ def Prepare(directory, config):
         Create("Deployment", "owned-template", version="apps/v1", spec={"replicas": 0,
             "selector": {"matchLabels": template["metadata"]["labels"]}, "template": template})
 
-        for name, assigned in (("owned-running", _NODE), ("owned-pending", "absent-fixture-node")):
-            Create("Pod", name, spec={**spec, "nodeName": assigned})
+        Create("Pod", "owned-running", spec={**spec, "nodeName": _NODE})
+        Create("Pod", "owned-pending", spec={**spec, "nodeSelector": {
+            "kubernetes.io/hostname": "absent-fixture-node"}})
 
         rules = [{"apiGroups": ["apps"], "resources": ["deployments"],
                   "resourceNames": ["owned-template"], "verbs": ["get"]},
@@ -161,13 +162,22 @@ def Prepare(directory, config):
                                          "-o", "json"))
             statuses = current.get("status", {}).get("containerStatuses", [])
 
-            if len(statuses) == 1 and statuses[0].get("ready"):
+            waiting = json.loads(Kubectl("get", "pod", "owned-pending", "-n", _NAMESPACE,
+                                         "-o", "json"))
+            pending = waiting.get("status", {})
+
+            if (len(statuses) == 1 and statuses[0].get("ready")
+                and not waiting["spec"].get("nodeName") and pending.get("phase") == "Pending"
+                and any(condition.get("type") == "PodScheduled" and
+                        condition.get("status") == "False" and
+                        condition.get("reason") == "Unschedulable"
+                        for condition in pending.get("conditions", []))):
                 break
 
             time.sleep(1)
 
         else:
-            raise RuntimeError("The owned container did not become ready")
+            raise RuntimeError("The fixture did not reach ready and unschedulable states")
 
         for phase in ("running", "pending"):
             original = Kubectl("get", "-n", _NAMESPACE, "deployment/owned-template", "pod/owned-"
