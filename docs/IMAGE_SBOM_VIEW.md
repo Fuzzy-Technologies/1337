@@ -196,3 +196,31 @@ The [retained native image workflow](NATIVE_IMAGE_WORKFLOW.md) also supports
 separate original-backed layer and file attribution. Live Docker/Kubernetes
 correlation and remaining end-to-end acceptance are tracked in
 [M4 task #377](https://github.com/Fuzzy-Technologies/1337/issues/377).
+
+## Local runtime correlation demo
+
+Use the installed wheel and the evidence directory from a single owned runtime
+session. The directory contains the native completion summary and its reopened
+`workspace/`, the selected OCI `manifest.json`, the original Pod `pods.json`,
+a CRI check `cri.json`, and the two original Docker inspect arrays
+`docker-running.json` and `docker-exited.json` with `docker-oracle.json`.
+The deterministic local image carries the package metadata for
+`requests==2.31.0`. Its scan reports config
+`sha256:89e56a633acb307039076e916a5537a963af87ae9bcdb79981154e620087cc5b`.
+The OCI manifest for that config is
+`sha256:ec1c4fac32d5736e1bb2c79c989c55da65a9a7bff5b190d06d9d12000320fef5`.
+
+```bash
+FUZZY1337_RUNTIME_IMAGE_SOURCE=/owned/retained-image-evidence \
+  python -m pytest -o addopts="" tests/functional/test_runtime_image_correlation.py \
+    --junitxml=local-runtime-image.xml
+```
+
+The test copies the saved workspace into a temporary directory, verifies the
+native completion, and imports the original runtime files through the installed
+`1337 runtime import` command. The Docker historical views must return
+`running` and `exited` for the same config and container. The Kubernetes view
+must attribute the sampled running container to this config and leave the
+waiting container's runtime use unknown. The CRI container ID and the original
+Docker state-filter observations serve as independent checks. Omitting the
+evidence directory skips the replay. A skip leaves physical acceptance open.
