@@ -96,7 +96,8 @@ def Prepare(directory, config):
         )
         Create("ServiceAccount", "owned-account", automountServiceAccountToken=False)
         spec = {"automountServiceAccountToken": False, "serviceAccountName": "owned-account",
-                "hostNetwork": True, "enableServiceLinks": False, "containers": [{
+                "hostNetwork": True, "enableServiceLinks": False,
+                "terminationGracePeriodSeconds": 1, "containers": [{
                     "name": "idle", "image": _IMAGE, "imagePullPolicy": "Never",
                     "securityContext": {"privileged": False, "allowPrivilegeEscalation": False,
                     "readOnlyRootFilesystem": True, "runAsNonRoot": True, "runAsUser": 65532}}]}
