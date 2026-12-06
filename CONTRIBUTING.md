@@ -11,7 +11,7 @@ For a normal contribution:
 3. Use small commits with focused tests. Include relevant documentation.
 4. Review the whole diff and verify locally testable acceptance before publishing
    the reviewed commits together in one push.
-5. Link the Task in its pull request to `develop`. Follow the
+5. Attach the local test results, commands and exact tested SHA to both Task and pull request to `develop`. Follow the
    [development flow](docs/RELEASE_WORKFLOW.md#normal-development-flow) for
    existing drafts, review fixes and required checks.
 

@@ -1,4 +1,6 @@
-# Reviewed passive batch routing
+# Historical reviewed passive batch routing
+
+Ordinary work into `develop` now uses local unit and targeted acceptance results attached to its Task and PR. No hosted workflow calls the passive classifier on a `develop` PR. The release PR into `master` takes the full route. The following reference describes the earlier `develop` workflow and how to interpret its recorded evidence. See [the development protocol](../DEVELOPMENT_PROTOCOL.md#10-test-gates-and-evidence).
 
 Ordinary branches and master retain their existing acceptance conditions. A
 develop PR whose head starts with `feature/passive-batch-` requests a narrower
