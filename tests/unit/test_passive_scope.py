@@ -219,7 +219,9 @@ def test_StandaloneAcceptancesVetoRequestsWithoutAddingRouterJobs(name, job):
 
     workflow = yaml.safe_load((ROOT / ".github/workflows" / name).read_text())
     events = workflow.get("on", workflow.get(True))
-    assert events["push"] == {"branches": ["master"]}, "Master push acceptance was filtered."
+    assert set(events) == {"pull_request"} and events["pull_request"]["branches"] == ["master"], (
+        "Only release PRs may schedule stand-alone acceptance."
+    )
     assert "integration-scope" not in workflow["jobs"], (
         "Optional acceptance added another router runner instead of applying its context veto."
     )

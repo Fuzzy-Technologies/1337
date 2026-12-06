@@ -3,8 +3,9 @@
 `fuzzy1337.kubernetes_inventory` provides an Experimental offline library profile
 for one explicitly supplied, caller-owned Kubernetes JSON export. It performs no
 cluster discovery, API request, kubectl execution, policy update or native process
-operation. Tasks #151 and #152 remain partial for live discovery and effective
-privilege validation.
+operation. The separate [local Kubernetes commands](RUNTIME_IMPORT.md#observe-a-local-kubernetes-resource)
+read one named resource or one bounded namespace page through an explicitly
+selected context. See the local acceptance procedure below.
 
 The caller supplies an existing persisted model snapshot and declared ASSET anchor
 in the same workspace. The anchor has `asset_type=kubernetes-cluster`, a literal
@@ -20,7 +21,10 @@ Supply immutable evidence with role `kubernetes-list`, media type
 observation time and exact evidence reference must match `ModelProvenance`.
 Offline provenance has no invocation digest or execution result.
 
-The original document is a nonempty `apiVersion: v1`, `kind: List` JSON object.
+The original is a nonempty mixed `v1/List` or a typed collection for a resource kind
+and API version in the table below. A native `apps/v1/DeploymentList`, for example,
+supplies the kind and version for its items. Any explicit item types must agree with
+the envelope. Mixed lists require explicit types on each item.
 Every item requires a unique lowercase UUID UID and unique kind/name/namespace
 coordinate. A List with a nonempty continuation token or remaining items is
 refused. JSON duplicate keys, non-finite numbers and malformed selected fields
@@ -46,7 +50,7 @@ and strings above the byte ceiling continue to refuse the complete import.
 | `policy/v1`                    | PodDisruptionBudget                                |
 | `rbac.authorization.k8s.io/v1` | Role, ClusterRole, RoleBinding, ClusterRoleBinding |
 
-Secret, ConfigMap, Node, Endpoints, custom resources, alternate List shapes
+Secret, ConfigMap, Node, Endpoints, custom resources, other collection shapes
 and other versions are outside this profile. No Secret value is normalized or
 acquired by the importer. Original evidence is preserved exactly and is **not
 redacted**: the caller must provide an owned, non-sensitive export. Unsupported
@@ -203,3 +207,35 @@ declared cluster and independent CAS owners. The SDK adds no runtime dependency
 or model schema version and performs no acquisition itself.
 
 Design: [ADR 0074](adr/0074-owned-kubernetes-list-inventory.md).
+
+
+## Repeat the installed Kubernetes inventory acceptance
+
+Run this procedure on a Linux amd64 machine with OpenSSL, curl, Git, Python 3.13
+and uv. It downloads three pinned upstream binaries, creates a temporary local
+control plane, creates two synthetic Pods and registers a read-only mTLS identity.
+The only network requests made by the installed inventory CLI go to the
+certificate-verified loopback API. No kubelet or workload image pull is required.
+
+```bash
+mkdir -p _build/kubernetes-local
+bash tools/prepare_owned_kubernetes.sh _build/kubernetes-local/bin
+uv sync --locked --extra dev --no-install-project --python 3.13
+uv build --wheel --out-dir _build/kubernetes-local/wheel
+uv pip install --reinstall --offline --no-deps --python .venv/bin/python _build/kubernetes-local/wheel/*.whl
+FUZZY1337_KUBERNETES_TEST_BIN="$PWD/_build/kubernetes-local/bin" \
+  FUZZY1337_KUBERNETES_TEST_RECEIPT="$PWD/_build/kubernetes-local/receipt.json" \
+  .venv/bin/python -m pytest -n0 --no-cov -o addopts="" -q \
+  tests/functional/owned_kubernetes_inventory.py --junitxml=_build/kubernetes-local/junit.xml
+```
+
+Choose fresh destinations for the binary directory and receipt. The test
+imports a real DeploymentList, compares the saved UID and resource version
+with the live resource, and verifies metadata and selected configuration for
+11 resource kinds. It checks a partial and complete Pod inventory page and a
+separate live scale observation. It compares all 26 successful reads with
+the API server's own metadata audit. A Secret selection, an unregistered
+context, an unregistered namespace and a revoked grant each refuse before
+an API request. Inspect `receipt.json` for the actual versions, digests,
+page sizes, per-kind UIDs and cleanup result. The public receipt excludes
+credentials, raw responses, environment, private labels and continuation tokens.

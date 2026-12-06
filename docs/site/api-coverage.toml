@@ -1,6 +1,12 @@
 schemaVersion = 1
 
 [[surfaces]]
+module = "fuzzy1337._kubernetes_observation"
+source = "src/fuzzy1337/_kubernetes_observation.py"
+mode = "authored"
+page = "api/fuzzy1337.kubernetes_observation.md"
+
+[[surfaces]]
 # Internal review of selected nominal WebSocket session metadata.
 module = "fuzzy1337.websocket_inventory"
 source = "src/fuzzy1337/websocket_inventory.py"

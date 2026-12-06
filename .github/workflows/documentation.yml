@@ -1,8 +1,9 @@
 name: Documentation
+run-name: "${{ github.event_name }} ${{ github.event.pull_request.number }} ${{ github.sha }}"
 
 on:
   pull_request:
-    branches: [develop, master]
+    branches: [master]
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
   push:
     branches: [master]
@@ -38,6 +39,7 @@ jobs:
           uv sync --locked --extra dev
           uv pip install --python .venv/bin/python --require-hashes -r docs/requirements-api.lock
       - name: Check Markdown table alignment
+        if: github.event_name == 'pull_request'
         run: .venv/bin/python tools/markdown_tables.py
       - name: Determine release locale coverage
         id: locale-mode
@@ -85,6 +87,7 @@ jobs:
                     sep="\n", file=stream)
           PY
       - name: Validate publication authority and source contracts
+        if: github.event_name == 'pull_request'
         env:
           RELEASE_LOCALE_EDITION: ${{ steps.locale-mode.outputs.edition }}
         run: |
@@ -96,6 +99,7 @@ jobs:
           fi
           .venv/bin/python tools/locale_documentation.py "$mode" --output _build/docs/locales.json
       - name: Exercise documentation boundaries and enforce per-tool branch coverage
+        if: github.event_name == 'pull_request'
         run: |
           release_tests=()
           for tool in release_delivery release_finalize release_recovery; do
@@ -138,17 +142,12 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           RECOVERY_DOCUMENTATION: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 388 && github.event.pull_request.head.ref == 'fix/release-publication-recovery' && github.event.pull_request.head.repo.full_name == 'Fuzzy-Technologies/1337' }}
           RECOVERY_HEAD: ${{ github.event.pull_request.head.sha }}
-          REQUIRE_PUBLISHED_ARCHIVES: ${{ github.event_name == 'pull_request' && github.base_ref == 'develop' }}
         run: |
           if test "$RECOVERY_DOCUMENTATION" = true; then
             .venv/bin/python -c 'import json,os; from pathlib import Path; from tools.release_recovery import DocumentationSelection; print(json.dumps(DocumentationSelection(Path(os.environ["RUNNER_TEMP"])/"documentation-original-release",os.environ["RECOVERY_HEAD"]),sort_keys=True))' \
               > _build/docs/api-selection.json
           else
-            selection_args=()
-            if test "$REQUIRE_PUBLISHED_ARCHIVES" = true; then
-              selection_args+=(--require-published-archives)
-            fi
-            .venv/bin/python tools/compose_documentation.py --select-version-source . "${selection_args[@]}" \
+            .venv/bin/python tools/compose_documentation.py --select-version-source . \
               > _build/docs/api-selection.json
           fi
           .venv/bin/python - <<'PY'
@@ -159,18 +158,9 @@ jobs:
           additional = ("additional_archive", "additional_sha256")
           if set(selection) not in (set(required), set(required + additional)):
               raise ValueError("Unexpected API selection outputs")
-          preview = os.environ["REQUIRE_PUBLISHED_ARCHIVES"] == "true"
-          recovery = os.environ["RECOVERY_DOCUMENTATION"] == "true"
-          if preview and not recovery and (
-              selection["release_version"] or
-              not all(selection.get(key) for key in required[1:] + additional)
-          ):
-              raise ValueError("Develop preview requires both original API archives")
           with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
               for key, value in selection.items():
                   print(f"{key}={value}", file=stream)
-              if preview and not recovery:
-                  print("preview=true", file=stream)
           PY
       - name: Build a reproducible static reference from a clean installed wheel
         env:
@@ -193,34 +183,15 @@ jobs:
               --expected-version "$RELEASE_VERSION" --expected-epoch "$(git show -s --format=%ct HEAD)"
           fi
       - name: Prove real offline formula rendering
-        # The formula proof is publication-only.
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: github.event_name == 'pull_request'
         run: .venv/bin/python tools/verify_documentation_render.py
-      - name: Capture interactive API reference evidence
-        if: >-
-          github.event_name == 'pull_request' && github.base_ref == 'develop'
-          && github.event.pull_request.head.repo.full_name == github.repository
-          && contains(github.event.pull_request.body, '[api-reference-browser-checkpoint]')
-        timeout-minutes: 5
-        env:
-          FUZZY1337_RUN_API_REFERENCE_BROWSER: "1"
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/api-reference-browser-venv
-        run: |
-          uv sync --locked --extra dev --extra browser
-          "$UV_PROJECT_ENVIRONMENT/bin/python" -m pytest -q -n 0 --no-cov \
-            tests/integration/test_api_reference_browser.py \
-            --junitxml=_build/docs/api-reference-browser/junit.xml
       - name: Stage only reviewed product site sources
         env:
-          API_ARCHIVE_PREVIEW: ${{ steps.api-mode.outputs.preview }}
           RELEASE_VERSION: ${{ steps.locale-mode.outputs.snapshot || steps.api-mode.outputs.release_version }}
           RETAINED_ARCHIVE: ${{ steps.api-mode.outputs.retained_archive }}
           ADDITIONAL_ARCHIVE: ${{ steps.api-mode.outputs.additional_archive }}
         run: |
           stage_args=()
-          if test "$API_ARCHIVE_PREVIEW" = true; then
-            stage_args+=(--guide-compatibility)
-          fi
           if test -n "$RETAINED_ARCHIVE" || test "$RELEASE_VERSION" = 0.3.0; then
             stage_args+=(--local-api-version 0.3.0)
           fi
@@ -235,7 +206,6 @@ jobs:
           destination: _build/product-site
       - name: Compose and verify the single Pages artifact
         env:
-          API_ARCHIVE_PREVIEW: ${{ steps.api-mode.outputs.preview }}
           RELEASE_VERSION: ${{ steps.locale-mode.outputs.snapshot || steps.api-mode.outputs.release_version }}
           RELEASE_LOCALE_EDITION: ${{ steps.locale-mode.outputs.edition }}
           PREVIOUS_LOCALE_EDITION: ${{ steps.locale-mode.outputs.retained }}
@@ -246,9 +216,6 @@ jobs:
         run: |
           mkdir -p _build/pages
           version_args=()
-          if test "$API_ARCHIVE_PREVIEW" = true; then
-            version_args+=(--require-published-archives)
-          fi
           if test -n "$RELEASE_VERSION"; then
             version_args+=(--version-root "_build/api-versions/$RELEASE_VERSION")
           fi
@@ -261,7 +228,7 @@ jobs:
           .venv/bin/python tools/compose_documentation.py \
             --product-site _build/product-site --api-root _build/api-reference \
             --output _build/pages/site --base-path /1337 --revision "${GITHUB_SHA}" "${version_args[@]}"
-          if test -n "$RELEASE_LOCALE_EDITION"; then
+          if test -n "$RELEASE_LOCALE_EDITION" && test "$GITHUB_EVENT_NAME" = pull_request; then
             if test -n "$PREVIOUS_LOCALE_EDITION"; then
               test -f "_build/pages/site/api/$PREVIOUS_LOCALE_EDITION/api-version-provenance.json"
             fi
@@ -289,7 +256,6 @@ jobs:
           name: documentation-evidence-${{ github.sha }}
           path: |
             _build/docs/*.json
-            _build/docs/api-reference-browser/
             _build/pages/site/documentation-provenance.json
             .tmp/source-documentation-audit
           if-no-files-found: warn

@@ -77,6 +77,11 @@ def ValidatePublicationWorkflow(workflow: Mapping[str, Any]) -> list[str]:
     if not isinstance(events, dict) or set(events) != {"pull_request", "push"}:
         violations.append("Only pull_request and protected-branch push triggers are allowed")
 
+    elif (not isinstance(events["pull_request"], dict)
+          or events["pull_request"].get("branches") != ["master"]
+          or events["push"] != {"branches": ["master"]}):
+        violations.append("Documentation must target release PRs and master publication only")
+
     if workflow.get("permissions") != READ_PERMISSIONS:
         violations.append("Workflow default permissions must be contents: read only")
 

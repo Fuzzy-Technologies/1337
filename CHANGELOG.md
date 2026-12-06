@@ -14,10 +14,31 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 - Verify saved image-use evidence and document the supported original SBOM profiles.
 
+#### Added
+
+- Correlate a named running Pod container with a native scan through an
+  original OCI manifest retained under the same artifact scope. Preserve
+  unknown runtime use for waiting containers and workload templates.
+
 #### Fixed
 
 - Recheck original runtime and scan manifests before returning saved
-  Docker and Kubernetes image-use associations.
+  Docker and Kubernetes image-use associations. Recheck source acquisitions
+  for package and layer attribution.
+
+### Patch 124 — v0.4.124 — 2026-12-06
+
+#### Added
+
+- Add local acceptance for configured runtime relationships using a disposable
+  K3s node, separate API and CRI observations, and a relocated workspace report.
+
+### Patch 123 — v0.4.123 — 2026-12-06
+
+#### Added
+
+- Import native Kubernetes collections and observe one named resource or one bounded namespace page using an explicit local mTLS context. An optional scale read binds current replica counts to an acknowledged Deployment.
+- Add a reproducible local installed-wheel check with a scoped reader, original resource versions, independent Kubernetes API audit and redacted receipt.
 
 ### Patch 122 — v0.4.122 — 2026-12-05
 
