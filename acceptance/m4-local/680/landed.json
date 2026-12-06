@@ -1,0 +1,10 @@
+{
+  "commit": "af753c4083f36630fd7de3718f5b9cc53382a86e",
+  "tree": "b8eff06768c6e3118c63e6db6bfd739b34ac002b",
+  "tests": 28,
+  "repository_naming": "passed",
+  "ruff": "passed",
+  "diff_check": "passed",
+  "published": "6593ff33c9e877f402b104eccef8baabc6dbf66c",
+  "codeql_run": 47639213919
+}
