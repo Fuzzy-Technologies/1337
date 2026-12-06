@@ -1,0 +1,47 @@
+"""Run unchanged API browser assertions and verify the assembled local guide destinations."""
+from pathlib import Path
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from functools import partial
+from threading import Thread
+from urllib.parse import urlsplit
+import json
+import pytest
+from playwright.sync_api import sync_playwright
+from tests.integration.test_api_reference_browser import (
+ ReferenceOrigin, ReportSources, test_ApiReferenceBrowserEvidence,
+)
+
+@pytest.fixture(scope="module",name="referenceChrome")
+def Chromium():
+    with sync_playwright() as p:
+        browser=p.chromium.launch(executable_path=str(Path("_build/checkpoint598/toolchain/owned-chromium").resolve()),args=["--disable-background-networking","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"])
+        Path("_build/docs/api-reference-browser").mkdir(exist_ok=True,parents=True)
+        Path("_build/docs/api-reference-browser/browser-version.txt").write_text(browser.version+"\n")
+        yield browser
+        browser.close()
+
+@pytest.fixture(scope='module')
+def composed():
+    h=partial(SimpleHTTPRequestHandler,directory='_build/pages');server=ThreadingHTTPServer(('127.0.0.1',0),h)
+    t=Thread(target=server.serve_forever,daemon=True);t.start()
+    yield f'http://127.0.0.1:{server.server_port}'
+    server.shutdown();t.join(3);server.server_close()
+
+@pytest.mark.parametrize('lang',('en','ru'))
+def test_ComposedGuideTargetAndFrozenVersions(referenceChrome,composed,lang):
+    c=referenceChrome.new_context()
+    c.route('**/*',lambda route:route.continue_() if urlsplit(route.request.url).netloc==urlsplit(composed).netloc else route.abort())
+    p=c.new_page()
+    assert p.goto(f'{composed}/1337/api/latest/{lang}/').status==200
+    a=p.locator('article a[href*="/guided-assessment/"]')
+    assert a.count()==1
+    dest=a.get_attribute('href')
+    assert urlsplit(dest).path==f'/1337/guide/{lang}/guided-assessment/'
+    assert p.goto(composed+urlsplit(dest).path).status==200
+    assert p.locator('html').get_attribute('lang')==lang
+    assert p.goto(f'{composed}/1337/versions/{lang}/').status==200
+    urls=p.locator('a').evaluate_all('(links)=>links.map(a=>a.getAttribute("href"))')
+    for ending in (f'/guide/0.4.0/{lang}/',f'/api/0.3.0/{lang}/',f'/api/0.4.0/{lang}/'):
+        assert any(urlsplit(x).path.endswith(ending) for x in urls if x),ending
+        assert p.goto(f'{composed}/1337'+ending).status==200
+    c.close()

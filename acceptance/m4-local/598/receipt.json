@@ -1,0 +1,131 @@
+{
+  "api": {
+    "per_locale": {
+      "en": {
+        "files": 259,
+        "html_pages": 212
+      },
+      "ru": {
+        "files": 259,
+        "html_pages": 212
+      }
+    },
+    "runtime_imported": false,
+    "source_unchanged": true,
+    "two_clean_wheel_builds_matched": true,
+    "wheel_sha256": "2d47083d3bbf6f34a88eb5d7d6cfd95c8f5dd179123f742fc1a9dfcbf276783b"
+  },
+  "base": "8733e6fc1b160245426d51c327a96a32117fef26",
+  "base_tree": "042c117458cd7e36d5be130dc7bd91fdd948a3d8",
+  "candidate": "68659ef4907b2fa063e138a8741b5be505e0653e",
+  "candidate_tree": "8126b24e72f8948886055c271a10494bd37a9c8a",
+  "checked_at_utc": "2026-12-06T09:39:40.433881+00:00",
+  "composed_pages": {
+    "archive_facts": {
+      "0.3.0": {
+        "archive_sha256": "cb6be49340862ff2fef1319124f17962299b162fc0e83b6b2f5d480b3016ebca",
+        "manifest_sha256": "df18085c6f553a6506323b9a54be563df9948cb440175dd5b295df4f7b750142",
+        "matched_original_files": 544,
+        "revision": "04a2ea7f83fa57cda887e916df02daea8eb7313a",
+        "sha_pinned": true,
+        "tag_tree_epoch_verified": true,
+        "tree": "c68d7271cde0a2f7c5a8579af8b9c2d9dda21a5d"
+      },
+      "0.4.0": {
+        "archive_sha256": "59bea4f4bae01ee616d96b8f1885f92a6e462a55ec228081e2651fb431e3988c",
+        "manifest_sha256": "6372d23dfb729e52a8863a5230a88bfc9ac3d655573a588b4c2c55aeff2a1830",
+        "matched_original_files": 361,
+        "revision": "034baaefddda77558e09beb320ad57c30db8d2ce",
+        "sha_pinned": true,
+        "tag_tree_epoch_verified": true,
+        "tree": "45ebdbb987c8843850d23c4615f692a9a3662f70"
+      }
+    },
+    "artifact_sha256": "273c34b1dd89f434eca61d0e2157360135db2c34c94e958ff95e7dae9560bfe9",
+    "guide_version_note": "Archived operator guide retargets internal links; original API archive files are byte-identical.",
+    "link_validation": {
+      "external_references": 5335,
+      "html_pages": 1335,
+      "internal_references": 249341
+    },
+    "revision": "68659ef4907b2fa063e138a8741b5be505e0653e",
+    "verified_files": 1712,
+    "version_0_4_0_original_guide_inputs_verified": 25
+  },
+  "environment": {
+    "browser": "Debian Chromium Headless Shell 156.0.8078.79",
+    "commonmark_ghpages": "0.5.1",
+    "jekyll": "3.10.0",
+    "playwright": "1.65.2",
+    "python": "Python 3.13.5"
+  },
+  "junit_sha256": {
+    "browser": {
+      "original": "d77802699a126e392a155b28b14adf66454031c021cb503d93dc10c0ed121bd3",
+      "published": "b03dd05e841adc3551e783fdc8dde81238bc3048c7046bdb52b3eb0a7e311ee5",
+      "removed_field": "testsuite.hostname"
+    },
+    "documentation": {
+      "original": "beca2e01f9fe3f84b345874a86a4c25076e1335e5e732e046444b4b3ba3f6c29",
+      "published": "622105874dc9b90f514c7ab700b83ec2fb14d2cf9c77cce0df19b6e5149e97d9",
+      "removed_field": "testsuite.hostname"
+    }
+  },
+  "original_receipt_sha256": {
+    "api-build.json": "d0f16e648c0a12c2ff6bc274adb09bc27e034d0251f3ed8b52e7e00d83dc3428",
+    "api-first-build.json": "96aeda27163e56cbe9e54a67408dd249e102a21f201ee748878dcac41587dfcf",
+    "composition.json": "363ebb1fad73723a9118239bdbdb2e0f7887a1348ffa9cb81f03f2b4644dda0c",
+    "public-routes.json": "5135e109d0340fd6d0dd78b9c7255ae7f8a9e3491de86969cdc459ba8a8ff16e"
+  },
+  "public": {
+    "http_counts": {
+      "200": 18,
+      "404": 6
+    },
+    "missing_routes": [
+      "https://fuzzy-technologies.com/1337/versions/en/",
+      "https://fuzzy-technologies.com/1337/guide/0.4.0/en/",
+      "https://fuzzy-technologies.com/1337/guide/ru/saved-web/",
+      "https://fuzzy-technologies.com/1337/guide/ru/guided-assessment/",
+      "https://fuzzy-technologies.com/1337/versions/ru/",
+      "https://fuzzy-technologies.com/1337/guide/0.4.0/ru/"
+    ],
+    "observed_at": "2026-12-06T09:34:40.736564+00:00"
+  },
+  "release": {
+    "deployment": "none; the public sample is the existing stable site",
+    "develop_lock_version": "0.3.0",
+    "develop_package_version": "0.3.0",
+    "ru_units_by_outstanding_state": {
+      "missing": 3370,
+      "review": 72
+    },
+    "snapshot_0_5_0_version_decision": "refused; immutable API route differs from selected package metadata",
+    "stable_master": "05661f1f7e2ed32bb5afe8095d314341088d9b2c",
+    "stable_master_version": "0.4.0",
+    "strict_exit": 1
+  },
+  "result": "development reference and frozen archives verified; release acceptance remains open",
+  "schema": 1,
+  "source_file_hashes": {
+    "docs/site/content/ru/index.md": "400f012f1cda68e0bb190386ba653d1d027c161f4e87e0dc49e5f8bc6e90a415",
+    "tests/unit/test_api_reference.py": "7c555e3da757fd94fd76be549eedb672c607af487d45f91971062bb841a4e0c9",
+    "tools/build_api_reference.py": "d4e62f741db25a2623d9034fc12aef855d119c26711858d150f0db8774ef4b08"
+  },
+  "task": 598,
+  "tests": {
+    "browser": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 10
+    },
+    "browser_cases": "8 repository UI/search cases on desktop/mobile and light/dark in EN/RU; 2 composed guided-assessment and version navigation cases",
+    "documentation": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 662
+    }
+  }
+}
