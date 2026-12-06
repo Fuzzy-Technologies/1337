@@ -1,4 +1,4 @@
-# Проверка исходных лицензионных сведений CycloneDX по политике
+# Проверка исходных лицензионных сведений CycloneDX по политике {#original-cyclonedx-license-policy-projection}
 
 Внутреннюю функцию `EvaluateVerifiedCycloneDxLicenses` вызывают явно для одного
 исходного перечня компонентов CycloneDX JSON. Штатные средства проверяют рабочее
