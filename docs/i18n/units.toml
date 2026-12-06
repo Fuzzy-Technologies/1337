@@ -30365,6 +30365,15 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.web_session_posture.AssessSessionUrlPosture"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_session_posture.py"
+sourceHash = "sha256:ee1c9c12bb96aefec63fd77e978f9dc3d7efc951860b3b1c5114d115e9979918"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.web_session_posture.CollectCredentialForms"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_session_posture.py"
@@ -30450,6 +30459,15 @@ id = "symbol:fuzzy1337.web_session_posture.PostureUrlOrigin"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_session_posture.py"
 sourceHash = "sha256:156c847cfcd0401cc4417e55354c0528a1a1ef6f4b2b55a3c9c82e85e4aba42b"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.web_session_posture.SessionNamePresent"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_session_posture.py"
+sourceHash = "sha256:8c90f389f49e12e22a67bd7c2d885c904424a83c98f039232edbbaba99cd53ee"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
