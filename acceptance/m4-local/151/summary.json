@@ -1,0 +1,45 @@
+{
+  "build": {
+    "head": "e044ad66a48ff0659510cd80e53d0279882d9002",
+    "installed_members": 223,
+    "python_modules": 212,
+    "sha256": "375cb6d7ac6056e7d9806588c1b81b4ba62371c70287e205f2bf05ddbac5b0b9",
+    "tree": "bd759e151a8eed49013d02374931fc52e950d6c9",
+    "wheel": "1337-0.3.0-py3-none-any.whl"
+  },
+  "corpus": "Disposable local kube-apiserver and etcd, synthetic namespace and objects; no kubelet.",
+  "coverage_percent": {
+    "_kubernetes_observation.py": 94.908,
+    "kubernetes_inventory.py": 97.228,
+    "runtime_commands.py": 84.233,
+    "total": 92.405
+  },
+  "coverage_scope": "Statements and branches in three installed modules.",
+  "issue": 151,
+  "junit_normalization": "Ephemeral hostnames removed. Test identities, counts and durations preserved.",
+  "scope": "Defensive inventory acceptance, network/credential refusal and response minimization checks.",
+  "source": "local installed wheel",
+  "suites": {
+    "final-style": {
+      "errors": 0,
+      "failures": 0,
+      "seconds": 18.508,
+      "skipped": 0,
+      "tests": 283
+    },
+    "final-tests": {
+      "errors": 0,
+      "failures": 0,
+      "seconds": 120.141,
+      "skipped": 0,
+      "tests": 583
+    },
+    "native": {
+      "errors": 0,
+      "failures": 0,
+      "seconds": 13.788,
+      "skipped": 0,
+      "tests": 1
+    }
+  }
+}

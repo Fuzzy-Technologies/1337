@@ -1,0 +1,32 @@
+{
+  "github_head": "2fa194d491e241827653d310f596a2a1340f8e17",
+  "author_head": "e044ad66a48ff0659510cd80e53d0279882d9002",
+  "common_tree": "bd759e151a8eed49013d02374931fc52e950d6c9",
+  "fresh_checkout_wheel_sha256": "375cb6d7ac6056e7d9806588c1b81b4ba62371c70287e205f2bf05ddbac5b0b9",
+  "junit": {
+    "tests": 374,
+    "failures": 0,
+    "skipped": 0,
+    "errors": 0
+  },
+  "original_junit_sha256": "e446b6438b8fc28b8166e5b83010315a262ab03f77d6f44d9f114bf9f3a213b4",
+  "published_junit_sha256": "c95ed6053b601870f34fa3e844919cbae0f9ddc05e2444372f540a1dbaf1942e",
+  "pytest_selection": [
+    "tests/unit/test_kubernetes_observation.py",
+    "tests/unit/test_kubernetes_inventory.py",
+    "tests/functional/owned_kubernetes_inventory.py"
+  ],
+  "docs": {
+    "two_clean_builds_identical_files_per_locale": 260,
+    "chromium": {
+      "en": {
+        "containers": 2,
+        "svgElements": 2
+      },
+      "ru": {
+        "containers": 2,
+        "svgElements": 2
+      }
+    }
+  }
+}
