@@ -1,0 +1,150 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests">
+  <testsuite name="pytest" errors="0" failures="0" skipped="0" tests="145" time="5.463" timestamp="2026-12-06T10:10:44.231576+00:00">
+    <testcase classname="tests.unit.test_locale_documentation" name="test_RepositoryLocaleInventoryIsValid" time="1.116" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[sourceLocale-ru-sourceLocale must be 'en']" time="0.010" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[locales-value3-locales must be a unique list]" time="0.009" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[locales-value4-locales must be a unique list]" time="0.009" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[locales-value5-locales must be a unique list]" time="0.010" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[packageNames-value6-packageNames must be a non-empty string list]" time="0.012" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[publicationPath-relative-publicationPath must be an absolute URL path]" time="0.010" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[publicationPath-/fixture/-publicationPath must be an absolute URL path]" time="0.010" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[publicationPath-/fixture/../other-publicationPath must be an absolute URL path]" time="0.011" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[branding-invalid-branding must be a table]" time="0.010" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[branding-value11-branding.organization]" time="0.010" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[glossaries-value12-glossaries must match target locales]" time="0.011" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[schema-schemaVersion must be 1]" time="0.021" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[duplicate-duplicate unit ID]" time="0.026" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[remove-missing canonical unit]" time="0.027" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[unknown-unknown or retired-unmarked unit]" time="0.028" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[kind-kind must be symbol]" time="0.026" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[source-preserve the stable ID and update its canonical source path]" time="0.018" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[hash-invalid sourceHash]" time="0.017" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[class-invalid reviewClass]" time="0.017" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[locale-unsupported locale]" time="0.016" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[missing-missing ru translation state]" time="0.016" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[state-invalid ru state]" time="0.017" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[missing-path-missing state cannot carry a path or reviews]" time="0.017" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[retired-active canonical unit cannot have retired ru state]" time="0.018" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnitManifestIdentityAndStateFailuresAreActionable[draft-file-add the locale file or use state=missing]" time="0.017" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ApprovedReviewsMatchTheDeclaredContract[editorial]" time="0.017" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ApprovedReviewsMatchTheDeclaredContract[technical]" time="0.019" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ApprovedReviewsMatchTheDeclaredContract[mathematical]" time="0.017" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ReviewedTargetByteEditsInvalidateStandaloneApproval" time="0.027" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_PageHashPolicyRequiresADigestFromEveryReviewer" time="0.027" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ApprovalCannotConcealStaleOrUnaccountableEvidence[empty-reviewer-reviewer must be non-empty]" time="0.026" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ApprovalCannotConcealStaleOrUnaccountableEvidence[bad-timestamp-reviewedAt must be a UTC timestamp]" time="0.025" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ApprovalCannotConcealStaleOrUnaccountableEvidence[invalid-date-reviewedAt must be a UTC timestamp]" time="0.027" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ApprovalCannotConcealStaleOrUnaccountableEvidence[duplicate-role-duplicate review role]" time="0.025" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ApprovalCannotConcealStaleOrUnaccountableEvidence[missing-role-approved state lacks review roles]" time="0.027" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ApprovalCannotConcealStaleOrUnaccountableEvidence[review-table-reviews must be a list]" time="0.025" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ApprovalCannotConcealStaleOrUnaccountableEvidence[old-hash-obtain new accountable human reviews]" time="0.026" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ApprovalCannotConcealStaleOrUnaccountableEvidence[changed-source-canonical source drift]" time="0.027" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[schema-schemaVersion must be 1]" time="0.020" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[locale-locale must be ru]" time="0.018" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[id-invalid concept ID]" time="0.021" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[english-english must be non-empty]" time="0.014" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[preferred-preferred must be non-empty]" time="0.016" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[avoid-type-avoid must be a string list]" time="0.018" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[avoid-preferred-preferred term cannot be prohibited]" time="0.018" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[no-reference-at least one reference is required]" time="0.016" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[bad-reference-missing reference]" time="0.018" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[english-drift-canonical English term differs across locales]" time="0.017" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[duplicate-duplicate concept IDs]" time="0.018" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[concept-drift-target locale concept IDs must match]" time="0.018" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_GlossaryContractsPreventCrossLocaleTerminologyDrift[unreadable-cannot load glossary]" time="0.016" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_StaticSurfaceContractsRejectUnresolvableInventories[foreign-module-outside declared packageNames]" time="0.015" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_StaticSurfaceContractsRejectUnresolvableInventories[invalid-mode-invalid surface mode]" time="0.017" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_StaticSurfaceContractsRejectUnresolvableInventories[duplicate-surface-duplicate discovered unit IDs]" time="0.017" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_StaticSurfaceContractsRejectUnresolvableInventories[missing-export-missing literal __all__]" time="0.017" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_StaticSurfaceContractsRejectUnresolvableInventories[duplicate-export-__all__ contains duplicate names]" time="0.015" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_StaticSurfaceContractsRejectUnresolvableInventories[invalid-export-__all__ must be a literal string sequence]" time="0.016" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_StaticSurfaceContractsRejectUnresolvableInventories[unbound-export-has no static import target]" time="0.016" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_StaticSurfaceContractsRejectUnresolvableInventories[missing-module-cannot resolve project module]" time="0.018" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_StaticSurfaceContractsRejectUnresolvableInventories[missing-definition-cannot find public definition]" time="0.017" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_RepositoryPublicationOwnershipMatchesStagedSources" time="0.001" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ReleaseCliRequiresCurrentApprovalsForEveryLocaleUnit[False]" time="0.024" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_StablePageIDsSurviveMovesButNotDuplicateOwnership" time="0.033" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ReleaseCliRequiresCurrentApprovalsForEveryLocaleUnit[True]" time="0.021" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_BOMInvalidStableIDsAndCLIReportsFailHonestly" time="0.038" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_SourceDriftFailsClosed" time="1.186" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_CustomManifestAndMissingUnitInventoryAreSupported" time="0.020" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnapprovedExistingTranslationsNeverGainApproval[draft]" time="0.027" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnapprovedExistingTranslationsNeverGainApproval[review]" time="0.036" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_UnapprovedExistingTranslationsNeverGainApproval[stale]" time="0.026" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_CanonicalNewlinesNormalizeAndSourcePathsDoNotChangeHash" time="0.015" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ManifestPathsCannotReadOrApproveOutsideTheProject[contentRoot]" time="0.019" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ManifestPathsCannotReadOrApproveOutsideTheProject[unitManifest]" time="0.016" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ManifestPathsCannotReadOrApproveOutsideTheProject[apiCoverageManifest]" time="0.016" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ManifestPathsCannotReadOrApproveOutsideTheProject[glossary]" time="0.014" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ManifestPathsCannotReadOrApproveOutsideTheProject[surface]" time="0.018" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ManifestPathsCannotReadOrApproveOutsideTheProject[sourcePath]" time="0.026" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ManifestPathsCannotReadOrApproveOutsideTheProject[translation]" time="0.044" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ManifestPathsCannotReadOrApproveOutsideTheProject[reference]" time="0.022" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_SymlinkedSourceOrTranslationCannotBypassTheProjectBoundary[source]" time="0.012" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_SymlinkedSourceOrTranslationCannotBypassTheProjectBoundary[content]" time="0.012" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_SymlinkedSourceOrTranslationCannotBypassTheProjectBoundary[translation]" time="0.025" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_SymlinkedSourceOrTranslationCannotBypassTheProjectBoundary[root]" time="0.010" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_TableAlignmentPreservesEscapedPipesInsideCode" time="0.000" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_UnescapedPipeInsideCodeRemainsASeparator" time="0.000" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_FencedTablesAreNeverRewritten" time="0.000" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_IndentedCodeTablesAreNeverRewritten" time="0.000" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_OptionalOuterPipesReceiveTheSameAlignment" time="0.000" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_IncompleteTableStructureRemainsUntouched" time="0.000" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_TrackedTableDriftIsReported" time="0.008" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_RelativeRepositoryRoot" time="0.007" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_WritePreservesLineEndingsAndOtherSource" time="0.116" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_MixedLineEndingsAndTableWithoutFinalNewline" time="0.000" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_TableBoundaryAndAlignmentMarkers" time="0.000" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_EscapesAndLongerFenceClosing" time="0.000" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_UnsupportedIndexEntriesFailBeforeWriting[120000-0]" time="0.012" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_UnsupportedIndexEntriesFailBeforeWriting[100644-1]" time="0.013" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_WorkingTreeSymbolicLinksAreRejected" time="0.009" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_UnavailableTrackedSourceIsAnError" time="0.007" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_NonRepositoryRootIsAnError" time="0.003" />
+    <testcase classname="tests.unit.test_markdown_tables" name="test_LocalRepairAndReadOnlyGate" time="0.018" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_OnlyReviewedSourcesAreCopied" time="0.045" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_PreviewFillsReleasedGuideLinksWithoutReplacingReviewedPages" time="0.065" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_CurrentGuideHasAllLocalizedRoutesBesideTheArchive[False]" time="0.054" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_CurrentGuideHasAllLocalizedRoutesBesideTheArchive[True]" time="0.058" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_HandbookGenerationResolvesReviewableSourcesAndPreservesExamples" time="0.045" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_ArchivedGuidePreservesReviewedContentAndResolvesHistoricalLinks" time="0.095" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_ArchiveLanguageSwitchesFollowTheSamePage[]" time="0.056" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_ArchiveLanguageSwitchesFollowTheSamePage[quickstart/]" time="0.053" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_ArchiveLanguageSwitchesFollowTheSamePage[agents/]" time="0.051" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_ArchiveLanguageSwitchesFollowTheSamePage[ci/]" time="0.057" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_ApprovalRequiresAccountableReview" time="2.356" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_UntranslatedArchiveTopicsKeepEnglishLabelsAndLinks[ru]" time="0.064" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_UntranslatedArchiveTopicsKeepEnglishLabelsAndLinks[zh-cn]" time="0.048" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_ArchiveRewriteIgnoresExamplesAndPreservesAttributeSyntax" time="0.000" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_ArchiveSourceTamperingPreventsStaging[receipt.json-False]" time="0.007" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_ArchiveSourceTamperingPreventsStaging[pages/static/main.js-False]" time="0.044" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_ArchiveSourceTamperingPreventsStaging[pages/guide/en/index.html-True]" time="0.015" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_MissingSourceDoesNotCreatePartialOutput" time="0.005" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_ExistingOutputIsPreserved" time="0.010" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_SourceSymlinkIsRejected[index.md]" time="0.004" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_SourceSymlinkIsRejected[.github/documentation-custody/0.4.0/pages/static/main.js]" time="0.041" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_AllowlistMatchesReviewedSiteBoundary" time="0.003" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_StagingCliProducesOnlyFreshReviewedOutput[versions0]" time="0.043" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_StagingCliProducesOnlyFreshReviewedOutput[versions1]" time="0.050" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_StagingCliProducesOnlyFreshReviewedOutput[versions2]" time="0.044" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_StagingCliProducesOnlyFreshReviewedOutput[versions3]" time="0.039" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_StagingRejectsUnknownLocalApiVersion" time="0.005" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_CopyFailureRollsBackFreshOutput" time="0.036" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_OutputCannotCoverSourceTree" time="0.005" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_LinkedBoundariesAreRejected[source-root]" time="0.005" />
+    <testcase classname="tests.unit.test_product_site_preparation" name="test_LinkedBoundariesAreRejected[output-parent]" time="0.004" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_HashIncludesIdentitySignatureAndBody" time="0.001" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_PublicationPagesRequireReviewEvenWhenTranslated" time="0.048" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_PublicationApprovalRequiresOwnedBytesAndBothRoles[source-canonical source drift]" time="0.033" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_PublicationApprovalRequiresOwnedBytesAndBothRoles[target-reviewed translation hash does not match]" time="0.035" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_PublicationApprovalRequiresOwnedBytesAndBothRoles[missing-target-digest-reviewedTranslationHash is required]" time="0.031" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_PublicationApprovalRequiresOwnedBytesAndBothRoles[missing-role-approved state lacks review roles technical]" time="0.029" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_PublicationApprovalRequiresOwnedBytesAndBothRoles[only-editorial-publication pages require both review roles]" time="0.030" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_PublicationApprovalRequiresOwnedBytesAndBothRoles[wrong-path-must use publication path guide/ru/index.md]" time="0.030" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_PublicationApprovalRequiresOwnedBytesAndBothRoles[english-copy-must contain localized Markdown]" time="0.029" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_PortableDiscoveryPreservesAliasesExclusionsAndStableIDs" time="0.015" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[schemaVersion-2-schemaVersion must be 1]" time="0.009" />
+    <testcase classname="tests.unit.test_locale_documentation" name="test_MalformedPortableProjectContractsFailClosed[projectId--projectId must be a non-empty string]" time="0.009" />
+  </testsuite>
+</testsuites>

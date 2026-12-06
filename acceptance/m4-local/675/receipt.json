@@ -1,0 +1,280 @@
+{
+  "base": "92f495cab8e03d0358ba45eabf07b5b5af0941f3",
+  "candidate": "2438770cad1f5a39756d0200ca02c687331a3f0c",
+  "candidate_tree": "58940ac25ab45f11dff4c121abc11c31649d9497",
+  "counts": {
+    "assessed": 2,
+    "observations": 1,
+    "unknown": 1
+  },
+  "documentation": {
+    "feature_source_link": "docs/SAVED_SESSION_URL_POSTURE.md → docs/SAVED_WEB_SCAN_DEMO.md#offline-session-handoff",
+    "full_diff_whitespace": "pass",
+    "jekyll_build": "pass",
+    "locale_diagnostics": [],
+    "locales": "pass",
+    "localized_source_command_blocks_identical": true,
+    "markdown_tables": "pass"
+  },
+  "environment": {
+    "chromium": "158.0.8127.0",
+    "commonmark_ghpages": "0.5.1",
+    "host_platform": "Linux x86_64",
+    "installed_from_verified_local_wheel": true,
+    "jekyll": "3.10.0",
+    "product_version": "1337 0.3.0",
+    "python": "Python 3.13.5",
+    "wheel": "1337-0.3.0-py3-none-any.whl",
+    "wheel_package_members_bytechecked": 219,
+    "wheel_sha256": "375cb6d7ac6056e7d9806588c1b81b4ba62371c70287e205f2bf05ddbac5b0b9"
+  },
+  "feature_issue": 417,
+  "files_sha256": {
+    "README.md": "bccefa7649a684d88e66070aca2b994260153c5568f416c3a6784902a73be3d3",
+    "en/received.html": "424975cba59b5f321ebeed4a252e544d0b602fd1cb6490d516c1e69f67c01a6f",
+    "junit-documentation.xml": "8ebc590e1dfe3a24e6f6911c98020e3c5c80bfedfc0b269f958f6a509ff33bb3",
+    "junit-guide-browser.xml": "17d570756800023668839ea1ea2e9ac3aaecad32491485f0de23dd5b46c1d5f1",
+    "junit-operator.xml": "47450201e3e641b8edd9fb822a8cd0e8ab760bd1671ee865db88e810800befb2",
+    "overview.png": "41e61b11342b28e22f41b38de4bbdf07fe3327ca87012f2a38e00eadae3e0d57",
+    "refusal.json": "9e40187cd31c28e551cf9a2c38b59484fa2737d7e9b34a8d89372bcdaabe68c9",
+    "ru/received.html": "5c20d2d42444b25b74eef3c08b1c41a53f503fe21cb67dee0ba85a692504190c",
+    "scan-summary.json": "0b2759d685511598aaf967a60015140af5107dff9a1bf84b02c6789d163a8921"
+  },
+  "findings": 1,
+  "input_sha256": {
+    "docs/examples/session-handoff/01-form.json": "d8cdb1e0abf4e1e3bc665447a00c2526fa652cfbac491de9a950fb0444cf58a1",
+    "docs/examples/session-handoff/02-hidden-field.json": "28caf360aa67c6bfbd019d80890de66c37017f151385103988fa35dd6c82bbd8",
+    "docs/examples/session-handoff/03-unknown.json": "f46ebf0da72374a883c1c020408d298b40ce9d4c05f6b222ffd12006ee83f3e6"
+  },
+  "isolation": "Each language used a fresh workspace. uv worked from its offline cache. Verified seccomp probes blocked new IPv4 and IPv6 sockets for product CLI calls, including the refusal. Chromium opened local documents in an offline context.",
+  "issue": 675,
+  "junit": {
+    "junit-documentation.xml": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 145
+    },
+    "junit-guide-browser.xml": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 2
+    },
+    "junit-operator.xml": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 2
+    }
+  },
+  "locales": {
+    "en": {
+      "browser_report_paths": [
+        "overview#input-1",
+        "received-report"
+      ],
+      "commands": [
+        {
+          "command": "uv sync --locked --no-editable --python 3.13",
+          "exit_status": 0,
+          "internet_socket_guard": null,
+          "seconds": 0.659,
+          "step": 1
+        },
+        {
+          "command": "uv run --no-sync python -c \"from pathlib import Path; Path('artifacts/session-handoff').mkdir(parents=True)\"",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.046,
+          "step": 2
+        },
+        {
+          "command": "uv run --no-sync 1337 response scan-saved artifacts/session-handoff/review docs/examples/session-handoff/01-form.json docs/examples/session-handoff/02-hidden-field.json docs/examples/session-handoff/03-unknown.json --json",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.489,
+          "step": 3
+        },
+        {
+          "command": "uv run --no-sync python -c \"from shutil import copytree; copytree('artifacts/session-handoff/review/workspace', 'artifacts/session-handoff/received')\"",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.038,
+          "step": 4
+        },
+        {
+          "command": "uv run --no-sync 1337 workspace open artifacts/session-handoff/received --json",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.46,
+          "step": 5
+        },
+        {
+          "command": "uv run --no-sync 1337 report export artifacts/session-handoff/received --format html --output artifacts/session-handoff/received.html --json",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.3,
+          "step": 6
+        },
+        {
+          "command": "uv run --no-sync python -c \"from hashlib import sha256; from pathlib import Path; root = Path('artifacts/session-handoff'); print(*(sha256((root / name).read_bytes()).hexdigest() for name in ('review/reports/model.html', 'received.html')), sep='\\n')\"",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.045,
+          "step": 7
+        },
+        {
+          "command": "uv run --no-sync python -c \"from pathlib import Path; from shutil import copytree; root = Path('artifacts/session-handoff'); damaged = copytree(root / 'received', root / 'damaged'); blob, = (damaged / 'evidence' / 'blobs' / 'sha256').glob('*'); blob.write_bytes(blob.read_bytes() + b' ')\"",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.041,
+          "step": 8
+        },
+        {
+          "command": "uv run --no-sync 1337 report export artifacts/session-handoff/damaged --format html --output artifacts/session-handoff/refused.html --json",
+          "exit_status": 4,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.258,
+          "step": 9
+        },
+        {
+          "command": "uv run --no-sync python -c \"from pathlib import Path; assert not Path('artifacts/session-handoff/refused.html').exists()\"",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.029,
+          "step": 10
+        }
+      ],
+      "guide_browser": {
+        "browser": "158.0.8127.0",
+        "entry": "/1337/guide/en/reports/",
+        "followed": "/1337/guide/en/saved-web/#offline-session-handoff",
+        "received_report_commands": true,
+        "refusal_instructions": true,
+        "rendered_command_blocks": 4,
+        "rendered_commands": 10,
+        "rendered_guide_sha256": "7aec684092ebf542c7f37a0338e71db7533a5dfec32ef3fdea6af778f141fe0d",
+        "rendered_reports_guide_sha256": "93b0f799f79fbe38f006a95bb00346f32aa3d629c182c2399ca29ab70b5ec6cb",
+        "scope": "Chromium offline context, local staged Jekyll assets only"
+      },
+      "html": "en/received.html",
+      "html_bytes": 37697,
+      "html_sha256": "424975cba59b5f321ebeed4a252e544d0b602fd1cb6490d516c1e69f67c01a6f",
+      "negative_control": {
+        "exit_status": 4,
+        "failure": "integrity",
+        "operation": "html export from a disposable copy with changed evidence bytes",
+        "output_published": false
+      },
+      "scan_completeness": "not-assessed",
+      "snapshot_sha256": "0c13d40fb92415ac451becb5b6e74c33dad0d6d792aa0bfd1ea211d8b4af1091",
+      "verified_acquisitions": 1
+    },
+    "ru": {
+      "browser_report_paths": [
+        "overview#input-1",
+        "received-report"
+      ],
+      "commands": [
+        {
+          "command": "uv sync --locked --no-editable --python 3.13",
+          "exit_status": 0,
+          "internet_socket_guard": null,
+          "seconds": 0.194,
+          "step": 1
+        },
+        {
+          "command": "uv run --no-sync python -c \"from pathlib import Path; Path('artifacts/session-handoff').mkdir(parents=True)\"",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.042,
+          "step": 2
+        },
+        {
+          "command": "uv run --no-sync 1337 response scan-saved artifacts/session-handoff/review docs/examples/session-handoff/01-form.json docs/examples/session-handoff/02-hidden-field.json docs/examples/session-handoff/03-unknown.json --json",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.668,
+          "step": 3
+        },
+        {
+          "command": "uv run --no-sync python -c \"from shutil import copytree; copytree('artifacts/session-handoff/review/workspace', 'artifacts/session-handoff/received')\"",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.038,
+          "step": 4
+        },
+        {
+          "command": "uv run --no-sync 1337 workspace open artifacts/session-handoff/received --json",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.492,
+          "step": 5
+        },
+        {
+          "command": "uv run --no-sync 1337 report export artifacts/session-handoff/received --format html --output artifacts/session-handoff/received.html --json",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.346,
+          "step": 6
+        },
+        {
+          "command": "uv run --no-sync python -c \"from hashlib import sha256; from pathlib import Path; root = Path('artifacts/session-handoff'); print(*(sha256((root / name).read_bytes()).hexdigest() for name in ('review/reports/model.html', 'received.html')), sep='\\n')\"",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.044,
+          "step": 7
+        },
+        {
+          "command": "uv run --no-sync python -c \"from pathlib import Path; from shutil import copytree; root = Path('artifacts/session-handoff'); damaged = copytree(root / 'received', root / 'damaged'); blob, = (damaged / 'evidence' / 'blobs' / 'sha256').glob('*'); blob.write_bytes(blob.read_bytes() + b' ')\"",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.036,
+          "step": 8
+        },
+        {
+          "command": "uv run --no-sync 1337 report export artifacts/session-handoff/damaged --format html --output artifacts/session-handoff/refused.html --json",
+          "exit_status": 4,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.305,
+          "step": 9
+        },
+        {
+          "command": "uv run --no-sync python -c \"from pathlib import Path; assert not Path('artifacts/session-handoff/refused.html').exists()\"",
+          "exit_status": 0,
+          "internet_socket_guard": "terminate on IPv4 or IPv6 socket",
+          "seconds": 0.032,
+          "step": 10
+        }
+      ],
+      "guide_browser": {
+        "browser": "158.0.8127.0",
+        "entry": "/1337/guide/ru/reports/",
+        "followed": "/1337/guide/ru/saved-web/#offline-session-handoff",
+        "received_report_commands": true,
+        "refusal_instructions": true,
+        "rendered_command_blocks": 4,
+        "rendered_commands": 10,
+        "rendered_guide_sha256": "9b0ab19f31f19d211107bbb7075ceb9315786a4d43d539883f04e3bfd44641fb",
+        "rendered_reports_guide_sha256": "7174800ebe0796edea2e8f790d5189a2882860395fba5b40962cbc7d37318824",
+        "scope": "Chromium offline context, local staged Jekyll assets only"
+      },
+      "html": "ru/received.html",
+      "html_bytes": 37697,
+      "html_sha256": "5c20d2d42444b25b74eef3c08b1c41a53f503fe21cb67dee0ba85a692504190c",
+      "negative_control": {
+        "exit_status": 4,
+        "failure": "integrity",
+        "operation": "html export from a disposable copy with changed evidence bytes",
+        "output_published": false
+      },
+      "scan_completeness": "not-assessed",
+      "snapshot_sha256": "b5606b4ccea4cbb633a64e3ebb6aa4d87a5ac708cc7e2a8b7b676e37b6db9584",
+      "verified_acquisitions": 1
+    }
+  },
+  "recorded_at_utc": "2026-12-06T10:12:41.148835+00:00",
+  "repository": "Fuzzy-Technologies/1337",
+  "schema_version": 1
+}

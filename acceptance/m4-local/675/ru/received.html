@@ -1,0 +1,211 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">
+<title>1337 Evidence report</title><style>
+:root {color-scheme:dark;
+--report-bg:#07090d;--report-panel:#0b1117;--report-panel-strong:#101820;
+--report-text:#b9dce8;--report-text-strong:#edf7fa;--report-muted:#7f9da8;
+--report-cyan:#55e7ff;--report-pink:#ff5bd8;--report-green:#5dff8d;
+--report-border:#00eaff4d;
+--ufs-min:#a99aff;--ufs-low:#4dd8d0;--ufs-med:#ffd166;--ufs-high:#ff8c9d;--ufs-max:#8cdb91;
+}
+.report-brand {
+  display:inline-block;padding:.3rem .65rem;border:1px solid var(--report-border);
+  border-radius:.5rem;background:var(--report-panel-strong);color:var(--report-cyan);
+  box-shadow:0 0 .85rem color-mix(in srgb,var(--report-cyan) 14%,transparent);
+  font:700 .875rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  text-decoration:none;
+}
+.report-brand:hover,.report-brand:focus-visible {
+  border-color:var(--report-pink);color:var(--report-pink);text-decoration:underline;
+  text-underline-offset:.2em;
+}
+.report-brand:focus-visible {outline:2px solid var(--report-cyan);outline-offset:2px}
+.report-theme {display:none}
+.report-toolbar {display:flex;justify-content:flex-end}
+@supports selector(html:has(*)) {
+  @media screen {
+    html:has(.report-theme input:checked) {color-scheme:light;
+--report-bg:#f4f8fa;--report-panel:#fff;--report-panel-strong:#e9f2f6;
+--report-text:#18323d;--report-text-strong:#102a34;--report-muted:#4d6570;
+--report-cyan:#006674;--report-pink:#9b227a;--report-green:#136835;
+--report-border:#a1bbc5;
+--ufs-min:#6553ae;--ufs-low:#08736e;--ufs-med:#795300;--ufs-high:#a03550;--ufs-max:#2e6d34;
+}
+  }
+  .report-theme {
+    position:relative;display:inline-grid;place-items:center;flex:none;
+    width:2rem;height:2rem;box-sizing:border-box;border:1px solid var(--report-border);
+    border-radius:.375rem;background:var(--report-panel);color:var(--report-cyan);
+    font:1.125rem/1 system-ui,sans-serif;
+  }
+  .report-theme:hover {background:var(--report-panel-strong)}
+  .report-theme:focus-within {outline:2px solid var(--report-cyan);outline-offset:2px}
+  .report-theme input {
+    position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;
+  }
+  .report-theme .theme-sun,.report-theme input:checked ~ .theme-moon {display:none}
+  .report-theme input:checked ~ .theme-sun {display:inline}
+}
+@media print {
+  :root {color-scheme:light;
+--report-bg:#f4f8fa;--report-panel:#fff;--report-panel-strong:#e9f2f6;
+--report-text:#18323d;--report-text-strong:#102a34;--report-muted:#4d6570;
+--report-cyan:#006674;--report-pink:#9b227a;--report-green:#136835;
+--report-border:#a1bbc5;
+--ufs-min:#6553ae;--ufs-low:#08736e;--ufs-med:#795300;--ufs-high:#a03550;--ufs-max:#2e6d34;
+--report-bg:#fff}
+  .report-brand {box-shadow:none}
+  .report-theme {display:none}
+}
+
+* {box-sizing:border-box} body {margin:0;background:var(--report-bg);color:var(--report-text);
+font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main {max-width:1180px;margin:auto;padding:2rem 1rem} h1,h2,h3 {color:var(--report-cyan)}
+a {color:var(--report-pink);overflow-wrap:anywhere} .brand {color:var(--report-green)}
+.muted {color:var(--report-muted)} nav {display:flex;gap:1rem;flex-wrap:wrap}
+.cards {display:flex;flex-wrap:wrap;gap:1rem}.card,details {background:var(--report-panel);
+border:1px solid var(--report-border);border-radius:8px;padding:1rem;margin:1rem 0}
+.card {flex:1;min-width:160px} .count {font-size:2rem;color:var(--report-green)}
+.finding {background:var(--report-panel);border:1px solid var(--report-border);border-left:4px
+solid var(--level-color,var(--report-muted));border-radius:8px;padding:1.2rem;margin:1rem 0}
+.finding > h4 {margin-top:0;color:var(--report-cyan)}
+.finding h5,.finding h6 {font-size:1em}
+.badge {display:inline-block;padding:.1rem .5rem;border:1px solid var(--report-border);
+border-radius:4px;font-size:.85rem}
+.notice {border-left:3px solid var(--report-cyan);padding-left:1rem}
+[data-ufs-level="Min"],[data-report-severity="informational"] {--level-color:var(--ufs-min)}
+[data-ufs-level="Low"],[data-report-severity="low"] {--level-color:var(--ufs-low)}
+[data-ufs-level="Med"],[data-report-severity="medium"] {--level-color:var(--ufs-med)}
+[data-ufs-level="High"],[data-report-severity="high"] {--level-color:var(--ufs-high)}
+[data-ufs-level="Max"],[data-report-severity="critical"] {--level-color:var(--ufs-max)}
+.severity {color:var(--level-color,var(--report-muted))}
+.meter {display:flex;gap:.25rem;align-items:end;min-height:3rem;margin:1rem 0}
+.meter div {flex:1;text-align:center;background:var(--report-panel-strong);padding:.4rem;
+font-size:.85rem}
+.meter strong {display:block;font-size:1.3rem}
+.meter meter {display:block;width:100%;accent-color:var(--level-color)}
+.meter meter::-webkit-meter-optimum-value {background:var(--level-color)}
+.meter meter::-moz-meter-bar {background:var(--level-color)}
+code,pre {font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+caption {text-align:left;color:var(--report-muted);margin:.5rem 0}
+@media(max-width:600px) {main {padding:1rem .7rem}th,td {padding:.4rem}
+.cards {gap:.4rem}.card {padding:.7rem}.meter {flex-wrap:wrap}.meter div {min-width:70px}}
+summary {cursor:pointer;color:var(--report-green)} code,pre {overflow-wrap:anywhere}
+.findings-severity-index > summary h3 {display:inline;font-size:1em}
+pre {white-space:pre-wrap;background:var(--report-panel-strong);padding:1rem;border-radius:6px}
+.table {overflow:auto} table {border-collapse:collapse;width:100%}
+th,td {text-align:left;vertical-align:top;padding:.65rem;
+border-bottom:1px solid var(--report-border)}
+thead th {color:var(--report-cyan)} th[scope="row"] {font-weight:inherit}
+a:focus-visible,summary:focus-visible,.table:focus-visible {outline:2px solid var(--report-cyan)}
+.evidence-totals {display:grid;grid-template-columns:fit-content(80%) max-content;gap:0 1rem}
+.evidence-totals dd {margin:0;font-weight:600}
+@media screen {#evidence tbody tr:target > * {background:var(--report-panel-strong)}
+#evidence tbody tr:target > th[scope="row"] {outline:2px solid var(--report-cyan);
+outline-offset:-2px}}
+.asset-findings-filter[hidden],.asset-findings-selection[hidden] {display:none}
+@media screen {
+@supports selector(#model:has(> #assets-with-findings:target) [data-asset-findings]:not([data-asset-findings="present"]))
+    and selector(#model:has(> #assets-without-findings:target) [data-asset-findings]:not([data-asset-findings="none"])) {
+.asset-findings-filter[hidden] {display:flex}
+.asset-findings-selection[hidden]:target {display:block}
+#model:has(> #assets-with-findings:target) [data-asset-findings]:not([data-asset-findings="present"]) {display:none}
+#model:has(> #assets-without-findings:target) [data-asset-findings]:not([data-asset-findings="none"]) {display:none}
+}
+}
+.finding-severity-filter[hidden] {display:none}
+.finding-severity-selection[hidden] {display:none}
+@media screen {
+@supports selector(#findings-severity-unknown:target ~ [data-finding-severities]:not([data-finding-severities~="unknown"])) {
+.finding-severity-filter[hidden] {display:flex}
+.finding-severity-selection[hidden]:target {display:block}
+#findings-severity-unknown:target ~ [data-finding-severities]:not([data-finding-severities~="unknown"]) {display:none}
+#findings-severity-informational:target ~ [data-finding-severities]:not([data-finding-severities~="informational"]) {display:none}
+#findings-severity-low:target ~ [data-finding-severities]:not([data-finding-severities~="low"]) {display:none}
+#findings-severity-medium:target ~ [data-finding-severities]:not([data-finding-severities~="medium"]) {display:none}
+#findings-severity-high:target ~ [data-finding-severities]:not([data-finding-severities~="high"]) {display:none}
+#findings-severity-critical:target ~ [data-finding-severities]:not([data-finding-severities~="critical"]) {display:none}
+}
+}
+</style></head><body><main>
+<div class="report-toolbar"><label class="report-theme"><input type="checkbox" aria-label="Light theme" autocomplete="off"><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="theme-sun" aria-hidden="true">&#9728;&#65038;</span></label></div>
+<p class="brand"><a class="report-brand" href="https://fuzzy-technologies.com/">Fuzzy Technologies</a> · Security Workbench</p><h1>Security assessment report</h1>
+<p>Workspace: saved-web-scan · saved revision 1</p>
+<nav aria-label="Report sections"><a href="#executive">Overview</a><a href="#operations">Recorded operations</a><a href="#model">Assets</a><a href="#findings">Findings</a><a href="#evidence">Evidence</a><a href="#relations">Relationships</a></nav>
+<section id="executive"><h2>Result at a glance</h2><div class="cards">
+<div class="card"><span class="count">0</span><p>Hosts</p></div>
+<div class="card"><span class="count">0</span><p>Services</p></div>
+<div class="card"><span class="count">0</span><p>Web addresses</p></div>
+<div class="card"><span class="count">1</span><p>Open or confirmed findings</p></div>
+<div class="card"><span class="count">0</span><p>Execution records that did not succeed</p></div>
+</div>
+<p class="notice">Open or confirmed findings need attention. Read each finding's evidence and disposition, confirm its relevance to the subject, and follow the retained remediation advice before repeating the check.</p>
+<p>Scan completeness was not assessed. Counts describe this retained snapshot.</p>
+<details><summary>Snapshot identity and technical summary</summary><p>Canonical snapshot: <code>b5606b4ccea4cbb633a64e3ebb6aa4d87a5ac708cc7e2a8b7b676e37b6db9584</code></p><pre>{&quot;active_findings&quot;:1,&quot;failed_execution_records&quot;:0,&quot;finding_severities&quot;:{&quot;critical&quot;:0,&quot;high&quot;:0,&quot;informational&quot;:1,&quot;low&quot;:0,&quot;medium&quot;:0,&quot;unknown&quot;:0},&quot;finding_statuses&quot;:{&quot;confirmed&quot;:0,&quot;dismissed&quot;:0,&quot;open&quot;:1,&quot;resolved&quot;:0},&quot;findings&quot;:1,&quot;objects&quot;:4,&quot;observations&quot;:7,&quot;relations&quot;:0}</pre></details></section>
+<section id="operations"><h2 id="operations-table-heading">What is recorded</h2>
+<p>No execution outcomes were retained. This snapshot cannot establish which checks ran or whether any operation completed.</p>
+<p>What was not checked: this report has no complete inventory of attempted or omitted checks. Scan completeness was not assessed. Historical results do not establish the present state of a target.</p></section>
+<section id="model"><h2>Retained assets and addresses</h2>
+<p>These are saved model objects. A listed address or service is not itself a vulnerability, and its presence does not establish current reachability.</p>
+<nav aria-label="Asset types">
+<a href="#model-other-objects-heading">Other retained objects (3)</a>
+</nav>
+<nav class="asset-findings-filter" aria-labelledby="asset-findings-filter-label" hidden="hidden"><span id="asset-findings-filter-label">Filter assets</span>
+<a href="#model">All (3)</a>
+<a href="#assets-with-findings">With findings (1)</a>
+<a href="#assets-without-findings">Without findings (2)</a>
+</nav>
+<p class="asset-findings-selection" id="assets-with-findings" tabindex="-1" hidden="hidden">Showing 1 of 3 objects with retained findings. Group counts describe the full snapshot.</p>
+<p class="asset-findings-selection" id="assets-without-findings" tabindex="-1" hidden="hidden">Showing 2 of 3 objects without retained findings for manual review. Security and check coverage remain unassessed. Group counts describe the full snapshot.</p>
+<h3 id="model-host-table-heading" tabindex="-1" data-asset-findings="empty">Hosts (0)</h3>
+<p data-asset-findings="empty">No objects of this kind were retained.</p>
+<h3 id="model-port-table-heading" tabindex="-1" data-asset-findings="empty">Ports (0)</h3>
+<p data-asset-findings="empty">No objects of this kind were retained.</p>
+<h3 id="model-service-table-heading" tabindex="-1" data-asset-findings="empty">Services (0)</h3>
+<p data-asset-findings="empty">No objects of this kind were retained.</p>
+<h3 id="model-endpoint-table-heading" tabindex="-1" data-asset-findings="empty">Web addresses (0)</h3>
+<p data-asset-findings="empty">No objects of this kind were retained.</p>
+<h3 id="model-other-objects-heading" tabindex="-1">Other retained objects (3)</h3>
+<div data-asset-findings="none"><details id="object-142a704670e873676423028ad8c22111198bdec94df96e81ba0e848eeda48fb3"><summary>Asset: saved-web-input:2:session-form:28caf360aa67c6bfbd019d80890de66c37017f151385103988fa35dd6c82bbd8</summary><pre>{&quot;attributes&quot;:{&quot;asset_type&quot;:&quot;saved-web-input&quot;,&quot;input_sha256&quot;:&quot;28caf360aa67c6bfbd019d80890de66c37017f151385103988fa35dd6c82bbd8&quot;,&quot;observations&quot;:{},&quot;position&quot;:2,&quot;profile&quot;:&quot;session-form&quot;,&quot;source_kind&quot;:&quot;operator-supplied&quot;,&quot;status&quot;:&quot;assessed&quot;},&quot;identity&quot;:{&quot;key&quot;:&quot;saved-web-input:2:session-form:28caf360aa67c6bfbd019d80890de66c37017f151385103988fa35dd6c82bbd8&quot;,&quot;kind&quot;:&quot;asset&quot;,&quot;workspace_id&quot;:&quot;saved-web-scan&quot;},&quot;provenance&quot;:[{&quot;evidence_references&quot;:[{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}],&quot;execution&quot;:null,&quot;observed_at&quot;:&quot;2026-12-06T10:10:29.502251+00:00&quot;,&quot;provider_version&quot;:&quot;1&quot;,&quot;run_reference&quot;:&quot;sha256:949bcdb9437bfcb0fa7fbfab70cd6e98e5b2ecd4ee88f845402bd64edea0c7c1&quot;,&quot;scope_reference&quot;:&quot;scope:saved-web-inputs&quot;,&quot;source_id&quot;:&quot;saved-web-scan&quot;,&quot;target_reference&quot;:&quot;object:142a704670e873676423028ad8c22111198bdec94df96e81ba0e848eeda48fb3&quot;}]}</pre></details></div>
+<div data-asset-findings="none"><details id="object-24e94e9490cdfb56418ad2f48fa91099814f8b2be5db9b393d4e95ae5aeb6648"><summary>Asset: saved-web-input:3:session-form:f46ebf0da72374a883c1c020408d298b40ce9d4c05f6b222ffd12006ee83f3e6</summary><pre>{&quot;attributes&quot;:{&quot;asset_type&quot;:&quot;saved-web-input&quot;,&quot;input_sha256&quot;:&quot;f46ebf0da72374a883c1c020408d298b40ce9d4c05f6b222ffd12006ee83f3e6&quot;,&quot;observations&quot;:{},&quot;position&quot;:3,&quot;profile&quot;:&quot;session-form&quot;,&quot;source_kind&quot;:&quot;operator-supplied&quot;,&quot;status&quot;:&quot;unknown&quot;},&quot;identity&quot;:{&quot;key&quot;:&quot;saved-web-input:3:session-form:f46ebf0da72374a883c1c020408d298b40ce9d4c05f6b222ffd12006ee83f3e6&quot;,&quot;kind&quot;:&quot;asset&quot;,&quot;workspace_id&quot;:&quot;saved-web-scan&quot;},&quot;provenance&quot;:[{&quot;evidence_references&quot;:[{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}],&quot;execution&quot;:null,&quot;observed_at&quot;:&quot;2026-12-06T10:10:29.502251+00:00&quot;,&quot;provider_version&quot;:&quot;1&quot;,&quot;run_reference&quot;:&quot;sha256:949bcdb9437bfcb0fa7fbfab70cd6e98e5b2ecd4ee88f845402bd64edea0c7c1&quot;,&quot;scope_reference&quot;:&quot;scope:saved-web-inputs&quot;,&quot;source_id&quot;:&quot;saved-web-scan&quot;,&quot;target_reference&quot;:&quot;object:24e94e9490cdfb56418ad2f48fa91099814f8b2be5db9b393d4e95ae5aeb6648&quot;}]}</pre></details></div>
+<div data-asset-findings="present"><details id="object-9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1"><summary>Asset: saved-web-input:1:session-form:d8cdb1e0abf4e1e3bc665447a00c2526fa652cfbac491de9a950fb0444cf58a1</summary><pre>{&quot;attributes&quot;:{&quot;asset_type&quot;:&quot;saved-web-input&quot;,&quot;input_sha256&quot;:&quot;d8cdb1e0abf4e1e3bc665447a00c2526fa652cfbac491de9a950fb0444cf58a1&quot;,&quot;observations&quot;:{&quot;no-recognized-hidden-token-field&quot;:1},&quot;position&quot;:1,&quot;profile&quot;:&quot;session-form&quot;,&quot;source_kind&quot;:&quot;operator-supplied&quot;,&quot;status&quot;:&quot;assessed&quot;},&quot;identity&quot;:{&quot;key&quot;:&quot;saved-web-input:1:session-form:d8cdb1e0abf4e1e3bc665447a00c2526fa652cfbac491de9a950fb0444cf58a1&quot;,&quot;kind&quot;:&quot;asset&quot;,&quot;workspace_id&quot;:&quot;saved-web-scan&quot;},&quot;provenance&quot;:[{&quot;evidence_references&quot;:[{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}],&quot;execution&quot;:null,&quot;observed_at&quot;:&quot;2026-12-06T10:10:29.502251+00:00&quot;,&quot;provider_version&quot;:&quot;1&quot;,&quot;run_reference&quot;:&quot;sha256:949bcdb9437bfcb0fa7fbfab70cd6e98e5b2ecd4ee88f845402bd64edea0c7c1&quot;,&quot;scope_reference&quot;:&quot;scope:saved-web-inputs&quot;,&quot;source_id&quot;:&quot;saved-web-scan&quot;,&quot;target_reference&quot;:&quot;object:9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1&quot;}]}</pre></details><p>Findings</p><ul><li><a href="#finding-33dd971ece8038e67a88820d59c11ea41061a8cbfc497e62f81a5017bf4c45b7">Operator-supplied session-form posture result reports no-recognized-hidden-token-field (count 1). · open · session-form</a></li></ul></div>
+</section>
+<section id="findings"><h2>Findings and next actions</h2>
+<details class="findings-severity-index"><summary><h3 id="findings-severity-table-heading">Findings by saved severity</h3></summary>
+<div class="table" role="region" tabindex="0" aria-labelledby="findings-severity-table-heading"><table aria-labelledby="findings-severity-table-heading"><thead><tr><th scope="col">Finding</th><th scope="col">Saved severity</th><th scope="col">Disposition</th><th scope="col">Subject</th></tr></thead><tbody>
+<tr><th scope="row"><a href="#finding-33dd971ece8038e67a88820d59c11ea41061a8cbfc497e62f81a5017bf4c45b7">Operator-supplied session-form posture result reports no-recognized-hidden-token-field (count 1).</a></th><td class="severity" data-report-severity="informational">Informational</td><td>Open</td><td><a href="#object-9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1">Asset: saved-web-input:1:session-form:d8cdb1e0abf4e1e3bc665447a00c2526fa652cfbac491de9a950fb0444cf58a1</a></td></tr>
+</tbody></table></div></details>
+<nav aria-label="Finding dispositions">
+<a href="#findings-open">Open (1)</a>
+</nav>
+<nav class="finding-severity-filter" aria-labelledby="finding-severity-filter-label" hidden="hidden"><span id="finding-severity-filter-label">Filter by saved severity</span>
+<a href="#findings">All (1)</a>
+<a href="#findings-severity-informational">Informational (1)</a>
+</nav>
+<p class="finding-severity-selection" id="findings-severity-informational" tabindex="-1" hidden="hidden">Showing Informational (1). Disposition counts include all retained findings.</p>
+<h3 id="findings-open" tabindex="-1" data-finding-severities="informational">Open (1)</h3>
+<article class="finding" id="finding-33dd971ece8038e67a88820d59c11ea41061a8cbfc497e62f81a5017bf4c45b7" tabindex="-1" data-report-severity="informational" data-finding-severities="informational"><span class="badge severity">INFORMATIONAL</span> <span class="badge">open</span><h4>Operator-supplied session-form posture result reports no-recognized-hidden-token-field (count 1).</h4>
+<p>Subject: <a href="#object-9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1">Asset: saved-web-input:1:session-form:d8cdb1e0abf4e1e3bc665447a00c2526fa652cfbac491de9a950fb0444cf58a1</a></p>
+<p>Check: native.saved-response.no-recognized-hidden-token-field · location: session-form</p>
+<p>Disposition: Retained interpretation awaiting an operator disposition. Reason: No reason recorded</p>
+<p>Attributed confidence: 0.0. This retained detector metadata is not a probability of compromise.</p>
+<h5>What to do next</h5><p>No remediation advice was retained. Review the evidence and determine an appropriate correction before repeating the check.</p>
+<p>No vulnerability-intelligence assertions were retained for this finding.</p>
+<h5>Evidence for this interpretation</h5><ul>
+<li><a href="#evidence-48d0018317a5efc9f4e9369a07fed7423d580fe4c492e2c031751ed435f700ea">Evidence 1: saved-web-result</a></li>
+</ul>
+<details id="object-33dd971ece8038e67a88820d59c11ea41061a8cbfc497e62f81a5017bf4c45b7"><summary>Technical finding record and observation history</summary><pre>{&quot;attributes&quot;:{&quot;check_id&quot;:&quot;native.saved-response.no-recognized-hidden-token-field&quot;,&quot;confidence&quot;:0.0,&quot;fingerprint&quot;:&quot;c74f6ae6c5e1324c00525cafd2e5af9f4be7bd90736b0b757a00ef32ca41ca74&quot;,&quot;location_key&quot;:&quot;session-form&quot;,&quot;remediation&quot;:{&quot;references&quot;:[],&quot;steps&quot;:[],&quot;summary&quot;:null},&quot;schema_version&quot;:1,&quot;severity&quot;:&quot;informational&quot;,&quot;status&quot;:&quot;open&quot;,&quot;status_reason&quot;:null,&quot;subject_reference&quot;:&quot;object:9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1&quot;,&quot;summary&quot;:&quot;Operator-supplied session-form posture result reports no-recognized-hidden-token-field (count 1).&quot;},&quot;identity&quot;:{&quot;key&quot;:&quot;c74f6ae6c5e1324c00525cafd2e5af9f4be7bd90736b0b757a00ef32ca41ca74&quot;,&quot;kind&quot;:&quot;finding&quot;,&quot;workspace_id&quot;:&quot;saved-web-scan&quot;},&quot;provenance&quot;:[{&quot;evidence_references&quot;:[{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}],&quot;execution&quot;:null,&quot;observed_at&quot;:&quot;2026-12-06T10:10:29.502251+00:00&quot;,&quot;provider_version&quot;:&quot;1&quot;,&quot;run_reference&quot;:&quot;sha256:949bcdb9437bfcb0fa7fbfab70cd6e98e5b2ecd4ee88f845402bd64edea0c7c1&quot;,&quot;scope_reference&quot;:&quot;scope:saved-web-inputs&quot;,&quot;source_id&quot;:&quot;saved-web-scan&quot;,&quot;target_reference&quot;:&quot;object:9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1&quot;}]}</pre><pre>[{&quot;attributes&quot;:{&quot;check_id&quot;:&quot;native.saved-response.no-recognized-hidden-token-field&quot;,&quot;confidence&quot;:0.0,&quot;fingerprint&quot;:&quot;c74f6ae6c5e1324c00525cafd2e5af9f4be7bd90736b0b757a00ef32ca41ca74&quot;,&quot;location_key&quot;:&quot;session-form&quot;,&quot;remediation&quot;:{&quot;references&quot;:[],&quot;steps&quot;:[],&quot;summary&quot;:null},&quot;schema_version&quot;:1,&quot;severity&quot;:&quot;informational&quot;,&quot;status&quot;:&quot;open&quot;,&quot;status_reason&quot;:null,&quot;subject_reference&quot;:&quot;object:9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1&quot;,&quot;summary&quot;:&quot;Operator-supplied session-form posture result reports no-recognized-hidden-token-field (count 1).&quot;},&quot;kind&quot;:&quot;object-update&quot;,&quot;provenance&quot;:{&quot;evidence_references&quot;:[{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}],&quot;execution&quot;:null,&quot;observed_at&quot;:&quot;2026-12-06T10:10:29.502251+00:00&quot;,&quot;provider_version&quot;:&quot;1&quot;,&quot;run_reference&quot;:&quot;sha256:949bcdb9437bfcb0fa7fbfab70cd6e98e5b2ecd4ee88f845402bd64edea0c7c1&quot;,&quot;scope_reference&quot;:&quot;scope:saved-web-inputs&quot;,&quot;source_id&quot;:&quot;saved-web-scan&quot;,&quot;target_reference&quot;:&quot;object:9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1&quot;},&quot;subject_reference&quot;:&quot;object:33dd971ece8038e67a88820d59c11ea41061a8cbfc497e62f81a5017bf4c45b7&quot;}]</pre></details></article>
+</section><section id="evidence"><h2 id="evidence-table-heading">Evidence and byte integrity</h2>
+<dl class="evidence-totals"><dt>Unique references</dt><dd>1</dd><dt>Byte-verified references</dt><dd>1</dd><dt>Unchecked references</dt><dd>0</dd></dl>
+<p>Follow a finding's evidence link to its retained reference.</p>
+<p>Byte verification compares saved artifacts with their recorded sizes and SHA-256 digests. Verified status applies to the bytes read at verification time. A new verification checks the current files. Publisher identity, provenance, execution success and scan completeness require separate assessment. Raw artifact bytes remain separate from the report.</p>
+<div class="table" role="region" tabindex="0" aria-labelledby="evidence-table-heading"><table aria-labelledby="evidence-table-heading"><thead><tr><th scope="col">Evidence</th><th scope="col">Role</th><th scope="col">Size</th><th scope="col">Integrity</th><th scope="col">Technical reference</th><th scope="col">Linked findings</th></tr></thead><tbody>
+<tr id="evidence-48d0018317a5efc9f4e9369a07fed7423d580fe4c492e2c031751ed435f700ea" tabindex="-1"><th scope="row">Evidence 1</th><td>saved-web-result</td><td>667 bytes</td><td>Bytes verified</td><td><details><summary>Digest and metadata</summary><pre>{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}</pre></details></td><td><details><summary>View findings (1)</summary><ul><li><a href="#finding-33dd971ece8038e67a88820d59c11ea41061a8cbfc497e62f81a5017bf4c45b7">Operator-supplied session-form posture result reports no-recognized-hidden-token-field (count 1). · open · session-form</a></li></ul></details></td></tr>
+</tbody></table></div></section><section id="relations"><h2 id="relationships-table-heading">Stored relationships</h2>
+<p>Only stored relations appear here. No reachability or attack paths are inferred.</p>
+<div class="table" role="region" tabindex="0" aria-labelledby="relationships-table-heading"><table aria-labelledby="relationships-table-heading"><thead><tr><th>From</th><th>Relationship</th><th>To</th><th>Attribution</th></tr></thead><tbody>
+</tbody></table></div></section>
+<details><summary>Canonical observation history</summary><pre>[{&quot;attributes&quot;:{&quot;asset_type&quot;:&quot;saved-web-input&quot;,&quot;input_sha256&quot;:&quot;d8cdb1e0abf4e1e3bc665447a00c2526fa652cfbac491de9a950fb0444cf58a1&quot;,&quot;observations&quot;:{&quot;no-recognized-hidden-token-field&quot;:1},&quot;position&quot;:1,&quot;profile&quot;:&quot;session-form&quot;,&quot;source_kind&quot;:&quot;operator-supplied&quot;,&quot;status&quot;:&quot;assessed&quot;},&quot;kind&quot;:&quot;saved-web-source&quot;,&quot;provenance&quot;:{&quot;evidence_references&quot;:[{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}],&quot;execution&quot;:null,&quot;observed_at&quot;:&quot;2026-12-06T10:10:29.502251+00:00&quot;,&quot;provider_version&quot;:&quot;1&quot;,&quot;run_reference&quot;:&quot;sha256:949bcdb9437bfcb0fa7fbfab70cd6e98e5b2ecd4ee88f845402bd64edea0c7c1&quot;,&quot;scope_reference&quot;:&quot;scope:saved-web-inputs&quot;,&quot;source_id&quot;:&quot;saved-web-scan&quot;,&quot;target_reference&quot;:&quot;object:9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1&quot;},&quot;subject_reference&quot;:&quot;object:9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1&quot;},{&quot;attributes&quot;:{&quot;asset_type&quot;:&quot;saved-web-input&quot;,&quot;input_sha256&quot;:&quot;28caf360aa67c6bfbd019d80890de66c37017f151385103988fa35dd6c82bbd8&quot;,&quot;observations&quot;:{},&quot;position&quot;:2,&quot;profile&quot;:&quot;session-form&quot;,&quot;source_kind&quot;:&quot;operator-supplied&quot;,&quot;status&quot;:&quot;assessed&quot;},&quot;kind&quot;:&quot;saved-web-source&quot;,&quot;provenance&quot;:{&quot;evidence_references&quot;:[{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}],&quot;execution&quot;:null,&quot;observed_at&quot;:&quot;2026-12-06T10:10:29.502251+00:00&quot;,&quot;provider_version&quot;:&quot;1&quot;,&quot;run_reference&quot;:&quot;sha256:949bcdb9437bfcb0fa7fbfab70cd6e98e5b2ecd4ee88f845402bd64edea0c7c1&quot;,&quot;scope_reference&quot;:&quot;scope:saved-web-inputs&quot;,&quot;source_id&quot;:&quot;saved-web-scan&quot;,&quot;target_reference&quot;:&quot;object:142a704670e873676423028ad8c22111198bdec94df96e81ba0e848eeda48fb3&quot;},&quot;subject_reference&quot;:&quot;object:142a704670e873676423028ad8c22111198bdec94df96e81ba0e848eeda48fb3&quot;},{&quot;attributes&quot;:{&quot;check_id&quot;:&quot;native.saved-response.no-recognized-hidden-token-field&quot;,&quot;confidence&quot;:0.0,&quot;fingerprint&quot;:&quot;c74f6ae6c5e1324c00525cafd2e5af9f4be7bd90736b0b757a00ef32ca41ca74&quot;,&quot;location_key&quot;:&quot;session-form&quot;,&quot;remediation&quot;:{&quot;references&quot;:[],&quot;steps&quot;:[],&quot;summary&quot;:null},&quot;schema_version&quot;:1,&quot;severity&quot;:&quot;informational&quot;,&quot;status&quot;:&quot;open&quot;,&quot;status_reason&quot;:null,&quot;subject_reference&quot;:&quot;object:9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1&quot;,&quot;summary&quot;:&quot;Operator-supplied session-form posture result reports no-recognized-hidden-token-field (count 1).&quot;},&quot;kind&quot;:&quot;object-update&quot;,&quot;provenance&quot;:{&quot;evidence_references&quot;:[{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}],&quot;execution&quot;:null,&quot;observed_at&quot;:&quot;2026-12-06T10:10:29.502251+00:00&quot;,&quot;provider_version&quot;:&quot;1&quot;,&quot;run_reference&quot;:&quot;sha256:949bcdb9437bfcb0fa7fbfab70cd6e98e5b2ecd4ee88f845402bd64edea0c7c1&quot;,&quot;scope_reference&quot;:&quot;scope:saved-web-inputs&quot;,&quot;source_id&quot;:&quot;saved-web-scan&quot;,&quot;target_reference&quot;:&quot;object:9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1&quot;},&quot;subject_reference&quot;:&quot;object:33dd971ece8038e67a88820d59c11ea41061a8cbfc497e62f81a5017bf4c45b7&quot;},{&quot;attributes&quot;:{&quot;asset_type&quot;:&quot;saved-web-input&quot;,&quot;input_sha256&quot;:&quot;d8cdb1e0abf4e1e3bc665447a00c2526fa652cfbac491de9a950fb0444cf58a1&quot;,&quot;observations&quot;:{&quot;no-recognized-hidden-token-field&quot;:1},&quot;position&quot;:1,&quot;profile&quot;:&quot;session-form&quot;,&quot;source_kind&quot;:&quot;operator-supplied&quot;,&quot;status&quot;:&quot;assessed&quot;},&quot;kind&quot;:&quot;object-update&quot;,&quot;provenance&quot;:{&quot;evidence_references&quot;:[{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}],&quot;execution&quot;:null,&quot;observed_at&quot;:&quot;2026-12-06T10:10:29.502251+00:00&quot;,&quot;provider_version&quot;:&quot;1&quot;,&quot;run_reference&quot;:&quot;sha256:949bcdb9437bfcb0fa7fbfab70cd6e98e5b2ecd4ee88f845402bd64edea0c7c1&quot;,&quot;scope_reference&quot;:&quot;scope:saved-web-inputs&quot;,&quot;source_id&quot;:&quot;saved-web-scan&quot;,&quot;target_reference&quot;:&quot;object:9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1&quot;},&quot;subject_reference&quot;:&quot;object:9b378df1f8274f534bbdb93c3f09551c8bde4d0f116bffd9c5972c398c7c40a1&quot;},{&quot;attributes&quot;:{&quot;asset_type&quot;:&quot;saved-web-input&quot;,&quot;input_sha256&quot;:&quot;28caf360aa67c6bfbd019d80890de66c37017f151385103988fa35dd6c82bbd8&quot;,&quot;observations&quot;:{},&quot;position&quot;:2,&quot;profile&quot;:&quot;session-form&quot;,&quot;source_kind&quot;:&quot;operator-supplied&quot;,&quot;status&quot;:&quot;assessed&quot;},&quot;kind&quot;:&quot;object-update&quot;,&quot;provenance&quot;:{&quot;evidence_references&quot;:[{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}],&quot;execution&quot;:null,&quot;observed_at&quot;:&quot;2026-12-06T10:10:29.502251+00:00&quot;,&quot;provider_version&quot;:&quot;1&quot;,&quot;run_reference&quot;:&quot;sha256:949bcdb9437bfcb0fa7fbfab70cd6e98e5b2ecd4ee88f845402bd64edea0c7c1&quot;,&quot;scope_reference&quot;:&quot;scope:saved-web-inputs&quot;,&quot;source_id&quot;:&quot;saved-web-scan&quot;,&quot;target_reference&quot;:&quot;object:142a704670e873676423028ad8c22111198bdec94df96e81ba0e848eeda48fb3&quot;},&quot;subject_reference&quot;:&quot;object:142a704670e873676423028ad8c22111198bdec94df96e81ba0e848eeda48fb3&quot;},{&quot;attributes&quot;:{&quot;asset_type&quot;:&quot;saved-web-input&quot;,&quot;input_sha256&quot;:&quot;f46ebf0da72374a883c1c020408d298b40ce9d4c05f6b222ffd12006ee83f3e6&quot;,&quot;observations&quot;:{},&quot;position&quot;:3,&quot;profile&quot;:&quot;session-form&quot;,&quot;source_kind&quot;:&quot;operator-supplied&quot;,&quot;status&quot;:&quot;unknown&quot;},&quot;kind&quot;:&quot;object-update&quot;,&quot;provenance&quot;:{&quot;evidence_references&quot;:[{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}],&quot;execution&quot;:null,&quot;observed_at&quot;:&quot;2026-12-06T10:10:29.502251+00:00&quot;,&quot;provider_version&quot;:&quot;1&quot;,&quot;run_reference&quot;:&quot;sha256:949bcdb9437bfcb0fa7fbfab70cd6e98e5b2ecd4ee88f845402bd64edea0c7c1&quot;,&quot;scope_reference&quot;:&quot;scope:saved-web-inputs&quot;,&quot;source_id&quot;:&quot;saved-web-scan&quot;,&quot;target_reference&quot;:&quot;object:24e94e9490cdfb56418ad2f48fa91099814f8b2be5db9b393d4e95ae5aeb6648&quot;},&quot;subject_reference&quot;:&quot;object:24e94e9490cdfb56418ad2f48fa91099814f8b2be5db9b393d4e95ae5aeb6648&quot;},{&quot;attributes&quot;:{&quot;asset_type&quot;:&quot;saved-web-input&quot;,&quot;input_sha256&quot;:&quot;f46ebf0da72374a883c1c020408d298b40ce9d4c05f6b222ffd12006ee83f3e6&quot;,&quot;observations&quot;:{},&quot;position&quot;:3,&quot;profile&quot;:&quot;session-form&quot;,&quot;source_kind&quot;:&quot;operator-supplied&quot;,&quot;status&quot;:&quot;unknown&quot;},&quot;kind&quot;:&quot;saved-web-source&quot;,&quot;provenance&quot;:{&quot;evidence_references&quot;:[{&quot;locator&quot;:&quot;blobs/sha256/7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;media_type&quot;:&quot;application/json&quot;,&quot;role&quot;:&quot;saved-web-result&quot;,&quot;sha256&quot;:&quot;7b56a4d163679f271fec2659670ded006f3bc735bb29ae83d19b631c1558bdb8&quot;,&quot;size_bytes&quot;:667}],&quot;execution&quot;:null,&quot;observed_at&quot;:&quot;2026-12-06T10:10:29.502251+00:00&quot;,&quot;provider_version&quot;:&quot;1&quot;,&quot;run_reference&quot;:&quot;sha256:949bcdb9437bfcb0fa7fbfab70cd6e98e5b2ecd4ee88f845402bd64edea0c7c1&quot;,&quot;scope_reference&quot;:&quot;scope:saved-web-inputs&quot;,&quot;source_id&quot;:&quot;saved-web-scan&quot;,&quot;target_reference&quot;:&quot;object:24e94e9490cdfb56418ad2f48fa91099814f8b2be5db9b393d4e95ae5aeb6648&quot;},&quot;subject_reference&quot;:&quot;object:24e94e9490cdfb56418ad2f48fa91099814f8b2be5db9b393d4e95ae5aeb6648&quot;}]</pre></details>
+</main></body></html>

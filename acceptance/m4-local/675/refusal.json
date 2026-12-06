@@ -1,0 +1,15 @@
+{
+  "checked_model_evidence_references": null,
+  "command": "report.export",
+  "failure": "integrity",
+  "format": "html",
+  "model_revision": null,
+  "output_published": false,
+  "report_sha256": null,
+  "scan_completeness": "not-assessed",
+  "schema_version": 1,
+  "size_bytes": null,
+  "snapshot_sha256": null,
+  "status": "failed",
+  "verified_retained_acquisitions": null
+}
