@@ -48,6 +48,11 @@ Kubernetes требует `--cluster` для ASSET с типом `kubernetes-clu
 раздельные подтверждения. Повторный запуск и перенос рабочего пространства
 проверяют зарегистрированные оригиналы и сохраняют результат разбора.
 
+Локальный тест запускает установленную CLI с временными Kubernetes API Server и
+etcd. В журнале API фиксируются чтения по именам для 11 типов объектов, страницы
+Pod с ограничением размера и число реплик Deployment со сверкой UID. В этой
+конфигурации kubelet отсутствует, поэтому у созданных Pod фаза Pending.
+
 [Руководство по импорту и локальным наблюдениям](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/RUNTIME_IMPORT.md#observe-a-local-kubernetes-resource)
 
 ::: fuzzy1337.runtime_commands

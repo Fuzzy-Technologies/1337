@@ -103,14 +103,18 @@ and outcomes. Shell local/native history and replay retain only the protected
 runtime namespace. Existing image facts and operator triage survive refresh;
 missing facts and unassessed reachability remain UNKNOWN. Import connects to no
 daemon or cluster API, creates no HOST/cluster by default and grants no native execution,
-physical access, exploitability or network authority. Live/physical runtime
-acceptance and broader workload profiles remain separate work.
+physical access, exploitability or network authority.
 Kubernetes resource/container declarations, nominal RBAC and configured
 Ingress/Service/selector/NetworkPolicy associations describe the explicit export.
 Effective permissions, aggregation, CNI enforcement and CRI image digest domains
 remain unknown. Unsupported kinds and incomplete exports fail normalization;
 legitimately acquired unredacted original bytes can remain with confirmed custody
-and no saved graph. Tasks #151/#152 remain partial for live/effective/physical acceptance.
+and no saved graph.
+
+The local acceptance runs the installed CLI against a disposable Kubernetes API
+server and etcd. Its audit captures named reads across 11 kinds, bounded Pod
+pages and a source-bound Deployment scale read. This control plane has no
+kubelet. It reports the synthetic Pods as Pending.
 
 See [Owned runtime import](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/RUNTIME_IMPORT.md)
 and [ADR 0078](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0078-owned-offline-runtime-import.md).

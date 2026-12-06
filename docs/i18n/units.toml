@@ -7876,7 +7876,7 @@ state = "missing"
 id = "page:api.fuzzy1337.runtime-commands"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.runtime_commands.md"
-sourceHash = "sha256:78f5fca71e621701a6ecf75f03fafe7ab0204e0858767aabea4cc4b3b758de52"
+sourceHash = "sha256:4cf9bd375f4cc6df7ecec4e97f35c494e56f33ce4fc484d832e36674bb3f41b3"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"
