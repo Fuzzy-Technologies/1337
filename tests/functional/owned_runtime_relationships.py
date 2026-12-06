@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sysconfig
+import tempfile
 from pathlib import Path
 
 import fuzzy1337
@@ -23,6 +24,7 @@ from fuzzy1337.scope import (
     TargetKind,
 )
 from tests.e2e.test_runtime_cli import Console, ConsoleContext, Import
+from tests.functional.owned_relationship_fixture import Prepare
 
 _NAMESPACE = "owned-relationships"
 _ORIGIN = "https://127.0.0.1:6443"
@@ -157,21 +159,25 @@ def VerifyCase(directory, parent, phase, oracle):
 def test_InstalledRelationshipsOnOwnedNode(tmp_path):
     """Exercise both real states and write only the verified projections to a local receipt."""
 
-    directory = Path(os.environ["FUZZY1337_OWNED_K3S_FIXTURE"]).resolve(strict=True)
+    config = Path(os.environ["FUZZY1337_OWNED_K3S_CONFIG"]).resolve(strict=True)
     output = Path(os.environ["FUZZY1337_OWNED_K3S_RECEIPT"])
     assert not output.exists(), "Use a fresh destination for each run"
     assert Path(fuzzy1337.__file__).resolve().is_relative_to(Path(sysconfig.get_path("purelib"))), (
         "Use the installed distribution"
     )
-    raw = (directory / "cri.json").read_bytes()
-    oracle = json.loads(raw)
-    cases = {}
+    with tempfile.TemporaryDirectory(dir=tmp_path) as selected:
+        directory = Path(selected)
 
-    for phase in ("Running", "Pending"):
-        parent = tmp_path / phase
-        parent.mkdir()
-        cases[phase] = VerifyCase(directory, parent, phase, oracle)
+        with Prepare(directory, config) as version:
+            raw = (directory / "cri.json").read_bytes()
+            oracle = json.loads(raw)
+            cases = {}
 
-    receipt = {"schema_version": 1, "cri_source_sha256": hashlib.sha256(raw).hexdigest(),
-               "cases": cases}
+            for phase in ("Running", "Pending"):
+                parent = tmp_path / phase
+                parent.mkdir()
+                cases[phase] = VerifyCase(directory, parent, phase, oracle)
+
+    receipt = {"schema_version": 1, "server_version": version, "fixture_cleanup_requested": True,
+               "cri_source_sha256": hashlib.sha256(raw).hexdigest(), "cases": cases}
     output.write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n", encoding="utf-8")

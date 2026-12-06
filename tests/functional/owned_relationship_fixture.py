@@ -1,0 +1,130 @@
+# SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
+# SPDX-License-Identifier: Apache-2.0
+
+"""Prepare named, non-networked test workloads on a disposable local K3s node."""
+
+from __future__ import annotations
+
+import base64
+import json
+import subprocess
+import time
+from contextlib import ExitStack, contextmanager
+
+_NAMESPACE = "owned-relationships"
+_ACTOR = "owned-relationship-reader"
+_GROUP = "rbac.authorization.k8s.io"
+_NODE = "owned-node"
+_IMAGE = "registry.invalid/owned/pause:v1"
+
+
+def Command(argv, *, payload=None, directory=None):
+    """Run a bounded fixture command without forwarding its raw output to test logs."""
+
+    return subprocess.run(argv, input=json.dumps(payload).encode() if payload is not None else None,
+                          cwd=directory, capture_output=True, check=True, timeout=30).stdout
+
+
+@contextmanager
+def Prepare(directory, config):
+    """Own fixture resources on one selected node until the product checks finish."""
+
+    base = ["kubectl", "--kubeconfig", str(config), "--request-timeout=8s"]
+
+    def Kubectl(*args, payload=None):
+        """Use only the explicitly selected disposable context."""
+
+        return Command([*base, *args], payload=payload)
+
+    def Create(kind, name, *, version="v1", scoped=True, **fields):
+        """Create a fresh object, refusing to take over an existing name."""
+
+        meta = {"name": name, **({"namespace": _NAMESPACE} if scoped else {})}
+
+        return Kubectl("create", "-f", "-", payload={"apiVersion": version, "kind": kind,
+                       "metadata": meta, **fields})
+
+    origin = Kubectl("config", "view", "--minify", "-o",
+                     "jsonpath={.clusters[0].cluster.server}").decode()
+    assert origin == "https://127.0.0.1:6443", "Use a disposable local K3s server on loopback"
+    version = json.loads(Kubectl("get", "--raw", "/version"))["gitVersion"]
+    assert version == "v1.32.13+k3s1", "Use the pinned K3s fixture version"
+    node = json.loads(Kubectl("get", "node", _NODE, "-o", "json"))
+    assert node["metadata"]["name"] == _NODE, "The fixture requires its explicitly named node"
+
+    with ExitStack() as cleanup:
+        Create("Namespace", _NAMESPACE, scoped=False)
+        cleanup.callback(Kubectl, "delete", "namespace", _NAMESPACE, "--wait=false")
+        Create("ServiceAccount", "owned-account", automountServiceAccountToken=False)
+        spec = {"automountServiceAccountToken": False, "serviceAccountName": "owned-account",
+                "hostNetwork": True, "enableServiceLinks": False, "containers": [{
+                    "name": "idle", "image": _IMAGE, "imagePullPolicy": "Never",
+                    "securityContext": {"privileged": False, "allowPrivilegeEscalation": False,
+                    "readOnlyRootFilesystem": True, "runAsNonRoot": True, "runAsUser": 65532}}]}
+        template = {"metadata": {"labels": {"app": "owned-template"}}, "spec": spec}
+        Create("Deployment", "owned-template", version="apps/v1", spec={"replicas": 0,
+            "selector": {"matchLabels": template["metadata"]["labels"]}, "template": template})
+
+        for name, assigned in (("owned-running", _NODE), ("owned-pending", "absent-fixture-node")):
+            Create("Pod", name, spec={**spec, "nodeName": assigned})
+
+        rules = [{"apiGroups": ["apps"], "resources": ["deployments"],
+                  "resourceNames": ["owned-template"], "verbs": ["get"]},
+                 {"apiGroups": [""], "resources": ["pods"],
+                  "resourceNames": ["owned-running", "owned-pending"], "verbs": ["get"]}]
+        Create("Role", _ACTOR, version=_GROUP + "/v1", rules=rules)
+        Create("RoleBinding", _ACTOR, version=_GROUP + "/v1",
+               subjects=[{"kind": "User", "name": _ACTOR, "apiGroup": _GROUP}],
+               roleRef={"kind": "Role", "name": _ACTOR, "apiGroup": _GROUP})
+        Command(["openssl", "req", "-new", "-newkey", "rsa:2048", "-nodes", "-sha256",
+                 "-subj", "/CN=" + _ACTOR, "-keyout", "reader.key", "-out", "reader.csr"],
+                directory=directory)
+        csr = base64.b64encode((directory / "reader.csr").read_bytes()).decode("ascii")
+        Create("CertificateSigningRequest", _ACTOR, version="certificates.k8s.io/v1", scoped=False,
+               spec={"request": csr, "signerName": "kubernetes.io/kube-apiserver-client",
+                     "expirationSeconds": 900, "usages": ["client auth"]})
+        cleanup.callback(Kubectl, "delete", "csr", _ACTOR, "--wait=false")
+        Kubectl("certificate", "approve", _ACTOR)
+
+        for _ in range(30):
+            certificate = Kubectl("get", "csr", _ACTOR, "-o", "jsonpath={.status.certificate}")
+
+            if certificate:
+                break
+
+            time.sleep(1)
+
+        else:
+            raise RuntimeError("The disposable cluster did not issue the named reader certificate")
+
+        ca = Kubectl("config", "view", "--minify", "--flatten", "--raw", "-o",
+                     "jsonpath={.clusters[0].cluster.certificate-authority-data}")
+        (directory / "ca.crt").write_bytes(base64.b64decode(ca, validate=True))
+        (directory / "reader.crt").write_bytes(base64.b64decode(certificate, validate=True))
+        reader = {"apiVersion": "v1", "kind": "Config", "current-context": "owned-here",
+                  "contexts": [{"name": "owned-here", "context": {"cluster": "owned-cluster",
+                                                                  "user": _ACTOR}}],
+                  "clusters": [{"name": "owned-cluster", "cluster": {"server": origin,
+                                                                    "certificate-authority":
+                                                                    "ca.crt"}}],
+                  "users": [{"name": _ACTOR, "user": {"client-certificate": "reader.crt",
+                                                      "client-key": "reader.key"}}]}
+        (directory / "reader.json").write_text(json.dumps(reader), encoding="utf-8")
+        Kubectl("wait", "-n", _NAMESPACE, "--for=condition=Ready", "--timeout=25s",
+                "pod/owned-running")
+
+        for phase in ("running", "pending"):
+            original = Kubectl("get", "-n", _NAMESPACE, "deployment/owned-template", "pod/owned-"
+                               + phase, "-o", "json")
+            (directory / (phase + ".json")).write_bytes(original)
+
+        running = json.loads((directory / "running.json").read_bytes())
+        pod = next(item for item in running["items"] if item["kind"] == "Pod")
+        reference = pod["status"]["containerStatuses"][0]["containerID"]
+        assert reference.startswith("containerd://"), "The fixture must use local containerd"
+        runtime = Command(["k3s", "crictl", "--runtime-endpoint",
+                           "unix:///run/k3s/containerd/containerd.sock", "inspect",
+                           reference.removeprefix("containerd://")])
+        (directory / "cri.json").write_bytes(runtime)
+
+        yield version
