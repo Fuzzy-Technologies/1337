@@ -30632,7 +30632,7 @@ path = "guide/ru/vision/index.md"
 id = "page:publication.guide.workspaces"
 kind = "page"
 sourcePath = "guide/en/workspaces/index.md"
-sourceHash = "sha256:95d2482956bd403d2412aca72ea00ef5e1f372b766e8c890406480e917a7c637"
+sourceHash = "sha256:0d428bd95d3ec6d63bee92568f086c219388fd3b1666e497bb8d39dbdc47b856"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"
