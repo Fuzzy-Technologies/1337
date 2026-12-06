@@ -202,8 +202,13 @@ correlation and remaining end-to-end acceptance are tracked in
 Use the installed wheel and the evidence directory from a single owned runtime
 session. The directory contains the native completion summary and its reopened
 `workspace/`, the selected OCI `manifest.json`, the original Pod `pods.json`,
-a CRI check `cri.json`, and the two original Docker inspect arrays
+the two-Pod reader declaration `reader.json`, the original CRI response
+`cri-original.json` and its checked fields `cri.json`, and the two Docker inspect arrays
 `docker-running.json` and `docker-exited.json` with `docker-oracle.json`.
+For the bounded Docker provider acquisition, retain the reopened collector
+`docker-workspace/`, its `docker-product-{running,exited}.json` summaries,
+the `docker-provider-{running,exited}.json` inventories and the corresponding
+`docker-provider-oracle-{running,exited}.json` independent inspections.
 The deterministic local image carries the package metadata for
 `requests==2.31.0`. Its scan reports config
 `sha256:89e56a633acb307039076e916a5537a963af87ae9bcdb79981154e620087cc5b`.
@@ -221,6 +226,8 @@ native completion, and imports the original runtime files through the installed
 `1337 runtime import` command. The Docker historical views must return
 `running` and `exited` for the same config and container. The Kubernetes view
 must attribute the sampled running container to this config and leave the
-waiting container's runtime use unknown. The CRI container ID and the original
+waiting container's runtime use unknown. Two source tests independently reopen
+the actual Docker collector receipts and verify the named Pod observations.
+The CRI container ID and the original
 Docker state-filter observations serve as independent checks. Omitting the
 evidence directory skips the replay. A skip leaves physical acceptance open.

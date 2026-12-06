@@ -38,16 +38,23 @@ _IMAGE = _ORACLE["repository"] + "@" + _DIGEST
 _MEDIA_TYPE = "application/vnd.oci.image.manifest.v1+json"
 
 
-@pytest.fixture(name="physicalImage")
-def PhysicalImage(request):
-    """Require the admitted native workspace and originals from the explicitly chosen fixture."""
+@pytest.fixture(name="runtimeDirectory")
+def RuntimeDirectory():
+    """Use only the explicitly selected evidence directory from a local owned session."""
 
     source = os.environ.get("FUZZY1337_RUNTIME_IMAGE_SOURCE")
 
     if source is None:
         pytest.skip("Select original local runtime evidence to run physical image acceptance")
 
-    directory = Path(source).resolve(strict=True)
+    return Path(source).resolve(strict=True)
+
+
+@pytest.fixture(name="physicalImage")
+def PhysicalImage(request, runtimeDirectory):
+    """Require the admitted native workspace and originals from the explicitly chosen fixture."""
+
+    directory = runtimeDirectory
     parent = request.getfixturevalue("tmp_path")
     root = parent / "reopened"
     shutil.copytree(directory / "workspace", root)
@@ -86,6 +93,95 @@ def RuntimeAnchor(root, kind, key, attributes):
     return anchor
 
 
+def KubernetesObservations(directory):
+    """Verify recorded Pod-to-CRI identities and the named-resource authorization."""
+
+    source = directory / "pods.json"
+    documents = {pod["metadata"]["name"]: pod for pod in json.loads(source.read_bytes())["items"]}
+    assert set(documents) == set(_ORACLE["kubernetes_runtime_use"]), "Both owned Pods are required"
+    containers = {key: value["status"]["containerStatuses"][0] for key, value in documents.items()}
+    oracle = json.loads((directory / "cri.json").read_bytes())
+    raw = (directory / "cri-original.json").read_bytes()
+    original = json.loads(raw)["status"]
+    assert hashlib.sha256(raw).hexdigest() == oracle["sha256"] and all(
+        oracle[key] == original[key] for key in ("id", "state", "imageRef")
+    ), "The independent selected fields must match the exact original CRI response"
+    reader = json.loads((directory / "reader.json").read_bytes())
+    assert reader == {"principal": "system:serviceaccount:owned-sbom:observation-reader",
+        "names": ["sbom-running", "sbom-waiting"], "verbs": ["get"], "namespace": "owned-sbom"}, (
+        "The Kubernetes reader must only select the two named case resources"
+    )
+    assert oracle["state"] == "CONTAINER_RUNNING" and oracle["imageRef"] in (_IMAGE, _DIGEST), (
+        "Independent container runtime must report the selected manifest"
+    )
+    assert containers["sbom-running"]["containerID"] == "containerd://" + oracle["id"], (
+        "API Pod must report the independently inspected running container"
+    )
+    assert containers["sbom-running"]["state"].get("running") and (
+        "waiting" in containers["sbom-waiting"]["state"]
+    ), "Original Pod statuses must establish separate positive and negative controls"
+
+    return documents
+
+
+def test_LocalNamedPodObservations(runtimeDirectory, tmp_path):
+    """Import the two actual API responses and independently check the observed container state."""
+
+    from tests.runtime_helpers import KubernetesContext
+
+    documents = KubernetesObservations(runtimeDirectory)
+    root, _, anchor, evidence, _ = KubernetesContext(tmp_path)
+    source = runtimeDirectory / "pods.json"
+    code, summary = Import(tmp_path, (root, None, anchor, evidence, source),
+                           profile="kubernetes-list")
+    assert code == 0 and summary["workspace_commit"] == "confirmed", summary
+    original = evidence.Get(summary["evidence_id"])
+    assert evidence.Read(original.reference) == source.read_bytes(), "Original Pod List changed"
+    model = LocalModelStore(root).Open()
+    found = {item.attributes["resource_uid"] for item in model.objects
+             if item.attributes.get("resource_kind") == "Pod"}
+    assert found == {pod["metadata"]["uid"] for pod in documents.values()}, (
+        "The canonical model must contain both original Pod identities"
+    )
+
+
+def test_LocalDockerCollectorReopensOriginals(runtimeDirectory):
+    """Verify each acknowledged capture and each runtime fact against independent Docker inspect."""
+
+    directory = runtimeDirectory
+    root = directory / "docker-workspace"
+    ws = LocalWorkspaceStore(root).Open()
+    evidence = LocalEvidenceStore(root / "evidence")
+    identities = set()
+
+    for name in _ORACLE["docker_states"]:
+        summary = json.loads((directory / f"docker-product-{name}.json").read_bytes())
+        assert summary["status"] == "succeeded" and (
+            summary["capture_workspace_commit"] == "confirmed"
+        ), "Owned provider did not acknowledge a completed acquisition"
+        capture = evidence.Get(summary["receipt"])
+        record = evidence.Get(summary["inventory_manifest"])
+        assert {capture.evidence_id, record.evidence_id} <= set(ws.evidence_record_references), (
+            "Both capture and privacy-scoped inventory must be acknowledged by their actual owner"
+        )
+        metadata = json.loads(evidence.Read(capture.reference))
+        raw = evidence.Read(record.reference)
+        assert metadata["inventory_manifest"] == record.evidence_id and (
+            raw == (directory / f"docker-provider-{name}.json").read_bytes()
+        ), "Acquisition and readback must name the same original projected bytes"
+        item, = json.loads(raw)
+        independent, = json.loads((directory / f"docker-provider-oracle-{name}.json").read_bytes())
+        assert all(item[key] == independent[key] for key in ("Id", "Image")), (
+            "The live collector must select the exact independently inspected local container"
+        )
+        assert item["Image"] == _CONFIG and item["State"]["Status"] == name and (
+            item["State"]["Running"] == independent["State"]["Running"] == (name == "running")
+        ), "Both sources must agree with the known image and each state transition"
+        identities.add(item["Id"])
+
+    assert len(identities) == 1, "The same owned container must transition between both states"
+
+
 def test_LocalKubernetesContainerAndManifestCorrelation(physicalImage, tmp_path):
     """Check both Pods against original API bytes, CRI identity and an admitted native scan."""
 
@@ -109,19 +205,7 @@ def test_LocalKubernetesContainerAndManifestCorrelation(physicalImage, tmp_path)
     status, summary = Import(tmp_path, (root, None, cluster, evidence, source),
                              profile="kubernetes-list")
     assert status == 0, f"Installed console failed to import original Pod List: {summary}"
-    documents = {pod["metadata"]["name"]: pod for pod in json.loads(source.read_bytes())["items"]}
-    assert set(documents) == set(_ORACLE["kubernetes_runtime_use"]), "Both owned Pods are required"
-    containers = {key: value["status"]["containerStatuses"][0] for key, value in documents.items()}
-    oracle = json.loads((directory / "cri.json").read_bytes())
-    assert oracle["state"] == "CONTAINER_RUNNING" and oracle["imageRef"] in (_IMAGE, _DIGEST), (
-        "Independent container runtime must report the selected manifest"
-    )
-    assert containers["sbom-running"]["containerID"] == "containerd://" + oracle["id"], (
-        "API Pod must report the independently inspected running container"
-    )
-    assert containers["sbom-running"]["state"].get("running") and (
-        "waiting" in containers["sbom-waiting"]["state"]
-    ), "Original Pod statuses must establish separate positive and negative controls"
+    documents = KubernetesObservations(directory)
 
     view = ViewRetainedKubernetesImageUse(root, summary["evidence_id"], receipt, _IMAGE,
                                          proof.evidence_id)
