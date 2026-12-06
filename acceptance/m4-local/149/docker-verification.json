@@ -1,0 +1,16 @@
+{
+  "commit": "8733e6fc1b160245426d51c327a96a32117fef26",
+  "wheel_sha256": "03b3eebaef050306160aa51051cd12813c4b0d2fad652baf2cd438ee00a433ea",
+  "fixture_source_sha256": "1e281801de272b8258f8ae54be10c5531f8dacc1ba9c601ec69e340b26e57ee6",
+  "environment": "Local QEMU guest with no external network interface, Linux 6.12.120, Docker Engine 27.5.1",
+  "command": "python -m tests.functional.owned_docker_inventory --receipt docker-receipt.json",
+  "junit": {
+    "tests": 1,
+    "failures": 0,
+    "skipped": 0,
+    "errors": 0
+  },
+  "original_junit_sha256": "ea8b61f6000419a43e8f53e71341bbff77a89c8d27a17ac8cddd347c31f64960",
+  "published_junit_sha256": "0a6cc08f0bba9dd79bfdf3a46b070aa20318e8da3e3619b59496adcee32b157b",
+  "receipt_sha256": "4140f5f5776b6f52192ea41bdad6bdaf0b9684d1f07efba7689ab671b593ca1b"
+}

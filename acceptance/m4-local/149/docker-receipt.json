@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "fixture_cleaned": true,
+  "checks": [
+    {
+      "running": true,
+      "receipt": "sha256:2444edf540efa06e69ec3f9c639674acba7421ee59835088260b5a282d6f0b57",
+      "inventory_manifest": "sha256:f095c1e7193d75bcbc1a311517b4aab9507b45b8b1a6960ace49aeaf6ce08b91",
+      "source_sha256": "542f9dfd09929c6200f4e7ce31d0e93a6a90aaba07ddd1423ad6e9b7bf61a91b"
+    },
+    {
+      "running": false,
+      "receipt": "sha256:7e3b4dede6146a98127748c39ed75fe8150004f9b70c515f22bb8cef59a818ef",
+      "inventory_manifest": "sha256:07032d74a87fcc33589d131eef22aaa0c28dbcda4a1b1ac5539dbc16f11732db",
+      "source_sha256": "1e171c5a612ade5a4eca7c239c453b1c56c67b2a56f9c0420893488ee4e4a58c"
+    }
+  ]
+}
