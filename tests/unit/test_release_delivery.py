@@ -21,6 +21,9 @@ import yaml
 from tools import release_delivery as delivery
 
 SHA = "a" * 40
+HEAD = "1" * 40
+BASE = "2" * 40
+MERGE = "3" * 40
 TREE = "b" * 40
 VERSION = "0.3.0"
 SOURCE = {"schema_version": 1, "repository": delivery.REPOSITORY, "project": "1337",
@@ -98,26 +101,59 @@ def test_SourceIdentityAndPublicationMetadataDriftRefuse(tmp_path, monkeypatch, 
 
 
 def GateInputs():
-    """Freeze API-shaped master push attempts and real named-job/step requirements."""
+    """Freeze a landed squash, source PR merge checks and the separate Pages publication."""
 
     runs, jobs = {}, {}
+    repo = {"full_name": delivery.REPOSITORY}
+    pull = {"number": 17, "merged_at": "2026-01-01T00:00:00Z", "merge_commit_sha": SHA,
+            "base": {"ref": "master", "repo": repo},
+            "head": {"ref": "develop", "sha": HEAD, "repo": repo}}
 
     for index, (filename, required) in enumerate(delivery.MASTER_JOBS.items(), 1):
-        runs[filename] = {"workflow_runs": [{"id": index, "run_number": 5, "run_attempt": 2,
-            "event": "push", "head_branch": "master", "head_sha": SHA,
-            "head_repository": {"full_name": delivery.REPOSITORY},
-            "path": ".github/workflows/" + filename, "status": "completed",
-            "conclusion": "success"}]}
+        run = {"id": index, "run_number": 5, "run_attempt": 2, "event": "pull_request",
+               "head_branch": "develop", "head_sha": HEAD, "head_repository": dict(repo),
+               "display_title": "pull_request 17 " + MERGE, "path": ".github/workflows/" + filename,
+               "status": "completed", "conclusion": "success"}
+        runs[filename] = {"total_count": 1, "workflow_runs": [run]}
         rows = [{"name": name, "status": "completed", "conclusion": "success", "steps": [
             {"name": step, "status": "completed", "conclusion": "success"}
             for step in expected or ("Actual deployment",)]} for name, expected in required.items()]
         jobs[index] = {"total_count": len(rows), "jobs": rows}
 
+        if filename == "documentation.yml":
+            runs["publication"] = {"total_count": 1, "workflow_runs": [
+                dict(run, id=102, event="push", head_branch="master", head_sha=SHA)]}
+            jobs[102] = copy.deepcopy(jobs[index])
+            rows.pop()
+            jobs[index]["total_count"] = len(rows)
+            requiredSteps = (
+                "Exercise documentation boundaries and enforce per-tool branch coverage",
+                             "Prove real offline formula rendering")
+            rows[0]["steps"].extend({"name": name, "status": "completed", "conclusion": "success"}
+                                    for name in requiredSteps)
+
     def Fetch(path):
-        """Return only the exact requested workflow attempt or its job list."""
+        """Return the requested API shape and reject an incorrect workflow selector."""
+
+        if path.endswith(f"/commits/{SHA}/pulls?per_page=100"):
+            return {"items": [pull]}
+
+        if "/git/commits/" in path:
+            sha = path.rsplit("/", 1)[1]
+            assert sha in (SHA, MERGE)
+            parents = [BASE] if sha == SHA else [BASE, HEAD]
+            return {"sha": sha, "tree": {"sha": TREE},
+                    "parents": [{"sha": item} for item in parents]}
 
         if "/workflows/" in path:
-            return runs[path.split("/workflows/")[1].split("/")[0]]
+            filename = path.split("/workflows/")[1].split("/")[0]
+
+            if f"head_sha={SHA}&event=push&branch=master&per_page=100" in path:
+                assert filename == "documentation.yml"
+                return runs["publication"]
+
+            assert f"head_sha={HEAD}&event=pull_request&branch=develop&per_page=100" in path
+            return runs[filename]
 
         return jobs[int(path.split("/runs/")[1].split("/")[0])]
 
@@ -256,10 +292,11 @@ def test_MasterEvidenceRejectsMissingSkippedOrForeignExecution(fault):
         latest = copy.deepcopy(run)
         latest.update(run_number=6, conclusion="failure")
         runs["python-quality.yml"]["workflow_runs"].append(latest)
+        runs["python-quality.yml"]["total_count"] = 2
 
     elif fault in {"wrong-commit", "pr", "develop", "wrong-file", "pending", "failed", "bool-id"}:
-        key, value = {"wrong-commit": ("head_sha", "d" * 40), "pr": ("event", "pull_request"),
-            "develop": ("head_branch", "develop"), "wrong-file": ("path", "foreign.yml"),
+        key, value = {"wrong-commit": ("head_sha", "d" * 40), "pr": ("event", "push"),
+            "develop": ("head_branch", "other"), "wrong-file": ("path", "foreign.yml"),
             "pending": ("status", "in_progress"), "failed": ("conclusion", "failure"),
             "bool-id": ("id", True)}[fault]
         run[key] = value
@@ -385,7 +422,7 @@ def test_DocumentationArtifactBindsExactMasterRunAttemptAndImmutableIdentity(fau
     _, _, fetch = GateInputs()
     checks = delivery.MasterChecks(SHA, fetch)
     artifact = {"id": 123, "name": f"api-docs-{SHA}-2", "expired": False, "size_in_bytes": 1024,
-        "workflow_run": {"id": 2, "head_sha": SHA}}
+        "workflow_run": {"id": 102, "head_sha": SHA}}
     response = {"total_count": 1, "artifacts": [artifact]}
 
     if fault == "missing":
@@ -413,7 +450,7 @@ def test_DocumentationArtifactBindsExactMasterRunAttemptAndImmutableIdentity(fau
 
     if fault is None:
         assert delivery.DocumentationArtifact(SOURCE, checks, lambda path: response) == {
-            "artifact_id": 123, "run_id": 2, "name": f"api-docs-{SHA}-2"}, (
+            "artifact_id": 123, "run_id": 102, "name": f"api-docs-{SHA}-2"}, (
             "The download must select the exact immutable artifact, never a name-only fallback")
 
     else:
@@ -757,7 +794,8 @@ def test_ReleaseWorkflowSeparatesBuildRegistryAndGitHubAuthority():
         "Preflight, build, upload, actual-index verification and release publication are separate")
     assert jobs["build"]["needs"] == "preflight" and "if" not in jobs["preflight"], (
         "A manual branch dispatch must fail preflight instead of skipping publication green")
-    assert jobs["build"]["permissions"] == {"contents": "read", "actions": "read"}, (
+    assert jobs["build"]["permissions"] == {
+        "contents": "read", "actions": "read", "pull-requests": "read"}, (
         "Build and master acceptance must have no publication token")
     originalDocs = next(step for step in jobs["build"]["steps"] if step.get("name") == (
         "Download only that exact original documentation attempt"))
@@ -1009,3 +1047,134 @@ def test_ImageWheelhouseUsesOnlyPhysicalHashLockedBytesWithoutCache(
         "--no-deps", "--require-hashes", "--requirement", str(requirements))], (
         "The image path must avoid uv caches, external indexes and unverified dependency lookup"
     )
+
+
+@pytest.mark.parametrize("fault", ["wrong-pr", "wrong-title", "no-merge", "duplicate-merge",
+    "wrong-head", "wrong-base", "different-tree", "wrong-merge", "bad-publication", "missing-page",
+    "no-page", "fork", "invalid-landed", "bad-array", "partial-associations"])
+def test_PromotionCannotBorrowAnotherPrTreeParentOrPublication(fault):
+    """Require the actual merged PR, both tested parents, landed tree and exact Pages push."""
+
+    runs, _, fetch = GateInputs()
+    run = runs["python-quality.yml"]["workflow_runs"][0]
+
+    if fault == "wrong-pr":
+        run["display_title"] = "pull_request 18 " + MERGE
+
+    elif fault == "wrong-title":
+        run["display_title"] = "pull_request 17 not-a-commit"
+
+    elif fault == "bad-publication":
+        runs["publication"]["workflow_runs"][0]["conclusion"] = "failure"
+
+    elif fault == "no-page":
+        runs["publication"]["workflow_runs"] = []
+
+    def Read(path):
+        """Mutate independent custody data without changing another workflow's observation."""
+
+        data = fetch(path)
+
+        if "/pulls?" in path:
+            item = data["items"][0]
+
+            if fault == "no-merge":
+                item["merged_at"] = None
+
+            elif fault == "duplicate-merge":
+                data["items"].append(item)
+
+            elif fault == "partial-associations":
+                data["items"] *= 100
+
+            elif fault == "fork":
+                item["head"]["repo"] = {"full_name": "foreign/repository"}
+
+            elif fault == "bad-array":
+                data["items"] = {}
+
+        if path.endswith("/git/commits/" + MERGE):
+            if fault == "wrong-head":
+                data["parents"][1]["sha"] = SHA
+
+            elif fault == "wrong-base":
+                data["parents"][0]["sha"] = SHA
+
+            elif fault == "different-tree":
+                data["tree"]["sha"] = SHA
+
+            elif fault == "wrong-merge":
+                data["sha"] = HEAD
+
+        if path.endswith("/git/commits/" + SHA) and fault == "invalid-landed":
+            data["parents"] = []
+
+        if (fault == "missing-page" and "workflows/documentation.yml" in path
+            and "event=push" in path):
+            data["total_count"] = 2
+
+        return data
+
+    with pytest.raises(ValueError):
+        delivery.MasterChecks(SHA, Read)
+
+
+def test_PromotionJsonRequiresAnOriginalArrayWithoutDuplicateKeys():
+    """Only the GitHub association array receives a distinct explicit decoding contract."""
+
+    assert delivery.Json(b'[{"number":7}]', array=True) == {"items": [{"number": 7}]}, (
+        "Original PR metadata must survive a strict bounded decode")
+
+    for raw in (b'{}', b'[{"number":7,"number":8}]', b'[], "extra": 1'):
+        with pytest.raises(ValueError):
+            delivery.Json(raw, array=True)
+
+@pytest.mark.parametrize("profile", ["current", "v0.4.0-original"])
+@pytest.mark.parametrize("fault", [None, "foreign-sha", "missing-lifecycle", "failed-pages"])
+def test_PublishedV040UsesItsOriginalNamedPushGate(profile, fault):
+    """The actual 0.4.0 tag predates PR receipts and has its own exact master push contract."""
+
+    sha = delivery.ORIGINAL_V040_COMMIT
+    names = {f"Python {version} / {system}" for version, system in
+             (("3.13", "ubuntu-24.04"), ("3.14", "ubuntu-24.04"), ("3.13", "macos-15"),
+              ("3.13", "windows-2022"))}
+    jobs = {1: {**{name: ["Run repository quality gate"] for name in names},
+                "Synthetic lab lifecycle": ["Verify saved workspace lifecycle"],
+                "Container configuration and quality": ["Run container quality gate"]},
+            2: {"deterministic-documentation": [
+                "Build a reproducible static reference from a clean installed wheel",
+                "Compose and verify the single Pages artifact"],
+                "deploy-pages": ["Deploy"]}}
+
+    def Fetch(path):
+        """Only the fixed original workflow attempts and named jobs are available."""
+
+        if "/workflows/" in path:
+            filename = path.split("/workflows/")[1].split("/")[0]
+            assert filename in ("python-quality.yml", "documentation.yml")
+            assert f"head_sha={sha}&event=push&branch=master&per_page=100" in path
+            runId = 1 if filename == "python-quality.yml" else 2
+            return {"total_count": 1, "workflow_runs": [{"id": runId,
+                "run_number": 3, "run_attempt": 1, "event": "push", "head_branch": "master",
+                "head_sha": HEAD if fault == "foreign-sha" else sha,
+                "head_repository": {"full_name": delivery.REPOSITORY},
+                "path": ".github/workflows/" + filename,
+                "status": "completed", "conclusion": "success"}]}
+
+        number = int(path.split("/runs/")[1].split("/")[0])
+        rows = [{"name": name, "status": "completed",
+                 "conclusion": ("failure" if fault == "failed-pages" and name == "deploy-pages"
+                                else "success"),
+                 "steps": [{"name": step, "status": "completed", "conclusion": "success"}
+                           for step in steps]} for name, steps in jobs[number].items()
+                if fault != "missing-lifecycle" or name != "Synthetic lab lifecycle"]
+        return {"total_count": len(rows), "jobs": rows}
+
+    if fault:
+        with pytest.raises(ValueError):
+            delivery.MasterChecks(sha, Fetch, profile=profile)
+
+    else:
+        evidence = delivery.MasterChecks(sha, Fetch, profile=profile)
+        assert evidence["commit"] == sha and evidence["event"] == "push"
+        assert [row["run_id"] for row in evidence["accepted_workflows"]] == [1, 2]

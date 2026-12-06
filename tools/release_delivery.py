@@ -120,11 +120,25 @@ ORIGINAL_MASTER_JOBS = {
 }
 
 
-def Json(raw: bytes) -> dict:
+# Fixed gate published with the annotated 0.4.0 tag.
+ORIGINAL_V040_COMMIT = "034baaefddda77558e09beb320ad57c30db8d2ce"
+V040_MASTER_JOBS = {
+    "python-quality.yml": {
+        **{f"Python {python} / {system}": ("Run repository quality gate",)
+           for python, system in (("3.13", "ubuntu-24.04"), ("3.14", "ubuntu-24.04"),
+                                  ("3.13", "windows-2022"), ("3.13", "macos-15"))},
+        "Container configuration and quality": ("Run container quality gate",),
+        "Synthetic lab lifecycle": ("Verify saved workspace lifecycle",)},
+    "documentation.yml": MASTER_JOBS["documentation.yml"],
+}
+
+
+def Json(raw: bytes, *, array: bool = False) -> dict:
     """Decode one bounded strict object without duplicate keys or nonfinite constants.
 
     Args:
         raw: Original UTF-8 JSON bytes with a finite size limit.
+        array: Accept a GitHub list response and return it under the items key.
     Returns:
         The unambiguous decoded metadata object.
     """
@@ -151,6 +165,12 @@ def Json(raw: bytes) -> dict:
         raise ValueError("Release JSON exceeds its finite byte limit")
 
     value = json.loads(raw, object_pairs_hook=Pairs, parse_constant=Constant)
+
+    if array:
+        if type(value) is not list:
+            raise ValueError("Release PR associations must be an array")
+
+        return {"items": value}
 
     if type(value) is not dict:
         raise ValueError("Release JSON must be an object")
@@ -309,10 +329,14 @@ def GitHubJson(path: str) -> dict:
         Original bounded and unambiguous API response object.
     """
 
-    if not path.startswith("/repos/" + REPOSITORY + "/actions/") or any(
-        value in path for value in ("..", "\\", "\r", "\n", "#")
-    ):
-        raise ValueError("Release API path must address this repository's Actions evidence")
+    prefix = f"/repos/{REPOSITORY}/"
+    route = path.removeprefix(prefix)
+    pulls = re.fullmatch(r"commits/[a-f0-9]{40}/pulls\?per_page=100", route) is not None
+
+    if (not path.startswith(prefix) or any(value in path for value in ("..", "\\", "\r", "\n", "#"))
+        or not (route.startswith("actions/") or pulls
+                or re.fullmatch(r"git/commits/[a-f0-9]{40}", route))):
+        raise ValueError("Release API path must address this repository's release evidence")
 
     token = os.environ.get("GITHUB_TOKEN")
 
@@ -324,83 +348,176 @@ def GitHubJson(path: str) -> dict:
         "X-GitHub-Api-Version": "2022-11-28"})
 
     with urllib.request.build_opener(NoRedirect()).open(request, timeout=30) as response:
-        return Json(response.read(MAX_JSON_BYTES + 1))
+        return Json(response.read(MAX_JSON_BYTES + 1), array=pulls)
+
+
+def ReleasePull(commit: str, fetch: Callable[[str], dict]) -> dict:
+    """Identify the unique same-repository PR that landed this exact master commit.
+
+    Args:
+        commit: Full SHA of the accepted release on master.
+        fetch: Read-only fixed-repository GitHub API transport.
+    Returns:
+        PR number, source branch and SHA, first parent and landed Git tree.
+    """
+
+    root = f"/repos/{REPOSITORY}"
+    items = fetch(f"{root}/commits/{commit}/pulls?per_page=100")["items"]
+
+    if type(items) is not list or len(items) >= 100:
+        raise ValueError("Release PR association is incomplete")
+
+    matches = [item for item in items if item["merged_at"] and item["merge_commit_sha"] == commit
+               and item["base"]["ref"] == "master"
+               and item["base"]["repo"]["full_name"] == REPOSITORY]
+
+    if len(matches) != 1:
+        raise ValueError("One merged PR must identify the exact master commit")
+
+    pull = matches[0]
+    landed = fetch(f"{root}/git/commits/{commit}")
+    head = pull["head"]
+
+    if (type(pull["number"]) is not int or pull["number"] <= 0 or head["repo"] is None
+        or head["repo"]["full_name"] != REPOSITORY or not COMMIT.fullmatch(head["sha"])
+        or not head["ref"] or landed["sha"] != commit or not COMMIT.fullmatch(landed["tree"]["sha"])
+        or len(landed["parents"]) not in (1, 2) or not COMMIT.fullmatch(landed["parents"][0]["sha"])
+        or (len(landed["parents"]) == 2 and landed["parents"][1]["sha"] != head["sha"])):
+        raise ValueError("Merged release PR source or master tree is invalid")
+
+    return {"number": pull["number"], "head": head["sha"], "branch": head["ref"],
+            "base": landed["parents"][0]["sha"], "tree": landed["tree"]["sha"]}
+
+
+def WorkflowEvidence(filename: str, required: dict, sha: str, branch: str,
+                     fetch: Callable[[str], dict], *, pull: dict | None = None) -> dict:
+    """Require the latest exact event attempt and every required job and step it executed.
+
+    Args:
+        filename: Canonical workflow file name.
+        required: Mapping of required job names to their successful execution steps.
+        sha: Exact source head selected for this event.
+        branch: Source branch recorded by the Actions API.
+        fetch: Read-only fixed-repository GitHub API transport.
+        pull: Merged PR metadata for the release gate, or None for a master push.
+    Returns:
+        Bounded workflow attempt receipt, including the tested merge SHA for PR events.
+    """
+
+    event = "pull_request" if pull else "push"
+    query = urllib.parse.urlencode({"head_sha": sha, "event": event, "branch": branch,
+                                    "per_page": 100})
+    value = fetch(f"/repos/{REPOSITORY}/actions/workflows/{filename}/runs?{query}")
+    runs = value["workflow_runs"]
+
+    if (type(value["total_count"]) is not int or value["total_count"] != len(runs)
+        or len(runs) > 100):
+        raise ValueError("Required master workflow evidence is incomplete")
+
+    if pull:
+        if any(not re.fullmatch(r"pull_request [1-9][0-9]* [a-f0-9]{40}", run["display_title"])
+               for run in runs):
+            raise ValueError("Release workflow must record its PR and tested merge")
+
+        prefix = f"pull_request {pull['number']} "
+        runs = [run for run in runs if run["display_title"].startswith(prefix)]
+
+    if not runs or any(type(run["run_number"]) is not int for run in runs):
+        raise ValueError("Required master workflow evidence is missing or ambiguous")
+
+    run = max(runs, key=lambda item: item["run_number"])
+
+    if (run["event"] != event or run["head_branch"] != branch or run["head_sha"] != sha
+        or run["head_repository"]["full_name"] != REPOSITORY
+        or run["path"] != ".github/workflows/" + filename
+        or run["status"] != "completed" or run["conclusion"] != "success"
+        or type(run["id"]) is not int or type(run["run_attempt"]) is not int
+        or run["id"] <= 0 or run["run_attempt"] <= 0):
+        raise ValueError("Required source-bound workflow has not succeeded")
+
+    result = {"workflow": filename, "run_id": run["id"], "attempt": run["run_attempt"],
+              "jobs": sorted(required),
+              "url": f"https://github.com/{REPOSITORY}/actions/runs/{run['id']}"}
+
+    if pull:
+        result["tested_merge"] = run["display_title"].removeprefix(prefix)
+
+    jobs = fetch(f"/repos/{REPOSITORY}/actions/runs/{run['id']}/attempts/"
+                 f"{run['run_attempt']}/jobs?per_page=100")
+
+    if type(jobs["total_count"]) is not int or jobs["total_count"] != len(jobs["jobs"]):
+        raise ValueError("Master job evidence must be complete within one bounded page")
+
+    for name, requiredSteps in required.items():
+        matches = [job for job in jobs["jobs"] if job["name"] == name]
+
+        if len(matches) != 1 or matches[0]["status"] != "completed" or (
+            matches[0]["conclusion"] != "success"
+        ):
+            raise ValueError("A required named master job is absent, skipped or unsuccessful")
+
+        steps = matches[0]["steps"]
+
+        if not any(step["status"] == "completed" and step["conclusion"] == "success"
+                   for step in steps) or any(not any(
+            step["name"] == expected and step["status"] == "completed"
+            and step["conclusion"] == "success" for step in steps)
+            for expected in requiredSteps):
+            raise ValueError("Required actual master execution steps have not succeeded")
+
+    return result
 
 
 def MasterChecks(commit: str, fetch: Callable[[str], dict] = GitHubJson, *,
                  profile: str = "current") -> dict:
-    """Require named executed jobs and steps from each latest exact-master push attempt.
+    """Bind PR checks to the exact landed tree and publication to the landed master commit.
 
     Args:
-        commit: Exact full master source SHA selected for the release.
-        fetch: Read-only fixed-repository API transport.
-        profile: Closed current profile, or v0.3.0-original for its exact original source only.
+        commit: Full release SHA on master.
+        fetch: Read-only fixed-repository GitHub API transport.
+        profile: Current gate or a historical profile limited to its released commit.
     Returns:
-        Accepted workflow attempt identities and their required actual jobs.
+        Named execution receipts, their source identity and the landed publication receipt.
     """
 
     if COMMIT.fullmatch(commit) is None:
         raise ValueError("Master evidence requires one full commit SHA")
 
-    if profile == "current":
-        requiredJobs = MASTER_JOBS
+    historical = {ORIGINAL_V030_COMMIT: ("v0.3.0-original", ORIGINAL_MASTER_JOBS),
+                  ORIGINAL_V040_COMMIT: ("v0.4.0-original", V040_MASTER_JOBS)}
 
-    elif profile == "v0.3.0-original" and commit == ORIGINAL_V030_COMMIT:
-        requiredJobs = ORIGINAL_MASTER_JOBS
+    if commit in historical and profile in ("current", historical[commit][0]):
+        accepted = [WorkflowEvidence(name, jobs, commit, "master", fetch)
+                    for name, jobs in historical[commit][1].items()]
+        return {"schema_version": 1, "commit": commit, "event": "push", "branch": "master",
+                "accepted_workflows": accepted}
 
-    else:
+    if profile != "current":
         raise ValueError("Master evidence requires a supported source-bound gate profile")
 
+    pull = ReleasePull(commit, fetch)
     accepted = []
 
-    for filename, required in requiredJobs.items():
-        query = urllib.parse.urlencode({"head_sha": commit, "event": "push",
-                                       "branch": "master", "per_page": 100})
-        value = fetch(f"/repos/{REPOSITORY}/actions/workflows/{filename}/runs?{query}")
-        runs = value["workflow_runs"]
+    for filename, required in MASTER_JOBS.items():
+        if filename == "documentation.yml":
+            required = {"deterministic-documentation": (*required["deterministic-documentation"],
+                "Exercise documentation boundaries and enforce per-tool branch coverage",
+                "Prove real offline formula rendering")}
 
-        if not runs or len(runs) > 100 or any(type(run["run_number"]) is not int for run in runs):
-            raise ValueError("Required master workflow evidence is missing or ambiguous")
+        accepted.append(WorkflowEvidence(filename, required, pull["head"], pull["branch"], fetch,
+                                         pull=pull))
 
-        run = max(runs, key=lambda item: item["run_number"])
+    for candidate in sorted({run["tested_merge"] for run in accepted}):
+        tested = fetch(f"/repos/{REPOSITORY}/git/commits/{candidate}")
 
-        if (run["event"] != "push" or run["head_branch"] != "master"
-            or run["head_sha"] != commit or run["head_repository"]["full_name"] != REPOSITORY
-            or run["path"] != ".github/workflows/" + filename
-            or run["status"] != "completed" or run["conclusion"] != "success"
-            or type(run["id"]) is not int or type(run["run_attempt"]) is not int
-            or run["id"] <= 0 or run["run_attempt"] <= 0):
-            raise ValueError("Required exact-master push workflow has not succeeded")
+        if (tested["sha"] != candidate or tested["tree"]["sha"] != pull["tree"]
+            or [item["sha"] for item in tested["parents"]] != [pull["base"], pull["head"]]):
+            raise ValueError("Release PR tested a different base, head or tree from landed master")
 
-        jobs = fetch(f"/repos/{REPOSITORY}/actions/runs/{run['id']}/attempts/"
-                     f"{run['run_attempt']}/jobs?per_page=100")
-
-        if type(jobs["total_count"]) is not int or jobs["total_count"] != len(jobs["jobs"]):
-            raise ValueError("Master job evidence must be complete within one bounded page")
-
-        for name, requiredSteps in required.items():
-            matches = [job for job in jobs["jobs"] if job["name"] == name]
-
-            if len(matches) != 1 or matches[0]["status"] != "completed" or (
-                matches[0]["conclusion"] != "success"
-            ):
-                raise ValueError("A required named master job is absent, skipped or unsuccessful")
-
-            steps = matches[0]["steps"]
-
-            if not any(step["status"] == "completed" and step["conclusion"] == "success"
-                       for step in steps) or any(not any(
-                step["name"] == expected and step["status"] == "completed"
-                and step["conclusion"] == "success" for step in steps)
-                for expected in requiredSteps):
-                raise ValueError("Required actual master execution steps have not succeeded")
-
-        accepted.append({"workflow": filename, "run_id": run["id"],
-            "attempt": run["run_attempt"], "jobs": sorted(required),
-            "url": f"https://github.com/{REPOSITORY}/actions/runs/{run['id']}"})
-
-    return {"schema_version": 1, "commit": commit, "event": "push", "branch": "master",
-            "accepted_workflows": accepted}
+    publication = WorkflowEvidence("documentation.yml", MASTER_JOBS["documentation.yml"], commit,
+                                  "master", fetch)
+    return {"schema_version": 2, "commit": commit, "event": "pull_request", "branch": "master",
+            "pull_request": pull, "accepted_workflows": accepted, "publication": publication}
 
 
 def Inventory(root: Path) -> dict[str, dict]:
@@ -532,7 +649,9 @@ def DocumentationArtifact(source: dict, checks: dict,
         Exact original artifact and workflow run IDs for a same-byte download.
     """
 
-    selected = [item for item in checks["accepted_workflows"]
+    workflows = ([checks["publication"]] if checks.get("schema_version") == 2
+                 else checks["accepted_workflows"])
+    selected = [item for item in workflows
                 if item["workflow"] == "documentation.yml"]
 
     if len(selected) != 1 or checks["commit"] != source["commit"]:
