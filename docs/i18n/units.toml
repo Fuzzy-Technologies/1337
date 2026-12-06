@@ -3891,6 +3891,86 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "page:api.fuzzy1337.docker-live-inventory"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.docker_live_inventory.md"
+sourceHash = "sha256:0612f87bcd4b27bf7a053bcf80236955b41c6b6b43b50660b2187e61a8f615da"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.docker_live_inventory.md"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.Collect"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:26fdd1b0c1d0e4044bcb5e45a9d29e8a42d42a3c79273b72bc4ff080a1796201"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.Collect.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.ProjectionFields"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:d6f7210f090f610a43845a33b5bae5ce3d4ce069f8cb42eb71d642ee431e4da8"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.ProjectionFields.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.RunLiveDocker"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:39781310a3070e819080ad4eae32b8df71664a0e25336a7c26392b0342a766e5"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.RunLiveDocker.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.SocketMaterial"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:52baf852edc32f1ef83bda227485f7b6d19aab0a63df34dbf2f800a12629bc06"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.SocketMaterial.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.SourceTarget"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:4b1f9bcf79f2f0ae03092aed095c8a32c61a5ac1c0c590454ac3686c5fc67bac"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.SourceTarget.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.VerifyProjection"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:8a4a2a51d128bdc6123b62147bb84411a5e78d247d3452cc6a0327a9ed4e74d0"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.VerifyProjection.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_live_inventory.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_live_inventory.py"
+sourceHash = "sha256:28698207f062fd5069455ab6aafc64a6edf713596ab45cd8663097c810a40b6e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_live_inventory.__doc__.txt"
+
+[[units]]
 id = "page:api.fuzzy1337.firmware-inventory"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.firmware_inventory.md"
@@ -6541,6 +6621,15 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.adapters.native_http.EndpointTlsContext"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/adapters/native_http.py"
+sourceHash = "sha256:54b96db0e767b06c7ea5271c91b6a6796c29b7026dfc2b829b45e3b5ac41c4b8"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.adapters.native_http.NativeHttpAdapter"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/adapters/native_http.py"
@@ -6667,6 +6756,15 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.native_http_worker.ContentLength"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/native_http_worker.py"
+sourceHash = "sha256:6f7724be00e7083c0b7949964bbd573938b47910809c3cde67fb2ecbe8f06e72"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.native_http_worker.HttpProtocolError"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/native_http_worker.py"
@@ -6688,7 +6786,7 @@ state = "missing"
 id = "symbol:fuzzy1337.native_http_worker.Probe"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/native_http_worker.py"
-sourceHash = "sha256:b1b0a5734fa918e67b228692a42220a739454e03cd3129d61b64639109fda64f"
+sourceHash = "sha256:fe2f461a9c09139f45196d1f916907117e2031fa6cc95c589aa090b4daaa9077"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -6698,6 +6796,15 @@ id = "symbol:fuzzy1337.native_http_worker.Remaining"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/native_http_worker.py"
 sourceHash = "sha256:64c18a0a7fa6dd93bf24fa151c209ff65da19d1a9c968096782353b1c151cc21"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.native_http_worker.VerifyBodyLength"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/native_http_worker.py"
+sourceHash = "sha256:a3161b0c91cfead3806f44399414800fdb578060ac8fa829ee69c9e92c8f3199"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -6778,7 +6885,7 @@ state = "missing"
 id = "symbol:fuzzy1337.quickscan.RunQuickScan"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/quickscan.py"
-sourceHash = "sha256:7089337a6db35e67b1cf8dbb1c6e2936d0e7a9a8b8d6e8e63490b4aa320e3bc9"
+sourceHash = "sha256:8a2f06166bb339c5f21325173cd81588563c1fca06e0b4586e431d1e819948d2"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -8168,6 +8275,16 @@ sourceHash = "sha256:00ec1303307bb1ef456f5ad70867e0c14a494b67ae4f91ca84f454c69c5
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.docker_inventory.PortDeclarations"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/docker_inventory.py"
+sourceHash = "sha256:76935c39efcd26c82cefb2b1614334dacd1684fed11bf1c0e37638cb696c5fe3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.docker_inventory.PortDeclarations.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.docker_inventory.Ports"
@@ -24640,10 +24757,28 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.response_commands.ReadSelectedResponseBytes"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/response_commands.py"
+sourceHash = "sha256:c7a36ceec04008e770aabbd7dd7917837dffef13cc26237c36c72f5df73c94d9"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.response_commands.RecordedSessionDeclaration"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/response_commands.py"
+sourceHash = "sha256:6606725d2c8958a5a86ccb7abf9b5edde75dc7e13809cc4db5cf2c29d001c375"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.response_commands.ReviewSuppliedResponse"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/response_commands.py"
-sourceHash = "sha256:464f06a879c9ff4286f419f5c2032e8b1205bbb3b7f8facc75503340c90a81ea"
+sourceHash = "sha256:86e1716454e05c5e19c0f294a14a299d697ab9d4ec254c02e0669081e3bb0182"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -24848,7 +24983,7 @@ state = "missing"
 id = "symbol:fuzzy1337.web_saved_scan.BuildSavedWebScan"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_saved_scan.py"
-sourceHash = "sha256:ab32ac3023b389b741260d53e6b5c9d689c075b66ae26c738153bcd1997862ce"
+sourceHash = "sha256:c5762a2fea82e09381f9c63126afa44118e08b3a4a21c4c78ed0cede6a099ef2"
 reviewClass = "technical"
 
 [units.translations.ru]
@@ -27328,7 +27463,7 @@ state = "missing"
 id = "symbol:fuzzy1337.discovery.NativeDiscoveryProvider.__init__"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/discovery.py"
-sourceHash = "sha256:a9347674ce3c2f3edb24aecc4eb162981c5e480eafee944538e0fac77eb140ba"
+sourceHash = "sha256:e35dcd7ac4fc4a5a5c0b53ec9cacbf622fb8b6e7df08e2b21e6428198b9668ed"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30154,10 +30289,19 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.web_saved_scan.SummarizeSessionRows"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_saved_scan.py"
+sourceHash = "sha256:23b0094fec8641ddacc310608e52aced70e9833a69852f37ab196af54765091a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.web_saved_scan.SummarizeScanReview"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_saved_scan.py"
-sourceHash = "sha256:6701f92a53fffd0cd958f2074d2bd7a8c485fc39272c7021575067c22a0a0c9a"
+sourceHash = "sha256:390ea300f0cb402b7f198afdb76b565057bace27350052671189ec344cc37804"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30208,10 +30352,19 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.web_session_posture.AssessSessionFormPosture"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_session_posture.py"
+sourceHash = "sha256:7b4ca3775ab52acf9a2e37a8f243f74e613cf186584ab39f73489c200623c232"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.web_session_posture.CollectCredentialForms"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_session_posture.py"
-sourceHash = "sha256:bb0519215d8b55b99af66cd7750a075a1ebe75d91cafeca286f5c1d63f844a24"
+sourceHash = "sha256:5724f89890d630d64a1db97eab317f9757508d4015df64b5a7efb12eb2b17126"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30229,7 +30382,7 @@ state = "missing"
 id = "symbol:fuzzy1337.web_session_posture.CredentialFormFacts"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_session_posture.py"
-sourceHash = "sha256:d8a480914d3b37ea0a06681c31ee9503aad2f6a197ed5c48275795ff1a89ee3d"
+sourceHash = "sha256:c6b15e6b5b530ea104055e53594fd771ddeb0c43f12ec20ceb65340b625c7994"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -30238,7 +30391,16 @@ state = "missing"
 id = "symbol:fuzzy1337.web_session_posture.FormPosture"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/web_session_posture.py"
-sourceHash = "sha256:e5535b89b97c8fcc465aaa6c94c6b830d901e544e200bd82ef21dd214c1a6116"
+sourceHash = "sha256:395b40e7ea5cafb7e47185211378f2d4042c1e01823eb34bf4078f363b1179cf"
+reviewClass = "technical"
+[units.translations.ru]
+state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.web_session_posture.ReadStaticForms"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/web_session_posture.py"
+sourceHash = "sha256:15d4fa5ff8e400f5d186e9d20298d0f1fd7d1418f7a490bc319912c141d624d6"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"

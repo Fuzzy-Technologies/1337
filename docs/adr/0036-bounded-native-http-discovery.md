@@ -77,6 +77,15 @@ DNS discovery, arbitrary ports, crawling, redirect replay, sessions, authenticat
 requests, response-body analysis and vulnerability checks are separate tasks.
 PASSIVE input registration is not presented as observed network discovery.
 
+## Single-endpoint private HTTPS profile
+
+The operator may supply one public CA as base64 DER for one explicitly approved
+loopback HTTPS URL in Quick Scan. This profile retains certificate-chain, expiry
+and literal-IP identity verification. It requires a complete fixed-length body
+within 64 KiB for body-bearing responses and discards every body byte. The CA is
+bound to the exact invocation and is never installed or reused across targets.
+The default worker continues to verify public trust and stop at complete headers.
+
 ## Acceptance evidence
 
 Deterministic unit/contract tests exercise unsafe inputs and record validation.

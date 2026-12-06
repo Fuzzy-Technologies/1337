@@ -17,6 +17,8 @@ _RECORD_ID = re.compile(r"sha256:[0-9a-f]{64}")
 _PROFILES = {
     "redirect": ("Redirect", "Redirect classification from the saved response."),
     "session": ("Session", "Cookie and form posture from the supplied facts."),
+    "session-form": ("Session form", "Static form field presence in supplied session context."),
+    "session-url": ("Session URL", "Session parameter names in supplied URL facts."),
     "cache": ("Cache", "Cache directives from the saved response and supplied sensitivity."),
 }
 _OBSERVATIONS = {
@@ -60,6 +62,21 @@ _OBSERVATIONS = {
         "cross-origin-submit": (
             "Cross-origin form submission",
             "A saved form specifies a submission destination on a different origin.",
+        ),
+    },
+    "session-form": {
+        "no-recognized-hidden-token-field": (
+            "Recognized hidden token field absent",
+            "The selected static POST form has no enabled hidden input with a recognized token "
+            "name. Server-side checks and other token mechanisms are outside this observation.",
+        ),
+    },
+    "session-url": {
+        "session-parameter-in-query": (
+            "Session name in query", "An applicable URL has a recognized session query name.",
+        ),
+        "session-parameter-in-path": (
+            "Session name in path", "An applicable URL has a recognized session path parameter.",
         ),
     },
     "cache": {
@@ -190,18 +207,18 @@ def BuildSavedWebOverview(
             metrics["observations"] += occurrences
             rowObservations.append({"code": code, "title": title, "occurrences": occurrences})
 
-        if status == "unknown":
-            outcome = "unknown"
+        if status in {"unknown", "not-applicable"}:
+            outcome = status
 
         else:
             outcome = "flagged" if rowObservations else "no-observation"
 
         digests.append(digest)
-        outcomes[outcome] += 1
-        metrics[status] += 1
+        outcomes[outcome] = outcomes.get(outcome, 0) + 1
+        metrics[status] = metrics.get(status, 0) + 1
         metrics["findings"] += len(rowObservations)
         profileCounts[profile]["inputs"] += 1
-        profileCounts[profile][status] += 1
+        profileCounts[profile][status] = profileCounts[profile].get(status, 0) + 1
         profileCounts[profile]["findings"] += len(rowObservations)
         profileName, detail = _PROFILES[profile]
         rows.append({

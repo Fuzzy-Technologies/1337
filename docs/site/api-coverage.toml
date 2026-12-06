@@ -509,6 +509,13 @@ mode = "authored"
 page = "api/fuzzy1337.runtime_commands.md"
 
 [[surfaces]]
+# Internal provider and CLI controller for the Experimental local runtime collection command.
+module = "fuzzy1337.docker_live_inventory"
+source = "src/fuzzy1337/docker_live_inventory.py"
+mode = "authored"
+page = "api/fuzzy1337.docker_live_inventory.md"
+
+[[surfaces]]
 module = "fuzzy1337.docker_inventory"
 source = "src/fuzzy1337/docker_inventory.py"
 mode = "authored"

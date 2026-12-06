@@ -8,7 +8,7 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
-### Patch 119 — v0.4.119 — 2026-12-05
+### Patch 125 — v0.4.125 — 2026-12-06
 
 #### Digest
 
@@ -18,6 +18,54 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 - Recheck original runtime and scan manifests before returning saved
   Docker and Kubernetes image-use associations.
+
+### Patch 122 — v0.4.122 — 2026-12-05
+
+#### Added
+
+- Collect an explicitly registered local Docker container into the runtime
+  inventory. Retain the selected configuration, image digest and execution
+  receipt for offline review and replay.
+
+### Patch 121 — v0.4.121 — 2026-12-05
+
+#### Digest
+
+- Verify an explicitly selected local HTTPS service and distinguish a proxy's
+  observed response from its backend traffic.
+
+#### Added
+
+- Exercise two ordinary GETs through an optional version-pinned
+  Apache/ModSecurity/OWASP CRS profile with independent backend evidence.
+
+#### Security
+
+- Bind private TLS trust to one approved loopback HTTPS URL and verify
+  certificate identity, validity and bounded fixed-length response framing.
+
+### Patch 120 — v0.4.120 — 2026-12-05
+
+#### Added
+
+- Review recognized hidden token fields in saved HTTPS forms and retain
+  redacted form and session URL observations in portable reports.
+- Link a static session document to its recorded GET request template and
+  workspace-scoped session declaration during individual offline review.
+- Show a separate “Not applicable” outcome for expired and unrelated session
+  inputs alongside assessed and unknown results.
+
+### Patch 119 — v0.4.119 — 2026-12-05
+
+#### Digest
+
+- Validate saved coverage case records before generating the inventory.
+
+#### Fixed
+
+- Return exit code 2 and a fixed diagnostic from
+  `python -m tools.functional_coverage --inventory` for malformed case groups,
+  scalar case rows and invalid error identifiers.
 
 ### Patch 118 — v0.4.118 — 2026-12-05
 
