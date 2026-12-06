@@ -30602,7 +30602,7 @@ path = "guide/ru/saved-responses/index.md"
 id = "page:publication.guide.saved-web"
 kind = "page"
 sourcePath = "docs/SAVED_WEB_SCAN_DEMO.md"
-sourceHash = "sha256:2e6b83f5128e650ad7e56f44313d2b273ee3ca1f344bd736141b5093e7476870"
+sourceHash = "sha256:ac90e7b4c267e45712828c4a86d0811606034f976ad3f695f2524ed6e5368a41"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"

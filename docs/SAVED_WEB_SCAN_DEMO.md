@@ -183,3 +183,16 @@ the export result. All three SHA-256 digests should match.
 ```sh
 uv run --no-sync python -c "from hashlib import sha256; from pathlib import Path; root = Path('artifacts/session-handoff'); print(*(sha256((root / name).read_bytes()).hexdigest() for name in ('review/reports/model.html', 'received.html')), sep='\n')"
 ```
+
+### Check a damaged copy
+
+Make a separate copy of the received workspace and append one byte to its
+retained evidence blob. Run the three commands individually. The export should
+exit with code 4 and return `failure: integrity` and `output_published: false`.
+The last command checks that no HTML file was written.
+
+```sh
+uv run --no-sync python -c "from pathlib import Path; from shutil import copytree; root = Path('artifacts/session-handoff'); damaged = copytree(root / 'received', root / 'damaged'); blob, = (damaged / 'evidence' / 'blobs' / 'sha256').glob('*'); blob.write_bytes(blob.read_bytes() + b' ')"
+uv run --no-sync 1337 report export artifacts/session-handoff/damaged --format html --output artifacts/session-handoff/refused.html --json
+uv run --no-sync python -c "from pathlib import Path; assert not Path('artifacts/session-handoff/refused.html').exists()"
+```

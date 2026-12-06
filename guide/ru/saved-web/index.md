@@ -172,3 +172,16 @@ HTML-отчётов. Оба значения должны совпасть с `r
 ```sh
 uv run --no-sync python -c "from hashlib import sha256; from pathlib import Path; root = Path('artifacts/session-handoff'); print(*(sha256((root / name).read_bytes()).hexdigest() for name in ('review/reports/model.html', 'received.html')), sep='\n')"
 ```
+
+### Проверка повреждённой копии
+
+Создайте отдельную копию полученного рабочего пространства и добавьте один
+байт в файл сохранённого доказательства. Выполните три команды по отдельности.
+Экспорт должен завершиться с кодом 4 и вернуть `failure: integrity` и
+`output_published: false`. Последняя команда проверяет, что HTML-файл не создан.
+
+```sh
+uv run --no-sync python -c "from pathlib import Path; from shutil import copytree; root = Path('artifacts/session-handoff'); damaged = copytree(root / 'received', root / 'damaged'); blob, = (damaged / 'evidence' / 'blobs' / 'sha256').glob('*'); blob.write_bytes(blob.read_bytes() + b' ')"
+uv run --no-sync 1337 report export artifacts/session-handoff/damaged --format html --output artifacts/session-handoff/refused.html --json
+uv run --no-sync python -c "from pathlib import Path; assert not Path('artifacts/session-handoff/refused.html').exists()"
+```
