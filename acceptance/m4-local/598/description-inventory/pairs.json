@@ -1,0 +1,87 @@
+[
+  {
+    "id": "symbol:fuzzy1337.jmeter_run.FixtureServer.__init__",
+    "source": "src/fuzzy1337/jmeter_run.py",
+    "translation": "docs/i18n/symbols/ru/fuzzy1337.jmeter_run.FixtureServer.__init__.txt",
+    "source_hash": "sha256:2c728fef90b4e1ec248cf6490a000684a47c08b5f11016dacaa321f0bbd7bfaf",
+    "ru_sha256": "17ee7380ccd174fe29e46a242cb36aba5d4ad87a4d42094819ce313032873e37",
+    "args": [],
+    "raises": []
+  },
+  {
+    "id": "symbol:fuzzy1337.kubernetes_inventory.BuildInventoryCandidates",
+    "source": "src/fuzzy1337/kubernetes_inventory.py",
+    "translation": "docs/i18n/symbols/ru/fuzzy1337.kubernetes_inventory.BuildInventoryCandidates.txt",
+    "source_hash": "sha256:e2416f55cf634d61edf03168aa63d6d2ad0212770a3f0dd3a19198549053a603",
+    "ru_sha256": "48cabfcee2928b84198266a713f60716045eb6a3e750af0ef88001f97c4bfc11",
+    "args": [
+      "state",
+      "provenance",
+      "cluster",
+      "raw",
+      "limits"
+    ],
+    "raises": []
+  },
+  {
+    "id": "symbol:fuzzy1337.kubernetes_runtime_view.MatchDeclarations",
+    "source": "src/fuzzy1337/kubernetes_runtime_view.py",
+    "translation": "docs/i18n/symbols/ru/fuzzy1337.kubernetes_runtime_view.MatchDeclarations.txt",
+    "source_hash": "sha256:31c25ecffad1b2fa3de99e909f80c472799d75e7127570328e711a2c3a896929",
+    "ru_sha256": "9676513a37f51680a1d8aa54abbbf8b624965c58dd506055970d74494c516430",
+    "args": [
+      "batch",
+      "workspace",
+      "model",
+      "repositoryDigest"
+    ],
+    "raises": []
+  },
+  {
+    "id": "symbol:fuzzy1337.kubernetes_runtime_view.MatchReportedUses",
+    "source": "src/fuzzy1337/kubernetes_runtime_view.py",
+    "translation": "docs/i18n/symbols/ru/fuzzy1337.kubernetes_runtime_view.MatchReportedUses.txt",
+    "source_hash": "sha256:865d0d9c7f1a8f8d0ad36b366cd3dad11c89d309647d8b2ad1b125313f951b4b",
+    "ru_sha256": "fcfe6f63fba727c66dbedb3518b66e6ed5528aa5a9105618f8b982ee6d2d2a8a",
+    "args": [
+      "batch",
+      "rows",
+      "selected",
+      "config"
+    ],
+    "raises": []
+  },
+  {
+    "id": "symbol:fuzzy1337.kubernetes_runtime_view.VerifyManifestConfig",
+    "source": "src/fuzzy1337/kubernetes_runtime_view.py",
+    "translation": "docs/i18n/symbols/ru/fuzzy1337.kubernetes_runtime_view.VerifyManifestConfig.txt",
+    "source_hash": "sha256:e0044ca71ea0b47629d2779b2c1bc238d7ea00d13edbfcbe09d4de876acabb00",
+    "ru_sha256": "025dd46c053714ac9fc5edc985cffdf9bb594bee9bfc9a683d13fdd0892bc71a",
+    "args": [
+      "store",
+      "workspace",
+      "manifest",
+      "expected",
+      "config",
+      "scanScope"
+    ],
+    "raises": [
+      "ValueError",
+      "EvidenceError"
+    ]
+  },
+  {
+    "id": "symbol:fuzzy1337.runtime_commands.ReadAcknowledgedRuntimeSource",
+    "source": "src/fuzzy1337/runtime_commands.py",
+    "translation": "docs/i18n/symbols/ru/fuzzy1337.runtime_commands.ReadAcknowledgedRuntimeSource.txt",
+    "source_hash": "sha256:7e6b7735e02fd5f4a57e2b63178a16a66ba08ec194a92a70d8e453e93b203027",
+    "ru_sha256": "eb4063ec74e8f450ed774009b4e8a97d5263f636c7d733de47c2a86c4bb138bf",
+    "args": [
+      "store",
+      "workspace",
+      "model",
+      "selected"
+    ],
+    "raises": []
+  }
+]

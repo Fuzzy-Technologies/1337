@@ -1,0 +1,65 @@
+{
+  "base": "84fb76eafb8b315abf70dea1668557a08c59750a",
+  "head": "902d51d42d15b430a2e8cf10dc2f0f4410a19d75",
+  "reference": {
+    "before_unmapped_ru": [
+      "fuzzy1337.jmeter_run.FixtureServer.__init__",
+      "fuzzy1337.kubernetes_inventory.BuildInventoryCandidates",
+      "fuzzy1337.kubernetes_runtime_view.MatchDeclarations",
+      "fuzzy1337.kubernetes_runtime_view.MatchReportedUses",
+      "fuzzy1337.kubernetes_runtime_view.VerifyManifestConfig",
+      "fuzzy1337.runtime_commands.ReadAcknowledgedRuntimeSource"
+    ],
+    "after": {
+      "en": {
+        "existing_artifact_files": 260,
+        "html_paths": 213,
+        "identical_html_bytes": 213,
+        "metadata_only_html_paths": [],
+        "all_html_anchor_link_and_article_text_parity": true,
+        "unmapped_descriptions": []
+      },
+      "ru": {
+        "existing_artifact_files": 260,
+        "html_paths": 213,
+        "identical_html_bytes": 209,
+        "metadata_only_html_paths": [
+          "api/fuzzy1337.jmeter_run/index.html",
+          "api/fuzzy1337.kubernetes_inventory/index.html",
+          "api/fuzzy1337.kubernetes_runtime_view/index.html",
+          "api/fuzzy1337.runtime_commands/index.html"
+        ],
+        "all_html_anchor_link_and_article_text_parity": true,
+        "unmapped_descriptions": []
+      }
+    },
+    "reproducible": true,
+    "source_unchanged": true,
+    "runtime_imported": false,
+    "wheel_sha256": "38e6d164c58e03c889039865ceb8cb0d173dae740abe906504d97a3953d632d2"
+  },
+  "coverage": {
+    "description_only_units": 6,
+    "review": 6,
+    "parameter_names": 23,
+    "exception_names": 2
+  },
+  "junit": {
+    "tests": 247,
+    "failures_errors_skipped": 0
+  },
+  "artifacts": {
+    "pairs.json": "919498e3cce6a92e8e6beacb98cad5e52e51be1f6aadb9360b4fc1e95ab790da",
+    "reference-review.html": "1f35797f07283f9ff00fa00605714ebb63e567c24cfc01b9b767ce68d7ef1fb5",
+    "junit.xml": "90de8b3f041c151e75094709e98307d46af929ecbf818df98170519730dead08"
+  },
+  "locale_state": {
+    "units": 3466,
+    "missing": 3122,
+    "review": 344,
+    "approved": 0,
+    "validate_exit_code": 0,
+    "validate_release_exit_code": 1,
+    "release_diagnostics": 3466
+  }
+}
