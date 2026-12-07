@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "scenario_id": "owned-browser-qa",
+  "workspace_id": "browser-fixture",
+  "scope_id": "browser-fixture",
+  "allowed_targets": [
+    {
+      "kind": "url",
+      "value": "http://127.0.0.1:1/"
+    },
+    {
+      "kind": "url",
+      "value": "http://127.0.0.1:1/signin"
+    },
+    {
+      "kind": "url",
+      "value": "http://127.0.0.1:1/signout"
+    },
+    {
+      "kind": "url",
+      "value": "http://127.0.0.1:1/api/profile"
+    },
+    {
+      "kind": "url",
+      "value": "http://127.0.0.1:1/api/theme"
+    }
+  ],
+  "steps": [
+    {
+      "step_id": "before",
+      "operation": "navigate",
+      "target": {
+        "kind": "url",
+        "value": "http://127.0.0.1:1/api/profile"
+      },
+      "assertions": [
+        {
+          "kind": "http_status",
+          "expected": 401
+        },
+        {
+          "kind": "text_contains",
+          "expected": "session required"
+        }
+      ],
+      "think_time_ms": 0,
+      "selector": null,
+      "method": null,
+      "test_data_key": null
+    },
+    {
+      "step_id": "visit",
+      "operation": "navigate",
+      "target": {
+        "kind": "url",
+        "value": "http://127.0.0.1:1/"
+      },
+      "assertions": [
+        {
+          "kind": "http_status",
+          "expected": 200
+        },
+        {
+          "kind": "element_present",
+          "expected": "#qa-user"
+        }
+      ],
+      "think_time_ms": 0,
+      "selector": null,
+      "method": null,
+      "test_data_key": null
+    },
+    {
+      "step_id": "fill-user",
+      "operation": "fill",
+      "target": {
+        "kind": "url",
+        "value": "http://127.0.0.1:1/"
+      },
+      "assertions": [
+        {
+          "kind": "element_present",
+          "expected": "#qa-signin"
+        }
+      ],
+      "think_time_ms": 0,
+      "selector": "#qa-user",
+      "method": null,
+      "test_data_key": "user"
+    },
+    {
+      "step_id": "fill-pass",
+      "operation": "fill",
+      "target": {
+        "kind": "url",
+        "value": "http://127.0.0.1:1/"
+      },
+      "assertions": [
+        {
+          "kind": "element_present",
+          "expected": "#qa-signin"
+        }
+      ],
+      "think_time_ms": 0,
+      "selector": "#qa-pass",
+      "method": null,
+      "test_data_key": "passphrase"
+    },
+    {
+      "step_id": "sign-in",
+      "operation": "click",
+      "target": {
+        "kind": "url",
+        "value": "http://127.0.0.1:1/"
+      },
+      "assertions": [
+        {
+          "kind": "http_status",
+          "expected": 200
+        },
+        {
+          "kind": "text_contains",
+          "expected": "Fixture dashboard"
+        }
+      ],
+      "think_time_ms": 0,
+      "selector": "#qa-signin",
+      "method": null,
+      "test_data_key": null
+    },
+    {
+      "step_id": "read-profile",
+      "operation": "click",
+      "target": {
+        "kind": "url",
+        "value": "http://127.0.0.1:1/signin"
+      },
+      "assertions": [
+        {
+          "kind": "http_status",
+          "expected": 200
+        },
+        {
+          "kind": "text_contains",
+          "expected": "Fixture theme: standard"
+        }
+      ],
+      "think_time_ms": 0,
+      "selector": "#qa-profile",
+      "method": null,
+      "test_data_key": null
+    },
+    {
+      "step_id": "save-theme",
+      "operation": "click",
+      "target": {
+        "kind": "url",
+        "value": "http://127.0.0.1:1/signin"
+      },
+      "assertions": [
+        {
+          "kind": "http_status",
+          "expected": 200
+        },
+        {
+          "kind": "text_contains",
+          "expected": "Fixture theme saved"
+        }
+      ],
+      "think_time_ms": 0,
+      "selector": "#qa-theme",
+      "method": null,
+      "test_data_key": null
+    },
+    {
+      "step_id": "read-theme",
+      "operation": "click",
+      "target": {
+        "kind": "url",
+        "value": "http://127.0.0.1:1/signin"
+      },
+      "assertions": [
+        {
+          "kind": "http_status",
+          "expected": 200
+        },
+        {
+          "kind": "text_contains",
+          "expected": "Fixture theme: blue"
+        }
+      ],
+      "think_time_ms": 0,
+      "selector": "#qa-profile",
+      "method": null,
+      "test_data_key": null
+    },
+    {
+      "step_id": "sign-out",
+      "operation": "click",
+      "target": {
+        "kind": "url",
+        "value": "http://127.0.0.1:1/signin"
+      },
+      "assertions": [
+        {
+          "kind": "http_status",
+          "expected": 200
+        },
+        {
+          "kind": "element_present",
+          "expected": "#qa-user"
+        }
+      ],
+      "think_time_ms": 0,
+      "selector": "#qa-signout",
+      "method": null,
+      "test_data_key": null
+    },
+    {
+      "step_id": "after",
+      "operation": "navigate",
+      "target": {
+        "kind": "url",
+        "value": "http://127.0.0.1:1/api/profile"
+      },
+      "assertions": [
+        {
+          "kind": "http_status",
+          "expected": 401
+        },
+        {
+          "kind": "text_contains",
+          "expected": "session required"
+        }
+      ],
+      "think_time_ms": 0,
+      "selector": null,
+      "method": null,
+      "test_data_key": null
+    }
+  ],
+  "workload": {
+    "iterations": 1,
+    "concurrency": 1,
+    "requests_per_second": 20,
+    "max_requests": 8,
+    "max_duration_seconds": 30
+  },
+  "test_data_reference": "test-data:owned-browser",
+  "session_reference": "session:owned-browser"
+}
