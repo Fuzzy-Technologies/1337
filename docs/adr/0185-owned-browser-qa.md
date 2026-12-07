@@ -26,9 +26,10 @@ The closed action vocabulary covers navigation, reviewed form fields, form
 submission and buttons that issue fixed same-origin JavaScript requests. The
 operator chooses the actions and assertions from this fixture profile. A new
 in-memory Chromium context retains synthetic session state until logout or
-owner cleanup. A bounded fixture-only passphrase flows through the private
-invocation directory. It and the ephemeral cookie stay outside persisted
-evidence. The headless browser uses the installed pinned Playwright and
+owner cleanup. A one-use Unix socket in the private invocation directory
+delivers the bounded fixture-only passphrase to a same-UID worker. The
+worker configuration contains the origin, scope and scenario. The
+passphrase and ephemeral cookie stay in memory. The headless browser uses the installed pinned Playwright and
 Chromium pair. The owned process receives a fixed package-relative browser
 location without caller-supplied launch flags.
 

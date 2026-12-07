@@ -148,7 +148,7 @@ def test_OwnerSettlesFixtureAndRetainsOnlyVerifiedWorkerMetadata(tmp_path, monke
     """Exercise the real coordinator, scope and evidence owners with a finite executor double."""
 
     import asyncio
-    from contextlib import contextmanager
+    from contextlib import asynccontextmanager, contextmanager
     from types import SimpleNamespace
 
     from fuzzy1337 import browser_journey
@@ -208,9 +208,22 @@ def test_OwnerSettlesFixtureAndRetainsOnlyVerifiedWorkerMetadata(tmp_path, monke
 
         yield SimpleNamespace(server_port=32123)
 
+    @asynccontextmanager
+    async def Channel(root, passphrase, *, timeout):
+        """Check the persisted configuration excludes the value sent over private IPC."""
+
+        raw = (root / "worker.json").read_bytes()
+        assert passphrase.encode("ascii") not in raw, "The fixture secret is present on disk"
+        assert set(json.loads(raw)) == {"origin", "scope", "scenario"}, (
+            "The temporary plan may carry authority metadata only"
+        )
+
+        yield
+
     monkeypatch.setattr(browser_journey, "RequireLinuxOwnership", lambda: None)
     monkeypatch.setattr(browser_journey, "LocalExecutor", Executor)
     monkeypatch.setattr(browser_journey, "OpenFixture", OwnedFixture)
+    monkeypatch.setattr(browser_journey, "SessionPassphraseChannel", Channel)
     document = json.loads(PLAN.read_bytes())
     document["steps"] = [document["steps"][1]]
     store = LocalEvidenceStore(tmp_path)
@@ -511,14 +524,17 @@ def test_WorkerTerminalOutputContainsOnlyAdmittedMetadata(tmp_path, monkeypatch,
 
     replay = WorkerReplay()
     config = {"scope": replay.scope.ToDict(), "origin": replay.origin,
-              "scenario": replay.scenario.ToDict(), "passphrase": "synthetic-transient-value"}
+              "scenario": replay.scenario.ToDict()}
     source = tmp_path / "worker.json"
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(worker, "Execute", Completed)
+    monkeypatch.setattr(worker, "ReadSessionPassphrase", lambda: "synthetic-transient-value")
 
     assert worker.Main() == 2, "The worker must refuse a missing private invocation"
     source.write_bytes(Encode({**config, "origin": "http://127.0.0.2:1"}))
     assert worker.Main() == 2, "The worker must reject a different routing origin"
+    source.write_bytes(Encode({**config, "passphrase": "synthetic-transient-value"}))
+    assert worker.Main() == 2, "The worker must reject a secret-bearing configuration"
     source.write_bytes(Encode(config))
     assert worker.Main() == 0, "The worker could not publish an admitted terminal record"
     outcome = capsysbinary.readouterr().out
@@ -582,3 +598,73 @@ def test_ReportJourneyRequiresExplicitInputPinConsentAndFreshOutput(tmp_path, mo
     assert RunReportCommands(["browser-journey", "--help"], helpOutput) == 0, (
         "Reading the owned profile help must require no engine invocation"
     )
+
+
+@pytest.mark.parametrize(("frame", "uidDelta", "expected"), [
+    (b"owner-private-name\n", 0, "owner-private-name"),
+    (b"owner-private-name", 0, None),
+    (b"abc\n", 1, None),
+    (b"X" * 65 + b"\n", 0, None),
+    (b"\x00\n", 0, None),
+])
+def test_WorkerAcceptsOnlyACompleteSameUidCredentialFrame(monkeypatch, frame, uidDelta, expected):
+    """Exercise rejected private credential frames without opening a network connection."""
+
+    import struct
+    from io import BytesIO
+
+    from fuzzy1337 import browser_journey_worker as worker
+
+    class Channel:
+        """Expose a finite peer identity and controlled socket data."""
+
+        def __enter__(self):
+            """Return the single active mock control socket."""
+
+            return self
+
+        def __exit__(self, *error):
+            """Finish the socket context."""
+
+        def Settimeout(self, seconds):
+            """Require a finite maximum wait."""
+
+            assert 0 < seconds <= 5, "The private IPC may not wait indefinitely"
+
+        def Connect(self, address):
+            """Accept only the worker's fixed private socket name."""
+
+            assert address == worker.SESSION_SOCKET, "The socket cannot select a destination"
+
+        def Getsockopt(self, level, option, size):
+            """Provide the bounded expected peer credentials."""
+
+            assert size == struct.calcsize("3i"), "Malformed peer credential buffer size"
+
+            return struct.pack("3i", 7, 42 + uidDelta, 42)
+
+        def Makefile(self, mode):
+            """Return at most the test-authored response bytes."""
+
+            assert mode == "rb", "The worker must never write the credential to a stream"
+
+            return BytesIO(frame)
+
+        settimeout = Settimeout
+        connect = Connect
+        getsockopt = Getsockopt
+        makefile = Makefile
+
+    shim = type("SocketModule", (), {
+        "AF_UNIX": 1, "SOCK_STREAM": 1, "SOL_SOCKET": 1, "SO_PEERCRED": 17,
+        "socket": staticmethod(lambda *options: Channel()),
+    })
+    monkeypatch.setattr(worker, "socket", shim)
+    monkeypatch.setattr(worker.os, "getuid", lambda: 42, raising=False)
+
+    if expected is None:
+        with pytest.raises(BrowserJourneyError, match="session-channel"):
+            worker.ReadSessionPassphrase()
+
+    else:
+        assert worker.ReadSessionPassphrase() == expected, "The owned complete frame was refused"

@@ -162,6 +162,7 @@ def test_InstalledBrowserDeniesUnselectedSubrequestAndExhaustedBudget(tmp_path):
         "Original listener must not receive the unselected request even as an HTTP error"
     )
     assert receipt["outcome"] == "policy", "Terminal receipt must carry the policy failure"
+    assert not list(root.glob("browser-qa-*")), "Refusal left an invocation or IPC path behind"
 
     plan = json.loads(PLAN.read_bytes())
     plan["workload"]["max_requests"] = 2
@@ -209,9 +210,42 @@ def test_InstalledBrowserNeverPersistsSyntheticSecrets(tmp_path, monkeypatch):
     monkeypatch.setattr(browser_journey.secrets, "token_urlsafe", lambda count: next(choices))
     evidence = tmp_path / "secrets-evidence"
     evidence.mkdir()
-    receipt = asyncio.run(RunOwnedBrowserJourney(
-        PLAN.read_bytes(), LocalEvidenceStore(evidence), confirmed=True,
-    ))
+    async def ObserveLivePlan():
+        """Compare actual process input during replay and wait for verified terminal custody."""
+
+        task = asyncio.create_task(RunOwnedBrowserJourney(
+            PLAN.read_bytes(), LocalEvidenceStore(evidence), confirmed=True,
+        ))
+        observed = False
+
+        while not observed and not task.done():
+            candidates = list(evidence.glob("browser-qa-*/worker.json"))
+
+            if candidates:
+                try:
+                    raw = candidates[0].read_bytes()
+                    config = json.loads(raw)
+
+                except (FileNotFoundError, ValueError):
+                    pass
+
+                else:
+                    assert set(config) == {"origin", "scope", "scenario"}, (
+                        "The live worker file must contain authority inputs only"
+                    )
+                    assert all(value not in raw for value in secrets), (
+                        "The live worker persisted an ephemeral secret"
+                    )
+                    observed = True
+
+            if not observed:
+                await asyncio.sleep(0.01)
+
+        assert observed, "The running worker plan was never observed"
+
+        return await task
+
+    receipt = asyncio.run(ObserveLivePlan())
     assert receipt["outcome"] == "completed", "Both synthetic values must reach the real fixture"
     outcomes = [path.read_bytes() for path in evidence.rglob("*") if path.is_file()]
     outcomes.append(Encode(receipt))
@@ -219,6 +253,54 @@ def test_InstalledBrowserNeverPersistsSyntheticSecrets(tmp_path, monkeypatch):
         "The evidence owner retained a passphrase or a cookie"
     )
     assert not list(evidence.glob("browser-qa-*")), "The private invocation directory must be gone"
+
+
+def test_OwnerOnlySessionChannelIsOneUseAndSettlesIfUnclaimed(tmp_path):
+    """Observe the private UNIX handoff, single delivery and cleanup on refusal."""
+
+    root = tmp_path / ("deep-directory-" * 8)
+    root.mkdir(mode=0o700)
+    endpoint = root / browser_journey.SESSION_SOCKET
+
+    async def ReplayHandoff():
+        """Use an already owned anchored test directory with a long filesystem path."""
+
+        fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        address = f"/proc/self/fd/{fd}/{endpoint.name}"
+
+        try:
+            async with browser_journey.SessionPassphraseChannel(
+                root, "transient-demo-token", timeout=5,
+            ):
+                assert endpoint.is_socket() and endpoint.stat().st_mode & 0o777 == 0o600, (
+                    "The launcher must publish an owner-only socket"
+                )
+                reader, writer = await asyncio.open_unix_connection(address)
+                frame = await reader.readline()
+                assert frame == b"transient-demo-token\n" and await reader.read() == b"", (
+                    "The single admitted peer must receive a closed bounded frame"
+                )
+                writer.close()
+                await writer.wait_closed()
+
+                with pytest.raises(OSError):
+                    await asyncio.open_unix_connection(address)
+
+            assert not endpoint.exists(), "The used socket was not removed"
+
+            with pytest.raises(RuntimeError, match="refused before contact"):
+                async with browser_journey.SessionPassphraseChannel(
+                    root, "unclaimed-demo-token", timeout=5,
+                ):
+                    assert endpoint.exists(), "The private IPC path was not available"
+                    raise RuntimeError("refused before contact")
+
+            assert not endpoint.exists(), "The unclaimed handoff stayed after refusal"
+
+        finally:
+            os.close(fd)
+
+    asyncio.run(ReplayHandoff())
 
 
 def BrowserDescendants(pid: int) -> set[int]:

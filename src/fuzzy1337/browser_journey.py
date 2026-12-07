@@ -11,9 +11,11 @@ import hashlib
 import json
 import os
 import secrets
+import socket
+import struct
 import sys
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -49,6 +51,8 @@ from fuzzy1337.scope import (
 
 LOOPBACK = "127.0.0.1"
 PLAN_ORIGIN = f"http://{LOOPBACK}:1"
+SESSION_SOCKET = "session.sock"
+PEER_CREDENTIALS = struct.Struct("iII")
 MAX_REQUESTS = 16
 USER = "fixture-operator"
 PROVIDER = "playwright.chromium"
@@ -412,6 +416,66 @@ def CrossCheck(
     return dict(document)
 
 
+@asynccontextmanager
+async def SessionPassphraseChannel(
+    root: Path, passphrase: str, *, timeout: int,
+) -> AsyncIterator[None]:
+    """Offer one transient fixture passphrase with owner-only, same-UID local IPC."""
+
+    endpoint = root / SESSION_SOCKET
+    loop = asyncio.get_running_loop()
+
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+        listener.setblocking(False)
+        directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+
+        try:
+            # The pinned directory descriptor avoids the UNIX address length limit.
+            listener.bind(f"/proc/self/fd/{directory}/{SESSION_SOCKET}")
+
+        finally:
+            os.close(directory)
+
+        async def Offer() -> None:
+            """Send one framed value to this owner's worker and stop listening immediately."""
+
+            try:
+                connection, _ = await asyncio.wait_for(loop.sock_accept(listener), timeout)
+
+                with connection:
+                    credentials = connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED,
+                                                        PEER_CREDENTIALS.size)
+                    _, uid, _ = PEER_CREDENTIALS.unpack(credentials)
+
+                    if uid == os.getuid():
+                        await asyncio.wait_for(
+                            loop.sock_sendall(connection, passphrase.encode("ascii") + b"\n"), 1,
+                        )
+
+            except (OSError, TimeoutError):
+                return
+
+            finally:
+                listener.close()
+
+        try:
+            endpoint.chmod(0o600)
+            listener.listen(1)
+            handoff = asyncio.create_task(Offer())
+
+            try:
+                yield
+
+            finally:
+                handoff.cancel()
+
+                with suppress(asyncio.CancelledError):
+                    await handoff
+
+        finally:
+            endpoint.unlink(missing_ok=True)
+
+
 async def RunOwnedBrowserJourney(
     raw: bytes, evidence: LocalEvidenceStore, *, confirmed: bool,
     cancellation: asyncio.Event | None = None,
@@ -471,7 +535,6 @@ async def RunOwnedBrowserJourney(
             with open(root / "worker.json", "xb", opener=PrivateOpen) as config:
                 config.write(Encode({
                     "origin": origin, "scope": scope.ToDict(), "scenario": scenario.ToDict(),
-                    "passphrase": fixture.passphrase,
                 }))
 
             def Recheck(proposed: LocalExecutionRequest) -> None:
@@ -479,16 +542,17 @@ async def RunOwnedBrowserJourney(
 
                 engine.Validate(grant, proposed.invocation, CAPABILITY, context, at=UtcNow())
 
-            owned = asyncio.create_task(LocalExecutor(root).Execute(
-                request, cancellation=cancelled, pre_launch=Recheck, own_descendants=True,
-            ))
+            async with SessionPassphraseChannel(root, fixture.passphrase, timeout=timeout):
+                owned = asyncio.create_task(LocalExecutor(root).Execute(
+                    request, cancellation=cancelled, pre_launch=Recheck, own_descendants=True,
+                ))
 
-            try:
-                result = await asyncio.shield(owned)
+                try:
+                    result = await asyncio.shield(owned)
 
-            except asyncio.CancelledError:
-                cancelled.set()
-                result = await owned
+                except asyncio.CancelledError:
+                    cancelled.set()
+                    result = await owned
 
     provenance = EvidenceProvenance(
         runId, scope.Reference(), CAPABILITY.identifier, "1", PLAYWRIGHT_VERSION,

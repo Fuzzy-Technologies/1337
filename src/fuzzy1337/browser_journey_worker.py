@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import re
+import socket
 import sys
 import time
 from dataclasses import dataclass, field
@@ -20,7 +23,9 @@ from fuzzy1337.browser_journey import (
     LOOPBACK,
     MAX_REQUESTS,
     MEDIA,
+    PEER_CREDENTIALS,
     RESPONSE_MEDIA,
+    SESSION_SOCKET,
     USER,
     BrowserJourneyError,
     Encode,
@@ -266,12 +271,37 @@ async def Execute(replay: Replay) -> str:
     return "completed"
 
 
+def ReadSessionPassphrase() -> str:
+    """Receive one bounded fixture credential from the owner's private local channel."""
+
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+        connection.settimeout(5)
+        connection.connect(SESSION_SOCKET)
+        credentials = connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED,
+                                            PEER_CREDENTIALS.size)
+        _, uid, _ = PEER_CREDENTIALS.unpack(credentials)
+
+        if uid != os.getuid():
+            raise BrowserJourneyError("session-channel")
+
+        with connection.makefile("rb") as stream:
+            frame = stream.readline(66)
+
+    if re.fullmatch(rb"[A-Za-z0-9_-]{1,64}\n", frame) is None:
+        raise BrowserJourneyError("session-channel")
+
+    return frame[:-1].decode("ascii")
+
+
 def Main() -> int:
     """Read the private invocation and emit only a finite response metadata document."""
 
     try:
         with Path("worker.json").open("rb") as source:
             config = json.loads(source.read(96 * 1024))
+
+        if type(config) is not dict or set(config) != {"origin", "scope", "scenario"}:
+            return 2
 
         scenario = JourneyScenario.FromDict(config["scenario"])
         scope = ScopeSnapshot.FromDict(config["scope"])
@@ -281,7 +311,7 @@ def Main() -> int:
             return 2
 
         timeout = scenario.workload.max_duration_seconds
-        replay = Replay(origin, scope, scenario, config["passphrase"],
+        replay = Replay(origin, scope, scenario, ReadSessionPassphrase(),
                         time.monotonic() + timeout - 1)
         outcome = asyncio.run(Execute(replay))
         sys.stdout.buffer.write(Encode({

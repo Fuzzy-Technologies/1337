@@ -32091,7 +32091,7 @@ path = "docs/site/content/ru/api/fuzzy1337.browser_journey.md"
 id = "page:api.fuzzy1337.browser-journey-worker"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.browser_journey_worker.md"
-sourceHash = "sha256:f95b4f775c662faeb1f2db02b77f7fe220837861fdfb3187961afdb0e466e9e0"
+sourceHash = "sha256:682b02fc53110c88e230450a25cb93e22be35209bc5d3f77deff6e188f45ae0a"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"
@@ -32366,3 +32366,23 @@ reviewClass = "technical"
 [units.translations.ru]
 state = "review"
 path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.RunBrowserJourneyReport.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.SessionPassphraseChannel"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:eebf3b72985a44952faf6ae0b53479777269393402a241664b24ed9d3b162ce3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.SessionPassphraseChannel.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.ReadSessionPassphrase"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:7ee5b859d6c946b11ddd3d7258ea77808f4fb0cf68bd7ccee860b19e173c8235"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.ReadSessionPassphrase.txt"

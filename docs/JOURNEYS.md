@@ -172,8 +172,10 @@ The sample visits a protected fixture endpoint before sign-in, fills an
 owned HTML form, follows the resulting document, runs two ordinary
 JavaScript fetch actions and checks a saved preference. It then signs out
 and verifies the protected endpoint refuses the same browser context.
-The provider supplies an ephemeral test passphrase and the fixture issues
-and revokes its own session cookie. The plan carries only opaque references.
+The provider supplies an ephemeral test passphrase through a one-use,
+owner-only Unix socket. The fixture issues and revokes its own session cookie.
+The temporary worker configuration holds the selected origin, scope and
+scenario. The plan carries only opaque references.
 
 The fixture's candidate actions and upstream requests are separate
 allowlists. Each permitted request must also match the current step,
