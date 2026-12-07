@@ -40,3 +40,5 @@ The final change restores all previous job commands and environment setup,
 keeps their deadlines, and uses the serial schedule from the successful
 original journey receipt for the added step. The final package setup and the
 release predicate were verified locally. See [the source pins and counts](verification.json).
+
+After the squash into `develop`, all 573 targeted tests passed again in 3.34 seconds without Playwright. The landed tree matches the independently calculated merge tree. [Squash and review receipt](landed.json) · [Post-squash JUnit](landed-unit.xml)

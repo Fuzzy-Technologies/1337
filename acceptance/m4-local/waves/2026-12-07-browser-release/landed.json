@@ -1,0 +1,17 @@
+{
+  "issue": 715,
+  "pr": 716,
+  "published_head": "536552bb67b152da29021efee16562dfb4abd328",
+  "reviewed_utc": "2026-12-07T14:41:53.207Z",
+  "squash": "ac8603e285883976814aa1f426586c93b9b8fb8c",
+  "landed_tree": "99108e706aef99564b822b133da48689e8b36d93",
+  "develop_ancestor": true,
+  "tests": {
+    "passed": 573,
+    "skips": 0,
+    "errors": 0,
+    "failures": 0,
+    "seconds": 3.34,
+    "playwright_installed": false
+  }
+}
