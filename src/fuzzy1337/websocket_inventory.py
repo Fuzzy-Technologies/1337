@@ -46,8 +46,9 @@ def DescribeWebSocketSession(raw: bytes, source: EvidenceProvenance) -> dict[str
             parse_constant=RejectManifestConstant,
         )
 
-    except (UnicodeError, ValueError, RecursionError) as error:
-        raise ValueError(_INVALID_METADATA) from error
+    except (ValueError, RecursionError):
+        # Decoder exceptions can retain the complete original bytes or JSON text.
+        decoded = None
 
     if type(decoded) is not dict or decoded.keys() != _SESSION_FIELDS:
         raise ValueError(_INVALID_METADATA)

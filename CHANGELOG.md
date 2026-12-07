@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 129 — v0.4.129 — 2026-12-07
+
+#### Digest
+
+- Protect retained WebSocket and gRPC source data when Python callers log a review failure.
+
+#### Security
+
+- A malformed UTF-8 or JSON record now raises a fixed profile error without
+  attaching a decoder exception that holds the original source. The same
+  protection covers both selections in a gRPC descriptor comparison.
+
 ### Patch 128 — v0.4.128 — 2026-12-07
 
 #### Digest
