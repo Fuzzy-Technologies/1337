@@ -15,6 +15,7 @@ from fuzzy1337.model import CanonicalModelJson, ModelState
 from fuzzy1337.path_rendering import (
     MAX_RENDER_NODES,
     MAX_RENDER_TRANSITIONS,
+    BasisHtml,
     Download,
     GraphSvg,
 )
@@ -130,6 +131,31 @@ def ComparePathOutcomes(
     return cast(dict[str, object], json.loads(raw))
 
 
+def _FocusControlProofHtml(transition: dict[str, Any], side: str, anchor: str) -> str:
+    """Show retained blocking-control evidence projected for this original focus transition."""
+
+    controls = []
+
+    for claim in transition["claims"]:
+        for control in claim["blocking_controls"]:
+            basis = control["basis"]
+
+            if basis["retained_observation_reference"] is not None:
+                controls.append(
+                    f'<li><p>Control <code>{escape(control["control_reference"])}</code></p>'
+                    f'<p>Claim <code>{escape(claim["claim_reference"])}</code></p>'
+                    + BasisHtml(basis) + '</li>',
+                )
+
+    evidence = '<ul>' + "".join(controls) + '</ul>' if controls else (
+        '<p>No retained blocking-control evidence for this transition.</p>')
+    label = side + "-control-proof"
+
+    return (f'<section aria-labelledby="{side}-heading {label}">'
+            f'<h3 id="{label}">Retained blocking-control evidence</h3>' + evidence
+            + f'<p><a href="#{anchor}">Open original {side} proof</a></p></section>')
+
+
 def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -> str:
     """Render isolated static original SVG images and separately escaped original proof panels.
 
@@ -166,17 +192,19 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
         encoded = base64.b64encode(svg.encode("utf-8")).decode("ascii")
         analysis = document["analysis"]
         search, cuts = analysis["search"], analysis["cuts"]
-        focusState = next(transition["state"] for transition in analysis["transitions"]
-                           if transition["relation_reference"] == comparison["focus_transition"])
+        focus = next(transition for transition in analysis["transitions"]
+                     if transition["relation_reference"] == comparison["focus_transition"])
         proof = json.dumps(original, ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2)
         parts.append(f'<section class="phase" aria-labelledby="{side}-heading">'
             f'<h2 id="{side}-heading">{label}</h2><p class="focus-state"><strong>Focus state: '
-            + escape(focusState)
+            + escape(focus["state"])
             + '</strong></p><p>Returned candidate paths: '
             + str(len(search["paths"])) + '; enumeration complete: '
             + str(search["complete"]).lower() + '; cut checks complete: '
-            + str(cuts["complete"]).lower() + '.</p><img alt="' + label
-            + ' original selected graph" src="data:image/svg+xml;base64,' + encoded + '">'
+            + str(cuts["complete"]).lower() + '.</p>'
+            + _FocusControlProofHtml(focus, side, proofId)
+            + '<img alt="' + label + ' original selected graph" src="data:image/svg+xml;base64,'
+            + encoded + '">'
             + f'<details open><summary id="{proofId}">{label} original proof, UNKNOWN and '
             f'bounds</summary><pre role="region" tabindex="0" aria-labelledby="{proofId}">'
             + escape(proof)

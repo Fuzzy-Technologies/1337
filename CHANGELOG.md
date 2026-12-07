@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 139 — v0.4.139 — 2026-12-07
+
+#### Digest
+
+- Show retained focus-control proof in saved path comparisons.
+
+#### Added
+
+- Before and After show the selected transition's retained blocking controls
+  with claim, observation and support manifest references and a link to the
+  original proof. Each side reports when no such evidence was retained.
+  [#723](https://github.com/Fuzzy-Technologies/1337/issues/723)
+
 ### Patch 138 — v0.4.138 — 2026-12-07
 
 #### Digest
