@@ -131,7 +131,7 @@ def ComparePathOutcomes(
     return cast(dict[str, object], json.loads(raw))
 
 
-def FocusControlProofHtml(transition: dict[str, Any], side: str, anchor: str) -> str:
+def _FocusControlProofHtml(transition: dict[str, Any], side: str, anchor: str) -> str:
     """Show retained blocking-control evidence projected for this original focus transition."""
 
     controls = []
@@ -165,7 +165,7 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
 
     Returns:
         Standalone no-JavaScript HTML with exact comparison JSON and both original SVG downloads.
-        Focus control evidence, UNKNOWN and independent search/cut completeness stay per outcome.
+        UNKNOWN and independent search/cut completeness remain explicit per original outcome.
 
     Raises:
         ValueError: Comparison identity, graph or complete artifact violates the finite profile.
@@ -202,7 +202,7 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
             + str(len(search["paths"])) + '; enumeration complete: '
             + str(search["complete"]).lower() + '; cut checks complete: '
             + str(cuts["complete"]).lower() + '.</p>'
-            + FocusControlProofHtml(focus, side, proofId)
+            + _FocusControlProofHtml(focus, side, proofId)
             + '<img alt="' + label + ' original selected graph" src="data:image/svg+xml;base64,'
             + encoded + '">'
             + f'<details open><summary id="{proofId}">{label} original proof, UNKNOWN and '
