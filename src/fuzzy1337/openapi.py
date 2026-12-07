@@ -37,8 +37,13 @@ MAX_OPENAPI_NODES = 20000
 MAX_OPENAPI_DEPTH = 32
 MAX_OPENAPI_OPERATIONS = 128
 MAX_OPENAPI_OUTPUT_BYTES = 512 * 1024
-# Escapes form a single token so an escaped quote cannot change string boundaries.
-_JSON_BUDGET_TOKENS = re.compile(r'\\.|"|[{}\[\]]|[^\s,:{}\[\]"\\]+', re.DOTALL)
+# Consume quoted content in one pass without keeping backtracking state per escape.
+_JSON_BUDGET_TOKENS = re.compile(
+    r'"[^"\\]*+(?:\\.[^"\\]*+)*+"?'  # A string, even if its closing quote is missing.
+    r'|[{}\[\]]'                   # A container delimiter.
+    r'|[^\s,:{}\[\]"]+',          # A number or other unquoted scalar.
+    re.DOTALL,
+)
 _METHODS = frozenset(("get", "put", "post", "delete", "options", "head", "patch", "trace"))
 _TYPES = frozenset(("object", "array", "string", "integer", "number", "boolean", "null"))
 _COMPOSITION = frozenset(("allOf", "anyOf", "oneOf", "not", "if", "then", "else"))
@@ -902,21 +907,11 @@ def _CheckJsonStructure(value: str) -> None:
 
     depth = 0
     count = 0
-    quoted = False
 
     for token in _JSON_BUDGET_TOKENS.finditer(value):
         first = value[token.start()]
 
-        if first == '"':
-            quoted = not quoted
-
-            if not quoted:
-                continue
-
-        elif quoted:
-            continue
-
-        elif first in "]}":
+        if first in "]}":
             depth -= 1
             continue
 
