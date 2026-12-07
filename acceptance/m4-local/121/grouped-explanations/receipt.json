@@ -1,0 +1,58 @@
+{
+  "issue": 121,
+  "pull_request": 664,
+  "candidate": "a345c044e2ae2fe92caf413b097ff722dadb3dcf",
+  "tree": "e8fbee04041eb626de8d10b52f0df6ba1637f1a6",
+  "parents": [
+    "9935cf39dca05f7f1a8334d4d7eef35c07eabdfa",
+    "313b48239da3a5dbea2d9feeb2ee0c3bdcac99d5"
+  ],
+  "python": "3.13.5",
+  "pytest": "9.2.0",
+  "playwright": "1.65.2",
+  "chromium_version": "159.0.8154.6",
+  "browser_archive_sha256": "77a6442fd3c8acd3bef9e1067fc26f5ef464277d22f0e8cb58dc3e4077a3e458",
+  "tests": {
+    "unit": {
+      "tests": 65,
+      "failures": 0,
+      "skipped": 0,
+      "errors": 0
+    },
+    "installed": {
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0,
+      "errors": 0
+    },
+    "independent": {
+      "tests": 2,
+      "failures": 0,
+      "skipped": 0,
+      "errors": 0
+    }
+  },
+  "combined_statement_branch_coverage_percent": 86.7579908675799,
+  "offline_rendered": {
+    "outgoing": [],
+    "page_errors": [],
+    "path-analysis.json": "57d8b1f303769f25d31fc096d99e60e9f756cedcbce56cadaf45e803b7d2b23e",
+    "path-analysis.svg": "6992c17073f8f274eed0856422d96d1555f42c67e178ef4a007ce41440ebd3ba",
+    "scripts_enabled": true,
+    "objects": 20,
+    "grouped": 18,
+    "viewport_css_width": 320,
+    "computed_paths": 0,
+    "browser": "159.0.8154.6"
+  },
+  "checks": [
+    "Git diff --check against develop",
+    "Ruff",
+    "mypy",
+    "Python naming",
+    "source documentation audit",
+    "locale manifest",
+    "Markdown table alignment"
+  ],
+  "remaining": "The broader canonical before/after inputs, typed-graph and real-scenario acceptance in issue 121 remain independent of this presentation change."
+}

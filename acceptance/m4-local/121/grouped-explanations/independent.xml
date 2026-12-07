@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="2" time="1.875" timestamp="2026-12-07T06:05:41.102520+00:00"><testcase classname="_build.acceptance.test_standalone_groups" name="test_RelocatedReport[False]" time="0.845" /><testcase classname="_build.acceptance.test_standalone_groups" name="test_RelocatedReport[True]" time="0.918" /></testsuite></testsuites>

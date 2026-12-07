@@ -1,0 +1,15 @@
+{
+  "issue": 121,
+  "pr": 664,
+  "author_commit": "a345c044e2ae2fe92caf413b097ff722dadb3dcf",
+  "reviewed_published_commit": "7ce67b322e0ec21d25fc778d19cb4214855eac1c",
+  "published_tree": "e8fbee04041eb626de8d10b52f0df6ba1637f1a6",
+  "squash": "a7b0dbc1a5b8e1701a809ef06f80d452729b8a9f",
+  "squash_parent": "313b48239da3a5dbea2d9feeb2ee0c3bdcac99d5",
+  "squash_tree": "e8fbee04041eb626de8d10b52f0df6ba1637f1a6",
+  "expected_merge_tree_matches": true,
+  "independent_tests_on_published_commit": 24,
+  "repeat_tests_on_actual_squash": 24,
+  "failures": 0,
+  "skips": 0
+}
