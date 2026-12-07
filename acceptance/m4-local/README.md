@@ -1,5 +1,7 @@
 # M4 local verification
 
+[Local synthetic evidence for showcase issues #118–125](waves/2026-12-07-showcase-evidence/README.md).
+
 [ROS 2, Kubernetes and browser journeys: completed tasks, assembled regression and M4 blockers](waves/2026-12-07-full-tasks/README.md).
 
 [Seven closed tasks, 2,407 local checks, timings and remaining M4 criteria](waves/2026-12-07-independent/README.md).

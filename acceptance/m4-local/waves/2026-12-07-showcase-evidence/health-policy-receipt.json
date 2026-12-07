@@ -1,0 +1,113 @@
+{
+  "active_validation": "not run",
+  "native_finished_utc": "2026-12-07T14:01:04Z",
+  "native_network": "Independent network namespace. Loopback only. No default route.",
+  "native_scope": "fixed anonymous loopback GET /health on original Portal, Identity and Billing handlers",
+  "native_started_utc": "2026-12-07T14:01:00Z",
+  "offline_finished_utc": "2026-12-07T13:59:42Z",
+  "offline_started_utc": "2026-12-07T13:59:41Z",
+  "pytest": {
+    "native-health": {
+      "errors": 0,
+      "failures": 0,
+      "seconds": 3.478,
+      "skipped": 0,
+      "tests": 4
+    },
+    "offline-policy-oracle": {
+      "errors": 0,
+      "failures": 0,
+      "seconds": 0.426,
+      "skipped": 0,
+      "tests": 93
+    }
+  },
+  "python": "3.13.5",
+  "run_references_with_health_observations": {
+    "job:quick-06a74f7880d34523855898e908c2dab2": 3,
+    "job:quick-744ccca7ef6c43f0b9843037c56acff3": 3
+  },
+  "source_commit": "97585883c95844a624c1bf05fcef849d677ce032",
+  "wheel_sha256": "93047383a833b401dc6cece7284dc471e960f73c775e85474923f2d49f362266",
+  "workspace_review": {
+    "model_revision": 6,
+    "object_counts": {
+      "asset": 0,
+      "domain": 0,
+      "endpoint": 3,
+      "finding": 0,
+      "host": 1,
+      "port": 3,
+      "scope": 0,
+      "service": 3,
+      "target": 0,
+      "technology": 0,
+      "workspace": 0
+    },
+    "relation_count": 9,
+    "schema_version": 1,
+    "verified_evidence_records": 6,
+    "workspace": {
+      "configuration": {
+        "display_name": "Owned attack-path discovery",
+        "report_context_reference": null,
+        "selected_lens": "pentest",
+        "view_reference": null
+      },
+      "evidence_record_references": [
+        "sha256:397b88dd1015997b543f76f99a68bcbdaf59fa4f23a6a1c67f29b0d5a520b08f",
+        "sha256:841f19bee33d57936dcbf582bd13e29f5773c1879ce471b9893c0274bc62cd93",
+        "sha256:9de85fee4b02e506899ada98b46eba5da2e2527792eb1c31d3cd4c7c27aaa2a4",
+        "sha256:e64dc6cc03a3ce64e5c2b728e849ba07f0b910e697580e8cbf4dd0c70f05f1c9",
+        "sha256:fa5ea863bc84fbc8cd85a284fa10b437ea3ebb3395bf150adeaaf1082c84ec37",
+        "sha256:fdc1145f7784525978f69892af15f114445a9f26c78f08e01bfd98add38ff742"
+      ],
+      "evidence_references": [
+        {
+          "locator": "blobs/sha256/19f14af3b7f76ceaae30d00e4cdc00d5bd59d5c1e6cd38bdd11add640d452fc9",
+          "media_type": "application/json",
+          "role": "stdout",
+          "sha256": "19f14af3b7f76ceaae30d00e4cdc00d5bd59d5c1e6cd38bdd11add640d452fc9",
+          "size_bytes": 134
+        },
+        {
+          "locator": "blobs/sha256/519977b9108f09d4b044092faa15a25be4d609130c31df8173e38a7892dca05b",
+          "media_type": "application/json",
+          "role": "stdout",
+          "sha256": "519977b9108f09d4b044092faa15a25be4d609130c31df8173e38a7892dca05b",
+          "size_bytes": 134
+        },
+        {
+          "locator": "blobs/sha256/a6bfe1ed258e1d8c339f8d9095c73234dd2abd15d914cc917dba2c7ef8997b85",
+          "media_type": "application/json",
+          "role": "stdout",
+          "sha256": "a6bfe1ed258e1d8c339f8d9095c73234dd2abd15d914cc917dba2c7ef8997b85",
+          "size_bytes": 134
+        }
+      ],
+      "job_references": [
+        "job:quick-dd1258016d4b41a0afdfd72bfb1f75f2",
+        "job:quick-744ccca7ef6c43f0b9843037c56acff3",
+        "job:quick-06a74f7880d34523855898e908c2dab2"
+      ],
+      "object_references": [
+        "object:145d8f1f6f3556f4dade5649672ffb1e0ea51bcbde9cb003cfda5a8c6dafd030",
+        "object:5a51a1ba8f4a50b18f2930cdb466f5afb124b2d3a5508245ac0f073ad5631b94",
+        "object:5c3a02bd6190900eed2055dc53ddd91745a3afef4f74f4dcd37a513f0269bea6",
+        "object:75c615acbdba44a9115cad39a39f2bd6b33e19eb9d23f1dc48dd85456c7f3b32",
+        "object:d4abce04a17ceedba8a7b73dee6820a55ceec36c1d716e66c528e67b355f27e3",
+        "object:dc7c1effa9b7fc8077e35263c12c288bef19d2e95755393825f3d5abe59ce95e",
+        "object:e9694b2247e584725b1ab2a629c9c1183219101b79685e9b2354df64d054a4d8",
+        "object:eb32548b05ebc09cfa9f90188e8bcb1ee10dfda5216550096661e5291414314b",
+        "object:ec45a03e90ecea7d0bc520420e87cc3917351f7dc6353b3330041b7f369a0c32",
+        "object:fd8935b6a1c2790c5e27323c16a0c0fb52987d439ee72b84b2ea427b22a6102a"
+      ],
+      "revision": 3,
+      "schema_version": 1,
+      "scope_references": [
+        "scope:owned"
+      ],
+      "workspace_id": "attack-path-discovery"
+    }
+  }
+}
