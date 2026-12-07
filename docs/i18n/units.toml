@@ -23755,7 +23755,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.syslog_artifacts.md"
 sourceHash = "sha256:2ff6027a141d2cd332ac34fb69c1704ee29cdd62fa2cd089752855f4b4cd5d0f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.syslog_artifacts.md"
 
 [[units]]
 id = "page:api.fuzzy1337.syslog-commands"
@@ -23764,7 +23765,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.syslog_commands.md"
 sourceHash = "sha256:5c5e73889d6f9e5b6be37f078483751c2b3b07e29c653b0db8208e6c5edadc13"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.syslog_commands.md"
 
 [[units]]
 id = "page:api.fuzzy1337.syslog-records"
@@ -23773,7 +23775,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.syslog_records.md"
 sourceHash = "sha256:a4737dd84e574930ec38f27b36cdc4365298acf504d7eb5bab740bd1c1daa9dd"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.syslog_records.md"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.ImportSavedSyslogFile"
@@ -24918,7 +24921,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.syslog_order.md"
 sourceHash = "sha256:c890b813ef5f968ce8b993d8218c06ebc8d9e9db3d840e4afd7d12788aab6dd3"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.syslog_order.md"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_order.ViewRetainedSyslogOrder"
