@@ -22,8 +22,9 @@ Existing JSON limits and output remain unchanged.
 
 Original state words and line patterns, structural `CUT` markers, visible
 uncertainty and independent search/cut completeness preserve the owner's meaning.
-Fixed JavaScript adds pan/zoom/reset and keyboard-compatible inspection; the graph
-and expandable text remain readable without scripts. HTML text/attributes and
+Fixed JavaScript adds pan/zoom/reset and lets the arrow keys pan while the graph
+itself has focus. Links retain their keyboard behavior. The graph and expandable
+text remain readable without scripts. HTML text/attributes and
 inert JSON are escaped separately. Fixed download types/local anchors and a CSP
 admitting only the exact script hash prevent source-controlled executable markup
 or resource fetching. Genuine Chromium interaction and V8 block coverage are

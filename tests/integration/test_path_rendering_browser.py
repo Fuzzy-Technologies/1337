@@ -184,7 +184,7 @@ def test_RequiredActualChromiumUsesOfflineArtifactControlsDownloadsAndCsp(tmp_pa
         pytest.skip("Optional actual graph Chromium acceptance is disabled; not acceptance")
 
     assert metadata.version("playwright") == "1.65.2", "Required browser differs from explicit pin"
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import expect, sync_playwright
 
     context = SmallGraph(tmp_path)
     hostile = '</script><script>window.renderedXss=true</script>&"'
@@ -213,6 +213,35 @@ def test_RequiredActualChromiumUsesOfflineArtifactControlsDownloadsAndCsp(tmp_pa
         initial = graph.get_attribute("viewBox")
         page.locator("#zoom-in").click()
         assert graph.get_attribute("viewBox") != initial, "Actual zoom-in control did not execute"
+        resetView = page.locator("#reset-view")
+        resetView.focus()
+        page.keyboard.press("Tab")
+        expect(graph).to_be_focused()
+        expect(graph).to_have_accessible_description(re.compile("arrow keys to pan"))
+        beforeKeyPan = tuple(float(value) for value in graph.get_attribute("viewBox").split())
+        width, height = beforeKeyPan[2:]
+        for key, xOffset, yOffset in (
+            ("ArrowRight", width / 10, 0), ("ArrowDown", width / 10, height / 10),
+            ("ArrowLeft", 0, height / 10), ("ArrowUp", 0, 0),
+        ):
+            page.keyboard.press(key)
+            current = tuple(float(value) for value in graph.get_attribute("viewBox").split())
+            assert current == pytest.approx((beforeKeyPan[0] + xOffset,
+                beforeKeyPan[1] + yOffset, width, height)), (
+                "Panning must move the viewport by a tenth of its current width or height"
+            )
+
+        afterKeyPan = graph.get_attribute("viewBox")
+        for key in ("Alt+ArrowUp", "Control+ArrowUp", "Meta+ArrowUp", "Shift+ArrowUp", "End"):
+            page.keyboard.press(key)
+            expect(graph).to_have_attribute("viewBox", afterKeyPan)
+
+        page.keyboard.press("Tab")
+        edge = graph.locator("a.edge").first
+        expect(edge).to_be_focused()
+        page.keyboard.press("ArrowLeft")
+        expect(graph).to_have_attribute("viewBox", afterKeyPan)
+        expect(edge).to_be_focused()
         page.locator("#zoom-out").click()
         page.locator("#reset-view").click()
         assert graph.get_attribute("viewBox") == initial, "Actual reset did not restore exact view"
@@ -311,6 +340,9 @@ def test_RequiredActualChromiumUsesOfflineArtifactControlsDownloadsAndCsp(tmp_pa
         assert static.locator("#path-graph a.edge").count() == 5 and (
             "UNKNOWN" in static.locator("details").first.inner_text()
         ), "No-script graph or original explanations disappeared"
+        assert static.locator("#path-graph").get_attribute("tabindex") is None, (
+            "The static graph must not acquire an inactive keyboard control surface"
+        )
         noScript.close()
         browserContext.close()
         browser.close()

@@ -29,6 +29,10 @@ MAX_RENDER_TRANSITIONS = 128
 SCRIPT = '''"use strict";
 const graph = document.getElementById("path-graph");
 const initial = graph.getAttribute("viewBox").split(" ").map(Number);
+const panOffset = {
+    ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0],
+    ArrowUp: [0, -0.1], ArrowDown: [0, 0.1],
+};
 let view = initial.slice();
 let drag = null;
 function Apply() {
@@ -47,6 +51,18 @@ document.getElementById("zoom-in").addEventListener("click", () => Zoom(0.8));
 document.getElementById("zoom-out").addEventListener("click", () => Zoom(1.25));
 document.getElementById("reset-view").addEventListener("click", () => {
     view = initial.slice();
+    Apply();
+});
+graph.setAttribute("tabindex", "0");
+graph.setAttribute("aria-describedby", "path-graph-controls-help");
+graph.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown");
+graph.addEventListener("keydown", event => {
+    if (event.target !== graph || event.altKey || event.ctrlKey || event.metaKey ||
+            event.shiftKey || !Object.hasOwn(panOffset, event.key)) return;
+    const [x, y] = panOffset[event.key];
+    event.preventDefault();
+    view[0] += x * view[2];
+    view[1] += y * view[3];
     Apply();
 });
 graph.addEventListener("wheel", event => {
@@ -605,8 +621,9 @@ def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
         '<div aria-label="Graph view controls"><button id="zoom-in" type="button">Zoom in</button>'
         '<button id="zoom-out" type="button">Zoom out</button>'
         '<button id="reset-view" type="button">Reset view</button></div>'
-        '<p>Drag the graph background to pan; scroll or use buttons to zoom. Select a node or '
-        'edge to inspect original references and attribution below. All explanations are also '
+        '<p id="path-graph-controls-help">Drag the graph background or focus the graph and use '
+        'the arrow keys to pan. Scroll or use the buttons to zoom. Select a node or edge to '
+        'inspect original references and attribution below. All explanations are also '
         'available as ordinary expandable text.</p><noscript>Interactive controls are disabled. '
         'The original static graph, explanations and downloads remain available.</noscript>' + svg +
         '<h2 id="path-downloads" tabindex="-1">Downloads</h2><p>' +
