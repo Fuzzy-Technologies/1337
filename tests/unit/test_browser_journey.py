@@ -668,3 +668,109 @@ def test_WorkerAcceptsOnlyACompleteSameUidCredentialFrame(monkeypatch, frame, ui
 
     else:
         assert worker.ReadSessionPassphrase() == expected, "The owned complete frame was refused"
+
+
+@pytest.mark.parametrize("peerUid", [83, 84, None])
+def test_LauncherHandsOffOnlyToOneSameUidPeerAndSettles(peerUid, tmp_path, monkeypatch):
+    """Cover platform-independent owner, wrong-peer and unclaimed IPC behavior."""
+
+    import asyncio
+    from types import SimpleNamespace
+
+    from fuzzy1337 import browser_journey
+
+    endpoint = tmp_path / browser_journey.SESSION_SOCKET
+
+    class TestSocket:
+        """Expose the owner-controlled lifecycle without real transport in a unit case."""
+
+        def __enter__(self):
+            """Return the single scope-bound endpoint."""
+
+            return self
+
+        def __exit__(self, *error):
+            """Close the controlled endpoint."""
+
+            self.Close()
+
+        def Configure(self, value):
+            """Require nonblocking transport."""
+
+            assert value is False, "The launcher configured blocking private IPC"
+
+        def Bind(self, address):
+            """Record the fixed namespace entry used by the approved test owner."""
+
+            assert address == f"/proc/self/fd/9/{endpoint.name}", "Unanchored socket bind"
+            endpoint.touch()
+
+        def Listen(self, limit):
+            """Set a finite connection backlog."""
+
+            assert limit == 1, "The launcher selected more than one caller"
+
+        def Close(self):
+            """Record closure before the owning context returns."""
+
+            closed.set()
+
+        def GetCredentials(self, level, option, size):
+            """Supply one selected local peer identity."""
+
+            assert peerUid is not None, "A connection cannot follow an unclaimed channel"
+
+            return browser_journey.PEER_CREDENTIALS.pack(19, peerUid, 83)
+
+        setblocking = Configure
+        bind = Bind
+        listen = Listen
+        close = Close
+        getsockopt = GetCredentials
+
+    async def Accept(sock):
+        """Return the selected bounded peer, or wait for cancellation."""
+
+        accepted.set()
+
+        if peerUid is None:
+            await asyncio.Event().wait()
+
+        return TestSocket(), ""
+
+    async def Send(sock, data):
+        """Observe only the one frame sent through the approved local channel."""
+
+        frames.append(data)
+
+    async def Run():
+        """Verify the exact controller and its cleanup using an in-memory socket double."""
+
+        loop = asyncio.get_running_loop()
+        monkeypatch.setattr(loop, "sock_accept", Accept)
+        monkeypatch.setattr(loop, "sock_sendall", Send)
+
+        async with browser_journey.SessionPassphraseChannel(tmp_path, "ipc-test-value", timeout=5):
+            await accepted.wait()
+
+            if peerUid is not None:
+                await closed.wait()
+
+        assert closed.is_set(), "The private listener did not settle"
+        assert not endpoint.exists(), "The private namespace entry survived cancellation"
+        assert frames == ([b"ipc-test-value\n"] if peerUid == 83 else []), (
+            "The credential was refused or offered to the wrong peer"
+        )
+
+    monkeypatch.setattr(browser_journey, "socket", SimpleNamespace(
+        AF_UNIX=1, SOCK_STREAM=1, SOL_SOCKET=1, SO_PEERCRED=17,
+        socket=lambda *options: TestSocket(),
+    ))
+    monkeypatch.setattr(browser_journey, "os", SimpleNamespace(
+        O_RDONLY=0, O_DIRECTORY=0, O_CLOEXEC=0,
+        open=lambda *options: 9, close=lambda fd: None, getuid=lambda: 83,
+    ))
+    accepted = asyncio.Event()
+    closed = asyncio.Event()
+    frames = []
+    asyncio.run(Run())
