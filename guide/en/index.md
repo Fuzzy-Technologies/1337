@@ -12,6 +12,7 @@ Start with the [quickstart](quickstart/) to open a first report in a browser. Yo
 ## Work with a saved assessment
 
 - [Review seven saved portal records](saved-web/). Compare two redirects and see why one cookie record remains unknown.
+- [Review your own saved responses](saved-responses/). Interpret and compare selected redirect, session, and cache observations offline after removing sensitive data.
 - [Open and move a workspace](workspaces/). Keep the original evidence with its model.
 - [Export a report](reports/). Choose HTML for a colleague, JSON for a program, or SARIF and JUnit for your build.
 - [Review evidence with an AI assistant](agents/) or [check the results in CI](ci/).
