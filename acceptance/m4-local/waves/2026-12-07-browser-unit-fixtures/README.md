@@ -24,6 +24,8 @@ Playwright was absent in the reviewer environment. The audit guard recorded zero
 
 Combined coverage rose from 88.70% to 88.83%. Execution of all previously covered lines and branches was verified. The change removes 55 net lines. [Author audit](author-audit.json)
 
+The squash `d952ae208715b574636da770e3404bf679487197` passed all 121 checks again in 0.78 s in the locked developer environment. Its tree matched the expected merge tree. [Landed JUnit](landed.xml) · [Timings and revision](landed.json)
+
 In the locked environment the reviewer ran the following command at the repository root with the script from this evidence directory.
 
 ```bash

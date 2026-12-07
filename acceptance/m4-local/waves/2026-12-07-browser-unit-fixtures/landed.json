@@ -1,0 +1,12 @@
+{
+  "issue": 717,
+  "pr": 718,
+  "published_head": "1a7d95ed83f34c59363646a80d75b1db13f51ed7",
+  "squash": "d952ae208715b574636da770e3404bf679487197",
+  "codeql_seconds": 165,
+  "exact_pr_pytest_seconds": 0.74,
+  "landed_pytest_seconds": 0.78,
+  "author_first_issue_utc": "2026-12-07T15:31:17Z",
+  "author_final_commit_utc": "2026-12-07T15:40:03Z",
+  "author_interval_includes_implementation_checks_and_review": true
+}
