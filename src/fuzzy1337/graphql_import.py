@@ -149,8 +149,11 @@ def DecodeGraphQl(value: bytes) -> tuple[dict[str, object], str, str]:
 
         return schema, pointer, "sha256:" + hashlib.sha256(value).hexdigest()
 
-    except (ValueError, UnicodeError, RecursionError):
-        raise ValueError("GraphQL introspection encoding or structure is invalid") from None
+    except (ValueError, RecursionError):
+        # Decoder errors can own the complete document or the rejected field name.
+        pass
+
+    raise ValueError("GraphQL introspection encoding or structure is invalid")
 
 
 @dataclass(frozen=True, slots=True)

@@ -8,6 +8,7 @@ from __future__ import annotations
 import builtins
 import json
 import socket
+import traceback
 
 import pytest
 
@@ -126,6 +127,33 @@ def test_ReviewRefusesUnsupportedOrInvalidSchema(tmp_path, capsys, raw):
         "schema_version": 1, "command": "api.review-graphql-sdl", "status": "failed",
         "inventory": None, "failure": "schema",
     }, "A refusal must avoid reflecting original text or returning a partial inventory"
+
+
+@pytest.mark.parametrize("raw", [
+    b"type Query { private_schema_marker:",
+    b"type Query { item: private_schema_marker }",
+    b"private_schema_marker\xff",
+])
+def test_RejectedSdlKeepsParserSourceOutOfPublicErrors(tmp_path, raw):
+    """Retained-source review omits parser errors carrying the original text, bytes or type."""
+
+    root = tmp_path / "workspace"
+    record = RetainSdl(root, raw)
+    before = Files(root)
+
+    with pytest.raises(ValueError) as caught:
+        ViewRetainedGraphQlSdl(root, record.evidence_id)
+
+    assert str(caught.value) == "GraphQL SDL is outside the supported declaration profile", (
+        "The SDK refusal should use the fixed SDL diagnostic"
+    )
+    assert caught.value.__cause__ is None and caught.value.__context__ is None, (
+        "A parser error exposes the original SDL document or rejected type"
+    )
+    assert "private_schema_marker" not in "".join(traceback.format_exception(caught.value)), (
+        "The public traceback must omit rejected source data"
+    )
+    assert Files(root) == before, "Reviewing an invalid original must preserve evidence custody"
 
 
 @pytest.mark.parametrize("overrides", [

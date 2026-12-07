@@ -166,11 +166,14 @@ def DescribeSdl(raw: bytes, _source: EvidenceProvenance) -> dict[str, object]:
                 "kind": kind, "root_type": rootType, **DescribeSdlField(name, field),
             } for name, field in root.fields.items())
 
-    except (GraphQLError, TypeError, ValueError, RecursionError):
-        raise ValueError(_INVALID_SCHEMA) from None
+        return {"kind": "graphql-sdl-inventory", "operation_count": len(operations),
+                "operations": operations}
 
-    return {"kind": "graphql-sdl-inventory", "operation_count": len(operations),
-            "operations": operations}
+    except (GraphQLError, TypeError, ValueError, RecursionError):
+        # Parser errors retain the SDL source and can include a private type name.
+        pass
+
+    raise ValueError(_INVALID_SCHEMA)
 
 
 def ViewRetainedGraphQlSdl(workspaceRoot: Path, evidenceId: str) -> dict[str, object]:

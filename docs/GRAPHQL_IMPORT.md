@@ -193,3 +193,8 @@ ID and content SHA-256 support verification after workspace relocation. The
 view omits descriptions, directive values, default literals and request bodies.
 The command reads the registered source and scope, and leaves the saved owners
 untouched. It reports `dependency` when the parser extra is unavailable.
+
+Both SDK entry points, `ImportGraphQl` for JSON and `ViewRetainedGraphQlSdl`
+for SDL, raise a fixed `ValueError` when the parser rejects a document. The
+parser exception can carry original bytes, source text or field names. It is
+discarded before the SDK raises the public error.
