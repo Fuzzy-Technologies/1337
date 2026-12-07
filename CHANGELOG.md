@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 142 — v0.4.142 — 2026-12-07
+
+#### Digest
+
+- Show the saved basis and assessment selections in path comparisons.
+
+#### Added
+
+- Comparison HTML exposes the shared workspace, model pin, context, scope and
+  clock. Each side lists its selected assessment manifest IDs and identifies an
+  explicit empty selection. [#736](https://github.com/Fuzzy-Technologies/1337/issues/736)
+
 ### Patch 141 — v0.4.141 — 2026-12-07
 
 #### Digest
