@@ -96,8 +96,10 @@ import; unconsumed schema/response sections are not independently validated.
 
 The existing request contract additionally limits a template to 128 injection
 points and 64 KiB; the existing model limits each attribute projection to 64 KiB.
-Duplicate JSON keys, non-finite numbers, invalid Unicode and excessive nesting
-are rejected, including in ignored source fields. Validation errors do not echo
+The JSON importer counts keys, values and containers before decoding the tree.
+The root has depth zero, and punctuation within a quoted string does not count
+as structure. The byte, node and depth limits also apply to ignored fields.
+Duplicate JSON keys, non-finite numbers and invalid Unicode are rejected. Validation errors do not echo
 invalid enum values or duplicate-key text.
 
 ## Explicit optional YAML input
