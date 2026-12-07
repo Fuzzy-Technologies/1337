@@ -14,8 +14,10 @@ import socket
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import timedelta
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
 
 import jsonschema
 import pytest
@@ -430,196 +432,105 @@ def test_RenderBoundaryIndependentlyRefusesArbitraryBytesBeforeAnyOptionalImport
         browser_runner.run(worker.Render(body, KnownSyntheticHtmlBody(BROWSER_FIXTURE_ID)))
 
 
-@pytest.mark.parametrize("mode", [
-    "version", "chromium-version", "missing-package", "import", "timeout", "extra-page",
-    "websocket", "download", "navigation", "dom-type", "dom-size", "count", "stop",
-    "api-launch-timeout", "api-content-timeout",
+@pytest.mark.parametrize(("mode", "exitCode", "error"), [
+    ("version", 78, "renderer-version"),
+    ("chromium-version", 78, "renderer-version"),
+    ("missing-package", 78, "renderer-unavailable"),
+    ("import", 78, "renderer-unavailable"),
+    ("timeout", 124, "renderer-timeout"),
+    ("extra-page", 1, "renderer-policy"),
+    ("websocket", 1, "renderer-policy"),
+    ("download", 1, "renderer-policy"),
+    ("navigation", 1, "renderer-policy"),
+    ("dom-type", 1, "renderer-policy"),
+    ("dom-size", 1, "renderer-policy"),
+    ("count", 1, "renderer"),
+    ("stop", 1, "renderer"),
+    ("api-launch-timeout", 124, "renderer-timeout"),
+    ("api-content-timeout", 124, "renderer-timeout"),
 ])
 def test_OfflineRendererErrorPathsPreserveFixedControlsAndNeverCompleteAnAssessment(
-    tmp_path, monkeypatch, browser_runner, mode,
+    tmp_path, monkeypatch, browser_runner, mode, exitCode, error,
 ):
-    """Portable API doubles exercise only refusals; actual browser execution remains required CI."""
+    """Inject one renderer fault and require its exact refusal and retained source."""
+
+    class ApiTimeout(Exception):
+        """Model the API timeout independently from the builtin timeout."""
 
     output = io.BytesIO()
     callbacks = {}
-    facts = {"blocked": 0, "socket_closed": 0, "download_cancelled": 0, "stopped": 0}
+    monotonic = Mock(return_value=10.0)
+    http = SimpleNamespace(abort=AsyncMock())
+    websocket = SimpleNamespace(close=AsyncMock())
+    download = SimpleNamespace(cancel=AsyncMock())
+    extraPage = SimpleNamespace(close=AsyncMock())
+    diagnostic = "PRIVATE_ENGINE_DIAGNOSTIC"
 
-    class ApiTimeout(Exception):
-        """Model the pinned API's actual timeout hierarchy independently from builtin timeouts."""
+    async def Intercept(name, pattern, callback):
+        """Register an interception callback only for the full request scope."""
 
-    assert not issubclass(ApiTimeout, TimeoutError), "API timeout accidentally became builtin."
-
-    async def Stop():
-        """Fail the last close after fixed measurements, without fabricating a successful render."""
-
-        facts["stopped"] += 1
-        raise RuntimeError("PRIVATE_ENGINE_DIAGNOSTIC")
-
-    async def Close():
-        """Close only this synthetic resource, without touching any actual browser or process."""
-
-    async def Abort(*, error_code):
-        """Observe the fixed refusal code and retain no URL or resource contents."""
-
-        assert error_code == "blockedbyclient", "HTTP route was not aborted."
-        facts["blocked"] += 1
-
-    async def CloseSocket():
-        """Observe refusal without exposing a server-connect operation on the fake socket."""
-
-        facts["socket_closed"] += 1
-
-    async def CancelDownload():
-        """Observe download cancellation with no file or path interface."""
-
-        facts["download_cancelled"] += 1
-
-    def On(name, callback):
-        """Register only fixed page/download callbacks rather than arbitrary event instructions."""
-
+        assert pattern == "**/*", "Browser interception was narrowed."
         callbacks[name] = callback
 
-    async def Route(pattern, callback):
-        """Require interception of every browser request before any HTML is supplied."""
-
-        assert pattern == "**/*", "Browser HTTP interception was narrowed."
-        callbacks["route"] = callback
-
-    async def SocketRoute(pattern, callback):
-        """Require all sockets to be intercepted before any HTML is supplied."""
-
-        assert pattern == "**/*", "Browser WebSocket interception was narrowed."
-        callbacks["socket"] = callback
-
-    async def Content():
-        """Return fixed known DOM bytes or a malformed/oversized serialization refusal."""
-
-        return b"invalid-type" if mode == "dom-type" else (
-            "x" * 262145 if mode == "dom-size" else BODY.decode("utf-8"))
-
-    async def Count():
-        """Return a finite count or force the independent fixed-count ceiling to refuse."""
-
-        return 8193 if mode == "count" else 1
-
-    def Locator(selector):
-        """Admit four fixed structural selectors, without caller JavaScript or expressions."""
-
-        assert selector in ("*", "a", "form", "input"), "Unapproved DOM query reached the engine."
-
-        return SimpleNamespace(count=Count)
-
     async def SetContent(body, *, wait_until, timeout):
-        """Observe known-body set_content, then inject one controlled route/policy failure."""
-
-        assert body == BODY.decode("utf-8") and wait_until == "load" and 0 < timeout <= 6000, (
-            "Renderer body or shared finite operation budget changed."
-        )
+        """Inject the selected response, navigation, or resource event after setup."""
 
         if mode == "api-content-timeout":
-            raise ApiTimeout("PRIVATE_ENGINE_DIAGNOSTIC")
+            raise ApiTimeout(diagnostic)
 
-        await callbacks["route"](SimpleNamespace(abort=Abort))
+        await callbacks["route"](http)
+        event = {"websocket": ("socket", websocket), "download": ("download", download)}.get(mode)
 
-        if mode == "websocket":
-            await callbacks["socket"](SimpleNamespace(close=CloseSocket))
-
-        if mode == "download":
-            await callbacks["download"](SimpleNamespace(cancel=CancelDownload))
+        if event is not None:
+            name, resource = event
+            await callbacks[name](resource)
 
         if mode == "navigation":
             page.url = "http://unexpected.invalid/"
 
-    async def ClosePage(*, run_before_unload):
-        """Refuse the extra page without executing unload handlers."""
-
-        assert run_before_unload is False, "Extra page closure enabled JavaScript unload."
-
-    page = SimpleNamespace(url="about:blank", on=On, set_content=SetContent, content=Content,
-        locator=Locator, close=ClosePage)
+    dom = {"dom-type": b"invalid-type", "dom-size": "x" * 262145}.get(mode, BODY.decode("utf-8"))
+    locators = {selector: SimpleNamespace(count=AsyncMock(
+        return_value=8193 if mode == "count" else 1,
+    )) for selector in ("*", "a", "form", "input")}
+    page = SimpleNamespace(url="about:blank", on=callbacks.__setitem__,
+        set_content=AsyncMock(side_effect=SetContent), content=AsyncMock(return_value=dom),
+        locator=Mock(side_effect=locators.__getitem__))
 
     async def NewPage():
-        """Publish one explicit blank page and optionally one refused unexpected-page event."""
+        """Publish the primary page, advancing the fixed startup budget."""
 
+        monotonic.return_value += 0.25
         await callbacks["page"](page)
 
         if mode == "extra-page":
-            await callbacks["page"](page)
+            await callbacks["page"](extraPage)
 
         return page
 
-    def SetTimeout(timeout):
-        """Reject an unbounded zero or independently renewed browser operation timeout."""
-
-        assert 0 < timeout <= 6000, "Default renderer timeout is unbounded."
-
-    context = SimpleNamespace(on=On, route=Route, route_web_socket=SocketRoute, new_page=NewPage,
-        pages=[page], set_default_timeout=SetTimeout, close=Close)
-
-    async def NewContext(**options):
-        """Assert the full fixed context policy before any page, request, socket or body exists."""
-
-        assert options == {"offline": True, "java_script_enabled": False,
-                           "service_workers": "block", "accept_downloads": False}, (
-            "An offline browser control was omitted or weakened."
-        )
-
-        return context
-
+    context = SimpleNamespace(on=callbacks.__setitem__, route=partial(Intercept, "route"),
+        route_web_socket=partial(Intercept, "socket"), new_page=NewPage, pages=[page],
+        set_default_timeout=Mock(), close=AsyncMock())
     browser = SimpleNamespace(
         version=RELEASED_CHROMIUM if mode == "chromium-version" else CHROMIUM_VERSION,
-        new_context=NewContext, close=Close,
+        new_context=AsyncMock(return_value=context), close=AsyncMock(),
     )
+    launchFailure = {"timeout": TimeoutError(diagnostic),
+                     "api-launch-timeout": ApiTimeout(diagnostic)}.get(mode)
+    launch = AsyncMock(return_value=browser, side_effect=launchFailure)
+    manager = SimpleNamespace(chromium=SimpleNamespace(launch=launch),
+        stop=AsyncMock(side_effect=RuntimeError(diagnostic) if mode == "stop" else None))
+    api = SimpleNamespace(TimeoutError=ApiTimeout, async_playwright=lambda: SimpleNamespace(
+        start=AsyncMock(return_value=manager)))
+    version = Mock(return_value=RELEASED_PLAYWRIGHT if mode == "version" else PLAYWRIGHT_VERSION,
+        side_effect=worker.metadata.PackageNotFoundError(diagnostic)
+        if mode == "missing-package" else None)
+    importEngine = Mock(return_value=api, side_effect=ImportError(diagnostic)
+        if mode == "import" else None)
 
-    async def Launch(**options):
-        """Admit fixed headless launch and one shared timeout, without arbitrary launch options."""
-
-        assert set(options) == {"headless", "timeout"} and options["headless"] is True, (
-            "Arbitrary browser launch configuration was admitted."
-        )
-        assert 0 < options["timeout"] <= 6000, "Browser startup renewed or disabled the budget."
-
-        if mode == "timeout":
-            raise TimeoutError("PRIVATE_ENGINE_DIAGNOSTIC")
-
-        if mode == "api-launch-timeout":
-            raise ApiTimeout("PRIVATE_ENGINE_DIAGNOSTIC")
-
-        return browser
-
-    manager = SimpleNamespace(chromium=SimpleNamespace(launch=Launch), stop=Stop)
-
-    async def Start():
-        """Return only the controlled API manager and never start a Node driver."""
-
-        return manager
-
-    def Version(package):
-        """Return a fixed installed version or an absent optional-dependency refusal."""
-
-        assert package == "playwright", "Unexpected package discovery occurred."
-
-        if mode == "missing-package":
-            raise worker.metadata.PackageNotFoundError("PRIVATE_PACKAGE_DIAGNOSTIC")
-
-        return RELEASED_PLAYWRIGHT if mode == "version" else PLAYWRIGHT_VERSION
-
-    def Import(module):
-        """Refuse or supply only the pinned Playwright API after native source verification."""
-
-        assert module == "playwright.async_api" and mode != "version", (
-            "An unpinned or unrelated optional module was imported."
-        )
-
-        if mode == "import":
-            raise ImportError("PRIVATE_MODULE_DIAGNOSTIC")
-
-        return SimpleNamespace(async_playwright=lambda: SimpleNamespace(start=Start),
-                               TimeoutError=ApiTimeout)
-
-    monkeypatch.setattr(worker, "metadata", SimpleNamespace(version=Version,
+    monkeypatch.setattr(worker, "metadata", SimpleNamespace(version=version,
         PackageNotFoundError=worker.metadata.PackageNotFoundError))
-    monkeypatch.setattr(worker, "import_module", Import)
+    monkeypatch.setattr(worker, "import_module", importEngine)
+    monkeypatch.setattr(worker, "time", SimpleNamespace(monotonic=monotonic))
     monkeypatch.setattr(worker, "RequireLinuxOwnership", lambda: None)
     monkeypatch.setattr(worker, "Probe", lambda *args: NativeRecord())
     monkeypatch.setattr(worker, "sys", SimpleNamespace(stdout=SimpleNamespace(buffer=output)))
@@ -629,31 +540,53 @@ def test_OfflineRendererErrorPathsPreserveFixedControlsAndNeverCompleteAnAssessm
     status = worker.Main((URL, "2.0", BROWSER_FIXTURE_ID, "16384"))
     record = ParseBrowserRecord(output.getvalue(), URL,
                                 KnownSyntheticHtmlBody(BROWSER_FIXTURE_ID), 16384)
-    assert status != 0 and "error" in record and "dom_sha256" not in record, (
-        "A controlled renderer error became an assessed DOM or successful browser execution."
+    assert (status, record["error"]) == (exitCode, error) and "dom_sha256" not in record, (
+        "The selected fault produced the wrong refusal or an assessed DOM."
     )
     assert record["body_sha256"] == BODY_SHA256 and b"PRIVATE_" not in output.getvalue(), (
         "Failure lost original source custody or exposed engine diagnostics."
     )
 
-    if mode in ("version", "chromium-version"):
-        assert status == 78 and record["error"] == "renderer-version", (
-            "A new render must refuse a released Playwright or Chromium version."
-        )
+    version.assert_called_once_with("playwright")
+
+    if mode in {"version", "missing-package"}:
+        importEngine.assert_not_called()
+    else:
+        importEngine.assert_called_once_with("playwright.async_api")
+
+    if mode in {"version", "missing-package", "import"}:
+        launch.assert_not_awaited()
+    else:
+        launch.assert_awaited_once_with(headless=True, timeout=6000)
+
+    if mode in {"version", "missing-package", "import", "chromium-version", "timeout",
+                "api-launch-timeout"}:
+        browser.new_context.assert_not_awaited()
+    else:
+        browser.new_context.assert_awaited_once_with(offline=True, java_script_enabled=False,
+            service_workers="block", accept_downloads=False)
+        context.set_default_timeout.assert_called_once_with(6000)
+        page.set_content.assert_awaited_once_with(BODY.decode("utf-8"), wait_until="load",
+                                                timeout=5750)
+        context.close.assert_awaited_once()
+        browser.close.assert_awaited_once()
+
+        if mode != "api-content-timeout":
+            http.abort.assert_awaited_once_with(error_code="blockedbyclient")
 
     if mode == "websocket":
-        assert facts["socket_closed"] == 1, "Unexpected WebSocket was not closed."
+        websocket.close.assert_awaited_once_with()
 
     if mode == "download":
-        assert facts["download_cancelled"] == 1, "Unexpected download was not cancelled."
+        download.cancel.assert_awaited_once_with()
+
+    if mode == "extra-page":
+        extraPage.close.assert_awaited_once_with(run_before_unload=False)
 
     if mode == "stop":
-        assert facts["blocked"] == 1 and facts["stopped"] >= 1, "Close failure path was untested."
+        assert manager.stop.await_count >= 1, "Close failure path was untested."
 
     if mode in ("api-launch-timeout", "api-content-timeout"):
-        assert status == 124 and record["error"] == "renderer-timeout", (
-            "The API-owned timeout was misclassified as an ordinary provider failure."
-        )
         fixture = Fixture.Create(tmp_path / "workspace")
         provider = BrowserProvider(fixture)
         before = LocalModelStore(fixture.root).Open()
