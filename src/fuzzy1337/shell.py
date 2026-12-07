@@ -579,7 +579,8 @@ class InteractiveShell(cmd.Cmd):
         topic = argument.strip().lower()
         helpText = {
             "": (
-                "api import graphql-introspection, api review-openapi, bridge <sarif|mcp>, "
+                "api import graphql-introspection, api review-openapi, api review-graphql-sdl, "
+                "bridge <sarif|mcp>, "
                 "business inspect, ci scan, ci review-native, commands, "
                 "context, demo local, "
                 "history [query], image export-local, extension validate, "
@@ -600,12 +601,18 @@ class InteractiveShell(cmd.Cmd):
             "api": (
                 "api import graphql-introspection <workspace>: import one explicit owned offline "
                 "file or retained original manifest with endpoint/scope and exact revision bases. "
-                "api review-openapi <workspace>: review or compare retained JSON structure."
+                "api review-openapi <workspace>: review or compare retained JSON structure. "
+                "api review-graphql-sdl <workspace>: review or compare retained SDL declarations."
             ),
             "api review-openapi": (
                 "api review-openapi <workspace> --evidence sha256:MANIFEST "
                 "[--compare-evidence sha256:MANIFEST] [--json]: "
                 "review saved OpenAPI JSON structure."
+            ),
+            "api review-graphql-sdl": (
+                "api review-graphql-sdl <workspace> --evidence sha256:MANIFEST "
+                "[--compare-evidence sha256:MANIFEST] [--json]: "
+                "review saved GraphQL SDL root declarations."
             ),
             "business": (
                 "business inspect <workspace>: verify one retained owner declaration and "

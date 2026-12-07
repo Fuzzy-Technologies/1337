@@ -1,14 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Review typed GraphQL root declarations from one retained SDL original."""
+"""Review typed GraphQL root declarations from retained SDL originals."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
-from fuzzy1337.api_commands import ReviewRetainedApiEvidence
+from fuzzy1337.api_commands import ReviewRetainedApiEvidence, ReviewRetainedApiEvidenceSelections
 from fuzzy1337.evidence import EvidenceProvenance
 from fuzzy1337.graphql_import import (
     MAX_GRAPHQL_MEMBERS,
@@ -27,6 +27,10 @@ _MAX_BYTES = 128 * 1024
 _MAX_TOKENS = 4096
 _MAX_DEFINITIONS = 128
 _INVALID_SCHEMA = "GraphQL SDL is outside the supported declaration profile"
+_ROLE = "graphql-sdl"
+_SOURCE_ID = "inventory.graphql-sdl"
+_MEDIA_TYPE = "text/plain"
+_COMPARISON_FIELDS = ("root_type", "type", "arguments")
 
 
 def SdlCoordinate(name: NameNode) -> dict[str, int]:
@@ -188,6 +192,103 @@ def ViewRetainedGraphQlSdl(workspaceRoot: Path, evidenceId: str) -> dict[str, ob
     """
 
     return ReviewRetainedApiEvidence(
-        workspaceRoot, evidenceId, role="graphql-sdl", sourceId="inventory.graphql-sdl",
-        mediaType="text/plain", maximum=_MAX_BYTES, describe=DescribeSdl,
+        workspaceRoot, evidenceId, role=_ROLE, sourceId=_SOURCE_ID, mediaType=_MEDIA_TYPE,
+        maximum=_MAX_BYTES, describe=DescribeSdl,
+    )
+
+
+def IndexSdlOperations(inventory: dict[str, object]) -> dict[str, dict[str, object]]:
+    """Index root declarations for comparison without retaining source coordinates.
+
+    Args:
+        inventory: A verified projection from the existing retained SDL parser.
+
+    Returns:
+        Declaration shapes indexed by operation kind and field name.
+    """
+
+    operations: dict[str, dict[str, object]] = {}
+
+    for operation in cast(list[dict[str, object]], inventory["operations"]):
+        arguments = cast(list[dict[str, object]], operation["arguments"])
+        fields = [
+            {"name": arg["name"], "type": arg["type"], "has_default": arg["has_default"]}
+            for arg in sorted(arguments, key=lambda arg: cast(str, arg["name"]))
+        ]
+        identity = f'{operation["kind"]}:{operation["name"]}'
+        operations[identity] = {
+            "identity": identity,
+            "kind": operation["kind"],
+            "name": operation["name"],
+            "root_type": operation["root_type"],
+            "type": operation["type"],
+            "arguments": fields,
+        }
+
+    return operations
+
+
+def CompareSdlOperations(inventories: tuple[dict[str, object], ...]) -> dict[str, object]:
+    """Compare root declaration shapes independently of ordering and coordinates.
+
+    Args:
+        inventories: Two verified projections in baseline and comparison order.
+
+    Returns:
+        Ordered structural differences and original acquisition metadata for both sources.
+    """
+
+    baseline, comparison = inventories
+    oldOperations = IndexSdlOperations(baseline)
+    newOperations = IndexSdlOperations(comparison)
+    added = [newOperations[key] for key in sorted(newOperations.keys() - oldOperations.keys())]
+    removed = [oldOperations[key] for key in sorted(oldOperations.keys() - newOperations.keys())]
+    changed = []
+
+    for identity in sorted(oldOperations.keys() & newOperations.keys()):
+        old, new = oldOperations[identity], newOperations[identity]
+        fields = [field for field in _COMPARISON_FIELDS if old[field] != new[field]]
+
+        if fields:
+            changed.append({
+                "identity": identity,
+                "changed_fields": fields,
+                "baseline": {field: old[field] for field in fields},
+                "comparison": {field: new[field] for field in fields},
+            })
+
+    return {
+        "schema_version": 1,
+        "kind": "graphql-sdl-operation-comparison",
+        "workspace_id": baseline["workspace_id"],
+        "workspace_revision": baseline["workspace_revision"],
+        "baseline_source": baseline["source"],
+        "comparison_source": comparison["source"],
+        "added_count": len(added),
+        "removed_count": len(removed),
+        "changed_count": len(changed),
+        "added": added,
+        "removed": removed,
+        "changed": changed,
+    }
+
+
+def CompareRetainedGraphQlSdl(
+    workspaceRoot: Path, baselineId: str, comparisonId: str,
+) -> dict[str, object]:
+    """Compare the declared root fields from two acknowledged SDL acquisitions.
+
+    Args:
+        workspaceRoot: Existing workspace that acknowledges both original manifests.
+        baselineId: Exact saved manifest identity selected as the baseline.
+        comparisonId: Exact saved manifest identity selected for comparison.
+
+    Returns:
+        Versioned structural differences and separate verified provenance for both sources.
+    """
+
+    return ReviewRetainedApiEvidenceSelections(
+        workspaceRoot, (baselineId, comparisonId), role=_ROLE, sourceId=_SOURCE_ID,
+        mediaType=_MEDIA_TYPE, maximum=_MAX_BYTES, describe=DescribeSdl,
+        compose=CompareSdlOperations,
     )

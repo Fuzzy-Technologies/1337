@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 146 — v0.4.146 — 2026-12-08
+
+#### Digest
+
+- Compare two saved GraphQL SDL originals offline.
+
+#### Added
+
+- `api review-graphql-sdl --compare-evidence` reports added, removed and
+  structurally changed root fields. Both original acquisitions remain
+  attributable. [#750](https://github.com/Fuzzy-Technologies/1337/issues/750)
+
 ### Patch 145 — v0.4.145 — 2026-12-07
 
 #### Digest
