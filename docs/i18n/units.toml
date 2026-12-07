@@ -21039,7 +21039,8 @@ sourceHash = "sha256:c4e2c5a6b9ac5b1189fe7c225d3ad098cc776bb5eeedb567cab1df67aa1
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.path_rendering.md"
 
 [[units]]
 id = "symbol:fuzzy1337.path_rendering.Anchor"
@@ -21049,7 +21050,8 @@ sourceHash = "sha256:c08dd7f31d092a7c297c1004e08360ac6de4c13913b102a7da1427fc42f
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_rendering.Anchor.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_rendering.DisconnectedComponents"
@@ -21059,7 +21061,8 @@ sourceHash = "sha256:a92cf041ce6598602c38ae410e62cafaafc2cd53e16fc85c9a8c4249692
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_rendering.DisconnectedComponents.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_rendering.Download"
@@ -21069,7 +21072,8 @@ sourceHash = "sha256:11cba9ae97e211480618dce59075a817dfa73a4a6a0bb4aca271afd28cb
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_rendering.Download.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_rendering.EdgeGeometry"
@@ -21079,7 +21083,8 @@ sourceHash = "sha256:c754a58a1c93fcbcee7d803718752a18dd0a41c59146a4a872d9de0df26
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_rendering.EdgeGeometry.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_rendering.GraphSvg"
@@ -21089,7 +21094,8 @@ sourceHash = "sha256:897af539bae52e3d918a3c279cbddaafb9ea160764f36ccc7d09f965c2e
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_rendering.GraphSvg.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_rendering.Layout"
@@ -21099,7 +21105,8 @@ sourceHash = "sha256:2e51a5e0795b5c63846e44c8cb30f2f1a597a31065abdbcc033810c2f3b
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_rendering.Layout.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_rendering.RenderPathHtml"
@@ -21109,7 +21116,8 @@ sourceHash = "sha256:3784f01b19d9de0d6a99277431b352a628206e83777b37cd6c47f9038f6
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_rendering.RenderPathHtml.txt"
 
 [[units]]
 id = "page:api.fuzzy1337.intelligence-epss-selection"
@@ -21977,7 +21985,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.path_comparison.md"
 sourceHash = "sha256:63ad6a6aadbec3988754e813a3df638c4307864e714298de9e92c31ccede03c1"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.path_comparison.md"
 
 [[units]]
 id = "page:api.fuzzy1337.path-comparison-commands"
@@ -21986,7 +21995,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.path_comparison_commands.md"
 sourceHash = "sha256:e5e52f49ad2ca94786e5938c28e0ad8c50225038a9a4a1442e6170d2c441d6e3"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.path_comparison_commands.md"
 
 [[units]]
 id = "symbol:fuzzy1337.path_comparison.ComparePathOutcomes"
@@ -21995,7 +22005,8 @@ sourcePath = "src/fuzzy1337/path_comparison.py"
 sourceHash = "sha256:e65453428542225b4d6da585df444a891d154da051a552a6a56ea81b9b6bff1f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_comparison.ComparePathOutcomes.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_comparison.RenderPathComparisonHtml"
@@ -22004,7 +22015,8 @@ sourcePath = "src/fuzzy1337/path_comparison.py"
 sourceHash = "sha256:3a4ae5e002218e4922a7eaeca51f60a8f00ee73ce9e8dfc211cd346558e206f9"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_comparison.RenderPathComparisonHtml.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_comparison_commands.AnalyzeArguments"
@@ -22013,7 +22025,8 @@ sourcePath = "src/fuzzy1337/path_comparison_commands.py"
 sourceHash = "sha256:6cc97d00673f33905036e8894afc0abcf40e840e06857f4e07ebae585993ea38"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_comparison_commands.AnalyzeArguments.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_comparison_commands.AnalyzeSide"
@@ -22022,7 +22035,8 @@ sourcePath = "src/fuzzy1337/path_comparison_commands.py"
 sourceHash = "sha256:14785d6d75d6c31b3f094839eb8718022b1e12f66bab8bb69c56f13733f10177"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_comparison_commands.AnalyzeSide.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_comparison_commands.BoundedPathCapture"
@@ -22031,7 +22045,8 @@ sourcePath = "src/fuzzy1337/path_comparison_commands.py"
 sourceHash = "sha256:5d00ff9f4215cf93c7aed00fe9101b53e60f0dd57e01e5d6ffabbc4dfb5ed9c4"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_comparison_commands.BoundedPathCapture.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_comparison_commands.BoundedPathCapture.Write"
@@ -22040,7 +22055,8 @@ sourcePath = "src/fuzzy1337/path_comparison_commands.py"
 sourceHash = "sha256:eff1760253d283822ec9e31f1e128fd78f8ef27db7e7e47b3a464a856cd43abc"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_comparison_commands.BoundedPathCapture.Write.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_comparison_commands.PathComparisonParser"
@@ -22049,7 +22065,8 @@ sourcePath = "src/fuzzy1337/path_comparison_commands.py"
 sourceHash = "sha256:e1ad1061d549dcc5c6ae41dbe5bbc05b1cfc1b5e1540353cfa86173cea94939a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_comparison_commands.PathComparisonParser.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_comparison_commands.RunPathComparisonCommands"
@@ -22058,7 +22075,8 @@ sourcePath = "src/fuzzy1337/path_comparison_commands.py"
 sourceHash = "sha256:b5ee37064a0ae1a9c5a118263fc504f16e4ce3cc4fb89cfc2d41c82c65eadc5c"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_comparison_commands.RunPathComparisonCommands.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_comparison_commands.UniqueComparisonScalars"
@@ -22067,7 +22085,8 @@ sourcePath = "src/fuzzy1337/path_comparison_commands.py"
 sourceHash = "sha256:e21bd723342762e61b650913ad163b688089ab69021665334a06e5951ecb4a03"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_comparison_commands.UniqueComparisonScalars.txt"
 
 [[units]]
 id = "page:api.fuzzy1337.intelligence-cwe-selection"
@@ -26817,7 +26836,8 @@ sourcePath = "src/fuzzy1337/path_comparison.py"
 sourceHash = "sha256:4f64460fb5b84c8f419b10e90af390e137c04790d0549ab0a83c30392301a6e1"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_comparison.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_comparison_commands.__doc__"
@@ -26826,7 +26846,8 @@ sourcePath = "src/fuzzy1337/path_comparison_commands.py"
 sourceHash = "sha256:d2eca083282caceaf0129a877592284ef0e38d1154634fd0a563ae7ec2b0214b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_comparison_commands.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_rendering.__doc__"
@@ -26835,7 +26856,8 @@ sourcePath = "src/fuzzy1337/path_rendering.py"
 sourceHash = "sha256:66432b5c4da4a01a953a23d3c2d7f0a4df4a668e598199b7b65778c6f4cf18b5"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_rendering.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.performance.__doc__"
@@ -29970,7 +29992,8 @@ sourcePath = "src/fuzzy1337/path_comparison_commands.py"
 sourceHash = "sha256:6c4d71b20a5c325e221f8d11e545dd8ce4e669edbb25007b93d04586dd8f51ac"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_comparison_commands.BoundedPathCapture.__init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.policy.AuthorizedPermission"
@@ -31368,7 +31391,8 @@ sourcePath = "src/fuzzy1337/path_rendering.py"
 sourceHash = "sha256:8d98b6afa6ea679dea6b792b2c3409a99e02dd9cca4da6407ceb6fb07d32b2d3"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_rendering.BasisHtml.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.path_rendering.TransitionDetails"
@@ -31377,7 +31401,8 @@ sourcePath = "src/fuzzy1337/path_rendering.py"
 sourceHash = "sha256:8f281d4c2f1b62fd684717e58d2c73ff2a59e532b4e0d9bc1f63a700d6c9228d"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.path_rendering.TransitionDetails.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.docker_runtime_view.ViewRetainedDockerIsolation"
