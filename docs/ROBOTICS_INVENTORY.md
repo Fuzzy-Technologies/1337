@@ -147,3 +147,57 @@ observation names the measured controller outcome and virtual indicator state.
 An explicit Asset query selects the same model and observations through the
 four workflow lenses. The [comparison oracle](../tests/contract/fixtures/robotics.remediation.v1.json)
 defines the three expected outcomes for the integration test.
+
+## Reproduce the ROS 2/DDS control comparison
+
+[Russian operator notes](../labs/targets/ros2-indicator/README.ru.md)
+
+The local ROS 2 lab packages the checked-out capture source into a deterministic
+Python archive. Two independent processes use Jazzy and Fast DDS to exchange
+one fixed maintenance indication and its acknowledgement. The receiving node
+records whether its virtual indicator lit. Each phase starts in the off state.
+
+| Phase              | Maintenance output setting | ROS receipt | Virtual indicator |
+| ------------------ | -------------------------- | ----------- | ----------------- |
+| Before             | Enabled                    | `lit`       | Lit               |
+| Maintenance locked | Disabled                   | `off`       | Off               |
+| Restored health    | Enabled                    | `lit`       | Lit               |
+
+Use the installed 1337 package under Python 3.13 and an isolated Linux Docker
+runtime. Pre-pull the pinned official ROS 2 image. The run has only the loopback
+interface and reads one archive. The controller changes an in-memory value.
+
+```bash
+mkdir -p artifacts/ros2-indicator
+out="$PWD/artifacts/ros2-indicator"
+lab=labs/targets/ros2-indicator/review.py
+ros_image=ros@sha256:6b984aab87f13b4edb77bb2d1ab3a20b63d548d54a5a0d4b5a76ac64a880c9c2
+
+python "$lab" build "$out/capture.pyz"
+docker pull --platform linux/amd64 "$ros_image"
+docker run --rm --pull never --platform linux/amd64 --network none \
+  --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+  --tmpfs /tmp:rw,noexec,nosuid,size=32m -e HOME=/tmp -e ROS_LOG_DIR=/tmp/ros-log \
+  --mount "type=bind,source=$out/capture.pyz,target=/lab/capture.pyz,readonly" \
+  "$ros_image" python3 /lab/capture.pyz --authorize-synthetic > "$out/capture.json"
+
+python "$lab" record "$out/capture.pyz" "$out/capture.json" "$out/workspace" \
+  --authorize-synthetic
+1337 report export "$out/workspace" --format json --output "$out/report.json"
+FUZZY1337_ROS2_CAPTURE="$out/capture.json" python -m pytest --no-cov -q \
+  tests/integration/test_ros2_indicator_lab.py
+```
+
+Use a fresh output directory to repeat the run. The two processes must agree
+on all three observed states before the lab prints a receipt. A failure to
+exchange messages or confirm a response fails the run. The recording command
+checks the selected source, exact runnable archive, runtime versions and all
+three observations before saving a scope tied to their digests.
+
+The shared model relates the source, build, deployed archive, virtual compute,
+ROS nodes and topics, controller and virtual output. Each hop references
+retained originals. The same three observations can be selected in all four
+ordinary workflow lenses. The report can verify the originals after moving the
+workspace. The receipt and model preserve the actual start, finish, and
+observation times in UTC. Replaying the same retained capture keeps those
+original times. Separate runs can be compared on the three measured outcomes.
