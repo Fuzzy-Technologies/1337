@@ -24049,7 +24049,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:047cbef1893449596d3f06667dd4e82fc3c74728f7c905a8eb1c9461d01d7634"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.BoundedSarifStore.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.JsonBytes"
@@ -24058,7 +24059,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:41001c3bc64544a2545932a7edd241a46dcffed3822c45ec2fc849c8669a66e5"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.JsonBytes.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.UniqueObject"
@@ -24067,7 +24069,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:f6311d83cd58e690408aa64973e630fa3a901d1a807bdcce8f9dee9e95eb378a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.UniqueObject.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.InvalidConstant"
@@ -24076,7 +24079,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:ebd97853fac1e020ed37d7d80634407ad4287c2074f86dbd9c2701554ac114c4"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.InvalidConstant.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.JsonDocument"
@@ -24085,7 +24089,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:34fc3035d3a6b35e93a3615e39bf6d0056012b8a97c2d3f704ef028f1f7a3f01"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.JsonDocument.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.Object"
@@ -24094,7 +24099,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:0cf9256ddc50a60e64cecef2057648fc5cb08e86a7a6669c410dda0138e744be"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.Object.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.Array"
@@ -24103,7 +24109,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:a700a3cced03679fcbf9fe754ca5cf5f6f4eb2b8abaa121dd3ef232c90d28d54"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.Array.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.SourceText"
@@ -24112,7 +24119,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:c556f8d3aefecd8cc9daf632db186e1c5dbbb7351dbeb9219ea6e4f5996aa6ce"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.SourceText.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.OptionalText"
@@ -24121,7 +24129,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:edb90525a0403a6d50f39afde7543e464fc042fa47369e51a0780c97535fdb6f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.OptionalText.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.Integer"
@@ -24130,7 +24139,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:c89d9e79cde19cb50cf096a48ddb75f0202800bba7be37409b8412f5dd08d010"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.Integer.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.ArtifactLocation"
@@ -24139,7 +24149,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:acf37a687684f5fad50cd5ef6ac3875a3fd81723835941c2fb597cfb47a8dfe6"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.ArtifactLocation.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.Location"
@@ -24148,7 +24159,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:ce9f16636c144f45657c81bbe3ef354a6e10bd6bf1832b05fbed521126ed4afb"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.Location.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.Result"
@@ -24157,7 +24169,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:9e54b5dc591d4f5477fbc2bc86f75f55f368396ee3ce81b8ea0a7bbb6805d1c5"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.Result.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.ParseSarif"
@@ -24166,7 +24179,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:22c9bbcc08de44b578b182f1667c5544b663d5957286c086b5fc5d8ca18ddc8c"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.ParseSarif.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.BoundedSarifStore.Read"
@@ -24175,7 +24189,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:cb9a1a880fc3adebe1c3ca56bb176d4e76f9f477944356ab63cee4984c23e59e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.BoundedSarifStore.Read.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.BoundedSarifStore.Manifest"
@@ -24184,7 +24199,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:ee76d45963aff72ba00e4994097d3c8aa393bedd77e46bc2ffd2722690965baa"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.BoundedSarifStore.Manifest.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.ReceiptContent"
@@ -24193,7 +24209,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:4f0582de8dbcfcfddb71e46093b17e9178788288f912f84784881b027c2c44fa"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.ReceiptContent.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.LoadSavedSarif"
@@ -24202,7 +24219,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:5cf0e706494473b8e6a7aee42fac777161c372cc4a296e2ab2c223d9e2feaf5e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.LoadSavedSarif.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_commands.BridgeParser"
@@ -24211,7 +24229,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:bb07a6e49b6a80a3fcbfb11b145c08f74c5ab056de9073cce5fa0629df39da0d"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.BridgeParser.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_commands.BridgeArguments"
@@ -24220,7 +24239,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:97836abeb5b9e4c637900a8fba6656c8284de0b0d3f49257a287bdbe739eaf6e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.BridgeArguments.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_commands.BridgeRoot"
@@ -24229,7 +24249,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:c7485aa95ce1d2bf7ac321bda5b692931044f50570f72f1ba18ce22a501a4498"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.BridgeRoot.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_commands.BridgeTerminal"
@@ -24238,7 +24259,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:2471c58318d04e41c8246ff6ec3ec5a77c47f6c8cb6a8fee98097cf2153921e5"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.BridgeTerminal.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_commands.RunBridgeCommands"
@@ -24247,7 +24269,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:b99dc1e7a17b4139821099abfe1cca3b37ebeecda90350121a647d5c5f6da7a5"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.RunBridgeCommands.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.shell.InteractiveShell.do_bridge"
@@ -24265,7 +24288,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.bridge_sarif.md"
 sourceHash = "sha256:12545dc921f1e6a89aebf3478c19ad8bd2e42f59622b275e942ce1693b0ac05a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.bridge_sarif.md"
 
 [[units]]
 id = "page:api.fuzzy1337.bridge-commands"
@@ -24274,7 +24298,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.bridge_commands.md"
 sourceHash = "sha256:6c8ada10a1db5062f55a5365ec8b7666458618f2f9b5ac090d18778985ac5888"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.bridge_commands.md"
 
 [[units]]
 id = "page:api.fuzzy1337.mcp-inventory"
@@ -25511,7 +25536,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:ec29122f75a781006db2acb80f60919af047a0c260276903ce83255699fda7e3"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.__doc__"
@@ -25520,7 +25546,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:d9ff5fa59539f446c8027f0b40000eb18dd4dc188d89a11913aa8e327afc6632"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.browser_page_worker.__doc__"
@@ -27549,7 +27576,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:92062e48a01642d45fb4b35d39b9dd2e7b20e8cb6f31003049ebdca2677e732b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.ParseBridgeArguments.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.BoundedSarifStore.__init__"
@@ -27558,7 +27586,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:396d6d1b458246df67a4eb0e3aaf7b5478de91b598e5cbd56ca9bd3e77e746f4"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.BoundedSarifStore.__init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.captured_web.AnchorParser.__init__"
