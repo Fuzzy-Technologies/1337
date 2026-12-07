@@ -13511,7 +13511,7 @@ path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.ViewRetainedGrpcInventory.
 id = "page:api.fuzzy1337.websocket-inventory"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.websocket_inventory.md"
-sourceHash = "sha256:f200393abd18a9af6cae470d32dc6d27f1b57bc7202004e345e3dbfac490c06b"
+sourceHash = "sha256:ab3b5314071d9dd7279b2d693b4a0f34bc7765ea6e2334c3c7bf783a38f038c3"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"
@@ -13534,6 +13534,16 @@ sourceHash = "sha256:363f18fd87c8e3deeba096e178c14ec617039ff90f71bd0474791bcb5f5
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.websocket_inventory.CompareRetainedWebSocketInventory"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/websocket_inventory.py"
+sourceHash = "sha256:2bc6a29b254606690703a5ccfa2dbb13ff40d9ec5c53a6b5af41056f937f9176"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.websocket_inventory.CompareRetainedWebSocketInventory.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.websocket_inventory.DescribeWebSocketSession"

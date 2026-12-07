@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 144 — v0.4.144 — 2026-12-07
+
+#### Digest
+
+- Compare two saved captures of the same WebSocket session.
+
+#### Added
+
+- `api review-websocket --compare-evidence` reports differing frame metadata
+  at shared sequence positions and observations retained by one capture. It
+  preserves each original's verified provenance, gaps and declared capture state.
+  [#738](https://github.com/Fuzzy-Technologies/1337/issues/738)
+
 ### Patch 143 — v0.4.143 — 2026-12-07
 
 #### Digest
