@@ -627,12 +627,12 @@ def test_ReviewRejectsGrammarAndInterruptionWithoutEcho(tmp_path, capsys, monkey
     )
 
 
-@pytest.mark.parametrize("route", ["review-grpc", "review-websocket"])
+@pytest.mark.parametrize("route", ["review-grpc", "review-websocket", "review-graphql-sdl"])
 def test_CompareRejectsInvalidOrUnsupportedArguments(tmp_path, capsys, route):
-    """Keep pair syntax explicit and confined to the gRPC command."""
+    """Keep pair syntax explicit and confined to the two supported reviews."""
 
     evidenceId = "sha256:" + "a" * 64
-    otherId = PRIVATE_MARKER if route == "review-grpc" else evidenceId
+    otherId = evidenceId if route == "review-graphql-sdl" else PRIVATE_MARKER
     arguments = ["api", route, str(tmp_path), "--evidence", evidenceId,
                  "--compare-evidence", otherId, "--json"]
     assert Main(arguments) == 2, "An invalid or unsupported pair syntax must fail immediately"

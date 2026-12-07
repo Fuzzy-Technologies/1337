@@ -321,7 +321,7 @@ Refresh and source composition are not supplied.
     --expected-revision MODEL_REV --expected-workspace-revision WS_REV
 OpenAPI JSON imports every operation and requires concrete endpoint paths.
   review-grpc WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
-  review-websocket WORKSPACE --evidence sha256:MANIFEST
+  review-websocket WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
   review-graphql-sdl WORKSPACE --evidence sha256:MANIFEST
 Review protocol or schema metadata from acknowledged local acquisitions.""",
     )
@@ -347,7 +347,7 @@ Review protocol or schema metadata from acknowledged local acquisitions.""",
         reviewer.add_argument("workspace", type=Path)
         reviewer.add_argument("--evidence", required=True)
 
-        if action == "review-grpc":
+        if action in ("review-grpc", "review-websocket"):
             reviewer.add_argument("--compare-evidence")
 
     return parser
@@ -825,12 +825,19 @@ def RunApiCommands(
         )
 
     if arguments and arguments[0] == "review-websocket":
-        from fuzzy1337.websocket_inventory import ViewRetainedWebSocketInventory
+        from fuzzy1337.websocket_inventory import (
+            CompareRetainedWebSocketInventory,
+            ViewRetainedWebSocketInventory,
+        )
 
         return RunRetainedApiReview(
             parser, arguments, output, command="api.review-websocket", failureCategory="session",
             jsonOutput=json_output, view=ViewRetainedWebSocketInventory,
             summary=(("frames", "frame_count"), ("capture_state", "capture_state")),
+            compare=CompareRetainedWebSocketInventory,
+            comparisonSummary=(("baseline_only", "baseline_only_count"),
+                               ("comparison_only", "comparison_only_count"),
+                               ("shared", "shared_count"), ("disagreements", "disagreement_count")),
         )
 
     if arguments and arguments[0] == "review-graphql-sdl":

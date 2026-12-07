@@ -9,12 +9,13 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from typing import cast
 
-from fuzzy1337.api_commands import ReviewRetainedApiEvidence
+from fuzzy1337.api_commands import ReviewRetainedApiEvidence, ReviewRetainedApiEvidenceSelections
 from fuzzy1337.evidence import EvidenceProvenance, RejectManifestConstant, UniqueManifestObject
 from fuzzy1337.model import CanonicalModelJson
 
-__all__ = ["ViewRetainedWebSocketInventory"]
+__all__ = ["CompareRetainedWebSocketInventory", "ViewRetainedWebSocketInventory"]
 
 _ROLE = "websocket-session-metadata"
 _SOURCE_ID = "inventory.websocket-session"
@@ -26,6 +27,7 @@ _SESSION_FIELDS = frozenset({"schema_version", "session_key", "capture_state", "
 _FRAME_FIELDS = frozenset({"sequence", "direction", "frame_class"})
 _FRAME_CLASSES = frozenset({"continuation", "text", "binary", "close", "ping", "pong"})
 _DIRECTIONS = frozenset({"client-to-server", "server-to-client"})
+_COMPARISON_FIELDS = ("direction", "frame_class")
 _INVALID_METADATA = "WebSocket record is outside the saved session metadata profile"
 
 
@@ -133,4 +135,83 @@ def ViewRetainedWebSocketInventory(workspaceRoot: Path, evidenceId: str) -> dict
     return ReviewRetainedApiEvidence(
         workspaceRoot, evidenceId, role=_ROLE, sourceId=_SOURCE_ID, maximum=_MAX_BYTES,
         describe=DescribeWebSocketSession,
+    )
+
+
+def _FramesBySequence(inventory: dict[str, object]) -> dict[int, dict[str, object]]:
+    """Index only the observed coordinates in a verified capture."""
+
+    return {cast(int, frame["sequence"]): frame
+            for frame in cast(list[dict[str, object]], inventory["frames"])}
+
+
+def _ComposeSessionComparison(inventories: tuple[dict[str, object], ...]) -> dict[str, object]:
+    """Compare only shared declared coordinates of the same selected local session."""
+
+    baseline, comparison = inventories
+
+    if baseline["identity"] != comparison["identity"]:
+        raise ValueError("WebSocket captures declare different local sessions")
+
+    oldFrames = _FramesBySequence(baseline)
+    newFrames = _FramesBySequence(comparison)
+    baselineOnly = [oldFrames[sequence] for sequence in sorted(oldFrames.keys() - newFrames)]
+    comparisonOnly = [newFrames[sequence] for sequence in sorted(newFrames.keys() - oldFrames)]
+    shared = oldFrames.keys() & newFrames.keys()
+    disagreements = []
+
+    for sequence in sorted(shared):
+        old, new = oldFrames[sequence], newFrames[sequence]
+        fields = [field for field in _COMPARISON_FIELDS if old[field] != new[field]]
+
+        if fields:
+            disagreements.append({
+                "sequence": sequence,
+                "changed_fields": fields,
+                "baseline": old,
+                "comparison": new,
+            })
+
+    captureFields = ("source", "capture_state", "frame_count", "sequence_gaps")
+
+    return {
+        "schema_version": 1,
+        "kind": "websocket-session-comparison",
+        "identity": baseline["identity"],
+        "workspace_id": baseline["workspace_id"],
+        "workspace_revision": baseline["workspace_revision"],
+        "baseline": {field: baseline[field] for field in captureFields},
+        "comparison": {field: comparison[field] for field in captureFields},
+        "baseline_only_count": len(baselineOnly),
+        "comparison_only_count": len(comparisonOnly),
+        "shared_count": len(shared),
+        "disagreement_count": len(disagreements),
+        "baseline_only": baselineOnly,
+        "comparison_only": comparisonOnly,
+        "disagreements": disagreements,
+    }
+
+
+def CompareRetainedWebSocketInventory(
+    workspaceRoot: Path, baselineId: str, comparisonId: str,
+) -> dict[str, object]:
+    """Compare declared observations from two acknowledged captures of one local session.
+
+    Args:
+        workspaceRoot: Existing workspace that acknowledges both selected captures.
+        baselineId: Exact manifest identity of the baseline capture.
+        comparisonId: Exact manifest identity of the comparison capture.
+
+    Returns:
+        Ordered coordinate differences and independently attributed capture metadata.
+
+    Raises:
+        EvidenceError: A selection is missing, unregistered, or inconsistent.
+        ValueError: A capture falls outside the profile or declares a different session.
+        OSError: An existing owner or source cannot be read.
+    """
+
+    return ReviewRetainedApiEvidenceSelections(
+        workspaceRoot, (baselineId, comparisonId), role=_ROLE, sourceId=_SOURCE_ID,
+        maximum=_MAX_BYTES, describe=DescribeWebSocketSession, compose=_ComposeSessionComparison,
     )
