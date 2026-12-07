@@ -78,6 +78,11 @@ both original static SVGs can be downloaded. A restrictive CSP refuses external
 resources, scripts, frames and forms. The existing interactive single-state
 renderer remains available through `paths analyze --html`.
 
+Open **Shared saved analysis basis** to read the workspace, model revision and
+digest, context, scope, analysis clock and maximum evidence age. Within each
+side, open **Selected assessment manifests** to copy the original assessment
+IDs. An explicit empty selection is shown directly in its own side.
+
 The underlying analysis, evidence and model limits remain unchanged, including
 32 assessment manifests per side and the existing one-MiB analyze outcome.
 Presentation allows at most 64 nodes and 128 transitions per side. The paired

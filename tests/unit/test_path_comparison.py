@@ -91,6 +91,9 @@ def test_PureDetachedPairAndStaticArtifactRetainEveryOriginalWithoutIo(monkeypat
     html = comparison.RenderPathComparisonHtml(result, model)
     assert html.count('<a class="report-brand" href="https://fuzzy-technologies.com/">'
                       'Fuzzy Technologies</a>') == 1, "Report lost its canonical company link"
+    assert html.count("No assessment manifests selected.") == 2, (
+        "Each explicit empty original selection must be readable."
+    )
     assert result["before"] == before and result["after"] == after, "Original outcomes changed."
     assert result["state_changes"] == [{"relation_reference": focus, "before_state": "UNKNOWN",
                                         "after_state": "BLOCKED"}], "Focus labels were composed."
@@ -206,6 +209,10 @@ def test_StaticProofTextDoesNotCreateMarkupOrExternalResources(hostile):
     assert "<script" not in html and html.count("<img ") == 2 and (
         'src="https://' not in html and json.dumps(hostile, ensure_ascii=False) in unescape(html)
     ), "Source text created executable markup, a resource, or lost its exact original value."
+    context = re.search(r'<dt>Context reference</dt><dd><code>(.*?)</code></dd>', html)
+    assert context is not None and unescape(context.group(1)) == hostile, (
+        "The readable context must preserve the declared value as text."
+    )
     assert "No observed transition-state change" in html, "Zero differences became a state change."
 
 
