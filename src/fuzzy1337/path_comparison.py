@@ -156,6 +156,37 @@ def _FocusControlProofHtml(transition: dict[str, Any], side: str, anchor: str) -
             + f'<p><a href="#{anchor}">Open original {side} proof</a></p></section>')
 
 
+def _CommonBasisHtml(original: dict[str, Any]) -> str:
+    """Render the saved model and clock basis already verified for both sides."""
+
+    version = original["model_version"]
+    fields = (
+        ("Workspace", version["workspace_id"]),
+        ("Model revision", version["revision"]),
+        ("Model snapshot SHA-256", version["snapshot_sha256"]),
+        ("Context reference", original["context_reference"]),
+        ("Scope reference", original["scope_reference"]),
+        ("Analysis clock", original["as_of"]),
+        ("Maximum evidence age (seconds)", original["max_age_seconds"]),
+    )
+    rows = "".join(f'<dt>{label}</dt><dd><code>{escape(str(value))}</code></dd>'
+                   for label, value in fields)
+
+    return '<details><summary>Shared saved analysis basis</summary><dl>' + rows + '</dl></details>'
+
+
+def _AssessmentSelectionHtml(manifests: list[str]) -> str:
+    """Render exact assessment manifest IDs from one original, in its existing order."""
+
+    if not manifests:
+        return '<p>No assessment manifests selected.</p>'
+
+    entries = "".join(f'<li><code>{escape(manifest)}</code></li>' for manifest in manifests)
+
+    return (f'<details><summary>Selected assessment manifests ({len(manifests)})</summary>'
+            f'<ul>{entries}</ul></details>')
+
+
 def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -> str:
     """Render isolated static original SVG images and separately escaped original proof panels.
 
@@ -202,6 +233,7 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
             + str(len(search["paths"])) + '; enumeration complete: '
             + str(search["complete"]).lower() + '; cut checks complete: '
             + str(cuts["complete"]).lower() + '.</p>'
+            + _AssessmentSelectionHtml(document["assessment_manifest_ids"])
             + _FocusControlProofHtml(focus, side, proofId)
             + '<img alt="' + label + ' original selected graph" src="data:image/svg+xml;base64,'
             + encoded + '">'
@@ -241,7 +273,8 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
         'remain separate; counts are not mitigation benefit.</p>'
         '<nav class="comparison-nav" aria-label="Comparison sections">'
         '<a href="#before-proof">Before proof</a><a href="#after-proof">After proof</a>'
-        '<a href="#comparison-downloads">Downloads</a></nav><div class="phases">'
+        '<a href="#comparison-downloads">Downloads</a></nav>'
+        + _CommonBasisHtml(cast(dict[str, Any], before)) + '<div class="phases">'
         + "".join(parts) + '</div><section aria-labelledby="comparison-downloads">'
         '<h2 id="comparison-downloads" tabindex="-1">Downloads</h2><p>' + "".join(downloads)
         + '</p><details><summary id="comparison-proof">Exact paired machine outcome</summary>'
