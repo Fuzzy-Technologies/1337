@@ -143,6 +143,56 @@ and session credentials need separate runtime handling. Prepared records cannot
 be treated as persistent permission to send traffic. This library introduces no
 workspace or Security Object Model schema, relations, or persisted truth store.
 
+## Replay a local browser QA journey
+
+The Experimental browser profile in [ADR 0185](adr/0185-owned-browser-qa.md)
+runs a selected scenario against a new in-process test service. It requires
+Linux with owned-process support, the pinned Playwright 1.65.2 extra, and its
+Chromium 159.0.8154.6 build installed alongside Playwright. Install the
+browser with `PLAYWRIGHT_BROWSERS_PATH=0 python -m playwright install --only-shell chromium`
+inside the installation's Python environment.
+
+Select the repository's [owned browser plan](../tests/contract/fixtures/browser-journey.owned.v1.json)
+and supply its exact lowercase SHA-256, an existing evidence directory, a
+new output path outside that directory, and explicit confirmation.
+
+```bash
+1337 --json report browser-journey browser-journey.owned.v1.json \
+  --sha256 "${PLAN_SHA256}" --evidence-dir owned-results \
+  --output browser-run.json --confirm-owned-fixture
+```
+
+The plan selects named actions, exact fixture paths, order, assertions and
+budgets. The placeholder origin `http://127.0.0.1:1` is replaced by the
+newly allocated fixture port. File, caller-supplied service, arbitrary
+selectors, user scripts, persistent credentials and workload concurrency
+are outside this profile.
+
+The sample visits a protected fixture endpoint before sign-in, fills an
+owned HTML form, follows the resulting document, runs two ordinary
+JavaScript fetch actions and checks a saved preference. It then signs out
+and verifies the protected endpoint refuses the same browser context.
+The provider supplies an ephemeral test passphrase and the fixture issues
+and revokes its own session cookie. The plan carries only opaque references.
+
+The fixture's candidate actions and upstream requests are separate
+allowlists. Each permitted request must also match the current step,
+exact URL, verb, resource type and declared request format, and pass scope
+again before forwarding. Only fixed same-origin fixture requests can
+leave the interception boundary. Browser evidence contains selected
+request and response metadata. The independent fixture record shows
+session state and the actual responses. Both omit request and response
+bodies, cookies, headers and credentials. Original records can be reopened
+by their manifest IDs. The receipt includes independent scope and
+invocation evidence and the exact original/effective scenario digests.
+
+A completed run returns 0. A missing confirmation or invalid command
+returns 2. A denied action, partial result or unverifiable observation
+returns 4. Cancellation returns 130 and retains verified fixture evidence
+once the owned process has exited. The retained metadata describes the
+selected QA actions through the Playwright-scoped forwarding boundary.
+No scanner is invoked and offline rendering still uses its separate profile.
+
 ## Review a saved JMeter plan
 
 `1337 report jmeter-plan` reads one explicit digest-pinned UTF-8 JMX original
@@ -267,6 +317,6 @@ assert prepared.scenario_digest == scenario.Digest()
 # Preparation is membership evidence only; it does not run or approve traffic.
 ```
 
-UI/AI generation, recording, providers, actual synthetic traffic, session/data
-storage, executor integration, persisted scenarios, and runtime outcomes remain
-separate future work. This contract has no dependency on unmerged API operations.
+The declarations also support future UI/AI authorship, persisted scenarios and
+other execution providers. External session storage and general workload runtime
+remain separate from the documented owned fixtures.
