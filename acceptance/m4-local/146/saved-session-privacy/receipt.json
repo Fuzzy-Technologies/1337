@@ -1,0 +1,19 @@
+{
+  "issue": 146,
+  "author": "60c7b7c87f7881cbe10f15611715a642ca3e2ab7",
+  "tree": "5dca7c718098210fd4ff71b59d249a27f37db9f7",
+  "base": "1f21d96dcd77b57febbfc7e2ff96f75f85ab2f2c",
+  "initial_baseline": "313b48239da3a5dbea2d9feeb2ee0c3bdcac99d5",
+  "python": "3.13.5",
+  "targeted_passed": 295,
+  "coverage_passed": 215,
+  "module_coverage": 89.88764044943821,
+  "skipped": 0,
+  "failures": 0,
+  "test_selections_overlap": true,
+  "owner_new_tests_failing_on_baseline": 3,
+  "wheel_sha256": "e550ed87bba99b172ec54d3fd8bf2b63523d057227ac94ce375a29f8fc6524ee",
+  "wheel_offline_checks_passed": 29,
+  "scope": "Fixed top-level error, cause/context and ordinary traceback for saved response JSON decoding. Existing expired and unverified states and redaction on publication remain intact.",
+  "remaining": "Execution, identity validity, expiry and revocation enforcement in live sessions are outside this saved-source review."
+}

@@ -1,0 +1,30 @@
+{
+  "duplicate": {
+    "marker_in_public_message": false,
+    "marker_in_exception_data": false
+  },
+  "json": {
+    "marker_in_public_message": false,
+    "marker_in_exception_data": false
+  },
+  "utf8": {
+    "marker_in_public_message": false,
+    "marker_in_exception_data": false
+  },
+  "normal": {
+    "accepted": true,
+    "authentication": "unverified"
+  },
+  "embedded-tab": {
+    "accepted": false,
+    "marker_in_public_message": false
+  },
+  "leading-control": {
+    "accepted": false,
+    "marker_in_public_message": false
+  },
+  "authority": {
+    "accepted": false,
+    "marker_in_public_message": false
+  }
+}
