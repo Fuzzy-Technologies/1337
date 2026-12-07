@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 134 — v0.4.134 — 2026-12-07
+
+#### Digest
+
+- Replay a selected browser QA journey and retain its observed session boundaries.
+
+#### Added
+
+- Run an explicit Chromium scenario against the owned loopback fixture, from
+  form sign-in and same-origin application actions through logout. The receipt
+  preserves independently checked browser and fixture metadata and the
+  terminal process outcome. [#155](https://github.com/Fuzzy-Technologies/1337/issues/155)
+
 ### Patch 133 — v0.4.133 — 2026-12-07
 
 #### Digest
