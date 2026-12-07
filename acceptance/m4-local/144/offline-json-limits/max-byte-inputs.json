@@ -1,0 +1,22 @@
+[
+  {
+    "content": "plain",
+    "utf8_bytes": 1048576,
+    "elapsed_ms": 8.3
+  },
+  {
+    "content": "punctuation",
+    "utf8_bytes": 1048576,
+    "elapsed_ms": 7.4
+  },
+  {
+    "content": "escaped-quote",
+    "utf8_bytes": 1048576,
+    "elapsed_ms": 10.3
+  },
+  {
+    "content": "multibyte",
+    "utf8_bytes": 1048576,
+    "elapsed_ms": 6.9
+  }
+]

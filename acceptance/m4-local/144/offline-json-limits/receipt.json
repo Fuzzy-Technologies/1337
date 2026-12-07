@@ -1,0 +1,26 @@
+{
+  "issue": 144,
+  "source_commit": "ee539683739f287e0d19299569c481b0050fcb12",
+  "source_tree": "fb3b27c20a785df841803313cdcd315f476e474c",
+  "review_base": "68628e6ae8de29ad396a966644abeaa12d8bfb5f",
+  "baseline_commit": "313b48239da3a5dbea2d9feeb2ee0c3bdcac99d5",
+  "python": "3.13.5",
+  "pytest": "9.2.0",
+  "platform": "Linux x86_64",
+  "focused_tests": {
+    "tests": 278,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "baseline_new_controls": {
+    "tests": 2,
+    "failures": 2,
+    "errors": 0,
+    "skipped": 0
+  },
+  "module_combined_branch_statement_coverage_percent": 96.81,
+  "installed_cli_cases": 9,
+  "retained_original_bytes_verified": true,
+  "remaining": "Other schema, authentication, file and live-runtime criteria of issue 144 remain open."
+}

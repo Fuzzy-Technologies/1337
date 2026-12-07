@@ -1,0 +1,113 @@
+{
+  "source": "ee539683739f287e0d19299569c481b0050fcb12",
+  "cases": {
+    "oas": {
+      "bytes": 606,
+      "nodes": 78,
+      "exit": 0,
+      "failure": null,
+      "original_sha256": "ad9d2557ff1551e465ff7b345b095058776f070fc700bdb20b1e21ec21a82406",
+      "original_bytes_verified": true,
+      "model_commit": "confirmed",
+      "workspace_commit": "confirmed",
+      "elapsed_ms": 242.0,
+      "external_open_or_connect_events": 0
+    },
+    "swagger": {
+      "bytes": 654,
+      "nodes": 82,
+      "exit": 0,
+      "failure": null,
+      "original_sha256": "abbcc35e0ba71e65d3f87d3a47162c0fe567704a96dae348aa8b933650e51a54",
+      "original_bytes_verified": true,
+      "model_commit": "confirmed",
+      "workspace_commit": "confirmed",
+      "elapsed_ms": 255.9,
+      "external_open_or_connect_events": 0
+    },
+    "max-depth": {
+      "bytes": 684,
+      "nodes": 111,
+      "exit": 0,
+      "failure": null,
+      "original_sha256": "d9a6641195494f113c30dd8babc0ea2f7c8f4911296ed355f7f8c6aa38f07cf1",
+      "original_bytes_verified": true,
+      "model_commit": "confirmed",
+      "workspace_commit": "confirmed",
+      "elapsed_ms": 282.6,
+      "external_open_or_connect_events": 0
+    },
+    "excess-depth": {
+      "bytes": 686,
+      "nodes": 112,
+      "exit": 4,
+      "failure": "normalization",
+      "original_sha256": "a2fd4c5e243623325df3413f65c525cb9f2b6d348bd77e76cb4348499b39850c",
+      "original_bytes_verified": true,
+      "model_commit": "not-attempted",
+      "workspace_commit": "not-attempted",
+      "elapsed_ms": 233.5,
+      "external_open_or_connect_events": 0
+    },
+    "max-nodes": {
+      "bytes": 40461,
+      "nodes": 20000,
+      "exit": 0,
+      "failure": null,
+      "original_sha256": "8d10e3f1fc68275530b9e49f36a81737c25ce220c86af9d59f0745b10e296481",
+      "original_bytes_verified": true,
+      "model_commit": "confirmed",
+      "workspace_commit": "confirmed",
+      "elapsed_ms": 289.9,
+      "external_open_or_connect_events": 0
+    },
+    "excess-nodes": {
+      "bytes": 40463,
+      "nodes": 20001,
+      "exit": 4,
+      "failure": "normalization",
+      "original_sha256": "271bb5056791bed6f69dd12ac9fcd21778e589982f2193a4adcb8eeb10612a2a",
+      "original_bytes_verified": true,
+      "model_commit": "not-attempted",
+      "workspace_commit": "not-attempted",
+      "elapsed_ms": 220.5,
+      "external_open_or_connect_events": 0
+    },
+    "local-file-reference": {
+      "bytes": 697,
+      "nodes": 76,
+      "exit": 4,
+      "failure": "normalization",
+      "original_sha256": "4cd1573f093022097664b4f53def0c5d37e1a0cc3f0c88bae9435761747f06f3",
+      "original_bytes_verified": true,
+      "model_commit": "not-attempted",
+      "workspace_commit": "not-attempted",
+      "elapsed_ms": 239.6,
+      "external_open_or_connect_events": 0
+    },
+    "web-reference": {
+      "bytes": 624,
+      "nodes": 76,
+      "exit": 4,
+      "failure": "normalization",
+      "original_sha256": "ca02a7862d99e2c16fb0a1084568031778e012c85748550410904259c4a53009",
+      "original_bytes_verified": true,
+      "model_commit": "not-attempted",
+      "workspace_commit": "not-attempted",
+      "elapsed_ms": 245.6,
+      "external_open_or_connect_events": 0
+    },
+    "quoted-structure": {
+      "bytes": 4539,
+      "nodes": 86,
+      "exit": 0,
+      "failure": null,
+      "original_sha256": "58b99c9bee7a84a959914d87ea71ae22a182f5c491b1a5ddc13b1b3ef9555f3a",
+      "original_bytes_verified": true,
+      "model_commit": "confirmed",
+      "workspace_commit": "confirmed",
+      "elapsed_ms": 259.1,
+      "external_open_or_connect_events": 0
+    }
+  }
+}
