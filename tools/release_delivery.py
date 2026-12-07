@@ -38,14 +38,20 @@ MAX_DOCUMENTATION_BYTES = 128 * 1024 * 1024
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
 COMMIT = re.compile(r"[a-f0-9]{40}\Z")
 VALIDATION_MARKER = "<!-- RELEASE_VALIDATION -->"
+ORIGINAL_BROWSER_PAGE_STEPS = (
+    "Verify real browser descendant cancellation and timeout",
+    "Verify real offline DOM and original source custody",
+)
 MASTER_JOBS = {
     "python-quality.yml": {
         **{f"Python {python} / {system}": ("Run repository quality gate",)
            for python, system in (("3.13", "ubuntu-24.04"), ("3.14", "ubuntu-24.04"),
                                   ("3.13", "windows-2022"), ("3.13", "macos-15"))},
         "Offline browser page acceptance": (
-            "Verify real browser descendant cancellation and timeout",
-            "Verify real offline DOM and original source custody"),
+            *ORIGINAL_BROWSER_PAGE_STEPS,
+            "Verify offline selected-path interaction and script coverage",
+            "Verify installed owned browser journeys",
+            "Require executed owned browser journeys"),
         "Container configuration and quality": ("Run container quality gate",),
         "Synthetic lab lifecycle": (
             "Verify safe target contract", "Verify attack-path mini lifecycle"),
@@ -113,6 +119,7 @@ ORIGINAL_MASTER_JOBS = {
     "python-quality.yml": {
         **{name: steps for name, steps in MASTER_JOBS["python-quality.yml"].items()
            if not name.startswith("Python ")},
+        "Offline browser page acceptance": ORIGINAL_BROWSER_PAGE_STEPS,
         **{f"Python {python} / {system}": ("Run repository quality gate",)
            for python, system in (("3.11", "ubuntu-24.04"), ("3.14", "ubuntu-24.04"),
                                   ("3.12", "windows-2022"), ("3.13", "macos-15"))},

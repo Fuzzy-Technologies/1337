@@ -793,11 +793,9 @@ jobs:
   browser-page-quality:
     needs: saved-report-acceptance
     if: >-
-      needs.saved-report-acceptance.outputs.integration_profile == 'full' && (
-      github.event_name == 'push' || (github.event_name == 'pull_request'
-      && github.event.pull_request.draft == false) || (github.event_name == 'pull_request'
-      && github.event.pull_request.draft == true
-      && contains(github.event.pull_request.body, '[browser-feature-checkpoint]')))
+      needs.saved-report-acceptance.outputs.integration_profile == 'full' &&
+      github.event_name == 'pull_request' && github.base_ref == 'master' &&
+      github.event.pull_request.draft == false
     name: Offline browser page acceptance
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -843,6 +841,65 @@ jobs:
           tests/integration/test_path_comparison_browser.py
           --no-cov -n 0 -q
           --junitxml=functional-evidence/path-renderer-browser.xml
+      - name: Prepare the installed journey wheel and reuse Chromium
+        run: |
+          uv sync --locked --extra dev --extra browser --no-editable
+          .venv/bin/python -I - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          import fuzzy1337
+          import playwright
+
+          if not Path(fuzzy1337.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()):
+              raise SystemExit("The journey must use the installed release candidate")
+
+          driver = Path(playwright.__file__).parent / "driver/package"
+          registry = json.loads((driver / "browsers.json").read_bytes())
+          revision = next(browser["revision"] for browser in registry["browsers"]
+                          if browser["name"] == "chromium-headless-shell")
+          headless = (Path(f"chromium_headless_shell-{revision}")
+                      / "chrome-headless-shell-linux64/chrome-headless-shell")
+          cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "ms-playwright"
+          executable = cache / headless
+          if not executable.is_file() or not os.access(executable, os.X_OK):
+              raise SystemExit("The shared cache must contain the pinned Chromium headless shell")
+
+          # The owned journey requests Playwright's package-local browser layout.
+          local = driver / ".local-browsers"
+          local.symlink_to(cache.resolve(), target_is_directory=True)
+          if not (local / headless).samefile(executable):
+              raise SystemExit("The journey browser must reuse the installed pinned executable")
+          PY
+      - name: Verify installed owned browser journeys
+        env:
+          FUZZY1337_RUN_BROWSER_JOURNEY_ACCEPTANCE: "1"
+        run: >-
+          .venv/bin/python -I -m pytest
+          tests/integration/test_browser_journey_acceptance.py
+          --no-cov -n 0 -q
+          --junitxml=functional-evidence/browser-journey.xml
+      - name: Require executed owned browser journeys
+        shell: python
+        run: |
+          from xml.etree import ElementTree
+
+          expected = {
+              "test_InstalledBrowserReplaysAuthenticatedSessionAndRetainsIndependentFacts",
+              "test_InstalledBrowserDeniesUnselectedSubrequestAndExhaustedBudget",
+              "test_InstalledBrowserRefusesDigestAndMissingConsentBeforeLaunching",
+              "test_InstalledBrowserNeverPersistsSyntheticSecrets",
+              "test_OwnerOnlySessionChannelIsOneUseAndSettlesIfUnclaimed",
+              "test_InstalledBrowserCancellationSettlesObservedOwnedDescendants",
+          }
+          report = ElementTree.parse("functional-evidence/browser-journey.xml")
+          cases = {case.get("name") for case in report.iter("testcase")}
+          if not expected <= cases or any(
+              next(report.iter(outcome), None) is not None
+              for outcome in ("skipped", "failure", "error")
+          ):
+              raise SystemExit("Every owned browser journey case must execute and pass")
       - name: Preserve genuine browser acceptance evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

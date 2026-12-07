@@ -199,6 +199,26 @@ once the owned process has exited. The retained metadata describes the
 selected QA actions through the Playwright-scoped forwarding boundary.
 No scanner is invoked and offline rendering still uses its separate profile.
 
+## Verify the browser journey
+
+Focused local units use the locked `dev` extra and run without Chromium.
+
+```bash
+uv run --locked --extra dev pytest tests/unit/test_browser_journey.py --no-cov -q
+```
+
+The release PR into `master` runs the full owned journey from an installed
+wheel and preserves its JUnit report. To reproduce the native journey suite
+locally on Linux with owned-process support, opt in explicitly.
+
+```bash
+uv sync --locked --extra dev --extra browser --no-editable
+PLAYWRIGHT_BROWSERS_PATH=0 .venv/bin/python -I -m playwright install chromium --only-shell
+FUZZY1337_RUN_BROWSER_JOURNEY_ACCEPTANCE=1 .venv/bin/python -I -m pytest \
+  tests/integration/test_browser_journey_acceptance.py --no-cov -n 0 -q \
+  --junitxml=functional-evidence/browser-journey.xml
+```
+
 ## Review a saved JMeter plan
 
 `1337 report jmeter-plan` reads one explicit digest-pinned UTF-8 JMX original
