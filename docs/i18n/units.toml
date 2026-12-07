@@ -4828,7 +4828,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.ioc_commands.md"
 sourceHash = "sha256:e17394600c86f7d6c369ebd67a709d4e6f56c7ae11a88771d144af12f23c48b8"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.ioc_commands.md"
 
 [[units]]
 id = "page:api.fuzzy1337.ioc-artifacts"
@@ -4837,7 +4838,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.ioc_artifacts.md"
 sourceHash = "sha256:fba8e98d12d60babf729ac36af00d335ca6148d100e02ab25182a7c13b821112"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.ioc_artifacts.md"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_commands.DescribeIocMatches"
@@ -4846,7 +4848,8 @@ sourcePath = "src/fuzzy1337/ioc_commands.py"
 sourceHash = "sha256:25adb10718d2e7be65c8ace0bcab22f9a09d77997be4d3cdc1b79364a861ddf6"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_commands.DescribeIocMatches.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_commands.IocArgumentParser"
@@ -4855,7 +4858,8 @@ sourcePath = "src/fuzzy1337/ioc_commands.py"
 sourceHash = "sha256:397c0e571fbcaa48ba559df57bcf68de894b74c391a14f21f0d8167692f3dcbc"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_commands.IocArgumentParser.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_commands.IocArgumentParser.Error"
@@ -4864,7 +4868,8 @@ sourcePath = "src/fuzzy1337/ioc_commands.py"
 sourceHash = "sha256:1713fe81213fd3c96b3bedcd8f8baa49a378376b6caed41b8e3d118b979ea82d"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_commands.IocArgumentParser.Error.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_commands.IocFailure"
@@ -4873,7 +4878,8 @@ sourcePath = "src/fuzzy1337/ioc_commands.py"
 sourceHash = "sha256:873b523c2dc37d0bc932ce2ffabe84b0d8223cbe595d1ac7f377600636814989"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_commands.IocFailure.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_commands.IocParser"
@@ -4882,7 +4888,8 @@ sourcePath = "src/fuzzy1337/ioc_commands.py"
 sourceHash = "sha256:9f1958dcf95b04f868b2c04c06fd01de21577d9702459df089eb736be9308a25"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_commands.IocParser.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_commands.ReadOwnedIoc"
@@ -4891,7 +4898,8 @@ sourcePath = "src/fuzzy1337/ioc_commands.py"
 sourceHash = "sha256:d4df9032e99f91fc31b754bac8a2647b3a6253ff190d06782bb6d2b6c8bb3e9b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_commands.ReadOwnedIoc.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_commands.RunIocCommands"
@@ -4900,7 +4908,8 @@ sourcePath = "src/fuzzy1337/ioc_commands.py"
 sourceHash = "sha256:30e8e05aa695f5d6d4dbc78f2941b1ac1a73ffe6928fffb686e4925745f61bc8"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_commands.RunIocCommands.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_commands.SelectedPath"
@@ -4909,7 +4918,8 @@ sourcePath = "src/fuzzy1337/ioc_commands.py"
 sourceHash = "sha256:b5e3de5a65d8ed1e15ea19fd285df88c675c02f9385f9df1b2559afe26c1359c"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_commands.SelectedPath.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_commands.VerifiedAcquisition"
@@ -4918,7 +4928,8 @@ sourcePath = "src/fuzzy1337/ioc_commands.py"
 sourceHash = "sha256:edd09aaa882ed96442ca032a87dfb57f753c892a1f5241dd8cbfd9373478488b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_commands.VerifiedAcquisition.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.AcquireIocArtifact"
@@ -4927,7 +4938,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:329f1c263e3bd067b25cf10d6f2408cc6d1d7cf0ceecee0e1700f0ff2caa8859"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.AcquireIocArtifact.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.AcquisitionClock"
@@ -4936,7 +4948,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:ed38229d8f85145348fc092f6d7250a779fb46769f587730a9e6615cd43be00a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.AcquisitionClock.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.Checked"
@@ -4945,7 +4958,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:b3436495d499e300c44497fff1c0362cd7d79ac0711216379f15258811796533"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.Checked.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.Header"
@@ -4954,7 +4968,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:afb2c64aa256f4f32c892d5cf83e55ddf9154f45c73cf2be6d79408bb5d0d4a9"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.Header.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.Identity"
@@ -4963,7 +4978,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:298d9aec4dd24a93ba6e2dc8fa35232eaa00bdc5120ab1b2a4fa7746122c4b39"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.Identity.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocAcquisition"
@@ -4972,7 +4988,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:0ddb5cfde6eb410fe97a727e70c032ee031fc3ef5cb1389223427afe2f2fe7f1"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocAcquisition.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocCandidate"
@@ -4981,7 +4998,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:9cf60176ed04bf6522f8185ec8a6115071e514a50137f67d1d59470795a9b1f0"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocCandidate.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocCandidate.ToDict"
@@ -4990,7 +5008,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:59f15453b97d6bddba3379aa7b13f389fc1ee883b6cf4b935c5512f6113036c0"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocCandidate.ToDict.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocEvidenceStore"
@@ -4999,7 +5018,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:7a55afe3901ba8c94bfde44d475d3d1506993ce8cd814dc7457a00d455eb12d7"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocEvidenceStore.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocEvidenceStore.Read"
@@ -5008,7 +5028,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:65a93e33b1131480b1f8bb2fb26fbdb48a54e7d38cdbf2b8d4ceef87cb09a04d"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocEvidenceStore.Read.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocLimits"
@@ -5017,7 +5038,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:c1ab33784f47e66cca089be23435877bb02ba058d7a4f547b9f4349e6cfb6688"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocLimits.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocLimits.ToDict"
@@ -5026,7 +5048,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:d7a31397e09a949bfd25dc5e23184b64071a242c48afe44c9f53e547dd0641ab"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocLimits.ToDict.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocRequest"
@@ -5035,7 +5058,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:4910af0c21b55d9f5e925341784613bf0fa54149c17c01180f4d51bd575da7a7"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocRequest.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocSnapshot"
@@ -5044,7 +5068,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:4c1d568a37180dd865d40815a7bd5b4ae8dd0a04c253c14e49e661def801c6cd"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocSnapshot.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocSnapshot.Serialize"
@@ -5053,7 +5078,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:ff9b73af47404ffd18f16a62bb2d0cc20df35957bfaf23da78908018b01d709b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocSnapshot.Serialize.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocSource"
@@ -5062,7 +5088,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:1fef6e2852df613fe51b134cdd729bf165b912191a631ded54eabafb43f0b1c0"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocSource.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocSource.ToDict"
@@ -5071,7 +5098,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:9e6896271f48d37d52199fb509b2af61198de04f2c95239b98666d615dc70fb2"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocSource.ToDict.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.JsonBytes"
@@ -5080,7 +5108,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:0ed2d68afa1344ff36981aad596f9e005d2710f49b25a39273b454d205f70f38"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.JsonBytes.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.LoadIocArtifact"
@@ -5089,7 +5118,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:76142c88b4e2610b57634ea69f512f1f548b9c393ddc1d2e34d8feefa78bfc2b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.LoadIocArtifact.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.Metadata"
@@ -5098,7 +5128,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:bfc8eb97ca2350c9b4d5830bf50d92c0c6b22a9ea9a0aaf61cc405662e611629"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.Metadata.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.NormalizeIpv6"
@@ -5107,7 +5138,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:c99aee05384cae33e9cab7d5728cccdef9b623ec65e6cf4365e93b9262b0df64"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.NormalizeIpv6.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.NormalizeToken"
@@ -5116,7 +5148,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:558ca7eb4edd34d20c91ca144a1b040dfb0c5cdf45cf6746dc1eb0d2e9873504"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.NormalizeToken.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.ObjectFields"
@@ -5125,7 +5158,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:d52dc2560f1364fdbe5a49d0992165c068ba94a1d9cc134c9cdc4f773b89ce93"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.ObjectFields.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.ObservationTime"
@@ -5134,7 +5168,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:794358bbce61121762ce63b66ed5e2237e43f41c0ea50d352e7274ff30c695fc"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.ObservationTime.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.OriginalRecord"
@@ -5143,7 +5178,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:4a604f9c045228487ba80621b5125ed09e3a64f412e125c27ef21a96d132ed0e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.OriginalRecord.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.ParseIocArtifact"
@@ -5152,7 +5188,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:52e62e46201a93cb47c0f53c425f0f10f9233b7ca19523325470a2650e85780f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.ParseIocArtifact.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.ReplayIocArtifact"
@@ -5161,7 +5198,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:3433d35f332cae6c9607dd73552bc804e2cf0c0cc65ecd645bab4260041f3640"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.ReplayIocArtifact.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.Text"
@@ -5170,7 +5208,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:60bb0a4a5733ea948161451986953abde0defdf8e1a85103e4e8bd001a66076f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.Text.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.RequestPin"
@@ -5179,7 +5218,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:c58ba8b0ce7580f6aed894e4d70b40c629b8de44bdc59a6c193919af79952a3a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.RequestPin.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.intel_references.ReferenceCatalog"
@@ -23544,7 +23584,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.ioc_bundle.md"
 sourceHash = "sha256:a171b1fe7f415219730f33abdd3e435843a01fe1a93a4781a499859966c762a6"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.ioc_bundle.md"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_bundle.DecodePart"
@@ -23553,7 +23594,8 @@ sourcePath = "src/fuzzy1337/ioc_bundle.py"
 sourceHash = "sha256:9d847113ae32b79a3e6b237620dede3dcaf9a14598d45e945d61fd267d3afd6a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_bundle.DecodePart.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_bundle.ExportIocBundle"
@@ -23562,7 +23604,8 @@ sourcePath = "src/fuzzy1337/ioc_bundle.py"
 sourceHash = "sha256:54786719a94dd8a35e836eca209d248b005bdd237310fb7a0d11e0e04c4bb053"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_bundle.ExportIocBundle.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_bundle.RunIocBundleCommands"
@@ -23571,7 +23614,8 @@ sourcePath = "src/fuzzy1337/ioc_bundle.py"
 sourceHash = "sha256:f44ee3a4b370c9024e103f2268dee8dac204b87bdd029b72423eaeb24b39720a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_bundle.RunIocBundleCommands.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_bundle.VerifyIocBundle"
@@ -23580,7 +23624,8 @@ sourcePath = "src/fuzzy1337/ioc_bundle.py"
 sourceHash = "sha256:55cbe22dcdfc087ba65c2355edf434e6094fdb2d4953e88af69c64b24c1fc2cf"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_bundle.VerifyIocBundle.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.intelligence_cve_https_commands.CveSavedSetMembers"
@@ -26369,7 +26414,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:707d378ca8c4a082bc31608d6fe23601193f0bbfb5f406d4adf2fbcfea139826"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_bundle.__doc__"
@@ -26378,7 +26424,8 @@ sourcePath = "src/fuzzy1337/ioc_bundle.py"
 sourceHash = "sha256:c788cbc438c281bee17d9f5e121b22b449f7ecadee32d76df18235cb4a46f72e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_bundle.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_commands.__doc__"
@@ -26387,7 +26434,8 @@ sourcePath = "src/fuzzy1337/ioc_commands.py"
 sourceHash = "sha256:a647ad26c784f7a06e91962e99f1e09b3790597a522d7d69b928fce108da3fc6"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_commands.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.jobs.__doc__"
@@ -28705,7 +28753,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:df0b82096a4ac33b4d23c596d2e40fe96e34df103cd9ddcfbf5f42b9bc0c4cd9"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocCandidate.__post_init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocEvidenceStore.__init__"
@@ -28714,7 +28763,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:cbb11458ee237d38d6f144c4d6a7efc48d6041f16b0872b469e45aaef283d873"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocEvidenceStore.__init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocLimits.__post_init__"
@@ -28723,7 +28773,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:d6d1d7f05958fe44b834696b14faa22ed00a4164075988f0660148e1b4a028c0"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocLimits.__post_init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocRequest.__post_init__"
@@ -28732,7 +28783,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:7e6b40c8cc6fb19b07d92afc6c8d46f12551c621d4218700592ecb5915f738b9"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocRequest.__post_init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_artifacts.IocSource.__post_init__"
@@ -28741,7 +28793,8 @@ sourcePath = "src/fuzzy1337/ioc_artifacts.py"
 sourceHash = "sha256:ead62d6c35dddf6478d13f3f87b1ab206d5c58a5d2c876b7f423877abb6a190f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_artifacts.IocSource.__post_init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.ioc_commands.IocFailure.__init__"
@@ -28750,7 +28803,8 @@ sourcePath = "src/fuzzy1337/ioc_commands.py"
 sourceHash = "sha256:e6d94fa1fd1ee7969efcf702b23968a189fc04b534c2517dd16bed13957a242a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.ioc_commands.IocFailure.__init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.jobs.JobArtifact.__post_init__"
