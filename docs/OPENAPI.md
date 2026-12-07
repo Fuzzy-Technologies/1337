@@ -59,6 +59,36 @@ storage; a later failure does not roll back earlier commits. GraphQL and OpenAPI
 original sources coexist under their separate bounded profiles. No HTTP request,
 authentication, request preview, execution grant or Finding is produced.
 
+## Review retained JSON structure
+
+Use the Experimental `api review-openapi` console or foreground shell command to
+inspect a selected OpenAPI 3.0/3.1 or Swagger 2.0 JSON original. The workspace
+must acknowledge both the `openapi-json` evidence reference and the exact
+manifest from `openapi-import`. The command verifies the recorded scope and
+acquisition metadata, physical source, and byte digest before projecting any
+structure. It reads the saved original, so the former source file is optional.
+
+```bash
+1337 --json api review-openapi OWNED_WORKSPACE --evidence sha256:ORIGINAL_MANIFEST_DIGEST
+```
+
+To compare two acknowledged originals in that same workspace, add
+`--compare-evidence sha256:SECOND_MANIFEST_DIGEST`. Each side retains its own
+acquisition metadata and original digest. `structure_equal` compares the
+reported specification family, declared section names and aggregate counts.
+Matching counts say nothing about equality of the original bytes or individual
+entries. Check the original digests for byte identity.
+
+The JSON output lists known declared top-level sections and direct entry counts
+for paths, selected metadata arrays and known component collections. These are
+counts of declarations, including unresolved references and extension entries
+inside counted collections. A section with zero entries differs from an absent
+section. The command applies the same byte, JSON node and depth limits as the
+importer. It copies no member names, endpoint URLs, requests, example values or
+reference values, and it performs no reference resolution or full specification
+validation. It writes no workspace state. If either selected source fails
+verification or structural decoding, there is no inventory or partial comparison.
+
 ## Supported SDK interface
 
 - `ImportOpenApi(text, workspace_id=..., base_url=None, session_reference=None,

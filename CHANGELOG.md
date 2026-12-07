@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 145 — v0.4.145 — 2026-12-07
+
+#### Digest
+
+- Review and compare saved OpenAPI JSON structure offline.
+
+#### Added
+
+- `api review-openapi` verifies each selected original acquisition and reports
+  its specification family, declared sections and collection counts. An explicit
+  second original adds a structural comparison with both sources attributed.
+  [#739](https://github.com/Fuzzy-Technologies/1337/issues/739)
+
 ### Patch 144 — v0.4.144 — 2026-12-07
 
 #### Digest
