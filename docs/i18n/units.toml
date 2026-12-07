@@ -23755,7 +23755,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.syslog_artifacts.md"
 sourceHash = "sha256:2ff6027a141d2cd332ac34fb69c1704ee29cdd62fa2cd089752855f4b4cd5d0f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.syslog_artifacts.md"
 
 [[units]]
 id = "page:api.fuzzy1337.syslog-commands"
@@ -23764,7 +23765,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.syslog_commands.md"
 sourceHash = "sha256:5c5e73889d6f9e5b6be37f078483751c2b3b07e29c653b0db8208e6c5edadc13"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.syslog_commands.md"
 
 [[units]]
 id = "page:api.fuzzy1337.syslog-records"
@@ -23773,7 +23775,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.syslog_records.md"
 sourceHash = "sha256:a4737dd84e574930ec38f27b36cdc4365298acf504d7eb5bab740bd1c1daa9dd"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.syslog_records.md"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.ImportSavedSyslogFile"
@@ -23782,7 +23785,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:dc100f31337942bd04d617c943728b93c1351bac919c14bdc97c196103e6ddf4"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.ImportSavedSyslogFile.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.LoadSavedSyslog"
@@ -23791,7 +23795,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:10526ea9d75282b807835ba7c127e292e2d2b427ae45f770e88f32c9ff3702c8"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.LoadSavedSyslog.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.OriginalSyslogPath"
@@ -23800,7 +23805,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:061505dc9304274a8971a6b254c5bbfa9c843fba623ebdc330aba38c41cc98f1"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.OriginalSyslogPath.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.SourceFromDict"
@@ -23809,7 +23815,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:951b473a4b3c6388eb86ef145b34225f1d775f12dd31603306964959fd894b15"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SourceFromDict.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.SyslogAcquisition"
@@ -23818,7 +23825,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:73009b8fef5d92de9e78af591a21565721f87dc329e5383930da44474c827076"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogAcquisition.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.SyslogEvidenceStore"
@@ -23827,7 +23835,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:0c1ff5ffc4daaaca4bcb317e1ee47be50cbde9b31bbf325a177339deafea669c"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogEvidenceStore.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.SyslogEvidenceStore.Read"
@@ -23836,7 +23845,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:c66f55bd1b3116807b881b6a6933f3c525c7514a52b8bcb0e5d6c47ae56579d9"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogEvidenceStore.Read.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.SyslogReceipt"
@@ -23845,7 +23855,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:dccf7aa85e8c652d0a45b80f638fea7521e5a09e71223d4be626e56fad5dc672"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogReceipt.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.SyslogSource"
@@ -23854,7 +23865,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:a80e70ed7bc3e19a555c2a456f1658f4a51419df3be329c3ff1fa8a2e6474a5e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogSource.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.SyslogSource.ToDict"
@@ -23863,7 +23875,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:50f9516c4f870ded6f91456a905614d600dece97a56fb5b70b53b66fc7f63b32"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogSource.ToDict.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.SyslogText"
@@ -23872,7 +23885,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:86feed1410bb0a29a8c98f939436e91791f8f223e703432c214505ac89fd8140"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogText.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_commands.DescribeSyslog"
@@ -23881,7 +23895,8 @@ sourcePath = "src/fuzzy1337/syslog_commands.py"
 sourceHash = "sha256:34a7187a94dbcfb45a218728d96b57f63efa635c248476530a52c7bca7c465d6"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_commands.DescribeSyslog.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_commands.RenderSyslog"
@@ -23890,7 +23905,8 @@ sourcePath = "src/fuzzy1337/syslog_commands.py"
 sourceHash = "sha256:85ffb6fa9252cbeacd27690c8a6f7f214eb216128647f17a2b3d21573dab9609"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_commands.RenderSyslog.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_commands.RunSyslogCommands"
@@ -23899,7 +23915,8 @@ sourcePath = "src/fuzzy1337/syslog_commands.py"
 sourceHash = "sha256:b7fd4793d8f25b3dbaf2cd664cd9ab75f67931ddaa46cb0bff8e580584031591"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_commands.RunSyslogCommands.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_commands.SyslogArguments"
@@ -23908,7 +23925,8 @@ sourcePath = "src/fuzzy1337/syslog_commands.py"
 sourceHash = "sha256:31dd6492fa2047a0d7fbc62e24753e704f747c63d3d44418c25bf6ef2bbcfee5"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_commands.SyslogArguments.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_commands.SyslogArguments.Error"
@@ -23917,7 +23935,8 @@ sourcePath = "src/fuzzy1337/syslog_commands.py"
 sourceHash = "sha256:806673982d167c6f4dee6e402dbb48413b1f77cbef361f06eb646301b4df321e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_commands.SyslogArguments.Error.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_commands.SyslogParser"
@@ -23926,7 +23945,8 @@ sourcePath = "src/fuzzy1337/syslog_commands.py"
 sourceHash = "sha256:fa8832103301d7f64c12c8d32e8a452201df4535411a1131d90ceee3a646964b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_commands.SyslogParser.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_commands.VisibleSyslogRecords"
@@ -23935,7 +23955,8 @@ sourcePath = "src/fuzzy1337/syslog_commands.py"
 sourceHash = "sha256:eef3004b53ccc214d78417cf02b26a5bc805ee281d3d5104b958e5cec12c3efc"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_commands.VisibleSyslogRecords.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.HeaderValue"
@@ -23944,7 +23965,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:e5f17ae730e1bb71adf5621dec382901c4c3515d2fafdc699f761e6ea58b219f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.HeaderValue.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.OctetCountedSpan"
@@ -23953,7 +23975,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:40293dde98f0c648ba6a60c3fd2b32ef992d02a149fc5b3fb07e2b7ae47f0f32"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.OctetCountedSpan.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.ParseSavedSyslog"
@@ -23962,7 +23985,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:30d96fb61d19abda72b82499b948d67b48eac0841e8cf7748504ba947478fc98"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.ParseSavedSyslog.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.ParseSyslogRecord"
@@ -23971,7 +23995,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:c660ee2bd48c0c9f27f17cd0061c143e929d59b08b7db6f9bc9a7d38179810a8"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.ParseSyslogRecord.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.ReadSdName"
@@ -23980,7 +24005,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:17ae7b5704d934418d733fc966bccb411a0092f7c3d71596c9d331a22cb353e4"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.ReadSdName.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.ReadSdValue"
@@ -23989,7 +24015,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:3771027aec27118597d3d2ed3713c8b3aee8cc8685667a352117a815e8491df1"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.ReadSdValue.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.ReadStructuredData"
@@ -23998,7 +24025,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:9238522a065c59213968ca272b0560f21675197da5459cff06f6fb6f25b7ae8e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.ReadStructuredData.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.RequireSyslogDigest"
@@ -24007,7 +24035,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:e5efdcfc1c547b74e2627d7932e949c8b0aef8aac390923477328a7efaab9b0c"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.RequireSyslogDigest.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.RequireSyslogFraming"
@@ -24016,7 +24045,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:0e6ce38f9a1865e7227f552cf8446b8596e8dc58b0cceeeb6bafeca93712e49f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.RequireSyslogFraming.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.SyslogDecodeError"
@@ -24025,7 +24055,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:447623d2b7420c75838cc042b3286393add326f572cc04c3c221c901797a7449"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.SyslogDecodeError.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.SyslogJson"
@@ -24034,7 +24065,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:e7aaf635cbbd6d238a7ee55ee204edcdc7302e038f13e0ca795bba065addd327"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.SyslogJson.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.SyslogLimits"
@@ -24043,7 +24075,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:9af412f0002e9ef8f88e408c0a758ed01f6299c06e88b500d769c827db7cb29a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.SyslogLimits.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.TimestampValue"
@@ -24052,7 +24085,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:f5c84119bb65a94e72a4abca48f537314b74713fbd72d9346a54403d730a7b34"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.TimestampValue.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.BoundedSarifStore"
@@ -24918,7 +24952,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.syslog_order.md"
 sourceHash = "sha256:c890b813ef5f968ce8b993d8218c06ebc8d9e9db3d840e4afd7d12788aab6dd3"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.syslog_order.md"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_order.ViewRetainedSyslogOrder"
@@ -24927,7 +24962,8 @@ sourcePath = "src/fuzzy1337/syslog_order.py"
 sourceHash = "sha256:54d81fd44e7945fbad92db87ad48fe37c7e59bd1867eed36045973793ba6aba3"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_order.ViewRetainedSyslogOrder.txt"
 
 [[units]]
 id = "page:api.fuzzy1337.docker-runtime-view"
@@ -27009,7 +27045,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:ba7651207a7b3341cd64d0e307d63f70eded201fe2754383e68e48e6a6773e03"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_commands.__doc__"
@@ -27018,7 +27055,8 @@ sourcePath = "src/fuzzy1337/syslog_commands.py"
 sourceHash = "sha256:02694ac6460afd115011f6c7434b4fbec4dfbbde4d14e4c6a5bce04589253ec9"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_commands.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_order.__doc__"
@@ -27027,7 +27065,8 @@ sourcePath = "src/fuzzy1337/syslog_order.py"
 sourceHash = "sha256:68e64eedaba87be49020effb52bd198bae7e91b746be73cbd719cd45e1144697"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_order.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.__doc__"
@@ -27036,7 +27075,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:e03c08e6824e48f0904366c4804572f159cfcf6f0b3c1d4cca479694720875bb"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.test_progress.__doc__"
@@ -30270,7 +30310,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:82a54dce8968a4d6d71e3a5b5cb66bbf323e74f8f182df521b1b35e80f6637b1"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogAcquisition.__post_init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.SyslogEvidenceStore.__init__"
@@ -30279,7 +30320,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:de9decfa62495363cea943b654c81ae6c77a35a81cd35ce8834ed39a9d37ffaf"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogEvidenceStore.__init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_artifacts.SyslogSource.__post_init__"
@@ -30288,7 +30330,8 @@ sourcePath = "src/fuzzy1337/syslog_artifacts.py"
 sourceHash = "sha256:07c3209673345b2c032a8593df4021f11410c5a52f49732594c850862a657707"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogSource.__post_init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.syslog_records.SyslogDecodeError.__init__"
@@ -30297,7 +30340,8 @@ sourcePath = "src/fuzzy1337/syslog_records.py"
 sourceHash = "sha256:7034e963d83730591cc9051a29a7875ae64b29548193794da3bf59775f26a8c1"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.syslog_records.SyslogDecodeError.__init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.test_progress.ProgressRecorder.__init__"
