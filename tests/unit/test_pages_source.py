@@ -355,19 +355,28 @@ def test_SitemapContainsOnlyPublicLocalizedRoutes() -> None:
     """Verify sitemap contains only public localized routes."""
 
     sitemap = Read(SITEMAP)
-    routes = (
-        "{{ '/' | absolute_url }}",
-        "{{ '/ru/' | absolute_url }}",
-    )
+    localizedRoutes = (("/", "/ru/"), ("/versions/en/", "/versions/ru/"))
 
     guideTemplate = "{% assign published_pages = site.pages | sort: 'url' %}"
-    landing, guides = sitemap.split(guideTemplate, 1)
-    assert landing.count("<url>") == len(routes), (
-        "The sitemap must have one landing entry per locale"
+    static, guides = sitemap.split(guideTemplate, 1)
+    entries = re.findall(r"<url>\s*<loc>(.*?)</loc>(.*?)</url>", static, re.DOTALL)
+    links = dict(entries)
+    expectedRoutes = {f"{{{{ '{route}' | absolute_url }}}}"
+                      for routes in localizedRoutes for route in routes}
+    assert len(entries) == len(expectedRoutes) and links.keys() == expectedRoutes, (
+        "The sitemap must list one landing and one Versions entry per locale"
     )
-    assert all(f"<loc>{route}</loc>" in landing for route in routes), (
-        "A localized product landing is missing from the sitemap"
-    )
+
+    for english, russian in localizedRoutes:
+        for route in (english, russian):
+            entry = links[f"{{{{ '{route}' | absolute_url }}}}"]
+
+            for language, target in (("en", english), ("ru", russian), ("x-default", english)):
+                href = f"{{{{ '{target}' | absolute_url }}}}"
+                assert f'hreflang="{language}" href="{href}"' in entry, (
+                    f"The sitemap entry for {route} must link to its {language} equivalent"
+                )
+
     assert "{% for chapter in published_pages %}" in guides, (
         "Guide sitemap entries must enumerate the published pages"
     )
@@ -377,11 +386,6 @@ def test_SitemapContainsOnlyPublicLocalizedRoutes() -> None:
     assert "<loc>{{ chapter.url | absolute_url }}</loc>" in guides, (
         "Guide sitemap entries must expose the absolute chapter URL"
     )
-
-    for language in ("en", "ru", "x-default"):
-        assert f'hreflang="{language}"' in sitemap, (
-            "sitemap contains only public localized routes invariant failed."
-        )
 
 
 @pytest.mark.parametrize("language", ("en", "ru"))
