@@ -13511,7 +13511,7 @@ path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.ViewRetainedGrpcInventory.
 id = "page:api.fuzzy1337.websocket-inventory"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.websocket_inventory.md"
-sourceHash = "sha256:50543b3f78ae253408d2f56ec2bc652c5de9ef0b1eda6c702c258b9923a251e0"
+sourceHash = "sha256:f200393abd18a9af6cae470d32dc6d27f1b57bc7202004e345e3dbfac490c06b"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"
