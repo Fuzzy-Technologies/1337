@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 140 — v0.4.140 — 2026-12-07
+
+#### Digest
+
+- Review the saved Portal descriptor offline.
+
+#### Added
+
+- The SDK reads the exact retained Portal descriptor and ties the advertised
+  role and route to the original receipt, job, and body evidence.
+  [#724](https://github.com/Fuzzy-Technologies/1337/issues/724)
+
 ### Patch 139 — v0.4.139 — 2026-12-07
 
 #### Digest
