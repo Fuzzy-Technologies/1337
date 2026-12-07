@@ -774,26 +774,36 @@ def test_OfflinePathPresentationRequiresGenuineBrowserCoverageAndRetainsItsArtif
 
 
 def test_OwnedBrowserJourneysShareTheReleaseBrowserAndRetainTheirEvidence() -> None:
-    """Use one installed release candidate, one engine download and a named execution check."""
+    """Reuse the legacy engine and require an installed, serial journey before release."""
 
     job = Workflow("python-quality.yml")["jobs"]["browser-page-quality"]
     steps = {step["name"]: step for step in job["steps"]}
     installs = [step["run"] for step in steps.values()
                 if "playwright install chromium" in step.get("run", "")]
-    assert len(installs) == 1 and "local.symlink_to" in installs[0], (
+    assert installs == [
+        "uv run --locked --extra dev --extra browser python -m playwright install chromium "
+        "--only-shell"
+    ], "The existing Chromium install should be the only download"
+    prepare = steps["Prepare the installed journey wheel and reuse Chromium"]["run"]
+    assert prepare.startswith("uv sync --locked --extra dev --extra browser --no-editable\n")
+    assert "local.symlink_to" in prepare and ".samefile(executable)" in prepare, (
         "Offline and owned-journey workers must share one pinned Chromium installation")
-    assert steps["Install the release candidate and browser extra as wheels"]["run"] == (
-        "uv sync --locked --extra dev --extra browser --no-editable")
+    assert steps["Synchronize the explicit browser extra"]["run"] == (
+        "uv sync --locked --extra dev --extra browser")
     selected = steps["Verify installed owned browser journeys"]
     assert selected["env"] == {"FUZZY1337_RUN_BROWSER_JOURNEY_ACCEPTANCE": "1"}
     assert shlex.split(selected["run"]) == [
         ".venv/bin/python", "-I", "-m", "pytest",
         "tests/integration/test_browser_journey_acceptance.py",
-        "--no-cov", "-n", "2", "--dist=load", "-q",
+        "--no-cov", "-n", "0", "-q",
         "--junitxml=functional-evidence/browser-journey.xml",
     ], "The single journey step must run the full selected suite from the installed environment"
-    assert all("uv run" not in step.get("run", "") for step in steps.values()), (
-        "A subsequent uv sync must not replace the non-editable install or package-local browser")
+    ordered = list(steps)
+    index = ordered.index("Prepare the installed journey wheel and reuse Chromium")
+    assert ordered[index + 1:index + 3] == ["Verify installed owned browser journeys",
+                                           "Require executed owned browser journeys"]
+    assert all("uv run" not in steps[name].get("run", "") for name in ordered[index + 1:]), (
+        "The installed wheel and its package-local browser must stay selected through the test")
     assert steps["Preserve genuine browser acceptance evidence"]["if"] == "always()"
     assert "functional-evidence/browser-*" in (
         steps["Preserve genuine browser acceptance evidence"]["with"]["path"])
@@ -805,6 +815,10 @@ def test_OwnedBrowserJourneysShareTheReleaseBrowserAndRetainTheirEvidence() -> N
                         "Require executed owned browser journeys")
     assert all("run" in steps[name] for name in required), (
         "Current acceptance must require each actual named browser execution step")
+    for name in required[:3]:
+        assert ordered.index(name) < index and steps[name]["run"].startswith(
+            "uv run --locked --extra dev --extra browser pytest "), (
+            "Preserve the legacy browser environment through all its established checks")
     assert historical == ("Verify real browser descendant cancellation and timeout",
                           "Verify real offline DOM and original source custody"), (
         "Acceptance receipts for the original release must retain their executed named steps")

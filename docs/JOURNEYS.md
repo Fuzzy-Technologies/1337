@@ -215,7 +215,7 @@ locally on Linux with owned-process support, opt in explicitly.
 uv sync --locked --extra dev --extra browser --no-editable
 PLAYWRIGHT_BROWSERS_PATH=0 .venv/bin/python -I -m playwright install chromium --only-shell
 FUZZY1337_RUN_BROWSER_JOURNEY_ACCEPTANCE=1 .venv/bin/python -I -m pytest \
-  tests/integration/test_browser_journey_acceptance.py --no-cov -n 2 --dist=load -q \
+  tests/integration/test_browser_journey_acceptance.py --no-cov -n 0 -q \
   --junitxml=functional-evidence/browser-journey.xml
 ```
 
