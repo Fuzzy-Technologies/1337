@@ -21,7 +21,12 @@ from fuzzy1337 import web_response_calibration as calibration
 from fuzzy1337.adapters import ImpactLevel
 from fuzzy1337.adapters.owned_content_response import BytePart, RequestBytes
 from fuzzy1337.cli import Main
-from fuzzy1337.evidence import EvidenceRecord, EvidenceReference, LocalEvidenceStore
+from fuzzy1337.evidence import (
+    EvidenceIntegrityError,
+    EvidenceRecord,
+    EvidenceReference,
+    LocalEvidenceStore,
+)
 from fuzzy1337.model import LocalModelStore
 from fuzzy1337.policy import CapabilityPermission, GovernedLocalExecutor, ImpactPolicy
 from fuzzy1337.scope import LocalScopeStore, Target, TargetKind
@@ -34,6 +39,8 @@ CONTENT_URL = 'http://127.0.0.1:32123/content/original'
 MISSING_CONTENT_URLS = ('http://127.0.0.1:32123/content/absent-one',
                         'http://127.0.0.1:32123/content/absent-two')
 OTHER_PORT_CONTENT_URL = 'http://127.0.0.1:32124/content/original'
+PORTAL_DESCRIPTOR_URL = 'http://127.0.0.1:32123/.well-known/attack-path-mini'
+PORTAL_DESCRIPTOR_BODY = b'service_id=service.portal\nroute=POST /session\n'
 
 
 def OriginalRecord(url=CONTENT_URL, *, error=None, body=b'original arbitrary text',
@@ -99,6 +106,117 @@ def Capture(content, runner, *, selectedUrl=CONTENT_URL, scopeId='lab', **kwargs
 
     return runner.run(product.RunOwnedContentResponseCapture(content.root, scopeId, selectedUrl,
         'operator:execution', lambda: content.policy, **options))
+
+
+def SavePortalDescriptor(content, runner, *, url=PORTAL_DESCRIPTOR_URL, **options):
+    """Create real saved custody from an inert response supplied by the executor double."""
+
+    scopeStore = LocalScopeStore(content.root)
+    targets = (Target(TargetKind.URL, url), Target(TargetKind.IP, '127.0.0.1'))
+    scopeStore.Save(replace(scopeStore.Open('lab'), targets=targets, allow=targets))
+    content.raw = OriginalRecord(url, **options)
+    result = Capture(content, runner, selectedUrl=url)
+    assert result.ExitCode() == 0 and result.original_receipt_id, (
+        'The offline fixture must produce acknowledged content custody'
+    )
+
+    return result
+
+
+def test_RetainedPortalDescriptorReportsExactOriginalIds(content, runner, monkeypatch, tmp_path):
+    """Review a relocated descriptor with reads only and preserve all three original IDs."""
+
+    captured = SavePortalDescriptor(content, runner, body=PORTAL_DESCRIPTOR_BODY)
+    root = content.root.rename(tmp_path / 'relocated')
+    locality = LocalWorkspaceStore(root).Open()
+    model = LocalModelStore(root).Open()
+    body = next(item for item in captured.records if item.reference.role == 'owned-response-body')
+
+    def Refuse(*args, **kwargs):
+        """Trip a historical reader that attempts contact, current authority or a stored write."""
+
+        pytest.fail('A retained descriptor review must read original custody only')
+
+    monkeypatch.setattr(socket, 'socket', Refuse)
+    monkeypatch.setattr(GovernedLocalExecutor, 'Execute', Refuse)
+    monkeypatch.setattr(LocalScopeStore, 'Open', Refuse)
+    monkeypatch.setattr(LocalEvidenceStore, 'Put', Refuse)
+    monkeypatch.setattr(LocalWorkspaceStore, 'Save', Refuse)
+    monkeypatch.setattr(LocalModelStore, 'Save', Refuse)
+    fact = product.ReadRetainedPortalDescriptor(root, captured.original_receipt_id,
+        expectedUrl=PORTAL_DESCRIPTOR_URL, expectedScopeId='lab')
+    assert fact == product.RetainedPortalDescriptor(
+        PORTAL_DESCRIPTOR_URL, 'scope:lab', 'service.portal', 'POST /session',
+        captured.original_receipt_id, captured.snapshot.spec.job_id, body.evidence_id,
+    ), 'The advertised fact must retain attribution to the exact original GET and body'
+    assert (LocalWorkspaceStore(root).Open(), LocalModelStore(root).Open()) == (locality, model), (
+        'A retained descriptor review must preserve the workspace and model'
+    )
+
+
+@pytest.mark.parametrize('case', (
+    'other path', 'other port', 'other scope', 'absent role', 'altered body', 'html',
+    'foreign receipt', 'tampered original', 'changed workspace',
+))
+def test_RetainedPortalDescriptorRejectsMismatchedOriginals(content, runner, monkeypatch, case):
+    """Require the selected source, scope, complete custody, exact media and body."""
+
+    bodyBytes = PORTAL_DESCRIPTOR_BODY if case != 'altered body' else b'service_id=other\n'
+    mediaType = b'text/html' if case == 'html' else b'text/plain'
+    capture = SavePortalDescriptor(content, runner, body=bodyBytes, mediaType=mediaType)
+    receiptId = capture.original_receipt_id
+    expectedUrl = PORTAL_DESCRIPTOR_URL
+    expectedScopeId = 'lab'
+    error: type[Exception] = ValueError
+    message = 'differs from the selected saved source'
+
+    if case == 'other path':
+        expectedUrl = CONTENT_URL
+        message = 'requires the exact descriptor path'
+
+    elif case == 'other port':
+        expectedUrl = PORTAL_DESCRIPTOR_URL.replace(':32123', ':32124')
+        SavePortalDescriptor(content, runner, url=expectedUrl, body=bodyBytes, port=32124)
+
+    elif case == 'other scope':
+        expectedScopeId = 'other'
+
+    elif case == 'absent role':
+        store = LocalWorkspaceStore(content.root)
+        store.Save(replace(store.Open(), evidence_references=()))
+
+    elif case == 'altered body':
+        message = 'descriptor bytes differ'
+
+    elif case == 'foreign receipt':
+        receiptId = 'sha256:' + '0' * 64
+        message = 'receipt association is unknown'
+
+    elif case == 'tampered original':
+        body = next(item for item in capture.records
+                    if item.reference.role == 'owned-response-body')
+        (content.root / 'evidence' / body.reference.locator).write_bytes(b'!' + bodyBytes[1:])
+        error = EvidenceIntegrityError
+        message = 'digest'
+
+    elif case == 'changed workspace':
+        Replay = product.ReplayOwnedContentResponse
+
+        def ReplayThenChange(root, receiptId):
+            """Change the saved scope association immediately after genuine replay."""
+
+            replay = Replay(root, receiptId)
+            store = LocalWorkspaceStore(root)
+            store.Save(replace(store.Open(), scope_references=()))
+
+            return replay
+
+        monkeypatch.setattr(product, 'ReplayOwnedContentResponse', ReplayThenChange)
+        message = 'saved source changed during review'
+
+    with pytest.raises(error, match=message):
+        product.ReadRetainedPortalDescriptor(content.root, receiptId,
+            expectedUrl=expectedUrl, expectedScopeId=expectedScopeId)
 
 
 @pytest.fixture(name='fallback')

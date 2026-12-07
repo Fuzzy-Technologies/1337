@@ -864,6 +864,86 @@ def ReplayOwnedContentResponse(workspace_root: Path,
     return ReplayResponse(workspace_root, original_receipt_id, _family=_CONTENT_FAMILY)
 
 
+@dataclass(frozen=True, slots=True)
+class RetainedPortalDescriptor:
+    """Advertised Portal descriptor and its exact original source custody."""
+
+    sourceUrl: str
+    scopeReference: str
+    advertisedServiceId: str
+    advertisedRoute: str
+    originalReceiptId: str
+    originalJobId: str
+    originalBodyId: str
+
+
+def ReadRetainedPortalDescriptor(
+    workspaceRoot: Path, originalReceiptId: str, *, expectedUrl: str, expectedScopeId: str,
+) -> RetainedPortalDescriptor:
+    """Read the fixed Portal descriptor from already retained original content.
+
+    This read-only fact describes what the response advertised. The source URL
+    is the captured descriptor; the advertised route remains untested.
+
+    Args:
+        workspaceRoot: Existing or relocated canonical workspace.
+        originalReceiptId: Explicit original acknowledged content receipt.
+        expectedUrl: Exact saved loopback descriptor URL from the owned fixture.
+        expectedScopeId: Independently selected original source scope ID.
+
+    Returns:
+        The advertised role and route tied to the original receipt, job, and body.
+
+    Raises:
+        ValueError: The expected source or saved association differs.
+        EvidenceError: The original retained evidence is missing or corrupt.
+    """
+
+    _, _, path, _ = ResponseDestination(expectedUrl, _CONTENT_FAMILY)
+
+    if path != "/.well-known/attack-path-mini":
+        raise ValueError("the retained Portal descriptor requires the exact descriptor path")
+
+    scopeReference = "scope:" + RequireWorkspaceText(expectedScopeId, "expected scope ID")
+    workspaceStore = LocalWorkspaceStore(workspaceRoot)
+    modelStore = LocalModelStore(workspaceStore.root)
+    workspace = workspaceStore.Open()
+    model = modelStore.Open()
+    replay = ReplayOwnedContentResponse(workspaceStore.root, originalReceiptId)
+    subject = ObjectIdentity(workspace.workspace_id, ObjectKind.ENDPOINT, expectedUrl).Reference()
+
+    if (
+        workspace.revision != replay.workspace_revision or model.revision != replay.model_revision
+        or scopeReference not in workspace.scope_references
+        or subject not in workspace.object_references
+        or any(item.reference not in workspace.evidence_references for item in replay.records)
+    ):
+        raise ValueError("the retained Portal descriptor differs from the selected saved source")
+
+    source = next((fact for fact in model.observations
+        if fact.kind == _CONTENT_FAMILY.source_kind
+        and fact.attributes.get("original_receipt_id") == originalReceiptId), None)
+
+    if (
+        source is None or source.subject_reference != subject
+        or source.provenance.scope_reference != scopeReference
+        or replay.source_facts["media_type"] != "text/plain"
+    ):
+        raise ValueError("the retained Portal descriptor differs from the selected saved source")
+
+    body = next(item for item in replay.records if item.reference.role == "owned-response-body")
+    originalBody = LocalEvidenceStore(workspaceStore.root / "evidence").Read(body.reference)
+
+    if originalBody != b"service_id=service.portal\nroute=POST /session\n":
+        raise ValueError("the retained Portal descriptor bytes differ")
+
+    if workspaceStore.Open() != workspace or modelStore.Open() != model:
+        raise ValueError("the retained Portal descriptor saved source changed during review")
+
+    return RetainedPortalDescriptor(expectedUrl, scopeReference, "service.portal", "POST /session",
+        replay.original_receipt_id, replay.original_job_id, body.evidence_id)
+
+
 def PlanOwnedResponseCapture(
     workspace_root: Path, scope_id: str, url: str, owner_reference: str,
     policy_provider: Callable[[], ImpactPolicy], *, clock: Callable[[], datetime] = UtcNow,
