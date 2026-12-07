@@ -1,5 +1,19 @@
 # Приёмка M4 · 1337
 
+## Локальные проверки 7 декабря 2026 года
+
+Шесть PR вошли в [develop](https://github.com/Fuzzy-Technologies/1337/commit/a71879966deb5c834caf239799fce465f0b7057b). Изменения каждого PR прошли повторную проверку после слияния. Для Kubernetes приложены результаты отдельных запусков в локальных виртуальных машинах.
+
+| Задача | Отчёт и результаты |
+| --- | --- |
+| [#121](https://github.com/Fuzzy-Technologies/1337/issues/121) | [Группировка карточек сохранённого HTML-отчёта](121/grouped-explanations/README.md) |
+| [#144](https://github.com/Fuzzy-Technologies/1337/issues/144) | [Ограничения JSON при чтении OpenAPI](144/offline-json-limits/README.md) |
+| [#146](https://github.com/Fuzzy-Technologies/1337/issues/146) | [Конфиденциальность ошибок чтения сохранённых сеансов](146/saved-session-privacy/README.md) |
+| [#152](https://github.com/Fuzzy-Technologies/1337/issues/152) | [Сетевая изоляция Pod и разрешения на чтение в Kubernetes](152/workload-policy/README.md) |
+| [#206](https://github.com/Fuzzy-Technologies/1337/issues/206) | [Конфиденциальность ошибок разбора gRPC и WebSocket](206/decoder-diagnostics/REPRODUCE.md) |
+| [#598](https://github.com/Fuzzy-Technologies/1337/issues/598) | [Справка EN/RU по экспорту отчётов и SARIF](598/report-export/README.md) |
+| [#598](https://github.com/Fuzzy-Technologies/1337/issues/598) | [Справка EN/RU по сохранённым данным gRPC и WebSocket](598/retained-protocols/README.md) |
+
 ## Русский справочник для вычитки
 
 В трёх отчётах приложены двуязычные тексты, результаты автора и повторные проверки на коммитах в develop. Приёмка документации релиза ведётся в #598.

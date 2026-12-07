@@ -1,0 +1,10 @@
+{
+  "observations_sha256": "29567e5adc1aa6a81e421990cb8f002714d29e7583054fb2b4589398457fce29",
+  "audited_cases": 12,
+  "status_counts": {
+    "200": 5,
+    "403": 7
+  },
+  "service_accounts": 2,
+  "namespace_removed": true
+}

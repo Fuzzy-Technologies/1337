@@ -1,5 +1,19 @@
 # M4 local verification
 
+## Local verification on 7 December 2026
+
+Six PRs landed in [develop](https://github.com/Fuzzy-Technologies/1337/commit/a71879966deb5c834caf239799fce465f0b7057b). Each integrated commit was tested locally. The Kubernetes report covers separate runs in local virtual machines.
+
+| Task | Report and results |
+| --- | --- |
+| [#121](https://github.com/Fuzzy-Technologies/1337/issues/121) | [Group saved HTML explanations](121/grouped-explanations/README.md) |
+| [#144](https://github.com/Fuzzy-Technologies/1337/issues/144) | [OpenAPI JSON input bounds](144/offline-json-limits/README.md) |
+| [#146](https://github.com/Fuzzy-Technologies/1337/issues/146) | [Saved session diagnostic privacy](146/saved-session-privacy/README.md) |
+| [#152](https://github.com/Fuzzy-Technologies/1337/issues/152) | [Pod network isolation and Kubernetes read authorization](152/workload-policy/README.md) |
+| [#206](https://github.com/Fuzzy-Technologies/1337/issues/206) | [gRPC and WebSocket decoder privacy](206/decoder-diagnostics/REPRODUCE.md) |
+| [#598](https://github.com/Fuzzy-Technologies/1337/issues/598) | [Report export and SARIF reference](598/report-export/README.md) |
+| [#598](https://github.com/Fuzzy-Technologies/1337/issues/598) | [Retained gRPC and WebSocket reference](598/retained-protocols/README.md) |
+
 ## Russian reference review on develop
 
 Three local acceptance reports include the reviewed texts, author checks and repeat runs on the merged commits. Project-wide release approval is tracked in #598.

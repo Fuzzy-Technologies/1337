@@ -1,0 +1,68 @@
+{
+  "wheel_sha256": "55b83fb9aeac47ef7add4cf0fd3b9e64db598ceab6568ac5ffac8d649b189753",
+  "export_sha256": "0221a96eed2ea14794851c6de9ff7f1e126b8a54c9e4a6edb2f2a8833c4dd641",
+  "artifact_bytes": 2522,
+  "runtime_import": {
+    "acquisition_commit": "confirmed",
+    "command": "runtime.import.kubernetes-list",
+    "created": 76,
+    "evidence_id": "sha256:c6edd273ce030178ba1aff033ec98abf7b45221a3bd0eab9d2aba3aeccdcc294",
+    "failure": null,
+    "finished_at": "2026-12-07T06:33:28.808900+00:00",
+    "model_commit": "confirmed",
+    "model_revision": 2,
+    "received_bytes": 2522,
+    "schema_version": 1,
+    "source_selection": "file",
+    "source_sha256": "0221a96eed2ea14794851c6de9ff7f1e126b8a54c9e4a6edb2f2a8833c4dd641",
+    "started_at": "2026-12-07T06:33:28.808852+00:00",
+    "status": "succeeded",
+    "updated": 0,
+    "workspace_commit": "confirmed",
+    "workspace_revision": 1
+  },
+  "original_bytes_matched": true,
+  "retained_replay_created": 0,
+  "retained_replay_updated": 0,
+  "resource_count": 6,
+  "imported_policy_facts": {
+    "receiver-deny": {
+      "uid": "11311b1e-cbfd-4c45-a9c5-7d20ce703d1e",
+      "configured_policy_types": [
+        "Ingress"
+      ],
+      "ingress_rule_count": null,
+      "cni_enforcement": null
+    },
+    "selected-only": {
+      "uid": "87085697-da79-468b-a1bf-0a1e97ad3d1f",
+      "configured_policy_types": [
+        "Ingress"
+      ],
+      "ingress_rule_count": 1,
+      "cni_enforcement": null
+    }
+  },
+  "model_configured_selector_associations": [
+    [
+      "receiver-deny",
+      "receiver"
+    ],
+    [
+      "selected-only",
+      "receiver"
+    ]
+  ],
+  "report_bytes": 81909,
+  "report_html_bytes": 132230,
+  "report_html_sha256": "8033ac1c8e0d040eca644ba758899238ac65ed2b03a9da7674a1ccafd9bd6642",
+  "report_sha256": "a8024661309fc1d3e672a2209b189d0bfa79da9ae87f9ce76d63d1c347bbc298",
+  "measured_http": {
+    "receipt": "receipt.json",
+    "source_uid_and_ips_match": true,
+    "policy_uid_and_resource_versions_match": true
+  },
+  "assessment": "The installed product imported configuration and its original evidence. The independent client and receiver supplied the HTTP outcomes. The product reports CNI enforcement as unknown.",
+  "fixture_source": "313b48239da3a5dbea2d9feeb2ee0c3bdcac99d5",
+  "product_source": "a71879966deb5c834caf239799fce465f0b7057b"
+}

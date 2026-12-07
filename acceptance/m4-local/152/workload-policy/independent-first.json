@@ -1,0 +1,9 @@
+{
+  "sha256_of_observations": "415d1824ca46b250997f570cdf44a9280ac0bb39ce09db51b118687d01492608",
+  "phases": 4,
+  "client_observations": 16,
+  "receiver_acknowledgements": 10,
+  "expected_denials": 6,
+  "stable_workload_identities": true,
+  "teardown_verified": true
+}
