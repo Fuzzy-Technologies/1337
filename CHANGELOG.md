@@ -8,6 +8,22 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 133 — v0.4.133 — 2026-12-07
+
+#### Digest
+
+- Record real outcomes of two controlled local acceptance workflows.
+
+#### Added
+
+- Retain the ROS 2 virtual indicator's allowed, blocked and restored cases in
+  the shared security model using original DDS observations.
+  [#177](https://github.com/Fuzzy-Technologies/1337/issues/177)
+- Review retained Kubernetes ingress delivery and the named workload's
+  audited resource read with exact configured relationships, original
+  proof references and verified container image attribution.
+  [#152](https://github.com/Fuzzy-Technologies/1337/issues/152)
+
 ### Patch 132 — v0.4.132 — 2026-12-07
 
 #### Digest
