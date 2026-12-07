@@ -61,12 +61,20 @@ def owned_http() -> Iterator[tuple[str, list[str]]]:
                 "Authorization" not in self.headers and "Cookie" not in self.headers
             ), 'do_GET boundary invariant failed'
 
-            if self.path == "/malformed":
-                self.wfile.write(b"invalid status secret\r\n\r\n")
-                return
+            response = {
+                "/malformed": b"invalid status secret\r\n\r\n",
+                "/malformed-field": b"HTTP/1.1 200 OK\r\ninvalid fixture field\r\n\r\n",
+                "/invalid-length": b"HTTP/1.1 200 OK\r\nContent-Length: invalid\r\n\r\n",
+                "/conflicting-length": (
+                    b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nContent-Length: 3\r\n\r\nok"
+                ),
+                "/agreeing-length": (
+                    b"HTTP/1.1 200 OK\r\nContent-Length: 2,\t02\r\ncontent-length: 2\r\n\r\nok"
+                ),
+            }.get(self.path)
 
-            if self.path == "/malformed-field":
-                self.wfile.write(b"HTTP/1.1 200 OK\r\ninvalid fixture field\r\n\r\n")
+            if response is not None:
+                self.wfile.write(response)
                 return
 
             if self.path == "/slow":
@@ -103,9 +111,12 @@ def owned_http() -> Iterator[tuple[str, list[str]]]:
         thread.join(timeout=2)
 
 
-@pytest.mark.parametrize(("path", "exitCode"), [("/health", 0), ("/malformed-field", 1)])
+@pytest.mark.parametrize(("path", "exitCode"), [
+    ("/health", 0), ("/malformed-field", 1), ("/agreeing-length", 0),
+    ("/invalid-length", 1), ("/conflicting-length", 1),
+])
 def test_InstalledWorkerChecksCompleteHeaderFields(tmp_path, owned_http, path, exitCode):
-    """Verify one harmless request gives a status record or a fixed header syntax error."""
+    """Verify one harmless request gives a status record or a fixed header error."""
 
     base, calls = owned_http
     url = base + path

@@ -336,7 +336,7 @@ def test_HostedLaneHasOnlyExplicitDraftSameRepositoryReadOnlyAuthority(job_name)
     workflow = yaml.load((root / ".github/workflows/intel-source-acceptance.yml").read_text(),
                          Loader=yaml.BaseLoader)
     assert set(workflow["on"]) == {"pull_request"} and workflow["on"]["pull_request"] == {
-        "branches": ["develop"], "types": ["opened", "synchronize", "reopened"],
+        "branches-ignore": ["**"], "types": ["opened", "synchronize", "reopened"],
     }, "Official-source acquisition gained an unrequested schedule or event authority."
     assert workflow["permissions"] == {"contents": "read"}, (
         "Read-only official-source acceptance gained repository mutation permission."

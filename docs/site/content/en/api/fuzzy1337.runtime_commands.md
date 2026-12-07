@@ -18,6 +18,12 @@ The read-only `runtime review-docker-lifecycle` and
 with `--evidence`. The output preserves source-reported container state and
 workload rollout fields with their original coordinates.
 
+The separate `runtime observe-kubernetes-resource` and
+`runtime inventory-kubernetes-namespace` commands read one local Kubernetes API
+resource or namespace page with scoped mTLS. The optional live flags on
+`runtime review-kubernetes-rollout` add a source-bound Deployment scale read.
+See [local Kubernetes observations](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/RUNTIME_IMPORT.md#observe-a-local-kubernetes-resource).
+
 Import requires an existing workspace/model, explicit profile anchor, existing
 local scope, run reference and exact caller-selected model/workspace revisions.
 New-file mode requires explicit `ArtifactReadConsent` actor and record references.
@@ -97,18 +103,29 @@ and outcomes. Shell local/native history and replay retain only the protected
 runtime namespace. Existing image facts and operator triage survive refresh;
 missing facts and unassessed reachability remain UNKNOWN. Import connects to no
 daemon or cluster API, creates no HOST/cluster by default and grants no native execution,
-physical access, exploitability or network authority. Live/physical runtime
-acceptance and broader workload profiles remain separate work.
+physical access, exploitability or network authority.
 Kubernetes resource/container declarations, nominal RBAC and configured
 Ingress/Service/selector/NetworkPolicy associations describe the explicit export.
 Effective permissions, aggregation, CNI enforcement and CRI image digest domains
 remain unknown. Unsupported kinds and incomplete exports fail normalization;
 legitimately acquired unredacted original bytes can remain with confirmed custody
-and no saved graph. Tasks #151/#152 remain partial for live/effective/physical acceptance.
+and no saved graph.
+
+The local acceptance runs the installed CLI against a disposable Kubernetes API
+server and etcd. Its audit captures named reads across 11 kinds, bounded Pod
+pages and a source-bound Deployment scale read. This control plane has no
+kubelet. It reports the synthetic Pods as Pending.
 
 See [Owned runtime import](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/RUNTIME_IMPORT.md)
 and [ADR 0078](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0078-owned-offline-runtime-import.md).
 The Kubernetes profile is defined by
 [ADR 0079](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0079-owned-offline-kubernetes-runtime-import.md).
+
+On a node with kubelet, install the wheel, import the idle image into containerd
+and run the test with the disposable node's kubeconfig. The test compares image
+and security settings with the named API response. It independently verifies
+the running container ID and state through CRI, checks the Pending Pod for an
+absent container ID, then verifies the original SHA-256 in the relocated report.
+See the [local Kubernetes and Docker verification steps](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/RUNTIME_IMPORT.md#verify-runtime-relationships-on-a-disposable-node).
 
 ::: fuzzy1337.runtime_commands

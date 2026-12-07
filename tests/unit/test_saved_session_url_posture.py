@@ -123,8 +123,8 @@ def test_SavedSessionUrlReviewAdmitsItsInclusiveBounds():
     }, "The last supported name and row must remain observable"
 
 
-def test_SavedSessionUrlReviewKeepsExistingScanAndComparisonContracts(tmp_path, capsys):
-    """Refuse the review-only profile before unrelated consumers publish any output."""
+def test_SavedSessionUrlReviewRetainsSourceProvenanceInScanAndRefusesComparison(tmp_path, capsys):
+    """Persist redacted URL findings through the saved scan while comparison stays unsupported."""
 
     source = tmp_path / "review-only.json"
     source.write_bytes(Observation([_PRESENT]))
@@ -134,10 +134,10 @@ def test_SavedSessionUrlReviewKeepsExistingScanAndComparisonContracts(tmp_path, 
     workspace = tmp_path / "scan"
     assert Main(["response", "compare-posture", str(source), str(candidate), "--output-html",
                  str(report)]) == 2, "A review-only profile entered saved comparison"
-    assert Main(["response", "scan-saved", str(workspace), str(source)]) == 2, (
-        "A review-only profile entered saved workspace creation"
+    assert Main(["response", "scan-saved", str(workspace), str(source)]) == 0, (
+        "The saved workspace did not accept the URL profile"
     )
     captured = capsys.readouterr()
-    assert not report.exists() and not workspace.exists() and not captured.err, (
-        "Unsupported consumers must refuse without creating report or workspace state"
+    assert not report.exists() and workspace.is_dir() and not captured.err, (
+        "Unsupported comparison must leave its report absent while the saved scan succeeds"
     )

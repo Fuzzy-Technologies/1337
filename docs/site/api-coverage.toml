@@ -1,6 +1,12 @@
 schemaVersion = 1
 
 [[surfaces]]
+module = "fuzzy1337._kubernetes_observation"
+source = "src/fuzzy1337/_kubernetes_observation.py"
+mode = "authored"
+page = "api/fuzzy1337.kubernetes_observation.md"
+
+[[surfaces]]
 # Internal review of selected nominal WebSocket session metadata.
 module = "fuzzy1337.websocket_inventory"
 source = "src/fuzzy1337/websocket_inventory.py"
@@ -509,6 +515,13 @@ mode = "authored"
 page = "api/fuzzy1337.runtime_commands.md"
 
 [[surfaces]]
+# Internal provider and CLI controller for the Experimental local runtime collection command.
+module = "fuzzy1337.docker_live_inventory"
+source = "src/fuzzy1337/docker_live_inventory.py"
+mode = "authored"
+page = "api/fuzzy1337.docker_live_inventory.md"
+
+[[surfaces]]
 module = "fuzzy1337.docker_inventory"
 source = "src/fuzzy1337/docker_inventory.py"
 mode = "authored"
@@ -539,6 +552,14 @@ page = "api/fuzzy1337.kubernetes_runtime_view.md"
 [[exclusions]]
 symbol = "fuzzy1337.kubernetes_runtime_view.MatchDeclarations"
 reason = "Internal saved membership check behind ViewRetainedKubernetesImageUse."
+
+[[exclusions]]
+symbol = "fuzzy1337.kubernetes_runtime_view.VerifyManifestConfig"
+reason = "Internal original-manifest and config attribution behind ViewRetainedKubernetesImageUse."
+
+[[exclusions]]
+symbol = "fuzzy1337.kubernetes_runtime_view.MatchReportedUses"
+reason = "Internal Pod status and container identity checks behind ViewRetainedKubernetesImageUse."
 
 [[exclusions]]
 symbol = "fuzzy1337.kubernetes_inventory.BuildInventoryCandidates"
@@ -2065,6 +2086,7 @@ symbols = [
     "fuzzy1337.ioc_artifacts.IocRequest.__post_init__",
     "fuzzy1337.ioc_artifacts.IocSource.__post_init__",
     "fuzzy1337.ioc_commands.IocFailure.__init__",
+    "fuzzy1337.jmeter_run.FixtureServer.__init__",
     "fuzzy1337.jobs.JobArtifact.__post_init__",
     "fuzzy1337.jobs.JobContext.__init__",
     "fuzzy1337.jobs.JobError.__init__",
@@ -2080,8 +2102,12 @@ symbols = [
     "fuzzy1337.journeys.PreparedJourney.__post_init__",
     "fuzzy1337.journeys.WorkloadLimits.__post_init__",
     "fuzzy1337.kubernetes_inventory.BoundedListStore.__init__",
+    "fuzzy1337.kubernetes_inventory.BuildInventoryCandidates",
     "fuzzy1337.kubernetes_inventory.InventoryBatch.__init__",
     "fuzzy1337.kubernetes_inventory.KubernetesInventoryLimits.__post_init__",
+    "fuzzy1337.kubernetes_runtime_view.MatchDeclarations",
+    "fuzzy1337.kubernetes_runtime_view.MatchReportedUses",
+    "fuzzy1337.kubernetes_runtime_view.VerifyManifestConfig",
     "fuzzy1337.lenses.LensAction.__post_init__",
     "fuzzy1337.lenses.LensDescriptor.__post_init__",
     "fuzzy1337.lenses.LensPresentation.__post_init__",
@@ -2235,6 +2261,7 @@ symbols = [
     "fuzzy1337.requests.RequestTemplate.__post_init__",
     "fuzzy1337.requests.SessionReference.__post_init__",
     "fuzzy1337.requests.ValueBinding.__post_init__",
+    "fuzzy1337.runtime_commands.ReadAcknowledgedRuntimeSource",
     "fuzzy1337.runtime_commands.RuntimeEvidenceStore.__init__",
     "fuzzy1337.runtime_commands.RuntimeFailure.__init__",
     "fuzzy1337.sbom_commands.SbomFailure.__init__",
@@ -2292,6 +2319,7 @@ symbols = [
     "fuzzy1337.web_saved_scan_model.SavedWebScanEvidence",
     "fuzzy1337.web_saved_scan_report.ExportSavedWebScanReport",
     "fuzzy1337.web_saved_scan_report.ReopenSavedWebScan",
+    "fuzzy1337.web_session_posture.AssessSessionUrlPosture",
     "fuzzy1337.web_session_posture.CollectCredentialForms",
     "fuzzy1337.web_session_posture.CookiePosture",
     "fuzzy1337.web_session_posture.CredentialFormFacts",
@@ -2301,6 +2329,7 @@ symbols = [
     "fuzzy1337.web_session_posture.PostureMarkup",
     "fuzzy1337.web_session_posture.PostureRow",
     "fuzzy1337.web_session_posture.PostureUrlOrigin",
+    "fuzzy1337.web_session_posture.SessionNamePresent",
     "fuzzy1337.web_traversal.LocalWebTraversalProvider.__init__",
     "fuzzy1337.web_traversal.OwnedTraversalPage.__post_init__",
     "fuzzy1337.web_traversal.WebTraversalLimits.__post_init__",

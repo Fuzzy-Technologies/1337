@@ -109,10 +109,11 @@ uv run --locked --extra dev pytest tests/contract/test_functional_metrics.py \
 The checkout [profile catalog](../labs/scope-coverage.v1.json) tracks the
 bounded native web check profiles and the separate reviewed provider tracks.
 It selects case identifiers and expectations from versioned oracle files.
-Each declared selector must match at least one case. Inventory generation
-refuses a profile if any selected group or filtered family has no matching
-cases. A case with an `expected_error` remains unassessed. Setting `assessed`
-to `true` for that case causes inventory generation to fail.
+Each selected group must be an array of case objects, and each selector
+must match at least one case. A case with a declared `expected_error`
+remains unassessed and must use a lowercase machine-readable error
+identifier. Setting `assessed` to `true` for that case causes inventory
+generation to fail.
 Historical reviews, the applicable profile limits, deferred packs and gaps
 remain visible alongside those declarations.
 
@@ -128,6 +129,27 @@ retained copy of that original archive, follow the
 If the original archive is unavailable, the inventory preserves the historical
 reference and the evidence result stays unverified. The benchmark envelope uses
 its own schema and verifier.
+
+The [first-party directory-index oracle](../labs/targets/directory-index/oracle.v1.json)
+includes separate positive, fixed, decoy and broken-target case identities.
+The installed native check classified the positive, fixed and decoy controls
+in [PR #419](https://github.com/Fuzzy-Technologies/1337/pull/419).
+It also preserved four separately identified protocol failures as crashed runs,
+with zero Findings and original worker evidence verified after relocation,
+in [PR #469](https://github.com/Fuzzy-Technologies/1337/pull/469).
+
+| Oracle case class  | Case identities                                                               |
+| ------------------ | ----------------------------------------------------------------------------- |
+| Positive           | `listed`                                                                      |
+| Fixed              | `fixed`                                                                       |
+| Decoy and controls | `tutorial`, `comment`, `hidden`, `wrong-media`, `redirect`, `unfinished-html` |
+| Broken transport   | `truncated`, `overrun`, `oversized`, `ambiguous-framing`                      |
+
+These are historical acceptance references for the directory-index profile.
+The historical Git comparison records the failed repeat under its original
+exposed case ID. The catalog retains that gap alongside the separate historical
+directory-index cases. A new review treats unavailable original records as
+unverified and scores only complete, compatible, selected reports.
 
 Run the checkout tool with a saved `functional_metrics` v1 catalog and one to
 eight saved v1 report selections. Pick a catalog produced from the independent

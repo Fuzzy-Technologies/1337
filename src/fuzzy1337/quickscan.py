@@ -226,6 +226,7 @@ async def RunQuickScan(
     owner_reference: str,
     *,
     approve_safe_http: bool = False,
+    tlsCaDer: str | None = None,
     limits: DiscoveryLimits = DiscoveryLimits(),
     on_event: Callable[[JobEvent], None] | None = None,
     clock: Callable[[], datetime] = UtcNow,
@@ -238,6 +239,7 @@ async def RunQuickScan(
         targets: Finite operator-selected literal-IP HTTP(S) URL targets.
         owner_reference: Operator reference matching recorded scope authority.
         approve_safe_http: Explicit capability opt-in; false produces policy denial.
+        tlsCaDer: One public CA for a single explicitly selected loopback HTTPS endpoint.
         limits: Native provider's validated request, rate, endpoint and total bounds.
         on_event: Optional fast synchronous presentation consumer for ordered job events.
         clock: Explicit aware policy clock; injection permits deterministic validity tests.
@@ -277,7 +279,7 @@ async def RunQuickScan(
 
     native = NativeDiscoveryProvider(
         workspaceStore.root, targets, scope_id, policy, limits=limits, clock=clock,
-        context_validator=ValidateOwner,
+        context_validator=ValidateOwner, tlsCaDer=tlsCaDer,
     )
 
     spec = JobSpec(

@@ -39,6 +39,7 @@ jobs:
     permissions:
       contents: write
       actions: read
+      pull-requests: read
     outputs:
       commit: ${{ steps.finalize.outputs.commit }}
     steps:

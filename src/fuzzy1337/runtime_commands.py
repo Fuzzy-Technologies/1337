@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Internal owned offline runtime import with independent truthful storage acknowledgements."""
+"""Owned runtime imports, retained reviews and scoped local Kubernetes observations."""
 
 from __future__ import annotations
 
@@ -426,10 +426,10 @@ def ReadOwnedInspect(path: Path, consent: ArtifactReadConsent,
 
 
 def RuntimeParser() -> argparse.ArgumentParser:
-    """Declare explicit owned runtime imports and retained source reviews.
+    """Declare owned runtime imports, retained source reviews and scoped live observations.
 
     Returns:
-        Internal namespace parser without daemon, scanner, discovery or policy-grant options.
+        Internal parser for explicitly selected input, workload and authority.
     """
 
     parser = RuntimeArgumentParser(prog="1337 runtime", add_help=False,
@@ -447,10 +447,27 @@ def RuntimeParser() -> argparse.ArgumentParser:
     [--provider-version DECLARED_VERSION]
 Retained evidence preserves original context and accepts no file-read or provider overrides.
 
+Collect one registered container through an explicitly selected local Docker Unix socket.
+  collect-docker WORKSPACE --container FULL_ID --host OBJECT_REFERENCE
+    --docker EXECUTABLE --docker-sha256 SHA256 --socket SOCKET
+    (--plan | --scope SCOPE_ID --policy POLICY --owner ACTOR --read-consent-reference REFERENCE
+     --run RUN --expected-revision MODEL --expected-workspace-revision WORKSPACE_REVISION
+     --approve-local-read)
+
 Review an acknowledged original.
   review-docker-isolation WORKSPACE --evidence sha256:MANIFEST
   review-docker-lifecycle WORKSPACE --evidence sha256:MANIFEST
-  review-kubernetes-rollout WORKSPACE --evidence sha256:MANIFEST""")
+  review-kubernetes-rollout WORKSPACE --evidence sha256:MANIFEST
+    [--kubeconfig FILE --context CONTEXT --namespace NAMESPACE --deployment NAME
+     --policy FILE --scope SCOPE_ID]
+
+Observe an explicitly authorized local Kubernetes API.
+  observe-kubernetes-resource WORKSPACE --cluster OBJECT_REFERENCE --kind KIND
+    --name NAME [--namespace NAMESPACE] --kubeconfig FILE --context CONTEXT
+    --policy FILE --scope SCOPE_ID [--configuration] [--evidence sha256:MANIFEST]
+  inventory-kubernetes-namespace WORKSPACE --cluster OBJECT_REFERENCE --kind KIND
+    --namespace NAME --limit 1..8 --kubeconfig FILE --context CONTEXT
+    --policy FILE --scope SCOPE_ID [--configuration]""")
     actions = parser.add_subparsers(dest="action", required=True,
                                    parser_class=RuntimeArgumentParser)
     importer = actions.add_parser("import", add_help=False)
@@ -476,6 +493,32 @@ Review an acknowledged original.
     rollout = actions.add_parser("review-kubernetes-rollout", add_help=False)
     rollout.add_argument("workspace", type=Path)
     rollout.add_argument("--evidence", required=True)
+    rollout.add_argument("--kubeconfig", type=Path)
+    rollout.add_argument("--policy", type=Path)
+
+    for field in ("context", "scope", "namespace", "deployment"):
+        rollout.add_argument("--" + field)
+
+    for action in ("observe-kubernetes-resource", "inventory-kubernetes-namespace"):
+        resource = actions.add_parser(action, add_help=False)
+        resource.add_argument("workspace", type=Path)
+        resource.add_argument("--kubeconfig", required=True, type=Path)
+        resource.add_argument("--policy", required=True, type=Path)
+        resource.add_argument("--configuration", action="store_true")
+
+        for field in ("cluster", "kind", "scope", "context"):
+            resource.add_argument("--" + field, required=True)
+
+        if action == "observe-kubernetes-resource":
+            resource.add_argument("--name", required=True)
+            resource.add_argument("--namespace")
+            resource.add_argument("--evidence")
+            resource.set_defaults(limit=None)
+
+        else:
+            resource.add_argument("--namespace", required=True)
+            resource.add_argument("--limit", required=True, type=int)
+            resource.set_defaults(name=None, evidence=None)
 
     review = actions.add_parser("review-docker-isolation", add_help=False)
     review.add_argument("workspace", type=Path)
@@ -791,11 +834,11 @@ def RunRetainedDockerReview(
 
 def RunRetainedKubernetesRollout(parser: argparse.ArgumentParser, arguments: Sequence[str],
                                  output: TextIO, *, jsonOutput: bool) -> int:
-    """Report one explicitly selected rollout review with fixed failure categories.
+    """Report a retained rollout and optionally one separately authorized Deployment scale.
 
     Args:
-        parser: Existing offline runtime grammar with value-free diagnostics.
-        arguments: Explicit owning workspace and acknowledged Kubernetes List manifest.
+        parser: Runtime grammar with value-free diagnostics.
+        arguments: Owning workspace, acknowledged Kubernetes List and optional live selection.
         output: Caller-owned terminal stream.
         jsonOutput: Emit the schema-one review instead of the short human summary.
 
@@ -823,7 +866,23 @@ def RunRetainedKubernetesRollout(parser: argparse.ArgumentParser, arguments: Seq
         RequireEvidenceDigest(options.evidence[7:])
         root = RuntimePath(options.workspace)
         phase = "integrity"
-        inventory = ViewRetainedKubernetesRollout(root, options.evidence)
+        live = (options.kubeconfig, options.context, options.namespace, options.deployment,
+                options.policy, options.scope)
+
+        if any(value is not None for value in live):
+            if not all(live):
+                raise RuntimeFailure("configuration", 2)
+
+            from fuzzy1337._kubernetes_observation import ObserveScale
+
+            phase = "workload-observation"
+            inventory = ObserveScale(root, options.evidence, config=options.kubeconfig,
+                                     context=options.context, namespace=options.namespace,
+                                     deployment=options.deployment, policy=options.policy,
+                                     scope=options.scope)
+
+        else:
+            inventory = ViewRetainedKubernetesRollout(root, options.evidence)
 
     except RuntimeFailure as error:
         outcome["failure"], status = error.category, error.status
@@ -851,6 +910,67 @@ def RunRetainedKubernetesRollout(parser: argparse.ArgumentParser, arguments: Seq
     return status
 
 
+def RunKubernetesObservation(parser: argparse.ArgumentParser, arguments: Sequence[str],
+                             output: TextIO, *, structured: bool) -> int:
+    """Emit the selected Kubernetes observation or a fixed value-free refusal.
+
+    Args:
+        parser: Runtime command parser with value-free input diagnostics.
+        arguments: Selected command and its explicit CLI arguments.
+        output: Caller-owned terminal output stream.
+        structured: Whether to emit the machine-readable JSON envelope.
+
+    Returns:
+        Zero for success, two for usage errors, four for refusal, or 130 for interruption.
+    """
+
+    from fuzzy1337._kubernetes_observation import ObserveResource
+
+    command = "runtime." + arguments[0]
+    observation = None
+    failure = None
+
+    try:
+        options = parser.parse_args(arguments)
+
+        if options.evidence is not None:
+            if not options.evidence.startswith("sha256:"):
+                raise RuntimeFailure("configuration", 2)
+
+            RequireEvidenceDigest(options.evidence[7:])
+
+        observation = ObserveResource(
+            RuntimePath(options.workspace), options.cluster, options.kind, options.name,
+            options.namespace, options.evidence, config=options.kubeconfig, context=options.context,
+            policy=options.policy, scope=options.scope, limit=options.limit,
+            configuration=options.configuration,
+        )
+        status = 0
+
+    except RuntimeFailure as error:
+        status, failure = error.status, error.category
+
+    except (EvidenceError, ValueError, OSError):
+        status, failure = 4, "resource-observation"
+
+    except KeyboardInterrupt:
+        status, failure = 130, "interrupted"
+
+    outcome = {"schema_version": 1, "command": command, "status": "succeeded" if not status
+               else "failed", "observation": observation, "failure": failure}
+
+    if structured:
+        output.write(CanonicalModelJson(outcome).decode("utf-8") + "\n")
+
+    elif observation is None:
+        output.write(f"{command}: failed\nfailure: {failure}\n")
+
+    else:
+        output.write(f"{command}: succeeded\n{observation['kind']}\n")
+
+    return status
+
+
 def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output: bool = False,
                        clock: Callable[[], datetime] = UtcNow) -> int:
     """Dispatch offline review or compose original acquisition and acknowledged CAS saves.
@@ -873,6 +993,16 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
         parser.print_help(file=output)
 
         return 0
+
+    if arguments and arguments[0] in (
+        "observe-kubernetes-resource", "inventory-kubernetes-namespace",
+    ):
+        return RunKubernetesObservation(parser, arguments, output, structured=json_output)
+
+    if arguments and arguments[0] == "collect-docker":
+        from fuzzy1337.docker_live_inventory import RunLiveDocker
+
+        return RunLiveDocker(arguments[1:], output, jsonOutput=json_output, clock=clock)
 
     if arguments and arguments[0] == "review-docker-isolation":
         return RunRetainedDockerIsolation(parser, arguments, output, jsonOutput=json_output)

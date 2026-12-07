@@ -381,6 +381,44 @@ def test_CoverageInventoryCliRefusesAnAssessedFailure(tmp_path):
     }, "Keep the original declared error and an unknown match."
 
 
+@pytest.mark.parametrize("observations", [
+    pytest.param({"id": "control"}, id="group-is-object"),
+    pytest.param([{"id": "control"}, 1], id="case-is-number"),
+    pytest.param([{"id": "control", "expected_error": False}], id="failure-is-boolean"),
+    pytest.param([{"id": "control", "expected_error": ""}], id="failure-is-empty"),
+])
+def test_CoverageInventoryRefusesMalformedOracleCases(
+    tmp_path, monkeypatch, capsys, observations,
+):
+    """Refuse invalid case shapes and invalid reasons before publishing inventory."""
+
+    monkeypatch.setattr(functional_coverage, "__file__",
+                        str(tmp_path / "tools/functional_coverage.py"))
+    labs = tmp_path / "labs"
+    labs.mkdir()
+    catalog = {
+        "schema_version": 1,
+        "profiles": [{
+            "profile_id": PROFILE,
+            "track": "contract",
+            "scanner_id": "owned.example",
+            "oracle_source": "labs/owned-oracle.json",
+            "cases": [{"group": "cases", "id_fields": ["id"]}],
+        }],
+    }
+    (labs / "scope-coverage.v1.json").write_text(json.dumps(catalog), encoding="utf-8")
+    (labs / "owned-oracle.json").write_text(
+        json.dumps({"schema_version": 1, "cases": observations}), encoding="utf-8",
+    )
+
+    assert CoverageMain(["--inventory"]) == 2, "Do not publish malformed cases."
+    refusal = capsys.readouterr()
+    assert refusal.out == "", "A refused inventory must leave stdout empty."
+    assert refusal.err == "Invalid or unreadable checkout profile catalog.\n", (
+        "The refusal must avoid printing the local oracle contents."
+    )
+
+
 @pytest.mark.parametrize(("track", "scannerId"), [
     ("native", SCANNER), ("provider", "provider.example"),
 ])

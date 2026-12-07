@@ -13,12 +13,12 @@ uv run --locked 1337 --version
 uv run --locked 1337 doctor
 ```
 
-The owner-approved development cycle is autonomous: implement, verify the actual
-feature, review, record `Reviewed` and/or `Approved`, merge verified work into
-`develop`, and continue. Separate permission for each ordinary merge is not
-required. PyPI publication tasks remain paused. The complete authorization and
-its boundaries are in [the development protocol](../DEVELOPMENT_PROTOCOL.md).
-Use the focused pre-commit commands below; the full gate belongs to PR checkpoints.
+The [development protocol](../DEVELOPMENT_PROTOCOL.md) authorizes autonomous
+integration of ordinary Tasks into `develop`. One implementation owner
+completes the Task in a local branch. After local review and verification,
+publish the reviewed branch once. Attach exact-head local results to both Task and PR, record
+`Reviewed` and/or `Approved`, merge, and verify the landed change before
+closing the Task. PyPI publication tasks remain paused.
 
 When agents work in parallel, keep an integration coordinator and an independent
 validator with separate progress checkpoints. Each developer, reviewer, coordinator
@@ -54,21 +54,18 @@ does not establish completion. Inspect available terminal evidence and actual
 remaining ownership before resuming work; never restart an accepted full gate
 because its old interactive session is unavailable.
 
-Keep a durable issue/PR checkpoint with the exact branch/head, actual accepted or
-failed evidence, next owner and remaining action. A local watchdog cannot recover
-its stopped parent by itself. A scheduled continuation is a separate backstop;
-record its actual execution/recovery evidence and do not claim uninterrupted
-platform operation or recovery until observed. Resume from the published state
-without duplicating an active owner or an already accepted full gate.
+Keep the branch/head, actual check results, next owner and remaining action
+in the existing progress checkpoint. Retain the intermediate commits in the
+worktree until the reviewed batch is ready for publication. A local watchdog
+cannot recover its stopped parent by itself. For any scheduled backstop,
+record whether recovery actually ran and what it recovered.
 
-Synchronize the actual source branch to the connected Git repository promptly
-after a tested handoff, before starting another long phase. A local commit hash
-in a message does not preserve its Git objects. Keep unfinished checkpoints in
-draft and state failing or unexecuted checks honestly; publication is not approval.
-After an execution environment reconnects, compare actual checkout heads/trees
-and owner proofs with the published checkpoint before editing or resuming tests.
-Preserve an unexpected older checkout and create a new worktree from the verified
-published ref instead of resetting it or assuming the latest local work survived.
+On reconnect, inspect the actual worktree, head and recorded evidence before
+resuming. Continue from the verified local commit when its Git objects are
+available. If the local objects are unavailable, preserve the current checkout,
+report the missing work and use a new worktree at the last verified published
+ref. A commit hash in a message does not preserve its Git objects. Check
+active ownership and reuse valid evidence before restarting work or tests.
 
 `uv.lock` records exact dependency versions and artifact hashes. `--locked`
 rejects stale dependency metadata instead of rewriting the lock. Build backend
@@ -166,80 +163,11 @@ source-inventory coverage threshold for this partial run; mandatory branch and
 per-module coverage still applies in the full PR gate. Pytest exit code 5 means
 no selected tests were collected; it is not a passing test run.
 
-Do not run `1337-dev unit`, `1337-dev test` or `1337-dev check` before every
-implementation commit. Keep intermediate work in a draft PR and run a small,
-explicit selection of feature tests and relevant failure/regression paths, plus
-applicable changed-code static checks. Review fixes follow the same fast cycle.
-When the final revision is prepared, mark the PR ready for review to run the
-shared integration profiles once through CI. Return it to draft before
-intermediate follow-up work; this cancels any running integration gate. A new head on an already ready
-PR reruns full CI so changed code cannot inherit earlier green evidence.
+Run the relevant units and targeted acceptance locally after each logical change and on the final candidate. Review the complete diff and resolve findings locally. Record the commit SHA, environment, commands and actual results. Keep the relevant JUnit, logs and artifact digests on both Task and PR.
 
-Ready PRs to `master` and pushes to `master` run the complete native and container
-checks. Ordinary Ready PRs to `develop` run the complete checks on Ubuntu,
-Windows and the container. The required macOS job for Ready PRs to `develop`
-runs naming, compile, lint, typecheck, performance, offline runner/progress and
-workspace relocation tests, and a package build.
+Publish the reviewed commits together. Verify the PR head, record review and squash into `develop`. Verify the landed change before closing its Task. When a review fix changes the candidate, repeat the affected checks and attach the updated results. Ordinary development uses local tests, integrations and documentation builds. Repository metadata automation can still handle issue and PR bookkeeping.
 
-An independently admitted passive batch to `develop` runs all units once on
-Ubuntu Python 3.13, then appends the reviewed offline boundaries. Its explicit
-changed-production-module gate requires strictly >80% combined statement/branch
-coverage; installed CLI children use the passive-only subprocess measurement
-configuration. Python 3.14 and Windows exercise runner, report and workspace
-compatibility; Windows also exercises the actual owned TLS cleanup boundary.
-The container exercises real clean-wheel installation and process/coverage
-integration. Focused compatibility jobs retain actual JUnit reports. The
-authoritative unit job, macOS and container retain static/performance/build
-phases. See [ADR 0150](adr/0150-development-test-profiles.md).
-
-A passive branch name requests verification against the separately reviewed exact
-manifest. Missing or held routing fails required checks before container work;
-optional active/external workflows are vetoed for every such request. Their
-skipped jobs are not active scanner evidence. The required benign synthetic
-lifecycle still checks isolated health, teardown and observed resource absence.
-Ordinary saved-report acceptance and its independent external-target suppression
-remain additional requirements under #522.
-
-The passive receipt records the actual disjoint partitions and all changed
-production module measurements; it does not claim all-module coverage. Collection
-and JUnit must agree exactly, without unexpected skips. Only the exact module,
-case, and reason combinations in `tools/passive_test_gate.py` may defer to the
-separate hash-locked documentation job. Normal full checkpoints and master keep
-the unchanged global >80% gate for every production module. Verify actual checks
-on the final revision and do not repeat full units in every local agent or after
-merging to `develop`.
-
-Required development workflows run on pull requests to `develop` or
-`master` when ready, including the explicit `ready_for_review` event. Draft
-opening and updates skip heavy jobs. Before approval or merge, inspect actual
-required job successes from the final readiness run for the proposed head;
-skipped draft jobs can appear green in GitHub and do not prove validation.
-Explicit draft feature markers may run only their declared browser, Trivy, native
-image or owned-response protocol checks. Portable protocol checkpoints use two
-workers across the existing OS matrix, a 30-second per-case deadline and a
-five-minute step limit. They retain JUnit without claiming complete coverage.
-The explicit `[native-crawl-portability-checkpoint]` runs two parallel draft-only
-jobs: Windows Python 3.13 checks the crawl workflow/command units and one actual
-SDK cancellation case; the existing development container runs one installed
-worker seed case through the quality service command override. Both keep finite
-timeouts, original UID/GID mapping where applicable and retained JUnit/original
-case evidence. Missing required prerequisites fail; these focused results never
-satisfy final full integration or platform acceptance.
-Remove its marker before final publication/readiness to avoid an extra diagnostic
-run; feature success never substitutes for the final complete integration gate.
-
-The separate `[owned-traversal-rate-checkpoint]` selects one independent draft-only
-Windows 2022/Python 3.13 job. It runs only the six new controlled rate/deadline
-cases and 21 timeout-classifier cases with two workers, then the two affected
-actual traversal cases serially. The eight-minute job keeps 30/90-second per-case
-and two/four-minute step ceilings, disables partial coverage and always uploads
-its JUnit and original native-crawl evidence. It does not rerun the earlier
-portability cohorts or satisfy the final Ready integration gate. Remove this
-marker before final readiness; the existing portability marker stays independent.
-
-Do not repeat the full gate locally, in individual development agents or after
-the accepted merge into `develop`. Protected `master` pushes retain stable-branch
-checks and master-only documentation deployment.
+The full hosted suite and required CodeQL analysis gate release promotion into `master`. The existing Python/OS matrix, container and synthetic lifecycle checks keep their protected check names. A protected `master` push builds and publishes the landed documentation. Tag-based publication has its own release checks. Historical passive and draft-marker routing is described in the [routing reference](PASSIVE_ROUTING.md).
 
 Mandatory tests/checks use deterministic code and assertions over versioned inputs
 and controlled owned targets. No live LLM call, model-service credential or model
@@ -385,7 +313,7 @@ workspace file contents. See
 [`test_VerifiedFindingReplayMatchesOfflineShowcaseMarker`](../tests/integration/test_finding_persistence.py).
 
 For a `develop` PR limited to a saved report, the final reviewer runs the offline
-acceptance in the review console. The same command runs in the locked CI environment:
+acceptance in the review console. Use the locked local environment:
 
 ```bash
 uv run --locked --extra dev python tools/saved_report_acceptance.py coverage/saved-report.xml
@@ -394,17 +322,7 @@ uv run --locked --extra dev python tools/saved_report_acceptance.py coverage/sav
 The 18 cases check replay and provenance through the report CLI, refusal of missing,
 corrupt or changing inputs, unpublished partial results, and byte preservation for
 all four export formats. Socket and child-process attempts during the cases fail the run.
-Eligible PRs run the accepted base revision’s tests against the proposed source.
-CI retains the JUnit results, both revisions and the pytest version. The reviewer
-records the result on the PR. The project owner does not have a manual test step.
-
-The [base revision's file list](../tools/saved_report_scope.py) limits the substitution
-for the external-target regression to regular-file modifications in the report surface.
-Changes to the acceptance tooling run its candidate suite alongside the full profile. Mixed,
-new, renamed or deleted files and release revisions keep their existing acceptance.
-The protected container check requires a successful acceptance decision before its
-own checks. An offline pass covers reading retained data. Fresh collection and
-other integration requirements have their own evidence.
+Record the tested revision, pytest version and JUnit results on the Task and PR. Include affected targeted product tests when the change also modifies collection, persistence or delivery. Release promotion keeps the full repository gate.
 
 Full [showcase acceptance #118](https://github.com/Fuzzy-Technologies/1337/issues/118)
 remains open. Compare the security objects produced by the offline showcase with

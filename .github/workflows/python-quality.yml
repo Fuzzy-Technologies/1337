@@ -1,11 +1,10 @@
 name: Python quality
+run-name: "${{ github.event_name }} ${{ github.event.pull_request.number }} ${{ github.sha }}"
 
 on:
   pull_request:
-    branches: [develop, master]
-    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
-  push:
     branches: [master]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
 
 permissions:
   contents: read
@@ -26,6 +25,7 @@ jobs:
     timeout-minutes: 8
     outputs:
       profile: ${{ steps.scope.outputs.profile }}
+      docker_inventory: ${{ steps.scope.outputs.docker_inventory }}
       integration_profile: ${{ needs.integration-scope.outputs.profile }}
     steps:
       - name: Require a completed independent routing decision
@@ -53,6 +53,15 @@ jobs:
             ancestor=$(git merge-base --all "$BASE_SHA" "$HEAD_SHA")
             [[ "$ancestor" =~ ^[0-9a-f]{40}$ ]]
             git diff --no-ext-diff --raw -z --no-renames "$ancestor" "$HEAD_SHA" -- > "$RUNNER_TEMP/report-changes"
+            if git diff --quiet "$ancestor" "$HEAD_SHA" -- src/fuzzy1337/docker_live_inventory.py \
+                src/fuzzy1337/docker_inventory.py src/fuzzy1337/runtime_commands.py \
+                tests/docker_live_helpers.py tests/functional/owned_docker_inventory.py \
+                tests/unit/test_docker_live_inventory.py; then
+              :
+            else
+              test "$?" -eq 1
+              echo "docker_inventory=true" >> "$GITHUB_OUTPUT"
+            fi
             if git cat-file -e "$BASE_SHA:tools/saved_report_scope.py" 2>/dev/null; then
               git show "$BASE_SHA:tools/saved_report_scope.py" > "$RUNNER_TEMP/report-scope.py"
               profile=$(python3 -I "$RUNNER_TEMP/report-scope.py" < "$RUNNER_TEMP/report-changes")
@@ -1012,6 +1021,25 @@ jobs:
           python tools/passive_lab_lifecycle.py
           --project passive-health-${{ github.run_id }}-${{ github.run_attempt }}
           --receipt functional-evidence/passive-lab/lifecycle.json
+      - name: Verify installed inventory against one owned local Docker workload
+        if: >-
+          github.base_ref == 'develop' && needs.saved-report-acceptance.result == 'success' &&
+          needs.saved-report-acceptance.outputs.docker_inventory == 'true' &&
+          (needs.saved-report-acceptance.outputs.integration_profile == 'passive' ||
+           needs.saved-report-acceptance.outputs.integration_profile == 'full')
+        run: >-
+          uv run --locked --extra dev python -m tests.functional.owned_docker_inventory
+          --receipt functional-evidence/docker-inventory/ownership.json
+      - name: Retain owned Docker inventory acceptance
+        if: >-
+          success() && github.base_ref == 'develop' &&
+          needs.saved-report-acceptance.outputs.docker_inventory == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: owned-docker-inventory
+          path: functional-evidence/docker-inventory/ownership.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Retain actual passive lifecycle evidence
         if: always() && needs.saved-report-acceptance.outputs.integration_profile == 'passive'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

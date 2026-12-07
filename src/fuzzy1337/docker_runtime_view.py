@@ -239,8 +239,15 @@ def ViewRetainedDockerImageUse(workspaceRoot: Path, inspectRecordReference: str,
     if len(CanonicalModelJson(result)) > _MAX_RESULT_BYTES:
         raise ValueError("Docker runtime view exceeds its bounded result size")
 
-    if workspaceStore.Open() != workspace or modelStore.Open() != model:
+    if (
+        workspaceStore.Open() != workspace or modelStore.Open() != model
+        or evidence.ReadManifest(record.evidence_id) != record
+        or any(evidence.ReadManifest(original.evidence_id) != original
+               for original in scan.native.records)
+    ):
         raise ValueError("Docker runtime view saved basis changed during verification")
+
+    evidence.ReadManifest(scanCompletionRecordReference)
 
     return result
 

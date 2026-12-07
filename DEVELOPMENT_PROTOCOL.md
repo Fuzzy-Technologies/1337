@@ -2,7 +2,7 @@
 
 ## Status and authority
 
-Protocol version: `0.8`
+Protocol version: `0.9`
 Project: **1337 Security Workbench by Fuzzy Technologies**
 
 This file is the persistent development contract for the repository. AI agents, Codex sessions, IDE assistants, scripts, CI jobs, and human contributors are expected to follow it.
@@ -60,8 +60,8 @@ Canonical branches:
 Normal flow:
 
 ```text
-feature/* or fix/* → develop → release/X.Y.Z → master → tag vX.Y.Z
-                                           └──────────→ develop (back-merge)
+feature/* or fix/* → develop → master → tag vX.Y.Z
+                       └─ release/X.Y.Z → master (release stabilization)
 ```
 
 Hotfix flow:
@@ -100,12 +100,12 @@ Rules:
 - Every feature and task must belong to the appropriate GitHub milestone.
 - Backlog feature/task issues remain unassigned. Assignment means active work, not roadmap ownership.
 - When work on one or more task issues actually begins, assign the project owner (`Tim55667757`) to those active task issues. If work is explicitly returned to the backlog before completion, remove the assignee.
-- Pull requests must reference the task(s) and feature(s) they implement and should use the milestone of the primary owning task/feature unless the PR is explicitly cross-milestone.
-- A pull request that fully completes a task may use `Closes #NN` or `Fixes #NN` in the PR body. Do not use closing keywords when the PR only partially advances the task.
-- After an authorized merge into `develop`, the `Close merged tasks` workflow closes only open repository issues named by an explicit, standalone `Closes #NN`, `Fixes #NN`, or `Resolves #NN` line in the merged PR body. `Refs #NN` and ordinary mentions never close work.
-- Ordinary intermediate commits reference their owning issue without closing it.
-- When a task implementation is ready for owner review, add a short plain-English issue comment describing what changed, what the change enables, and how it was actually verified. Keep it readable for a human; use a small Markdown table only when it improves clarity.
-- A task remains open while its completing PR is in review. Normal completion is PR merge → Task closed.
+- One implementation owner completes the entire native Task in one branch and one PR. Related Features and dependencies may be referenced in that PR. Use the Task's milestone.
+- Use `Refs #NN` for the Task in ordinary implementation PRs into `develop`. This keeps the Task open for verification after merge.
+- The current `Close merged tasks` workflow closes open native Tasks named by an explicit, standalone `Closes #NN`, `Fixes #NN`, or `Resolves #NN` line directly on the merge event, before any landed-diff verification. Use these keywords only for a PR that completes all Task criteria and has a mechanism that verifies the landed change before closing the Task.
+- Local intermediate commits reference their owning issue without closing it.
+- When publishing the reviewed Task PR, add a short plain-English issue comment describing what changed, what the change enables, and how it was actually verified. Keep it readable for a human. Use a small Markdown table only when it improves clarity.
+- A Task remains open through review and merge. Verify the landed change on `develop`, record the PR, landed commit and evidence on the Task, then close it as completed and confirm the resulting state.
 - A feature is closed only after its required native sub-issues are complete and its feature-level acceptance criteria are satisfied.
 - Before feature closure, add a concise feature-level acceptance comment when useful to summarize the completed capability and evidence.
 - Milestone target dates are planning targets, not evidence of completion. A milestone is complete only when the tracked work and applicable acceptance evidence are actually complete.
@@ -128,8 +128,9 @@ Multiple existing labels may be used when each is materially true. Do not create
 
 - No normal direct push to `master` or `develop`.
 - Open work PRs against `develop` unless a release/hotfix workflow or the documentation/site publication exception in `docs/RELEASE_WORKFLOW.md` explicitly requires another base.
-- Draft PRs are the normal place for work still being implemented or validated.
-- CI and relevant tests must pass before merge once those checks exist.
+- Implement ordinary Tasks and prepare review fixes locally. The integration coordinator reviews the whole diff and verifies locally testable acceptance before publishing the exact candidate.
+- Publish the reviewed branch in one push, preserving its local commits. Advance an existing remote branch by fast-forward and reuse its PR. Open a new PR ready for review once local acceptance is complete.
+- Ordinary PRs into `develop` require passing local units and targeted acceptance with evidence on both Task and PR. The full hosted gate runs on release promotion into `master`.
 - Review is required before merge. The standing owner authorization below permits autonomous integration of ordinary implementation PRs into `develop`; work outside that authorization still requires the applicable owner decision.
 - Force-push and history rewriting on protected branches are prohibited.
 - Default merge method for ordinary work PRs is Squash and merge; exceptions are defined in `docs/RELEASE_WORKFLOW.md`.
@@ -139,20 +140,22 @@ Multiple existing labels may be used when each is materially true. Do not create
 On 2026-10-13 the owner confirmed standing authorization for AIna and delegated development agents to continue the planned 1337 development cycle:
 
 ```text
-implement in a branch
-→ verify the actual feature through its product interfaces
-→ review the exact proposed revision
+implement the whole Task in a local branch with focused checks
+→ verify locally testable acceptance through the actual product interfaces
+→ review the exact proposed diff locally
+→ publish the branch once and open or update its PR
+→ attach local unit and acceptance evidence for the final revision to Task and PR
 → record Reviewed and/or Approved through the connected owner account
-→ merge the verified PR into develop
-→ continue the next planned task
+→ merge into develop and verify the landed change
+→ record completion, close the Task and continue
 ```
 
 - Do not stop for another per-PR merge confirmation when this standing authorization applies.
 - Functional verification must exercise the relevant implemented interface and its important failure paths. Fixtures or parser-only tests do not establish a working scanner or product workflow. Documentation-only changes require the applicable documentation checks.
-- Keep the focused pre-commit and full PR-checkpoint cadence in section 10. Required CI must be green for the proposed revision; never turn a missing, failed or unexecuted check into approval.
-- Coordinate an independent implementation review when agents work in parallel. The integration coordinator verifies review findings, functional evidence, CI and the final diff before merging.
+- Follow the branch-specific gates in section 10. Record the actual scope and outcome of each local check. A missing required acceptance leaves the Task open.
+- Coordinate an independent local implementation review when agents work in parallel. The integration coordinator verifies findings and functional evidence before publication, then verifies that the final PR revision matches the recorded local acceptance before merging.
 - Use the short review text `Reviewed`, `Approved`, or `Reviewed/Approved`, matching the completed review. When GitHub prohibits formal approval of a PR authored by the connected account, use an ordinary review comment; do not invent a second reviewer identity.
-- Verify merge state, linked-task lifecycle and branch cleanup after integration. Close a task or feature only when its actual acceptance criteria are complete.
+- Verify merge state and the landed change before closing its Task. Check branch cleanup and evaluate any parent Feature against its own acceptance criteria.
 - PyPI publication tasks remain paused, including publisher setup, publishing workflows, authentication and uploads, and acceptance that requires a published PyPI package. Normal dependency installation and non-publication package tests remain part of development.
 - This permission covers ordinary planned development and integration into `develop`. Existing repository scope, security-testing, protected-policy, destructive-operation and release rules still apply. A later owner instruction may narrow or revoke the permission.
 
@@ -192,13 +195,13 @@ Refs #45
 Refs #46
 ```
 
-Do not use `Closes #NN`, `Fixes #NN`, or equivalent closing keywords in ordinary intermediate commits. Closing semantics belong in the pull request that actually completes the task.
+Reference the Task without closing keywords in ordinary implementation commits. Complete and close the Task after verifying the merged change on `develop`.
 
 A commit should represent one coherent logical change. Infrastructure repair, behavior changes, broad refactoring, and unrelated documentation cleanup should not be mixed.
 
 ### Work slicing and commit cadence
 
-- Commit after a coherent logical implementation slice has been completed and the applicable targeted tests/evidence for that slice have been checked.
+- Commit locally after completing a coherent implementation slice and checking its applicable targeted evidence. Preserve those commits when publishing the reviewed task branch.
 - Do not run the full repository gate before routine implementation commits. Validate the changed feature and its relevant regression paths; reserve full-gate execution for the PR checkpoints in section 10.
 - A non-trivial task should normally contain multiple small logical commits when that improves reviewability, diagnosis, or rollback.
 - Avoid both one giant catch-all commit and mechanical commit spam for every touched file or trivial edit.
@@ -513,15 +516,14 @@ Tests of future AI integrations must use fixed recorded fixtures or deterministi
 fakes. Independent test modules and CI jobs run in parallel with bounded workers;
 serialize only declared shared-resource cases or real execution dependencies.
 
-Full repository validation belongs to final PR integration, under the owner's 2026-10-23 instruction:
+For ordinary Tasks into `develop`, use this sequence.
 
-- keep implementation PRs in draft while intermediate commits are being prepared; draft opening and updates do not run the full gate;
-- run only the small, explicit feature/regression selection and applicable changed-code static checks before each intermediate commit, including review fixes;
-- after implementation and focused validation are complete, mark the final PR revision ready for review to start the canonical full gate in shared CI;
-- before intermediate follow-up work, return the PR to draft; this cancels an in-progress integration run. Mark it ready again when the new final revision is prepared;
-- a new head on an already ready PR reruns full CI, so changed code cannot inherit earlier green evidence;
-- do not duplicate the same full gate locally, in individual development agents or after the accepted merge into `develop`;
-- full-gate evidence applies only to its tested revision. Before approval or merge, verify actual required integration jobs succeeded for the final head after readiness. Skipped draft jobs and workflow-level success without executed checks are not full-gate evidence.
+1. One implementation owner makes small logical commits and runs focused units and regressions locally. Exercise the changed interface on synthetic inputs, including relevant failure cases. Documentation changes include their applicable validation and render checks.
+2. Review the complete diff against the Task. The implementation owner fixes findings locally. Repeat the affected checks against the final commit, then publish the reviewed commits in one branch update.
+3. Attach or link the local results on both the Task and its PR. Include the full tested SHA, commands, environment, actual pass/fail/skip counts and relevant JUnit, logs or artifact digests. Verify that the PR head is the tested commit. If the branch changes, review the new diff and replace the evidence for affected checks.
+4. Record review, squash into `develop`, verify the landed commit and affected behavior, then record the landed SHA on the Task and close it. The owner performs final milestone acceptance.
+
+Ordinary PRs and pushes to `develop` run no hosted test suite, integration workflow or documentation build. Administrative issue and PR automation may still run. Promote `develop` to `master` through a reviewed release PR. The same full CI protections apply to approved release-stabilization, hotfix and site PRs that target `master`. Inspect the required named jobs, CodeQL and release evidence for the current candidate before merging. The subsequent protected `master` push builds and publishes the landed documentation. Tags and explicit release publication keep their own controls.
 
 The canonical full repository command is:
 
@@ -529,7 +531,7 @@ The canonical full repository command is:
 uv run --locked --extra dev 1337-dev check
 ```
 
-Existing integration/release CI remains the shared verification surface. Do not duplicate its full-suite execution in the local development loop. See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for focused commands and bounded worker settings.
+Run the full hosted suite at the release PR into `master`. See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for focused commands and bounded worker settings.
 
 The canonical pytest/coverage gate must additionally collect branch coverage and enforce the per-module `>80%` contract defined above once coverage tooling is configured.
 
@@ -602,7 +604,7 @@ A change is done only when all applicable items are true:
 - documentation is updated;
 - changelog is updated when the change is user-visible, security-relevant, or release-relevant, except a qualifying documentation/site-only publication that explicitly requires no product version under `docs/RELEASE_WORKFLOW.md`;
 - exact diff was reviewed;
-- required CI/local gates pass;
+- the branch-specific gates pass and evidence identifies the tested revision;
 - a human-readable completion comment is present on the task when the implementation is being handed to the owner for review.
 
 If a required check is missing, timed out, or was not executed, report that fact and do not label the result complete.

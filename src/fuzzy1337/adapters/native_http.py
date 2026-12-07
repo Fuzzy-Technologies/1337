@@ -5,10 +5,12 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import ipaddress
 import json
 import math
+import ssl
 import sys
 from collections.abc import Callable
 from dataclasses import replace
@@ -120,6 +122,48 @@ def RequestTimeout(value: object) -> float:
         raise ValueError("native HTTP timeout_seconds must be from 0.05 through 10")
 
     return float(value)
+
+
+def EndpointTlsContext(url: str, caDer: object) -> ssl.SSLContext:
+    """Verify one public CA for a literal loopback HTTPS transport observation.
+
+    Args:
+        url: Exact operator-selected local HTTPS service.
+        caDer: Canonical base64 of one DER CA certificate, up to 8 KiB in DER.
+
+    Returns:
+        A fresh verifying client context with only the supplied public trust anchor.
+
+    Raises:
+        ValueError: The endpoint, encoding or public CA is unsupported.
+    """
+
+    _, address, _, scheme = Endpoint(url)
+
+    if scheme != "https" or not ipaddress.ip_address(address).is_loopback:
+        raise ValueError("the private CA profile requires an exact loopback HTTPS endpoint")
+
+    if not isinstance(caDer, str) or not 1 <= len(caDer) <= 10924:
+        raise ValueError("the private CA must be one bounded public certificate")
+
+    try:
+        der = base64.b64decode(caDer, validate=True)
+
+        if len(der) > 8192 or base64.b64encode(der).decode("ascii") != caDer:
+            raise ValueError("noncanonical certificate encoding")
+
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.verify_flags |= ssl.VERIFY_X509_STRICT | ssl.VERIFY_X509_PARTIAL_CHAIN
+        context.load_verify_locations(cadata=der)
+
+        if context.get_ca_certs(binary_form=True) == [der]:
+            return context
+
+    except (ValueError, ssl.SSLError):
+        pass
+
+    raise ValueError("the private CA must be one bounded public CA certificate")
 
 
 def ParseRecord(raw: bytes, url: str) -> dict[str, object]:
@@ -244,8 +288,12 @@ class NativeHttpAdapter:
         if request.capability != NATIVE_HTTP_CAPABILITY or request.impact is not ImpactLevel.SAFE:
             raise ValueError("native HTTP requires the SAFE endpoint-discovery capability")
 
-        if request.credential_references or set(request.parameters) != {"url", "timeout_seconds"}:
-            raise ValueError("native HTTP accepts only url and timeout_seconds without credentials")
+        keys = set(request.parameters)
+
+        if request.credential_references or keys not in (
+            {"url", "timeout_seconds"}, {"url", "timeout_seconds", "tls_ca_der"},
+        ):
+            raise ValueError("native HTTP accepts only bounded transport parameters")
 
         target, _, _, _ = Endpoint(request.parameters["url"])
         timeout = RequestTimeout(request.parameters["timeout_seconds"])
@@ -253,10 +301,16 @@ class NativeHttpAdapter:
         if request.target_reference != target.Reference():
             raise ValueError("native HTTP target_reference must identify the exact URL")
 
+        argv: tuple[str, ...] = (sys.executable, "-I", "-m", "fuzzy1337.native_http_worker",
+                                 target.value, str(timeout))
+
+        if "tls_ca_der" in keys:
+            caDer = request.parameters["tls_ca_der"]
+            EndpointTlsContext(target.value, caDer)
+            argv += (str(caDer),)
+
         return AdapterInvocation(
-            NATIVE_HTTP_PROVIDER_ID, request,
-            (sys.executable, "-I", "-m", "fuzzy1337.native_http_worker",
-             target.value, str(timeout)),
+            NATIVE_HTTP_PROVIDER_ID, request, argv,
             math.ceil(timeout + 1), DISCOVERY_VERSION,
         )
 
@@ -278,7 +332,9 @@ class NativeHttpAdapter:
         legacy = replace(prepared, argv=(prepared.argv[0], *prepared.argv[2:]))
 
         # Historical report interpretation grants no launch authority to the old argv.
-        if report.invocation not in (prepared, legacy) or (
+        allowed = (prepared,) if "tls_ca_der" in prepared.request.parameters else (prepared, legacy)
+
+        if report.invocation not in allowed or (
             report.execution.state is not ExecutionState.SUCCEEDED
         ):
             raise NativeHttpRecordError(

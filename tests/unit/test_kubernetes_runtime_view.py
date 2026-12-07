@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from fuzzy1337 import kubernetes_runtime_view as viewModule
-from fuzzy1337.evidence import EvidenceError, LocalEvidenceStore
+from fuzzy1337.evidence import EvidenceError, EvidenceProvenance, LocalEvidenceStore
 from fuzzy1337.model import (
     CanonicalModelJson,
     LocalModelStore,
@@ -44,7 +44,7 @@ _SCAN_ONLY_DIGEST = "registry.invalid/inert/scan-only@sha256:" + "8" * 64
 
 
 @pytest.fixture(name="kubeImageUse")
-def KubernetesImageUse(authority, monkeypatch):
+def KubernetesImageUse(authority, monkeypatch, request):
     """Retain an inert provider report and import executable-free owned List data."""
 
     report = copy.deepcopy(captures.REPORT)
@@ -76,6 +76,62 @@ def KubernetesImageUse(authority, monkeypatch):
              {"name": "prepare", "image": _REPOSITORY_DIGEST},
          ]}}}},
     ]}
+    proof = None
+    selected = _REPOSITORY_DIGEST
+    mode = getattr(request, "param", None)
+
+    if mode:
+        media = "application/vnd.oci.image."
+        manifest = {"schemaVersion": 2, "mediaType": media + "manifest.v1+json",
+                    "config": {"mediaType": media + "config.v1+json", "size": 37,
+                               "digest": report["Metadata"]["ImageID"]}, "layers": []}
+
+        if mode == "wrong-config":
+            manifest["config"]["digest"] = "sha256:" + "f" * 64
+
+        elif mode == "wrong-layer":
+            manifest["layers"] = [{"mediaType": "opaque", "size": 12, "digest": "sha256:" + "a"*64}]
+
+        elif mode == "foreign-field":
+            manifest["subject"] = {"digest": report["Metadata"]["ImageID"]}
+
+        raw = CanonicalModelJson(manifest)
+        digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+        selected = "registry.invalid/owned/sbom@" + digest
+        podSpec["containers"][0]["image"] = selected
+        payload["items"][1]["spec"]["template"]["spec"]["initContainers"][0]["image"] = selected
+        state = {"name": "app", "imageID": selected, "containerID": "containerd://" + "a" * 64,
+                 "state": {"running": {"startedAt": "2026-01-01T00:00:00Z"}}}
+
+        if mode == "waiting":
+            state["state"] = {"waiting": {"reason": "ContainerCreating"}}
+
+        elif mode == "decoy":
+            state["imageID"] = "sha256:" + "f" * 64
+
+        elif mode == "config-only":
+            state["imageID"] = report["Metadata"]["ImageID"]
+
+        elif mode == "no-container-id":
+            state.pop("containerID")
+
+        elif mode == "bare-digest":
+            state["imageID"] = digest
+
+        payload["items"][0]["status"] = {"phase": "Pending" if mode == "pending" else "Running",
+            "containerStatuses": [state, state] if mode == "duplicate" else [state]}
+        workspace = LocalWorkspaceStore(root)
+        before = workspace.Open()
+        scope = before.scope_references[0]
+        origin = EvidenceProvenance(before.workspace_id, scope, "image.oci-manifest", "1",
+                                    None, AT.isoformat(), AT.isoformat())
+        proof = LocalEvidenceStore(root / "evidence").Put(
+            raw, "oci-image-manifest", media + "manifest.v1+json", origin,
+        )
+        workspace.Save(replace(before, evidence_references=(*before.evidence_references,
+            proof.reference), evidence_record_references=(*before.evidence_record_references,
+                                                          proof.evidence_id)))
+
     source = root / "owned-list.json"
     original = CanonicalModelJson(payload)
     source.write_bytes(original)
@@ -89,7 +145,7 @@ def KubernetesImageUse(authority, monkeypatch):
 
     return SimpleNamespace(root=root, modelStore=modelStore, context=context, receipt=receipt,
         record=record, original=original, payload=payload,
-        imageConfigId=report["Metadata"]["ImageID"])
+        imageConfigId=report["Metadata"]["ImageID"], proof=proof, selected=selected, mode=mode)
 
 
 def test_KubernetesImageViewRetainsOriginalsAfterRelocation(kubeImageUse, monkeypatch):
@@ -275,3 +331,102 @@ def test_KubernetesImageViewRefusesAnObservedBasisChange(kubeImageUse, monkeypat
     with pytest.raises(ValueError, match="saved basis changed"):
         viewModule.ViewRetainedKubernetesImageUse(selected.root, selected.record.evidence_id,
                                                  selected.receipt, _REPOSITORY_DIGEST)
+
+
+@pytest.mark.parametrize("kubeImageUse", ["running", "bare-digest", "waiting", "pending", "decoy",
+    "config-only", "duplicate", "no-container-id"], indirect=True)
+def test_OriginalOciConfigAndPodStatusIdentifyReportedImageUse(kubeImageUse):
+    """Distinguish a proved descriptor from use by a uniquely reported running container."""
+
+    case = kubeImageUse
+    root = case.root.rename(case.root.with_name("relocated-proof"))
+    view = viewModule.ViewRetainedKubernetesImageUse(
+        root, case.record.evidence_id, case.receipt, case.selected, case.proof.evidence_id,
+    )
+    active = case.mode in ("running", "bare-digest")
+    assert view["repository_descriptor_kind"] == "manifest", "The OCI manifest was not attributed"
+    assert view["running_image"] == (case.imageConfigId if active else None), (
+        "Declared, waiting, duplicate, or unrelated containers cannot prove reported use"
+    )
+    assert view["manifest_source_sha256"] == case.proof.reference.sha256, (
+        "The manifest source must be the exact acknowledged bytes"
+    )
+    assert [row["resource_kind"] for row in view["containers"]
+            if row["reported_runtime_use"]] == (["Pod"] if active else []), (
+        "A deployment template must not be reported as a running workload"
+    )
+
+
+@pytest.mark.parametrize("kubeImageUse", ["wrong-config", "wrong-layer", "foreign-field"],
+                         indirect=True)
+def test_UnsupportedSelectedOciManifestIsRefused(kubeImageUse):
+    """Malformed descriptors and registries outside the original profile cannot establish use."""
+
+    case = kubeImageUse
+
+    with pytest.raises(ValueError):
+        viewModule.ViewRetainedKubernetesImageUse(case.root, case.record.evidence_id,
+            case.receipt, case.selected, case.proof.evidence_id)
+
+
+@pytest.mark.parametrize("kubeImageUse", ["running"], indirect=True)
+@pytest.mark.parametrize("change", [
+    "unacknowledged", "wrong-role", "wrong-digest", "other-scope", "removed",
+])
+def test_OciManifestUseRequiresOriginalCustodyThroughCompletion(kubeImageUse, monkeypatch, change):
+    """Refuse an acquisition substitution or a manifest that disappears during the projection."""
+
+    case = kubeImageUse
+    workspace = LocalWorkspaceStore(case.root)
+    evidence = LocalEvidenceStore(case.root / "evidence")
+    record = case.proof
+    state = workspace.Open()
+    target = case.selected
+    failure = (ValueError, EvidenceError)
+
+    if change == "unacknowledged":
+        references = tuple(item for item in state.evidence_record_references
+                           if item != record.evidence_id)
+        workspace.Save(replace(state, evidence_record_references=references))
+
+    elif change == "wrong-role":
+        record = evidence.Put(evidence.Read(record.reference), "unrelated-document",
+                              record.reference.media_type, record.provenance)
+        workspace.Save(replace(state, evidence_references=(*state.evidence_references,
+            record.reference), evidence_record_references=(*state.evidence_record_references,
+                                                           record.evidence_id)))
+
+    elif change == "other-scope":
+        registry = LocalScopeStore(case.root)
+        other = registry.Create(ScopeSnapshot("other-artifact", state.workspace_id))
+        origin = replace(record.provenance, scope_reference=other.Reference())
+        alternate = evidence.Put(evidence.Read(record.reference), record.reference.role,
+                                 record.reference.media_type, origin)
+        assert alternate.reference == record.reference and (
+            alternate.evidence_id != record.evidence_id
+        ), (
+            "Identical OCI bytes acquired under another scope must have different provenance"
+        )
+        record = alternate
+        workspace.Save(replace(state, scope_references=(*state.scope_references, other.Reference()),
+            evidence_record_references=(*state.evidence_record_references, record.evidence_id)))
+
+    elif change == "wrong-digest":
+        target = "registry.invalid/owned/sbom@sha256:" + "f" * 64
+
+    else:
+        project = viewModule.MatchReportedUses
+
+        def RemoveAfterProjection(*args, **kwargs):
+            """Remove the acquisition after row derivation while retaining the original blob."""
+
+            result = project(*args, **kwargs)
+            evidence.StoragePath(("records", record.evidence_id[7:] + ".json")).unlink()
+
+            return result
+
+        monkeypatch.setattr(viewModule, "MatchReportedUses", RemoveAfterProjection)
+
+    with pytest.raises(failure, match="manifest|digest"):
+        viewModule.ViewRetainedKubernetesImageUse(case.root, case.record.evidence_id,
+                                                 case.receipt, target, record.evidence_id)

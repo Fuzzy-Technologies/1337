@@ -30,6 +30,7 @@ with TemporaryDirectory(prefix="1337-demo-") as directory:
 | Задача                                        | Что импортировать                                                                                                                                                                                                |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Открыть сохранённое рабочее пространство      | [`LocalWorkspaceStore`](api/fuzzy1337.workspace.md#fuzzy1337.workspace.LocalWorkspaceStore.Open) из `fuzzy1337.workspace`.                                                                                       |
+| Прочитать манифест доказательства             | [`LocalEvidenceStore.ReadManifest`](api/fuzzy1337.evidence.md#fuzzy1337.evidence.LocalEvidenceStore.ReadManifest) из `fuzzy1337.evidence`.                                                                       |
 | Проверить доказательства, связанные с отчётом | [`ReportSnapshot`](api/fuzzy1337.reporting.md#fuzzy1337.reporting.ReportSnapshot) и [`VerifyReportEvidence`](api/fuzzy1337.reporting.md#fuzzy1337.reporting.VerifyReportEvidence) из `fuzzy1337.reporting`.      |
 | Просмотреть находки                           | [`LocalModelStore`](api/fuzzy1337.model.md#fuzzy1337.model.LocalModelStore.Open) из `fuzzy1337.model` и [`Findings`](api/fuzzy1337.findings.md#fuzzy1337.findings.Findings) из `fuzzy1337.findings`.             |
 | Экспортировать офлайн-отчёт                   | [`RenderHtml`](api/fuzzy1337.report_formats.md#fuzzy1337.report_formats.RenderHtml) или [`SerializeJson`](api/fuzzy1337.report_formats.md#fuzzy1337.report_formats.SerializeJson) из `fuzzy1337.report_formats`. |
@@ -95,8 +96,7 @@ python -m fuzzy1337 report export portal-review/workspace --format json --output
 
 Справочные сведения об API формируются статическим анализом пакета,
 установленного из wheel в чистую среду. Пока актуальный перевод ждёт
-утверждения, в русской и упрощённой китайской версиях явно помечается исходный
-английский текст.
+утверждения, русская версия показывает исходный английский текст с явной пометкой.
 
 Реестр покрытия API указывает для каждого модуля проекта справочную страницу
 или документированное исключение. Поиск индексирует все документированные
