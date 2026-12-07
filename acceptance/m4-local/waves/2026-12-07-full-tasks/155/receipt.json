@@ -1,0 +1,89 @@
+{
+  "base": "89bd9a5a686e4fcc43a3715cf0f9605e90ceebe1",
+  "elapsed_author_start_utc": "2026-12-07T11:48:10Z",
+  "final_rebased_source_utc": "2026-12-07T12:31:53Z",
+  "host_targeted_cases": 279,
+  "isolated_linux_chromium": "159.0.8154.6",
+  "local_chromium_and_unit_statement_branch_coverage": {
+    "src/fuzzy1337/browser_journey.py": {
+      "covered_branches": 50,
+      "covered_lines": 236,
+      "excluded_lines": 0,
+      "missing_branches": 8,
+      "missing_lines": 15,
+      "num_branches": 58,
+      "num_partial_branches": 8,
+      "num_statements": 251,
+      "percent_branches_covered": 86.20689655172414,
+      "percent_branches_covered_display": "86",
+      "percent_covered": 92.55663430420712,
+      "percent_covered_display": "93",
+      "percent_statements_covered": 94.02390438247012,
+      "percent_statements_covered_display": "94"
+    },
+    "src/fuzzy1337/browser_journey_worker.py": {
+      "covered_branches": 45,
+      "covered_lines": 157,
+      "excluded_lines": 0,
+      "missing_branches": 3,
+      "missing_lines": 2,
+      "num_branches": 48,
+      "num_partial_branches": 3,
+      "num_statements": 159,
+      "percent_branches_covered": 93.75,
+      "percent_branches_covered_display": "94",
+      "percent_covered": 97.58454106280193,
+      "percent_covered_display": "98",
+      "percent_statements_covered": 98.74213836477988,
+      "percent_statements_covered_display": "99"
+    }
+  },
+  "native_cases": 5,
+  "native_guest_terminal_marker": "M4EXIT 1",
+  "native_measured_test_seconds": 95.821,
+  "native_test_sha256": "528bbd64d1d5365b378865abbd4f8101d5e3457e0c08261e669ec684d943653a",
+  "native_wheel_sha256": "056bc6c9fafa3e7402753cf6c8a0d9087dd230946b64af9d63ecd0d5babf05b1",
+  "new_report_dispatch_statement_branch_coverage": {
+    "covered": 51,
+    "percent": 85.0,
+    "total": 60
+  },
+  "playwright": "1.65.2",
+  "python": "3.13.5",
+  "source": "107874046b3b62750aed3016c8c9939315e2d253",
+  "tree": "57f2050bbb09ff861b1b296ee5a5343a36de84bd",
+  "unit_module_statement_branch_coverage": {
+    "src/fuzzy1337/browser_journey.py": {
+      "covered_branches": 46,
+      "covered_lines": 206,
+      "excluded_lines": 0,
+      "missing_branches": 12,
+      "missing_lines": 45,
+      "num_branches": 58,
+      "num_partial_branches": 6,
+      "num_statements": 251,
+      "percent_branches_covered": 79.3103448275862,
+      "percent_branches_covered_display": "79",
+      "percent_covered": 81.55339805825243,
+      "percent_covered_display": "82",
+      "percent_statements_covered": 82.07171314741036,
+      "percent_statements_covered_display": "82"
+    },
+    "src/fuzzy1337/browser_journey_worker.py": {
+      "covered_branches": 40,
+      "covered_lines": 153,
+      "excluded_lines": 0,
+      "missing_branches": 8,
+      "missing_lines": 6,
+      "num_branches": 48,
+      "num_partial_branches": 6,
+      "num_statements": 159,
+      "percent_branches_covered": 83.33333333333333,
+      "percent_branches_covered_display": "83",
+      "percent_covered": 93.23671497584542,
+      "percent_covered_display": "93",
+      "percent_statements_covered": 96.22641509433963,
+      "percent_statements_covered_display": "96"
+    }
+  }
+}
