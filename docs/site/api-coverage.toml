@@ -508,6 +508,13 @@ mode = "authored"
 page = "api/fuzzy1337.kubernetes_inventory.md"
 
 [[surfaces]]
+# Experimental retained service delivery and workload authorization evidence.
+module = "fuzzy1337.kubernetes_policy_view"
+source = "src/fuzzy1337/kubernetes_policy_view.py"
+mode = "authored"
+page = "api/fuzzy1337.kubernetes_policy_view.md"
+
+[[surfaces]]
 # Internal implementation of the two closed Experimental v1 runtime import profiles.
 module = "fuzzy1337.runtime_commands"
 source = "src/fuzzy1337/runtime_commands.py"
