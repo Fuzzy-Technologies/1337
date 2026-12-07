@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 143 — v0.4.143 — 2026-12-07
+
+#### Digest
+
+- Compare two saved browser QA runs offline.
+
+#### Added
+
+- `report browser-journey-compare` verifies two pinned receipts and their
+  original evidence, then reports outcome and observation changes between
+  independent runs of the same original plan and request limit.
+  [#737](https://github.com/Fuzzy-Technologies/1337/issues/737)
+
 ### Patch 142 — v0.4.142 — 2026-12-07
 
 #### Digest
