@@ -800,8 +800,11 @@ def test_OwnedBrowserJourneysShareTheReleaseBrowserAndRetainTheirEvidence() -> N
 
     required = MASTER_JOBS["python-quality.yml"][job["name"]]
     historical = ORIGINAL_MASTER_JOBS["python-quality.yml"][job["name"]]
-    assert required == (*historical, "Verify installed owned browser journeys",
+    assert required == (*historical, "Verify offline selected-path interaction and script coverage",
+                        "Verify installed owned browser journeys",
                         "Require executed owned browser journeys")
+    assert all("run" in steps[name] for name in required), (
+        "Current acceptance must require each actual named browser execution step")
     assert historical == ("Verify real browser descendant cancellation and timeout",
                           "Verify real offline DOM and original source custody"), (
         "Acceptance receipts for the original release must retain their executed named steps")

@@ -188,6 +188,17 @@ bodies, cookies, headers and credentials. Original records can be reopened
 by their manifest IDs. The receipt includes independent scope and
 invocation evidence and the exact original/effective scenario digests.
 
+In the receipt, `session_closed` records teardown of the isolated browser
+and its fixture. The separate fixture log records whether the plan
+explicitly revoked its synthetic application session.
+
+A completed run returns 0. A missing confirmation or invalid command
+returns 2. A denied action, partial result or unverifiable observation
+returns 4. Cancellation returns 130 and retains verified fixture evidence
+once the owned process has exited. The retained metadata describes the
+selected QA actions through the Playwright-scoped forwarding boundary.
+No scanner is invoked and offline rendering still uses its separate profile.
+
 ## Verify the browser journey
 
 Focused local units use the locked `dev` extra and run without Chromium.
@@ -207,17 +218,6 @@ FUZZY1337_RUN_BROWSER_JOURNEY_ACCEPTANCE=1 .venv/bin/python -I -m pytest \
   tests/integration/test_browser_journey_acceptance.py --no-cov -n 2 --dist=load -q \
   --junitxml=functional-evidence/browser-journey.xml
 ```
-
-In the receipt, `session_closed` records teardown of the isolated browser
-and its fixture. The separate fixture log records whether the plan
-explicitly revoked its synthetic application session.
-
-A completed run returns 0. A missing confirmation or invalid command
-returns 2. A denied action, partial result or unverifiable observation
-returns 4. Cancellation returns 130 and retains verified fixture evidence
-once the owned process has exited. The retained metadata describes the
-selected QA actions through the Playwright-scoped forwarding boundary.
-No scanner is invoked and offline rendering still uses its separate profile.
 
 ## Review a saved JMeter plan
 

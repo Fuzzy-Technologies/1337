@@ -49,6 +49,7 @@ MASTER_JOBS = {
                                   ("3.13", "windows-2022"), ("3.13", "macos-15"))},
         "Offline browser page acceptance": (
             *ORIGINAL_BROWSER_PAGE_STEPS,
+            "Verify offline selected-path interaction and script coverage",
             "Verify installed owned browser journeys",
             "Require executed owned browser journeys"),
         "Container configuration and quality": ("Run container quality gate",),
