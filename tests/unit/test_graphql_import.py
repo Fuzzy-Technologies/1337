@@ -211,6 +211,28 @@ def test_InvalidSourceFailsWithoutEchoingOriginalValues(source):
     assert "private" not in str(caught.value), "Untrusted source was echoed into a diagnostic"
 
 
+@pytest.mark.parametrize("source", [
+    b'{"private_schema_marker":',
+    b'{"private_schema_marker":1,"private_schema_marker":2}',
+    b'private_schema_marker\xff',
+])
+def test_RejectedIntrospectionKeepsParserSourceOutOfPublicErrors(source):
+    """Malformed documents, duplicate names and non-UTF-8 bytes stay outside SDK diagnostics."""
+
+    with pytest.raises(ValueError) as caught:
+        Imported(source)
+
+    assert str(caught.value) == "GraphQL introspection encoding or structure is invalid", (
+        "The SDK refusal should use the fixed introspection diagnostic"
+    )
+    assert caught.value.__cause__ is None and caught.value.__context__ is None, (
+        "A decoder error exposes the original text, bytes or duplicate name"
+    )
+    assert "private_schema_marker" not in "".join(traceback.format_exception(caught.value)), (
+        "The public traceback must omit rejected source data"
+    )
+
+
 @pytest.mark.parametrize("path,value", [
     (("data", "__schema", "queryType"), None),
     (("data", "__schema", "queryType"), {"name": "Absent"}),
