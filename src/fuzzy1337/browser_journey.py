@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import secrets
 import socket
 import struct
@@ -54,6 +55,8 @@ PLAN_ORIGIN = f"http://{LOOPBACK}:1"
 SESSION_SOCKET = "session.sock"
 PEER_CREDENTIALS = struct.Struct("iII")
 MAX_REQUESTS = 16
+MAX_RECEIPT_BYTES = 16 * 1024
+MAX_REVIEW_ORIGINAL_BYTES = 64 * 1024
 USER = "fixture-operator"
 PROVIDER = "playwright.chromium"
 CAPABILITY = CapabilityDescriptor("journey.owned-browser-qa", PROVIDER, ImpactLevel.SAFE)
@@ -349,6 +352,152 @@ def EvidenceLink(record: EvidenceRecord) -> dict[str, object]:
     """Name one retained original by manifest and verified content address."""
 
     return {"record_id": record.evidence_id, "reference": record.ToDict()["reference"]}
+
+
+def _ReadReviewOriginal(
+    link: object, role: str, provenance: object, evidence: LocalEvidenceStore,
+) -> bytes:
+    """Verify one exact receipt link, its run custody, and its original content."""
+
+    if not isinstance(link, dict) or not isinstance(link.get("record_id"), str):
+        raise BrowserJourneyError("invalid-original-link")
+
+    record = evidence.ReadManifest(link["record_id"])
+
+    if Encode(link) != Encode(EvidenceLink(record)) or (
+        Encode(provenance) != Encode(record.provenance.ToDict())
+        or record.reference.role != role
+        or record.reference.media_type != "application/json"
+        or record.reference.size_bytes > MAX_REVIEW_ORIGINAL_BYTES
+    ):
+        raise BrowserJourneyError("invalid-original-link")
+
+    if role == "browser-qa-invocation" and (
+        record.reference.sha256 != record.provenance.invocation_sha256
+    ):
+        raise BrowserJourneyError("invalid-invocation-pin")
+
+    return evidence.Read(record.reference)
+
+
+def _ReviewSavedBrowserJourney(raw: bytes, evidence: LocalEvidenceStore) -> dict[str, object]:
+    """Reopen one already-pinned QA receipt and project only verified saved outcomes."""
+
+    if not 1 <= len(raw) <= MAX_RECEIPT_BYTES:
+        raise BrowserJourneyError("invalid-receipt")
+
+    document = json.loads(raw)
+    originalRoles = {
+        "fixture_observation": "browser-qa-fixture-log", "scope": "browser-qa-fixture-scope",
+        "invocation": "browser-qa-invocation", "browser_observation": "browser-qa-metadata",
+    }
+    receiptFields = {
+        "schema_version", "kind", "run_id", "outcome", "termination", "original_plan_sha256",
+        "effective_plan_sha256", "request_limit", "fixture_requests_served", "session_closed",
+        "provenance", *originalRoles,
+    }
+
+    if not isinstance(document, dict) or set(document) != receiptFields or (
+        Encode(document) + b"\n" != raw or type(document["schema_version"]) is not int
+        or document["schema_version"] != 1 or document["kind"] != "owned-browser-qa"
+        or document["session_closed"] is not True
+    ):
+        raise BrowserJourneyError("invalid-receipt")
+
+    runId = document["run_id"]
+    provenance = document["provenance"]
+    requestLimit = document["request_limit"]
+    served = document["fixture_requests_served"]
+
+    if not isinstance(runId, str) or not re.fullmatch(r"browser-qa-[0-9a-f]{32}", runId) or (
+        not isinstance(provenance, dict) or provenance.get("workspace_id") != runId
+        or provenance.get("scope_reference") != f"scope:{runId}"
+        or provenance.get("source_id") != CAPABILITY.identifier
+        or provenance.get("source_version") != "1"
+        or type(requestLimit) is not int or not 1 <= requestLimit <= MAX_REQUESTS
+        or type(served) is not int or not 0 <= served <= requestLimit
+    ) or not all(isinstance(document[key], str) and re.fullmatch(r"[0-9a-f]{64}", document[key])
+                 for key in ("original_plan_sha256", "effective_plan_sha256")):
+        raise BrowserJourneyError("invalid-receipt")
+
+    outcome = document["outcome"]
+    termination = ExecutionTermination(document["termination"])
+    terminalOutcomes = {
+        ExecutionTermination.PROCESS_EXIT: (
+            "completed", "unverified", "assertion", "policy", "deadline", "engine",
+        ),
+        ExecutionTermination.TIMEOUT: ("timed-out",),
+        ExecutionTermination.CANCELLATION: ("cancelled",),
+        ExecutionTermination.OUTPUT_LIMIT: ("output_limit",),
+    }
+    hasBrowser = document["browser_observation"] is not None
+
+    execution = provenance.get("execution")
+    executorStates = {
+        ExecutionTermination.PROCESS_EXIT: (ExecutionState.SUCCEEDED, ExecutionState.FAILED),
+        ExecutionTermination.CANCELLATION: (ExecutionState.CANCELLED,),
+        ExecutionTermination.TIMEOUT: (ExecutionState.TIMED_OUT,),
+        ExecutionTermination.OUTPUT_LIMIT: (ExecutionState.CANCELLED,),
+    }
+
+    if outcome not in terminalOutcomes.get(termination, ()) or (
+        not isinstance(execution, dict)
+        or execution.get("state") not in executorStates.get(termination, ())
+    ) or (
+        outcome == "completed" and (
+            execution.get("state") != ExecutionState.SUCCEEDED or execution.get("exit_code") != 0
+        )
+    ):
+        raise BrowserJourneyError("invalid-outcome")
+
+    originals = {
+        key: _ReadReviewOriginal(document[key], role, provenance, evidence)
+        for key, role in originalRoles.items() if key != "browser_observation" or hasBrowser
+    }
+    scope = ScopeSnapshot.FromDict(json.loads(originals["scope"]))
+
+    if scope.workspace_id != runId or scope.Reference() != provenance["scope_reference"]:
+        raise BrowserJourneyError("invalid-scope")
+
+    invocation = json.loads(originals["invocation"])
+    parameters = {
+        "original_plan_sha256": document["original_plan_sha256"],
+        "effective_plan_sha256": document["effective_plan_sha256"],
+        "scope_revision": scope.revision, "max_requests": requestLimit,
+    }
+
+    if Encode(invocation["request"]["parameters"]) != Encode(parameters):
+        raise BrowserJourneyError("invalid-invocation-pin")
+
+    fixture = json.loads(originals["fixture_observation"])
+    rows = fixture["requests"]
+
+    if not isinstance(rows, list) or len(rows) != served or any(
+        not isinstance(row, dict) or type(row.get("status")) is not int
+        or not 100 <= row["status"] <= 599 for row in rows
+    ):
+        raise BrowserJourneyError("invalid-fixture-observation")
+
+    statuses = [row["status"] for row in rows]
+    metadata = json.loads(originals["browser_observation"]) if hasBrowser else None
+
+    if termination is ExecutionTermination.PROCESS_EXIT and outcome != "unverified" and (
+        not isinstance(metadata, dict) or metadata.get("outcome") != outcome
+        or fixture["refusals"] != 0 or (outcome == "completed" and metadata["policy_refusals"] != 0)
+    ):
+        raise BrowserJourneyError("invalid-outcome")
+
+    if hasBrowser and (
+        not isinstance(metadata, dict)
+        or [row["status"] for row in metadata["requests"]] != statuses
+    ):
+        raise BrowserJourneyError("invalid-browser-observation")
+
+    return {
+        "run_outcome": outcome, "termination": termination.value,
+        "fixture_response_statuses": statuses, "verified_originals": len(originals),
+        "browser_observation_verified": hasBrowser,
+    }
 
 
 def Rebind(scenario: JourneyScenario, origin: str, runId: str) -> JourneyScenario:

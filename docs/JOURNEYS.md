@@ -199,6 +199,29 @@ once the owned process has exited. The retained metadata describes the
 selected QA actions through the Playwright-scoped forwarding boundary.
 No scanner is invoked and offline rendering still uses its separate profile.
 
+### Review a saved browser QA receipt offline
+
+Keep the `receipt_sha256` from the run's command output. To review the
+saved receipt, point the review command at that exact file and its original
+evidence directory. The directory can be moved as a unit.
+
+```bash
+1337 --json report browser-journey-review browser-run.json \
+  --sha256 "${RECEIPT_SHA256}" --evidence-dir owned-results
+```
+
+The review verifies the receipt pin, each linked manifest and original, and
+their shared run provenance. It displays the recorded outcome, termination,
+fixture HTTP status codes and number of verified originals. The command
+reads saved files only and works without Playwright or Chromium.
+
+Exit code 0 means the saved artifacts were verified. Check `run_outcome`
+separately for the QA result. A cancelled or failed QA run can have intact
+artifacts. Exit code 2 indicates incorrect command options and exit code 4
+indicates an unreadable receipt or missing, mismatched or modified evidence.
+Use the SHA-256 captured at publication, since a digest computed from a changed
+receipt cannot establish that it came from the selected run.
+
 ## Verify the browser journey
 
 Focused local units use the locked `dev` extra. They replay fixed browser

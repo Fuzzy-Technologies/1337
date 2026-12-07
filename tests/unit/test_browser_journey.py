@@ -601,6 +601,127 @@ def test_ReportJourneyRequiresExplicitInputPinConsentAndFreshOutput(tmp_path, mo
     )
 
 
+@pytest.mark.parametrize("completed", [True, False])
+def test_OfflineReviewBindsSavedReceiptToItsOwnEvidence(tmp_path, capsys, completed):
+    """Use the CLI and physical evidence owner without starting a browser or server."""
+
+    import hashlib
+
+    from fuzzy1337.adapters import (
+        AdapterExecution,
+        AdapterInvocation,
+        AdapterRequest,
+        ExecutionState,
+        ImpactLevel,
+    )
+    from fuzzy1337.adapters.contracts import SerializeContract
+    from fuzzy1337.browser_journey import CAPABILITY, PLAYWRIGHT_VERSION, PROVIDER, EvidenceLink
+    from fuzzy1337.cli import Main
+    from fuzzy1337.evidence import EvidenceProvenance, LocalEvidenceStore
+    from fuzzy1337.scope import ScopeSnapshot
+
+    root = tmp_path / "evidence"
+    root.mkdir()
+    store = LocalEvidenceStore(root)
+    runId = "browser-qa-" + "1" * 32
+    scope = ScopeSnapshot(runId, runId)
+    parameters = {"original_plan_sha256": "2" * 64, "effective_plan_sha256": "3" * 64,
+                  "scope_revision": scope.revision, "max_requests": 4}
+    invocationBytes = SerializeContract(AdapterInvocation(
+        PROVIDER, AdapterRequest(CAPABILITY.identifier, "target:fixture", ImpactLevel.SAFE,
+                                 parameters), ("test-only-executable",), 3,
+    )).encode()
+    timestamp = "2026-12-07T10:00:00+00:00"
+    execution = (AdapterExecution(ExecutionState.SUCCEEDED, 0, 0.1) if completed
+                 else AdapterExecution(ExecutionState.CANCELLED, None, 0.1))
+    provenance = EvidenceProvenance(
+        runId, scope.Reference(), CAPABILITY.identifier, "1", PLAYWRIGHT_VERSION,
+        timestamp, timestamp, hashlib.sha256(invocationBytes).hexdigest(), execution,
+    )
+    fixtureStatus = 200 if completed else 401
+    fixtureRow = {"status": fixtureStatus, "path": "/saved-private-label"}
+    fixture = store.Put(Encode({"requests": [fixtureRow], "refusals": 0}),
+                        "browser-qa-fixture-log", "application/json", provenance)
+    scopeRecord = store.Put(Encode(scope.ToDict()), "browser-qa-fixture-scope",
+                            "application/json", provenance)
+    invocation = store.Put(invocationBytes, "browser-qa-invocation", "application/json", provenance)
+    browserLink = None
+
+    if completed:
+        browser = store.Put(Encode({"outcome": "completed", "completed_steps": 1,
+                                    "policy_refusals": 0, "requests": [fixtureRow]}),
+                            "browser-qa-metadata", "application/json", provenance)
+        browserLink = EvidenceLink(browser)
+
+    outcome = "completed" if completed else "cancelled"
+    termination = "process_exit" if completed else "cancellation"
+    receipt = {
+        "schema_version": 1, "kind": "owned-browser-qa", "run_id": runId,
+        "outcome": outcome, "termination": termination,
+        "original_plan_sha256": parameters["original_plan_sha256"],
+        "effective_plan_sha256": parameters["effective_plan_sha256"],
+        "request_limit": 4, "fixture_requests_served": 1, "session_closed": True,
+        "browser_observation": browserLink, "fixture_observation": EvidenceLink(fixture),
+        "scope": EvidenceLink(scopeRecord), "invocation": EvidenceLink(invocation),
+        "provenance": provenance.ToDict(),
+    }
+    moved = root.rename(tmp_path / "portable")
+    receiptPath = tmp_path / "receipt.json"
+
+    def Invoke(document, expected: int, *, pin: str | None = None, asJson: bool = True) -> str:
+        """Drive the normal command and return only its safe projected result."""
+
+        raw = Encode(document) + b"\n"
+        receiptPath.write_bytes(raw)
+        digest = hashlib.sha256(raw).hexdigest() if pin is None else pin
+        command = ["report", "browser-journey-review", str(receiptPath),
+                   "--sha256", digest, "--evidence-dir", str(moved)]
+        status = Main(["--json", *command] if asJson else command)
+        assert status == expected, "Receipt integrity and QA outcomes must be distinct"
+        result = capsys.readouterr().out
+        assert "/saved-private-label" not in result, "The CLI leaked a retained input value"
+        assert receiptPath.read_bytes() == raw, "Read-only review modified its selected receipt"
+
+        return result
+
+    result = json.loads(Invoke(receipt, 0))
+    assert result["status"] == "verified" and result["run_outcome"] == outcome, (
+        "An intact cancelled run must remain cancelled at the QA level"
+    )
+    assert result["fixture_response_statuses"] == [fixtureStatus] and (
+        result["verified_originals"] == (4 if completed else 3)
+        and result["browser_observation_verified"] is completed
+    ), "Response status and original counts must come from the saved evidence"
+    assert f"Termination: {termination}." in Invoke(receipt, 0, asJson=False), (
+        "The text presentation must attribute the verified run's termination"
+    )
+    assert json.loads(Invoke(receipt, 4, pin="0" * 64))["failure"] == "receipt-integrity", (
+        "Saved evidence must not substitute for the independently supplied receipt pin"
+    )
+    assert json.loads(Invoke({**receipt, "scope": EvidenceLink(fixture)}, 4))["failure"] == (
+        "evidence-integrity"
+    ), "A valid manifest ID bound to the wrong role must be refused"
+    assert json.loads(Invoke({**receipt, "effective_plan_sha256": "4" * 64}, 4))["failure"] == (
+        "evidence-integrity"
+    ), "The retained invocation must agree with the receipt's effective plan"
+
+    if completed:
+        assert json.loads(Invoke({**receipt, "outcome": "assertion"}, 4))["failure"] == (
+            "evidence-integrity"
+        ), "A re-pinned outcome must agree with the browser observation"
+
+    else:
+        assert json.loads(Invoke({**receipt, "outcome": "timed-out", "termination": "timeout"},
+                                 4))["failure"] == "evidence-integrity", (
+            "A re-pinned termination must agree with the executor state"
+        )
+
+    (moved / fixture.reference.locator).write_bytes(b"corrupt")
+    assert json.loads(Invoke(receipt, 4))["failure"] == "evidence-integrity", (
+        "A modified original must not be reported as intact"
+    )
+
+
 @pytest.mark.parametrize(("frame", "uidDelta", "expected"), [
     (b"owner-private-name\n", 0, "owner-private-name"),
     (b"owner-private-name", 0, None),

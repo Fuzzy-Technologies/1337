@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 141 — v0.4.141 — 2026-12-07
+
+#### Digest
+
+- Review saved browser QA receipts offline.
+
+#### Added
+
+- `report browser-journey-review` verifies a pinned receipt and the matching
+  saved evidence. It prints the recorded QA outcome, termination, HTTP statuses
+  and verified original count. [#725](https://github.com/Fuzzy-Technologies/1337/issues/725)
+
 ### Patch 140 — v0.4.140 — 2026-12-07
 
 #### Digest
