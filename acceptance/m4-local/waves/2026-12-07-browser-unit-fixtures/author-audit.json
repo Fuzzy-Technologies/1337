@@ -1,0 +1,28 @@
+{
+  "scope": [
+    "tests/unit/test_browser_page.py",
+    "tests/unit/test_browser_journey.py"
+  ],
+  "revision": "d37c0cf637a8d949d1198c4beef7af42e9b44a4b",
+  "python": "3.13.5",
+  "recorded_utc": "2026-12-07T15:41:17.287065+00:00",
+  "elapsed_seconds": 0.717,
+  "playwright_installed": false,
+  "result": 0,
+  "denied_event_types": [
+    "import:playwright",
+    "os.exec",
+    "os.fork",
+    "os.forkpty",
+    "os.posix_spawn",
+    "os.system",
+    "socket.bind",
+    "socket.connect",
+    "socket.getaddrinfo",
+    "socket.gethostbyaddr",
+    "socket.gethostbyname",
+    "socket.getnameinfo",
+    "subprocess.Popen"
+  ],
+  "attempts": []
+}
