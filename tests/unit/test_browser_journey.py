@@ -21,8 +21,8 @@ FIXED_UTC = datetime(2026, 12, 7, tzinfo=UTC)
 FIXED_MONOTONIC = 100.0
 
 
-@pytest.fixture
-def worker_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.fixture(name="workerClock")
+def WorkerClock(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep the worker's scope and deadline clocks independent of test execution speed."""
 
     from fuzzy1337 import browser_journey_worker as worker
@@ -254,7 +254,7 @@ def test_OwnerSettlesFixtureAndRetainsOnlyVerifiedWorkerMetadata(tmp_path, monke
     assert not list(tmp_path.glob("browser-qa-*")), "Private invocation directory outlived its run"
 
 
-def test_ActiveBrowserRouteUsesExactScopeBudgetAndNeverFollowsRedirect(worker_clock):
+def test_ActiveBrowserRouteUsesExactScopeBudgetAndNeverFollowsRedirect(workerClock):
     """Verify all per-request browser guards without contacting a target in the unit test."""
 
     import asyncio
@@ -364,7 +364,7 @@ def WorkerReplay():
     return Replay(origin, snapshot, scenario, "fixture", FIXED_MONOTONIC + 4)
 
 
-def test_WorkerReplaysBrowserEventsAndClosesUnexpectedResources(monkeypatch, worker_clock):
+def test_WorkerReplaysBrowserEventsAndClosesUnexpectedResources(monkeypatch, workerClock):
     """Exercise all fixed action dispatch and refusal callbacks without a network transport."""
 
     import asyncio
@@ -454,7 +454,7 @@ def test_WorkerReplaysBrowserEventsAndClosesUnexpectedResources(monkeypatch, wor
     ("denied-action", "policy"),
 ])
 def test_WorkerExecutionClosesIsolatedContextAndClassifiesTerminalState(
-    monkeypatch, worker_clock, mode, expected,
+    monkeypatch, workerClock, mode, expected,
 ):
     """Check optional-engine refusal and settled cleanup with a browser control double."""
 
