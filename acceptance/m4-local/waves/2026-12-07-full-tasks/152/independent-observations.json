@@ -1,0 +1,28 @@
+{
+  "permitted": {
+    "cluster": "b0958dc2-130e-40c8-8a6a-890a93669beb",
+    "pod": "f2010c07-812b-490d-b772-8e938d8f6e5a",
+    "service_account": "143a5b39-b3bd-4204-bb65-0c1f4cf8d540",
+    "resource": {
+      "name": "public-status",
+      "resource_version": "330",
+      "uid": "74e4a48d-a5e0-4d0a-9ace-5cd0186c5cd6"
+    },
+    "ingress_status": 200,
+    "authorization_status": 200,
+    "audit_id": "c806277b-2f9f-486c-b963-f76d5da36aff"
+  },
+  "revoked": {
+    "cluster": "b0958dc2-130e-40c8-8a6a-890a93669beb",
+    "pod": "f2010c07-812b-490d-b772-8e938d8f6e5a",
+    "service_account": "143a5b39-b3bd-4204-bb65-0c1f4cf8d540",
+    "resource": {
+      "name": "public-status",
+      "resource_version": "330",
+      "uid": "74e4a48d-a5e0-4d0a-9ace-5cd0186c5cd6"
+    },
+    "ingress_status": 200,
+    "authorization_status": 403,
+    "audit_id": "d89798c7-c2e7-4c78-8f6a-d7aca7cf120f"
+  }
+}
