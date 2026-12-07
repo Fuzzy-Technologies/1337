@@ -1,0 +1,95 @@
+{
+  "baseline": {
+    "missing": 3009,
+    "review": 457
+  },
+  "candidate": {
+    "review": 652,
+    "missing": 2814
+  },
+  "groups": {
+    "API overview": {
+      "page review baseline": 1,
+      "page review candidate": 1
+    },
+    "Artifacts, evidence and configuration": {
+      "page missing baseline": 13,
+      "page missing candidate": 10,
+      "page review baseline": 1,
+      "page review candidate": 4,
+      "symbol missing baseline": 283,
+      "symbol missing candidate": 224,
+      "symbol review baseline": 28,
+      "symbol review candidate": 87
+    },
+    "Container and Kubernetes runtime": {
+      "page missing baseline": 2,
+      "page review baseline": 5,
+      "page review candidate": 7,
+      "symbol missing baseline": 114,
+      "symbol missing candidate": 22,
+      "symbol review baseline": 32,
+      "symbol review candidate": 124
+    },
+    "Core, CLI and other modules": {
+      "page missing baseline": 63,
+      "page missing candidate": 62,
+      "page review baseline": 4,
+      "page review candidate": 5,
+      "symbol missing baseline": 989,
+      "symbol missing candidate": 988,
+      "symbol review baseline": 104,
+      "symbol review candidate": 105
+    },
+    "Findings, reports and retained observations": {
+      "page missing baseline": 4,
+      "page missing candidate": 2,
+      "page review baseline": 9,
+      "page review candidate": 11,
+      "symbol missing baseline": 34,
+      "symbol missing candidate": 27,
+      "symbol review baseline": 127,
+      "symbol review candidate": 134
+    },
+    "Graphs, business outcomes and robotics": {
+      "page missing baseline": 8,
+      "page missing candidate": 8,
+      "page review baseline": 1,
+      "page review candidate": 1,
+      "symbol missing baseline": 127,
+      "symbol missing candidate": 127,
+      "symbol review baseline": 4,
+      "symbol review candidate": 4
+    },
+    "Images, packages, SBOM, licences and firmware": {
+      "page missing baseline": 20,
+      "page missing candidate": 18,
+      "page review baseline": 9,
+      "page review candidate": 11,
+      "symbol missing baseline": 341,
+      "symbol missing candidate": 315,
+      "symbol review baseline": 63,
+      "symbol review candidate": 89
+    },
+    "Intelligence, severity and standards": {
+      "page missing baseline": 29,
+      "page missing candidate": 29,
+      "symbol missing baseline": 434,
+      "symbol missing candidate": 434
+    },
+    "Product, guide, README and version index": {
+      "page review baseline": 16,
+      "page review candidate": 16
+    },
+    "Web/API protocols and execution interfaces": {
+      "page missing baseline": 37,
+      "page missing candidate": 37,
+      "page review baseline": 6,
+      "page review candidate": 6,
+      "symbol missing baseline": 511,
+      "symbol missing candidate": 511,
+      "symbol review baseline": 47,
+      "symbol review candidate": 47
+    }
+  }
+}

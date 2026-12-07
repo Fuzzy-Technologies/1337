@@ -1,0 +1,195 @@
+[
+  {
+    "url": "https://fuzzy-technologies.com/1337/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/1337/",
+    "title": "1337 Security Workbench",
+    "lang": "en"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/ru/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/1337/ru/",
+    "title": "1337 Security Workbench",
+    "lang": "ru"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/versions/en/",
+    "status": 404,
+    "final_url": "https://fuzzy-technologies.com/1337/versions/en/"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/versions/ru/",
+    "status": 404,
+    "final_url": "https://fuzzy-technologies.com/1337/versions/ru/"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/guide/0.4.0/en/",
+    "status": 404,
+    "final_url": "https://fuzzy-technologies.com/1337/guide/0.4.0/en/"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/guide/0.4.0/ru/",
+    "status": 404,
+    "final_url": "https://fuzzy-technologies.com/1337/guide/0.4.0/ru/"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/guide/en/quickstart/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/1337/guide/en/quickstart/",
+    "title": "Quickstart",
+    "lang": "en"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/guide/ru/quickstart/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/1337/guide/ru/quickstart/",
+    "title": "Быстрый старт",
+    "lang": "ru"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/guide/en/saved-web/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/1337/guide/en/saved-web/",
+    "title": "Review seven saved portal responses",
+    "lang": "en"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/guide/ru/saved-web/",
+    "status": 404,
+    "final_url": "https://fuzzy-technologies.com/1337/guide/ru/saved-web/"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/api/latest/en/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/1337/api/latest/en/",
+    "title": "1337 Security Workbench API Reference",
+    "lang": "en"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/api/latest/ru/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/1337/api/latest/ru/",
+    "title": "1337 Security Workbench API Reference",
+    "lang": "ru"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/api/0.3.0/en/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/1337/api/0.3.0/en/",
+    "title": "1337 Security Workbench API Reference",
+    "lang": "en"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/api/0.3.0/ru/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/1337/api/0.3.0/ru/",
+    "title": "1337 Security Workbench API Reference",
+    "lang": "ru"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/api/0.4.0/en/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/1337/api/0.4.0/en/",
+    "title": "1337 Security Workbench API Reference",
+    "lang": "en"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/1337/api/0.4.0/ru/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/1337/api/0.4.0/ru/",
+    "title": "1337 Security Workbench API Reference",
+    "lang": "ru"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/manuals/1337/0.3.0/en/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/manuals/1337/0.3.0/en/",
+    "title": "1337 Community 0.3.0 operator handbook · Fuzzy Technologies",
+    "lang": "en"
+  },
+  {
+    "url": "https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/",
+    "status": 200,
+    "final_url": "https://fuzzy-technologies.com/manuals/1337/0.3.0/ru/",
+    "title": "Руководство по эксплуатации 1337 Community 0.3.0 · Fuzzy Technologies",
+    "lang": "ru"
+  },
+  {
+    "url": "https://api.github.com/repos/Fuzzy-Technologies/1337/actions/workflows/documentation.yml/runs?branch=master&event=push&status=success&per_page=4",
+    "status": 200,
+    "final_url": "https://api.github.com/repos/Fuzzy-Technologies/1337/actions/workflows/documentation.yml/runs?branch=master&event=push&status=success&per_page=4",
+    "runs": [
+      {
+        "id": 46756667830,
+        "head_sha": "05661f1f7e2ed32bb5afe8095d314341088d9b2c",
+        "created_at": "2026-12-01T22:09:13Z",
+        "conclusion": "success",
+        "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/46756667830"
+      },
+      {
+        "id": 46696128500,
+        "head_sha": "034baaefddda77558e09beb320ad57c30db8d2ce",
+        "created_at": "2026-12-01T16:50:57Z",
+        "conclusion": "success",
+        "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/46696128500"
+      },
+      {
+        "id": 45733698049,
+        "head_sha": "85a04cfce19819dd2a2fee4066c84cf4a0e73c66",
+        "created_at": "2026-11-26T01:08:35Z",
+        "conclusion": "success",
+        "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/45733698049"
+      },
+      {
+        "id": 45726388389,
+        "head_sha": "3c74ce99f77c6c1a336a503affb2059f4f2185fa",
+        "created_at": "2026-11-26T00:07:02Z",
+        "conclusion": "success",
+        "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/45726388389"
+      }
+    ]
+  },
+  {
+    "url": "https://api.github.com/repos/Fuzzy-Technologies/1337/deployments?environment=github-pages&per_page=5",
+    "status": 200,
+    "final_url": "https://api.github.com/repos/Fuzzy-Technologies/1337/deployments?environment=github-pages&per_page=5",
+    "deployments": [
+      {
+        "id": 8210078072,
+        "sha": "05661f1f7e2ed32bb5afe8095d314341088d9b2c",
+        "created_at": "2026-12-01T22:12:21Z",
+        "environment": "github-pages",
+        "ref": "master"
+      },
+      {
+        "id": 8202418779,
+        "sha": "034baaefddda77558e09beb320ad57c30db8d2ce",
+        "created_at": "2026-12-01T16:54:54Z",
+        "environment": "github-pages",
+        "ref": "master"
+      },
+      {
+        "id": 8073728284,
+        "sha": "85a04cfce19819dd2a2fee4066c84cf4a0e73c66",
+        "created_at": "2026-11-26T01:13:21Z",
+        "environment": "github-pages",
+        "ref": "master"
+      },
+      {
+        "id": 8072799461,
+        "sha": "3c74ce99f77c6c1a336a503affb2059f4f2185fa",
+        "created_at": "2026-11-26T00:11:28Z",
+        "environment": "github-pages",
+        "ref": "master"
+      },
+      {
+        "id": 7423289535,
+        "sha": "04a2ea7f83fa57cda887e916df02daea8eb7313a",
+        "created_at": "2026-10-29T20:22:49Z",
+        "environment": "github-pages",
+        "ref": "master"
+      }
+    ]
+  }
+]

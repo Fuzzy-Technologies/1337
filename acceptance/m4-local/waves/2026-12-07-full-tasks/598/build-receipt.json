@@ -1,0 +1,63 @@
+{
+  "api": {
+    "en": {
+      "approvedDescriptions": 0,
+      "files": 260,
+      "htmlPages": 213
+    },
+    "ru": {
+      "approvedDescriptions": 0,
+      "files": 260,
+      "htmlPages": 213
+    }
+  },
+  "archives": [
+    {
+      "base_path": "/1337",
+      "filename": "1337-0.3.0-api-docs.tar.gz",
+      "locales": [
+        "en",
+        "ru",
+        "zh-cn"
+      ],
+      "provenance_sha256": "1fc165f7f6997d79f28ad84476df2dea19c6abf7412b2c114cf313cf0f1e3e11",
+      "revision": "04a2ea7f83fa57cda887e916df02daea8eb7313a",
+      "schema_version": 1,
+      "sha256": "cb6be49340862ff2fef1319124f17962299b162fc0e83b6b2f5d480b3016ebca",
+      "size_bytes": 24093777,
+      "source_date_epoch": 1793304738,
+      "tree": "c68d7271cde0a2f7c5a8579af8b9c2d9dda21a5d",
+      "version": "0.3.0"
+    },
+    {
+      "base_path": "/1337",
+      "filename": "1337-0.4.0-api-docs.tar.gz",
+      "locales": [
+        "en",
+        "ru",
+        "zh-cn"
+      ],
+      "provenance_sha256": "0405da5700741f502f5cb8e9a715fe9ad8f337f2f93dec7cc679a534adda281a",
+      "revision": "034baaefddda77558e09beb320ad57c30db8d2ce",
+      "schema_version": 1,
+      "sha256": "59bea4f4bae01ee616d96b8f1885f92a6e462a55ec228081e2651fb431e3988c",
+      "size_bytes": 16959886,
+      "source_date_epoch": 1796143851,
+      "tree": "45ebdbb987c8843850d23c4615f692a9a3662f70",
+      "version": "0.4.0"
+    }
+  ],
+  "assembledSite": {
+    "archiveBytesChecked": {
+      "0.3.0": 543,
+      "0.4.0": 360
+    },
+    "files": 1716,
+    "links": {
+      "external_references": 5351,
+      "html_pages": 1338,
+      "internal_references": 250359
+    },
+    "sha256": "7efd91b22351284e3e8383ebdd3d6cad0725cab105dbfd2895ddc3a974ff74ca"
+  }
+}
