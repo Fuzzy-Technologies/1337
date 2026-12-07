@@ -777,12 +777,12 @@ def RunBrowserJourneyReport(
     return status
 
 
-def RunBrowserJourneyReview(
+def _RunBrowserJourneyReview(
     arguments: Sequence[str], output: TextIO, *, jsonOutput: bool,
 ) -> int:
     """Verify a saved owned QA receipt without operating its browser or fixture."""
 
-    from fuzzy1337.browser_journey import MAX_RECEIPT_BYTES, ReviewSavedBrowserJourney
+    from fuzzy1337.browser_journey import MAX_RECEIPT_BYTES, _ReviewSavedBrowserJourney
 
     parser = ReportArgumentParser(prog="1337 report browser-journey-review", add_help=False)
     parser.add_argument("receipt", type=Path)
@@ -818,7 +818,7 @@ def RunBrowserJourneyReview(
                 raise ReportFailure("receipt-integrity")
 
             phase = "evidence-integrity"
-            result.update(ReviewSavedBrowserJourney(buffer.getvalue(), LocalEvidenceStore(root)))
+            result.update(_ReviewSavedBrowserJourney(buffer.getvalue(), LocalEvidenceStore(root)))
 
         result["status"] = "verified"
         status = 0
@@ -877,7 +877,7 @@ def RunReportCommands(
         return RunBrowserJourneyReport(arguments[1:], output, jsonOutput=json_output)
 
     if arguments and arguments[0] == "browser-journey-review":
-        return RunBrowserJourneyReview(arguments[1:], output, jsonOutput=json_output)
+        return _RunBrowserJourneyReview(arguments[1:], output, jsonOutput=json_output)
 
     parser = ReportParser()
 

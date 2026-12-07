@@ -380,7 +380,7 @@ def _ReadReviewOriginal(
     return evidence.Read(record.reference)
 
 
-def ReviewSavedBrowserJourney(raw: bytes, evidence: LocalEvidenceStore) -> dict[str, object]:
+def _ReviewSavedBrowserJourney(raw: bytes, evidence: LocalEvidenceStore) -> dict[str, object]:
     """Reopen one already-pinned QA receipt and project only verified saved outcomes."""
 
     if not 1 <= len(raw) <= MAX_RECEIPT_BYTES:
