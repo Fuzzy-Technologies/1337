@@ -42,4 +42,4 @@ API Pod UID. Both diagnostics are excluded. The third fresh cluster admitted
 all selected observations, deleted the fixture namespace and reached
 `M4EXIT 0`.
 
-See fixture sources and review commands in [REPRODUCE.md](REPRODUCE.md).
+The [verification archive](kubernetes-policy-152-local.zip) contains the fixture sources and `REPRODUCE.md` with review commands.
