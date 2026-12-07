@@ -698,7 +698,16 @@ def RunJMeterFixtureReport(arguments: Sequence[str], output: TextIO, *, jsonOutp
 def RunBrowserJourneyReport(
     arguments: Sequence[str], output: TextIO, *, jsonOutput: bool,
 ) -> int:
-    """Verify one selected journey plan and publish its owned QA invocation receipt."""
+    """Verify one selected journey plan and publish its owned QA invocation receipt.
+
+    Args:
+        arguments: Command-line arguments for the selected report.
+        output: Stream for command output.
+        jsonOutput: Whether to format command output as JSON.
+
+    Returns:
+        Command exit status.
+    """
 
     from fuzzy1337.browser_journey import BrowserJourneyError, RunOwnedBrowserJourney
     from fuzzy1337.journeys import MAX_JOURNEY_BYTES

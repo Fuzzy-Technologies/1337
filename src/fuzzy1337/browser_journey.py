@@ -148,7 +148,15 @@ class BrowserJourneyError(ValueError):
 
 
 def SelectAction(step: JourneyStep, origin: str) -> FixtureAction:
-    """Recognize only a closed fixture action on its exact declared page."""
+    """Recognize only a closed fixture action on its exact declared page.
+
+    Args:
+        step: Declared QA step.
+        origin: Exact origin of the declared fixture.
+
+    Returns:
+        The matching fixture action.
+    """
 
     key = step.operation, step.target.value.removeprefix(origin), step.selector
     action = ACTIONS.get(key)
@@ -162,7 +170,14 @@ def SelectAction(step: JourneyStep, origin: str) -> FixtureAction:
 
 
 def ReviewPlan(raw: bytes) -> JourneyScenario:
-    """Review the declaration before allocation, binding, browser launch or any target contact."""
+    """Review the declaration before allocation, binding, browser launch or any target contact.
+
+    Args:
+        raw: Bytes of the supplied journey plan.
+
+    Returns:
+        The reviewed journey declaration.
+    """
 
     if type(raw) is not bytes or not 1 <= len(raw) <= MAX_JOURNEY_BYTES:
         raise BrowserJourneyError("plan-schema")
@@ -214,7 +229,19 @@ class FixtureState:
 def Process(
     state: FixtureState, route: str, method: str, content: str, raw: bytes, cookie: str,
 ) -> tuple[int, str, bytes, str]:
-    """Apply the fixture's closed request contract without trusting browser observations."""
+    """Apply the fixture's closed request contract without trusting browser observations.
+
+    Args:
+        state: Current fixture state.
+        route: Request path observed by the fixture.
+        method: Observed HTTP method.
+        content: Declared request media type.
+        raw: Observed request body bytes.
+        cookie: Observed cookie header.
+
+    Returns:
+        Response status, media type, body bytes, and any replacement cookie header.
+    """
 
     authenticated = state.active and secrets.compare_digest(
         cookie.encode("latin-1"), ("qa_session=" + state.session).encode("ascii"),
@@ -271,7 +298,14 @@ def Process(
 
 @contextmanager
 def OpenFixture(state: FixtureState) -> Iterator[HTTPServer]:
-    """Own a literal loopback listener and close it after the browser owner settles."""
+    """Own a literal loopback listener and close it after the browser owner settles.
+
+    Args:
+        state: State owned by the fixture.
+
+    Yields:
+        The listener for the lifetime of the context.
+    """
 
     class Handler(BaseHTTPRequestHandler):
         """Limit requests to the fixture and retain no access logs, bodies or credentials."""
@@ -343,13 +377,27 @@ def OpenFixture(state: FixtureState) -> Iterator[HTTPServer]:
 
 
 def Encode(document: object) -> bytes:
-    """Render a finite record in canonical UTF-8 bytes."""
+    """Render a finite record in canonical UTF-8 bytes.
+
+    Args:
+        document: Record to serialize.
+
+    Returns:
+        Canonical UTF-8 JSON bytes.
+    """
 
     return json.dumps(document, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
 def EvidenceLink(record: EvidenceRecord) -> dict[str, object]:
-    """Name one retained original by manifest and verified content address."""
+    """Name one retained original by manifest and verified content address.
+
+    Args:
+        record: Retained evidence record.
+
+    Returns:
+        The record identifier and its serialized content reference.
+    """
 
     return {"record_id": record.evidence_id, "reference": record.ToDict()["reference"]}
 
@@ -516,7 +564,16 @@ def _ReviewSavedBrowserJourney(
 
 
 def Rebind(scenario: JourneyScenario, origin: str, runId: str) -> JourneyScenario:
-    """Replace only the fixed placeholder with this invocation's owned loopback port."""
+    """Replace only the fixed placeholder with this invocation's owned loopback port.
+
+    Args:
+        scenario: Previously reviewed declaration.
+        origin: Origin owned by the current QA run.
+        runId: Identifier for the current QA run.
+
+    Returns:
+        The declaration bound to this run.
+    """
 
     def RebindTarget(target: Target) -> Target:
         """Create an exact URL target for the selected fixture listener."""
@@ -531,7 +588,17 @@ def Rebind(scenario: JourneyScenario, origin: str, runId: str) -> JourneyScenari
 def CrossCheck(
     raw: bytes, independent: list[dict[str, object]], scenario: JourneyScenario, origin: str,
 ) -> dict[str, object] | None:
-    """Admit finite browser records that agree with the selected steps and the fixture log."""
+    """Admit finite browser records that agree with the selected steps and the fixture log.
+
+    Args:
+        raw: Browser metadata record bytes.
+        independent: Independent observations from the fixture.
+        scenario: Reviewed declaration for this run.
+        origin: Exact origin for this run.
+
+    Returns:
+        The admitted metadata or None when validation fails.
+    """
 
     try:
         document = json.loads(raw)
@@ -584,7 +651,16 @@ def CrossCheck(
 async def SessionPassphraseChannel(
     root: Path, passphrase: str, *, timeout: int,
 ) -> AsyncIterator[None]:
-    """Offer one transient fixture passphrase with owner-only, same-UID local IPC."""
+    """Offer one transient fixture passphrase with owner-only, same-UID local IPC.
+
+    Args:
+        root: Private working directory for the invocation.
+        passphrase: Transient value owned by the fixture.
+        timeout: Maximum wait for the local receiver in seconds.
+
+    Yields:
+        Control while the private channel is in scope.
+    """
 
     endpoint = root / SESSION_SOCKET
     loop = asyncio.get_running_loop()
@@ -644,7 +720,17 @@ async def RunOwnedBrowserJourney(
     raw: bytes, evidence: LocalEvidenceStore, *, confirmed: bool,
     cancellation: asyncio.Event | None = None,
 ) -> dict[str, object]:
-    """Replay the reviewed declaration, retain both observations, and verify exact completion."""
+    """Replay the reviewed declaration, retain both observations, and verify exact completion.
+
+    Args:
+        raw: Supplied QA plan bytes.
+        evidence: Store for retained QA observations.
+        confirmed: Whether the caller confirmed the owned fixture.
+        cancellation: Optional cancellation signal for this run.
+
+    Returns:
+        A receipt identifying the retained observations and run outcome.
+    """
 
     if confirmed is not True:
         raise BrowserJourneyError("confirmation")
@@ -784,6 +870,14 @@ async def RunOwnedBrowserJourney(
 
 
 def PrivateOpen(path: str, flags: int) -> int:
-    """Keep transient fixture material readable only by the invocation's local owner."""
+    """Keep transient fixture material readable only by the invocation's local owner.
+
+    Args:
+        path: Path to the local file.
+        flags: File-open flags supplied by the caller.
+
+    Returns:
+        The open file descriptor.
+    """
 
     return os.open(path, flags, 0o600)
