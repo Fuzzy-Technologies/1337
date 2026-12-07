@@ -1,0 +1,270 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Сохранённые данные gRPC и WebSocket · EN/RU</title><style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:90rem;margin:auto;padding:2rem}h2,h3{overflow-wrap:anywhere}h3{font:600 1rem monospace}h4{margin:.4rem 0}article{border-top:1px solid GrayText;margin-top:1.6rem}.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:700px){.columns{display:block}}</style><main><h1>Сохранённые данные gRPC и WebSocket</h1><p>Две страницы и 13 описаний API. Русские тексты ожидают редакторского и технического утверждения. Команды, поля и идентификаторы сохранены.</p><nav><ul><li><a href="#grpc_inventory">Сохранённые объявления gRPC</a></li><li><a href="#websocket_inventory">Метаданные сеанса WebSocket</a></li></ul></nav><section id="grpc_inventory"><h2>Сохранённые объявления gRPC</h2><article><h3>page:api.fuzzy1337.grpc-inventory</h3><div class="columns"><section lang="en"><h4>English</h4><pre># fuzzy1337.grpc_inventory
+
+The Internal declaration view reads an acknowledged gRPC descriptor original.
+It preserves the exact manifest identity, source digest, recorded source and
+tool versions, and pointers into the retained descriptor. Stable qualified
+service and method identities describe the selected source. Method inventory
+includes the declared input and output types and streaming mode.
+
+The optional comparison reads two acknowledged descriptor originals in the
+same workspace. It compares stable method identities and their declared types
+and streaming modes. Each side keeps its own source coordinates. The result
+does not establish protobuf message or application compatibility.
+
+The product route is `1337 api review-grpc`. It reopens the existing workspace,
+scope and evidence owners. Endpoint identities, network execution and model
+publication are outside this review profile. See
+[gRPC declaration inventory](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/GRPC_INVENTORY.md).
+
+If an original contains malformed JSON or invalid UTF-8, direct Python review
+and comparison calls raise a fixed `ValueError` without chaining the decoder
+exception. Its message omits the original descriptor. The CLI returns exit
+code 4 and publishes no declaration inventory for that refusal.
+
+::: fuzzy1337.grpc_inventory</pre></section><section><h4>Русский</h4><pre># fuzzy1337.grpc_inventory
+
+Модуль со статусом Internal читает объявления сервисов и методов gRPC из
+сохранённого дескриптора, зарегистрированного в рабочем пространстве.
+В результате сохраняются точный идентификатор манифеста, хеш исходных байтов,
+записанные версии источника и инструмента и указатели на исходные элементы
+дескриптора. Для сервисов и методов используются устойчивые идентификаторы на
+основе полных имён. Для каждого метода приводятся объявленные типы входного
+и выходного сообщений и режим потоковой передачи.
+
+Можно сравнить два зарегистрированных оригинала в одном рабочем пространстве.
+Методы сопоставляются по устойчивым идентификаторам. Сравнение учитывает имена
+типов сообщений и режим передачи; у каждой стороны сравнения остаются собственные
+указатели на исходные объявления. По этим данным нельзя установить совместимость
+сообщений protobuf или приложений.
+
+Команда `1337 api review-grpc` открывает существующие хранилища рабочего
+пространства, области проверки и доказательств. Она читает сохранённые данные,
+не устанавливает сетевые соединения, не определяет идентификаторы конечных точек
+и не записывает результат в модель. Подробности — в [руководстве по сохранённым объявлениям gRPC](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/GRPC_INVENTORY.md).
+
+Если исходные байты содержат некорректный JSON или не декодируются как UTF-8,
+при прямом вызове Python-функции просмотра или сравнения возникает `ValueError`
+с фиксированным сообщением. Сообщение не включает исходный дескриптор,
+а исключение декодера не сохраняется в цепочке исключений. В этом случае
+CLI возвращает код 4 без перечня объявлений.
+
+::: fuzzy1337.grpc_inventory</pre></section></div></article><article><h3>symbol:fuzzy1337.grpc_inventory.CompareGrpcMethodDeclarations</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Compose the declaration comparison of the baseline and comparison inventories.
+
+Args:
+    inventories: Exactly two verified projections, in baseline and comparison order.
+
+Returns:
+    Ordered declaration differences and original provenance for both sources.</pre></section><section><h4>Русский</h4><pre>Сопоставляет объявления методов gRPC в базовом и сравниваемом перечнях.
+
+Args:
+    inventories: Ровно два проверенных набора объявлений: сначала базовый, затем сравниваемый.
+
+Returns:
+    Упорядоченные различия в объявлениях и сведения о происхождении данных обеих сторон.</pre></section></div></article><article><h3>symbol:fuzzy1337.grpc_inventory.CompareRetainedGrpcInventory</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Compare method declaration metadata from two acknowledged originals.
+
+Args:
+    workspaceRoot: Existing workspace that acknowledges both selected sources.
+    baselineId: Manifest identity used as the baseline.
+    comparisonId: Manifest identity compared with the baseline.
+
+Returns:
+    Ordered declaration differences and original provenance for both sources.</pre></section><section><h4>Русский</h4><pre>Сравнивает метаданные объявлений методов из двух зарегистрированных оригиналов.
+
+Args:
+    workspaceRoot: Существующее рабочее пространство, в котором зарегистрированы оба источника.
+    baselineId: Идентификатор манифеста базового дескриптора.
+    comparisonId: Идентификатор манифеста дескриптора, сравниваемого с базовым.
+
+Returns:
+    Упорядоченные различия в объявлениях и сведения о происхождении данных каждого оригинала.</pre></section></div></article><article><h3>symbol:fuzzy1337.grpc_inventory.DeclarationFields</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Validate a declaration object with a closed set of accepted member names.
+
+Args:
+    value: JSON value at the expected declaration position.
+    accepted: Allowed member names for this declaration type.
+    required: Member names that must be present in this profile.
+
+Returns:
+    The admitted descriptor fields.</pre></section><section><h4>Русский</h4><pre>Проверяет структуру объекта объявления: в нём должны присутствовать обязательные поля, а имена остальных должны входить в разрешённый набор.
+
+Args:
+    value: Значение JSON в позиции, где ожидается объект объявления.
+    accepted: Допустимые имена полей для этого типа объявления.
+    required: Имена обязательных полей для данного профиля.
+
+Returns:
+    Проверенный объект с исходными полями дескриптора.</pre></section></div></article><article><h3>symbol:fuzzy1337.grpc_inventory.DeclarationRows</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Bound a repeated descriptor field.
+
+Args:
+    value: Repeated field value or default empty list.
+    maximum: Remaining descriptor budget for this array.
+
+Returns:
+    The admitted JSON array.</pre></section><section><h4>Русский</h4><pre>Проверяет, что повторяющееся поле дескриптора представлено массивом допустимого размера.
+
+Args:
+    value: Значение повторяющегося поля или пустой список по умолчанию.
+    maximum: Сколько элементов этого массива ещё допускает ограничение дескриптора.
+
+Returns:
+    Исходный массив JSON после проверки.</pre></section></div></article><article><h3>symbol:fuzzy1337.grpc_inventory.DescribeDeclarations</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Read bounded ProtoJSON service declarations without resolving message types.
+
+Args:
+    raw: Verified UTF-8 bytes within the retained profile&#x27;s size ceiling.
+
+Returns:
+    Ordered services, methods and counts for the selected original.</pre></section><section><h4>Русский</h4><pre>Читает объявления сервисов ProtoJSON с ограничениями на объём и число элементов. Имена типов сообщений сохраняются в том виде, в каком они объявлены.
+
+Args:
+    raw: Проверенные исходные байты в UTF-8 в пределах допустимого для профиля размера.
+
+Returns:
+    Упорядоченные перечни сервисов и методов и их количество для выбранного оригинала.</pre></section></div></article><article><h3>symbol:fuzzy1337.grpc_inventory.DescribeMethod</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Project one method&#x27;s inert declaration and original source coordinate.
+
+Args:
+    value: MethodDescriptorProto JSON object.
+    service: Validated qualified service declaration name.
+    pointer: Position of the method in the retained descriptor.
+
+Returns:
+    Method name and detached declaration metadata.</pre></section><section><h4>Русский</h4><pre>Извлекает объявление метода и сохраняет указатель на его исходную позицию в дескрипторе.
+
+Args:
+    value: Объект `MethodDescriptorProto` в формате JSON.
+    service: Проверенное полное имя объявленного сервиса.
+    pointer: Позиция метода в сохранённом дескрипторе.
+
+Returns:
+    Имя метода и отдельная запись с метаданными его объявления.</pre></section></div></article><article><h3>symbol:fuzzy1337.grpc_inventory.DescriptorIdentifier</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Validate one bounded protobuf declaration name.
+
+Args:
+    value: String from one declared package, service, method, or message type.
+    pattern: Exact admitted name syntax.
+    maximum: Maximum length in ASCII characters.
+
+Returns:
+    The unchanged declared name.</pre></section><section><h4>Русский</h4><pre>Проверяет формат и предельную длину одного имени в объявлении protobuf.
+
+Args:
+    value: Имя пакета, сервиса, метода или типа сообщения из дескриптора.
+    pattern: Допустимый формат полного значения для этого имени.
+    maximum: Максимальная длина имени в символах ASCII.
+
+Returns:
+    Имя из объявления без изменений.</pre></section></div></article><article><h3>symbol:fuzzy1337.grpc_inventory.IndexGrpcMethodDeclarations</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Index already validated method declarations by their qualified identities.
+
+Args:
+    inventory: An inventory produced by the retained gRPC descriptor review.
+
+Returns:
+    The original projected declaration records indexed by method identity.</pre></section><section><h4>Русский</h4><pre>Индексирует уже проверенные объявления методов по идентификаторам, основанным на полных именах.
+
+Args:
+    inventory: Результат просмотра сохранённого дескриптора gRPC.
+
+Returns:
+    Словарь исходных записей об объявлениях, где ключом служит идентификатор метода.</pre></section></div></article><article><h3>symbol:fuzzy1337.grpc_inventory.ViewRetainedGrpcInventory</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Verify one registered descriptor acquisition and project its declarations read-only.
+
+Args:
+    workspaceRoot: Explicit existing workspace that retains the selected original.
+    evidenceId: Exact acknowledged manifest identity in sha256:&lt;lowercase digest&gt; form.
+
+Returns:
+    Schema-one declaration inventory with original bytes identified by digest.
+
+Raises:
+    EvidenceError: The selected evidence is missing, unregistered, or inconsistent.
+    ValueError: A workspace, scope, or descriptor violates the supported profile.
+    OSError: An existing owner or source cannot be read.</pre></section><section><h4>Русский</h4><pre>Проверяет одну зарегистрированную запись о получении дескриптора и показывает его объявления без изменения хранилищ.
+
+Args:
+    workspaceRoot: Явно выбранное существующее рабочее пространство, где хранится оригинал.
+    evidenceId: Точный идентификатор зарегистрированного манифеста: префикс `sha256:` и хеш в шестнадцатеричной записи строчными буквами.
+
+Returns:
+    Перечень объявлений по схеме версии 1 с хешем, идентифицирующим исходные байты.
+
+Raises:
+    EvidenceError: Выбранное доказательство отсутствует, не зарегистрировано или содержит несогласованные сведения.
+    ValueError: Рабочее пространство, область проверки или дескриптор не соответствуют поддерживаемому профилю.
+    OSError: Не удалось прочитать данные существующего хранилища или источника.</pre></section></div></article><article><h3>symbol:fuzzy1337.grpc_inventory.__doc__</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Bounded read-only declaration inventory from retained gRPC descriptor evidence.</pre></section><section><h4>Русский</h4><pre>Читает сохранённый дескриптор gRPC и извлекает объявления в пределах заданных ограничений, без записи в хранилища.</pre></section></div></article></section><section id="websocket_inventory"><h2>Метаданные сеанса WebSocket</h2><article><h3>page:api.fuzzy1337.websocket-inventory</h3><div class="columns"><section lang="en"><h4>English</h4><pre># fuzzy1337.websocket_inventory
+
+The Internal session inventory accepts one acknowledged original containing
+pre-redacted WebSocket frame metadata. The view preserves recorded direction,
+frame class, ordering, declared capture state, original source positions and
+acquisition identity. The session identity is opaque and scoped to the
+recorded workspace and scope.
+
+For `sequence_gaps`, each range lies strictly between two consecutive recorded
+frames. Numbers before the first or after the last recorded frame are unknown.
+A gap in the record does not establish that a frame was lost on the network.
+
+The read-only product route is `1337 api review-websocket`. See
+[WebSocket session review](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/WEBSOCKET_INVENTORY.md).
+
+If the original contains malformed JSON or invalid UTF-8, the Python review
+call raises a fixed `ValueError` without chaining the decoder exception.
+Its message omits the original session metadata. The CLI returns exit code 4
+and publishes no session inventory for that refusal.
+
+::: fuzzy1337.websocket_inventory</pre></section><section><h4>Русский</h4><pre># fuzzy1337.websocket_inventory
+
+Модуль со статусом Internal принимает один зарегистрированный оригинал с
+метаданными кадров WebSocket, из которых заранее удалены конфиденциальные
+сведения. Сохраняются записанное направление передачи, класс и порядок
+кадров, заявленная полнота записи, позиции кадров в исходном массиве и
+идентификатор записи о получении данных. Идентификатор сеанса непрозрачен
+и привязан к рабочему пространству и области проверки, указанным в записи.
+
+В `sequence_gaps` каждый диапазон содержит только непредставленные номера
+между двумя соседними записями о кадрах. Что происходило до первого и после
+последнего записанного кадра, неизвестно. Пропуск номеров в записи сам по себе
+не доказывает потерю кадров при передаче по сети.
+
+Команда `1337 api review-websocket` открывает сохранённые метаданные только
+для чтения. Подробнее — в [руководстве по просмотру сохранённых сеансов WebSocket](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/WEBSOCKET_INVENTORY.md).
+
+Если исходные байты содержат некорректный JSON или не декодируются как UTF-8,
+при вызове Python-функции просмотра возникает `ValueError` с фиксированным
+сообщением. Сообщение не включает исходные метаданные сеанса, а исключение
+декодера не сохраняется в цепочке исключений. В этом случае CLI возвращает
+код 4 без перечня кадров сеанса.
+
+::: fuzzy1337.websocket_inventory</pre></section></div></article><article><h3>symbol:fuzzy1337.websocket_inventory.DescribeWebSocketSession</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Project the bounded metadata and original sequence coordinates of one session.
+
+Args:
+    raw: Verified complete UTF-8 bytes within the retained profile&#x27;s size ceiling.
+    source: Acquisition provenance used to namespace the opaque declared session identity.
+
+Returns:
+    A stable session identity, declared completeness and ordered frame metadata.</pre></section><section><h4>Русский</h4><pre>Извлекает метаданные одного сеанса в пределах заданных ограничений и сохраняет исходные номера и позиции кадров.
+
+Args:
+    raw: Полный набор проверенных байтов UTF-8 в пределах допустимого для профиля размера.
+    source: Сведения о происхождении данных. Рабочее пространство и область проверки из этой записи участвуют в вычислении непрозрачного идентификатора сеанса.
+
+Returns:
+    Устойчивый идентификатор сеанса, заявленная источником полнота записи и упорядоченные метаданные кадров.</pre></section></div></article><article><h3>symbol:fuzzy1337.websocket_inventory.ViewRetainedWebSocketInventory</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Verify one registered WebSocket session metadata acquisition and report its sequence.
+
+Args:
+    workspaceRoot: Explicit existing workspace that retains the selected original.
+    evidenceId: Exact acknowledged manifest identity in sha256:&lt;lowercase digest&gt; form.
+
+Returns:
+    Schema-one session inventory with the original metadata bytes identified by digest.
+
+Raises:
+    EvidenceError: The selected evidence is missing, unregistered, or inconsistent.
+    ValueError: A workspace, scope, or saved session violates the supported profile.
+    OSError: An existing owner or source cannot be read.</pre></section><section><h4>Русский</h4><pre>Проверяет одну зарегистрированную запись с метаданными сеанса WebSocket и возвращает последовательность кадров.
+
+Args:
+    workspaceRoot: Явно выбранное существующее рабочее пространство, в котором хранится оригинал.
+    evidenceId: Точный идентификатор зарегистрированного манифеста: префикс `sha256:` и хеш в шестнадцатеричной записи строчными буквами.
+
+Returns:
+    Сведения о сеансе по схеме версии 1 с хешем, который идентифицирует исходные байты его метаданных.
+
+Raises:
+    EvidenceError: Выбранное доказательство отсутствует, не зарегистрировано или содержит несогласованные сведения.
+    ValueError: Рабочее пространство, область проверки или сохранённый сеанс не соответствуют поддерживаемому профилю.
+    OSError: Не удалось прочитать данные существующего хранилища или источника.</pre></section></div></article><article><h3>symbol:fuzzy1337.websocket_inventory.__doc__</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Bounded read-only WebSocket metadata from one retained session evidence record.</pre></section><section><h4>Русский</h4><pre>Читает метаданные WebSocket из одной сохранённой записи о сеансе с учётом ограничений размера и числа кадров.</pre></section></div></article></section></main></html>

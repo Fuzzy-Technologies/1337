@@ -1,0 +1,13 @@
+{
+  "source": "a71879966deb5c834caf239799fce465f0b7057b",
+  "development": "pass",
+  "release": "fail",
+  "release_exit": 1,
+  "approved": 0,
+  "ru": {
+    "missing": 3053,
+    "review": 413
+  },
+  "units": 3466,
+  "diagnostics": 3466
+}

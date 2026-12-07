@@ -1,0 +1,96 @@
+{
+  "issue": 598,
+  "base": "1f21d96dcd77b57febbfc7e2ff96f75f85ab2f2c",
+  "head": "b5e71669b43afbf41cd04667bd26a2b0f4619bb5",
+  "tree": "6ab1688db2dbcc01aca2786424e50f3eeb50a727",
+  "local_commits": [
+    "991df82d1ed2ca8bc5022905054a2773e2ae3db3",
+    "7d749456315e8f4f927c179f97b823d02d49613c",
+    "b5e71669b43afbf41cd04667bd26a2b0f4619bb5"
+  ],
+  "environment": {
+    "python": "3.13.5",
+    "system": "Linux"
+  },
+  "modules": [
+    "grpc_inventory",
+    "websocket_inventory"
+  ],
+  "translated_units": {
+    "page": 2,
+    "symbol": 13
+  },
+  "technical_review": "Malformed JSON or invalid UTF-8 yields the fixed refusal without a retained decoder cause or context. WebSocket sequence_gaps counts internal gaps in recorded metadata only.",
+  "tests": {
+    "tests": 409,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "wheel": {
+    "sha256": "275d633d41215adf6214d99c6c3a5ca90169efbd4203f154872fe32a252e49ee",
+    "reproducible": true,
+    "sourceUnchanged": true,
+    "runtimeImported": false,
+    "pagesPerLocale": {
+      "en": 213,
+      "ru": 213
+    },
+    "unmappedDescriptions": {
+      "en": [],
+      "ru": []
+    }
+  },
+  "module_checks": {
+    "anchors_per_variant": 31,
+    "links_per_variant": {
+      "en": 476,
+      "ru": 476,
+      "editorial": 476
+    },
+    "description_count": 13,
+    "ordinary_ru_state": "fallback",
+    "editorial_ru_state": "review"
+  },
+  "release": {
+    "locales_exit": 0,
+    "release_exit": 1,
+    "approved": 0,
+    "missing": 3053,
+    "review": 413
+  },
+  "commands": [
+    "python tools/locale_documentation.py validate",
+    "python tools/locale_documentation.py validate-release",
+    "python tools/build_api_reference.py",
+    "python -m pytest -n 2 --dist loadscope --no-cov -q tests/unit/test_{api_reference,documentation_render,locale_documentation,grpc_inventory,websocket_inventory,api_commands}.py",
+    "python _build/review/preview.py",
+    "python _build/review/verify.py",
+    "python _build/review/exercise.py"
+  ],
+  "sha256": {
+    "pairs.json": "963828e340046f15e3fc53fbbc7dd5f5414d6745a4a0519926aaa9e62dcb555e",
+    "protocol-inventories-en-ru.html": "68f18d1661323f0d2c244aa705da317632e433df6d943c9a9994d3e84e18ebe6",
+    "unit-junit.xml": "27d3b3b7a8734f09c5d01ea0f8896e2bf4d884347df617063af6e70258dba384",
+    "render-checks.json": "56748cd733a5d2faccad18c6845f8c457db18a08de070509383ca7faa292a8de",
+    "product-check.json": "899526a02d9f30110b3594792a5edbef05915f6812da4b61eae825077e59e5d8"
+  },
+  "complete_site_comparison": {
+    "en": {
+      "routes": 213,
+      "byte_identical_html": 211,
+      "changed": [
+        "api/fuzzy1337.grpc_inventory/index.html",
+        "api/fuzzy1337.websocket_inventory/index.html"
+      ]
+    },
+    "ru": {
+      "routes": 213,
+      "byte_identical_html": 211,
+      "changed": [
+        "api/fuzzy1337.grpc_inventory/index.html",
+        "api/fuzzy1337.websocket_inventory/index.html"
+      ]
+    }
+  }
+}

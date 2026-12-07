@@ -1,0 +1,24 @@
+{
+  "grpc_service_count": 2,
+  "grpc_method_count": 4,
+  "grpc_changed_methods": 1,
+  "websocket_frames": 2,
+  "websocket_gaps": [
+    {
+      "first_missing_sequence": 4,
+      "following_frame_pointer": "/frames/1",
+      "last_missing_sequence": 4,
+      "preceding_frame_pointer": "/frames/0"
+    }
+  ],
+  "sdk_fixed_errors": [
+    "gRPC descriptor set is outside the declaration profile",
+    "gRPC descriptor set is outside the declaration profile",
+    "WebSocket record is outside the saved session metadata profile"
+  ],
+  "exposed_decoder_causes": 0,
+  "exposed_decoder_contexts": 0,
+  "malformed_cli_exit": 4,
+  "malformed_inventory": null,
+  "retained_files_unchanged_after_reads": true
+}

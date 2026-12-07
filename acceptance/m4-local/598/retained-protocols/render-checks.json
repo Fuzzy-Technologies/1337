@@ -1,0 +1,50 @@
+{
+  "grpc_inventory": {
+    "en": {
+      "anchors": 19,
+      "relative_links_checked": 248,
+      "description_units": 0,
+      "states": {}
+    },
+    "ru": {
+      "anchors": 19,
+      "relative_links_checked": 248,
+      "description_units": 10,
+      "states": {
+        "fallback": 10
+      }
+    },
+    "editorial": {
+      "anchors": 19,
+      "relative_links_checked": 248,
+      "description_units": 10,
+      "states": {
+        "review": 10
+      }
+    }
+  },
+  "websocket_inventory": {
+    "en": {
+      "anchors": 12,
+      "relative_links_checked": 228,
+      "description_units": 0,
+      "states": {}
+    },
+    "ru": {
+      "anchors": 12,
+      "relative_links_checked": 228,
+      "description_units": 3,
+      "states": {
+        "fallback": 3
+      }
+    },
+    "editorial": {
+      "anchors": 12,
+      "relative_links_checked": 228,
+      "description_units": 3,
+      "states": {
+        "review": 3
+      }
+    }
+  }
+}
