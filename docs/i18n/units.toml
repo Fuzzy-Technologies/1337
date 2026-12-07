@@ -21009,6 +21009,16 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.path_rendering.DisconnectedComponents"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/path_rendering.py"
+sourceHash = "sha256:a92cf041ce6598602c38ae410e62cafaafc2cd53e16fc85c9a8c4249692c44e5"
+reviewClass = "technical"
+
+[units.translations.ru]
+state = "missing"
+
+[[units]]
 id = "symbol:fuzzy1337.path_rendering.Download"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/path_rendering.py"
@@ -21042,7 +21052,7 @@ state = "missing"
 id = "symbol:fuzzy1337.path_rendering.Layout"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/path_rendering.py"
-sourceHash = "sha256:ac1ad341581913a5ec2fde5405f95b460f7231b0a956d3d4968b81a61dd832ba"
+sourceHash = "sha256:2e51a5e0795b5c63846e44c8cb30f2f1a597a31065abdbcc033810c2f3bf2a9b"
 reviewClass = "technical"
 
 [units.translations.ru]
@@ -31009,7 +31019,7 @@ path = "guide/ru/workspaces/index.md"
 id = "page:publication.landing"
 kind = "page"
 sourcePath = "index.md"
-sourceHash = "sha256:279ccf3f96d3bdeda6f9cb4a881c2c24aac6425cb0c420536b0a204f1164eb83"
+sourceHash = "sha256:27d299010d0a04e4789e5b6663a9550da2497d7a89002eef822896b7c3e11ab3"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"
@@ -31019,7 +31029,7 @@ path = "ru/index.md"
 id = "page:publication.readme"
 kind = "page"
 sourcePath = "README.md"
-sourceHash = "sha256:ce4ba3420d8b763db40dd3a0b50a2b5229925c56ead7b0d5a8ec610bdfd0ae5d"
+sourceHash = "sha256:81493680c51794ae3add4ad808ea88997f2cbf12399916e7562072b2ff6cbadb"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"
