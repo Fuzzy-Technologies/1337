@@ -7,6 +7,13 @@ mode = "authored"
 page = "api/fuzzy1337.kubernetes_observation.md"
 
 [[surfaces]]
+# Internal aggregate review of acknowledged OpenAPI JSON originals.
+module = "fuzzy1337.openapi_inventory"
+source = "src/fuzzy1337/openapi_inventory.py"
+mode = "authored"
+page = "api/fuzzy1337.openapi_inventory.md"
+
+[[surfaces]]
 # Internal review of selected nominal WebSocket session metadata.
 module = "fuzzy1337.websocket_inventory"
 source = "src/fuzzy1337/websocket_inventory.py"

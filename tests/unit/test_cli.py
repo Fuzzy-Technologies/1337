@@ -476,6 +476,9 @@ def test_ApiRegisteredHelpAndGrammarRefusalNeedNoLocalState(capsys):
     assert "--read-consent-reference" in helpText and "--expected-workspace-revision" in (
         helpText
     ) and "--endpoint" in helpText, "API help omitted original source or selected owner bases"
+    assert "review-openapi WORKSPACE --evidence" in helpText and "--compare-evidence" in helpText, (
+        "Offline API help omitted the retained OpenAPI review or comparison selection"
+    )
     assert Main(["api", "SYNTHETIC_PRIVATE_MARKER", "--json"]) == 2, "Unknown API grammar passed"
     output = capsys.readouterr()
     assert json.loads(output.out)["failure"] == "configuration" and not output.err and (

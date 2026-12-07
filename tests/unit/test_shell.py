@@ -120,6 +120,25 @@ def test_ShellHelpAndUsageErrorsRemainCompact():
     ], "shell help and usage errors remain compact invariant failed."
 
 
+def test_ShellOpenApiHelpShowsReadOnlyEvidenceSelections():
+    """Discover retained review and comparison through static shell help."""
+
+    output = StringIO()
+    shell = InteractiveShell(stdin=StringIO(), stdout=output)
+    previous = shell.State
+
+    for topic in ("", " api", " api review-openapi"):
+        shell.onecmd("help" + topic)
+        assert "review-openapi" in output.getvalue(), "Shell help omitted retained OpenAPI review"
+        output.seek(0)
+        output.truncate()
+
+    shell.onecmd("help api review-openapi")
+    assert "--evidence sha256:MANIFEST" in output.getvalue() and (
+        "--compare-evidence sha256:MANIFEST" in output.getvalue() and shell.State == previous
+    ), "Discovery must show explicit selections and leave shell context unchanged"
+
+
 @pytest.mark.parametrize("topic", ["", "sbom"], ids=["help", "help-sbom"])
 def test_ShellSbomContextualHelpListsAllProfilesWithoutDispatch(topic, monkeypatch):
     """Both contextual help entries expose accepted imports without dispatch or context actions."""

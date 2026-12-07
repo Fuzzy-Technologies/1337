@@ -323,6 +323,7 @@ OpenAPI JSON imports every operation and requires concrete endpoint paths.
   review-grpc WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
   review-websocket WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
   review-graphql-sdl WORKSPACE --evidence sha256:MANIFEST
+  review-openapi WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
 Review protocol or schema metadata from acknowledged local acquisitions.""",
     )
     actions = parser.add_subparsers(
@@ -342,12 +343,12 @@ Review protocol or schema metadata from acknowledged local acquisitions.""",
     importer.add_argument("--expected-workspace-revision", type=int, required=True)
     importer.add_argument("--owner")
     importer.add_argument("--read-consent-reference")
-    for action in ("review-grpc", "review-websocket", "review-graphql-sdl"):
+    for action in ("review-grpc", "review-websocket", "review-graphql-sdl", "review-openapi"):
         reviewer = actions.add_parser(action, add_help=False)
         reviewer.add_argument("workspace", type=Path)
         reviewer.add_argument("--evidence", required=True)
 
-        if action in ("review-grpc", "review-websocket"):
+        if action in ("review-grpc", "review-websocket", "review-openapi"):
             reviewer.add_argument("--compare-evidence")
 
     return parser
@@ -357,6 +358,7 @@ def ReviewRetainedApiEvidence(
     workspaceRoot: Path, evidenceId: str, *, role: str, sourceId: str, maximum: int,
     describe: Callable[[bytes, EvidenceProvenance], dict[str, object]],
     mediaType: str = "application/json",
+    originalProfile: str | None = None,
 ) -> dict[str, object]:
     """Verify one registered original and project read-only protocol metadata.
 
@@ -368,6 +370,7 @@ def ReviewRetainedApiEvidence(
         maximum: The review route's original-byte limit before any raw read.
         describe: Pure projection of the verified original and its recorded provenance.
         mediaType: Fixed media type of the original evidence role.
+        originalProfile: Optional closed import profile whose source metadata must also match.
 
     Returns:
         Schema-one inventory with original bytes identified by digest.
@@ -381,6 +384,7 @@ def ReviewRetainedApiEvidence(
     return ReviewRetainedApiEvidenceSelections(
         workspaceRoot, (evidenceId,), role=role, sourceId=sourceId, maximum=maximum,
         describe=describe, compose=lambda inventories: inventories[0], mediaType=mediaType,
+        originalProfile=originalProfile,
     )
 
 
@@ -389,6 +393,7 @@ def ReviewRetainedApiEvidenceSelections(
     describe: Callable[[bytes, EvidenceProvenance], dict[str, object]],
     compose: Callable[[tuple[dict[str, object], ...]], dict[str, object]],
     mediaType: str = "application/json",
+    originalProfile: str | None = None,
 ) -> dict[str, object]:
     """Preflight and verify retained selections on a single read-only workspace basis.
 
@@ -401,6 +406,7 @@ def ReviewRetainedApiEvidenceSelections(
         describe: Pure projection of each verified original and its recorded provenance.
         compose: Pure operation on the ordered inventories before the final owner check.
         mediaType: Fixed media type of the original evidence role.
+        originalProfile: Optional closed import profile whose source metadata must also match.
 
     Returns:
         The composed result on the verified sources and shared workspace revision.
@@ -442,6 +448,10 @@ def ReviewRetainedApiEvidenceSelections(
             raise EvidenceIntegrityError(
                 "original acquisition context does not match the workspace"
             )
+
+        if originalProfile is not None:
+            RequireApiRecord(record, workspace.workspace_id, source.scope_reference,
+                             profile=originalProfile)
 
         scopeId = source.scope_reference.removeprefix("scope:")
 
@@ -847,6 +857,18 @@ def RunApiCommands(
             parser, arguments, output, command="api.review-graphql-sdl", failureCategory="schema",
             jsonOutput=json_output, view=ViewRetainedGraphQlSdl,
             summary=(("operations", "operation_count"),),
+        )
+
+    if arguments and arguments[0] == "review-openapi":
+        from fuzzy1337.openapi_inventory import CompareRetainedOpenApi, ViewRetainedOpenApi
+
+        return RunRetainedApiReview(
+            parser, arguments, output, command="api.review-openapi", failureCategory="document",
+            jsonOutput=json_output, view=ViewRetainedOpenApi,
+            summary=(("specification", "specification"), ("sections", "declared_sections"),
+                     ("counts", "collection_counts")),
+            compare=CompareRetainedOpenApi,
+            comparisonSummary=(("structure_equal", "structure_equal"),),
         )
 
     outcome: dict[str, object] = {

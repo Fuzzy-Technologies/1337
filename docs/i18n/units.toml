@@ -13508,6 +13508,46 @@ state = "review"
 path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.ViewRetainedGrpcInventory.txt"
 
 [[units]]
+id = "page:api.fuzzy1337.openapi-inventory"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.openapi_inventory.md"
+sourceHash = "sha256:ba4421aaeb6d38eabba56217199ce8f12d547c133eb23113e5ef508d54b0fe56"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.openapi_inventory.md"
+
+[[units]]
+id = "symbol:fuzzy1337.openapi_inventory.CompareRetainedOpenApi"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/openapi_inventory.py"
+sourceHash = "sha256:f5cdfbf8eb5a7098b950e06e4b14c75d4dcb4112140bf12a9faa59762656599a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.openapi_inventory.CompareRetainedOpenApi.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.openapi_inventory.ViewRetainedOpenApi"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/openapi_inventory.py"
+sourceHash = "sha256:7a8767c0e5412b2d20edd24083e9b57c77d26af0c6433f3725b5114c7f1adc01"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.openapi_inventory.ViewRetainedOpenApi.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.openapi_inventory.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/openapi_inventory.py"
+sourceHash = "sha256:ddd9406bd9f296822fe355cbfa92a0bc752abc9a5179e3fe80956985fed3ac17"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.openapi_inventory.__doc__.txt"
+
+[[units]]
 id = "page:api.fuzzy1337.websocket-inventory"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.websocket_inventory.md"
@@ -13521,7 +13561,7 @@ path = "docs/site/content/ru/api/fuzzy1337.websocket_inventory.md"
 id = "symbol:fuzzy1337.api_commands.ReviewRetainedApiEvidence"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/api_commands.py"
-sourceHash = "sha256:3683cc256a1ac1e3ae52d4076939f3056450239b96b3ad8c08a0abcd5b892947"
+sourceHash = "sha256:b6be4435ccb37e5b9b2551245debc0f696abacfbe5a7c4d5c8a89fa15729dfca"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
@@ -31680,7 +31720,7 @@ path = "docs/i18n/symbols/ru/fuzzy1337.image_sbom_view.CycloneDxPolicySources.tx
 id = "symbol:fuzzy1337.api_commands.ReviewRetainedApiEvidenceSelections"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/api_commands.py"
-sourceHash = "sha256:168a15b13a77887d032895d950082f8d154f0d1db6e4c748d0c11cd12eb376c1"
+sourceHash = "sha256:f457196b33b2acae33d6609205a6d9c22f4438b9b2e66985ec9e24e55ea08ccd"
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
