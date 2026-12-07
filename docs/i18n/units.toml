@@ -16842,6 +16842,16 @@ reviewClass = "technical"
 state = "missing"
 
 [[units]]
+id = "symbol:fuzzy1337.owned_response_workflow.ReadRetainedPortalDescriptor"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/owned_response_workflow.py"
+sourceHash = "sha256:de49238f9ad9919fcb179cfa9222b5b784601876d802f891d6be1f2247cb5b9d"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.owned_response_workflow.ReadRetainedPortalDescriptor.txt"
+
+[[units]]
 id = "symbol:fuzzy1337.owned_response_workflow.ReplayOwnedResponse"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/owned_response_workflow.py"
@@ -16849,6 +16859,16 @@ sourceHash = "sha256:9132b8d047dea961c8bcc5d70c32fb38da1442d36eb99e4e9d9f529b13f
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.owned_response_workflow.RetainedPortalDescriptor"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/owned_response_workflow.py"
+sourceHash = "sha256:95dab67a40680fe0d444af96d9f16cf1da8072aaeaf812f96d515cf70a92823e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.owned_response_workflow.RetainedPortalDescriptor.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.owned_response_workflow.RunOwnedResponseCapture"
