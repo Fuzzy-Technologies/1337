@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 137 — v0.4.137 — 2026-12-07
+
+#### Digest
+
+- Keep current release navigation aligned across the English and Russian entry pages.
+
+#### Changed
+
+- Link the product landings and repository navigation to the latest release
+  while retaining localized versions, archived documentation and the pinned
+  first-report recipe. [#721](https://github.com/Fuzzy-Technologies/1337/issues/721)
+
 ### Patch 136 — v0.4.136 — 2026-12-07
 
 #### Digest

@@ -78,9 +78,9 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 </section>
 
 <section class="content-section">
-<h2 id="community">Community v0.4.0</h2>
+<h2 id="community">Community release</h2>
 <p>Review saved assessments in an offline HTML report. Follow a finding to its original evidence, check the source of a CVSS score, and share the saved workspace with another reviewer. Export the same results as HTML, JSON, SARIF, or JUnit.</p>
-<p><a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0">Release notes and downloads →</a></p>
+<p><a href="https://github.com/Fuzzy-Technologies/1337/releases/latest">Latest release notes and downloads →</a></p>
 </section>
 
 <section class="content-section">
@@ -88,7 +88,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <p>Development builds expand native web checks and add offline import of CycloneDX SBOMs, SARIF reports, and syslog records. Early graph tools can analyze selected paths and compare their state from saved workspace data.</p>
 <p><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/CHANGELOG.md">Follow changes in develop →</a></p>
 <h3 id="saved-web-demo">Review saved portal responses</h3>
-<p>The 0.4.0 demo reads seven synthetic inputs covering redirects, sign-in forms, cookies, and caching. Open <code>reports/overview.html</code> to trace a finding to its input. One cookie result stays unknown because the saved data cannot establish whether the cookie applies. An AI assistant can cite the same input in the JSON report, and CI can check the counts in <code>scan-summary.json</code>.</p>
+<p>The saved-response demo reads seven synthetic inputs covering redirects, sign-in forms, cookies, and caching. Open <code>reports/overview.html</code> to trace a finding to its input. One cookie result stays unknown because the saved data cannot establish whether the cookie applies. An AI assistant can cite the same input in the JSON report, and CI can check the counts in <code>scan-summary.json</code>.</p>
 <p>The comparison example shows a redirect that stays on HTTPS in the baseline and drops to HTTP in the candidate. Open <code>reports/comparison.html</code> to see the two redirects side by side. CI can read the same result and both input digests from JSON.</p>
 <div class="links">
 <a href="{{ '/guide/en/saved-web/' | relative_url }}">Run the saved-response demo</a>
@@ -139,7 +139,7 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 
 <section class="content-section">
 <h2 id="get-started">Try 1337 on your machine</h2>
-<p>Use the 0.4.0 quickstart to run the offline demo, open your first report, and share the saved workspace with a colleague.</p>
+<p>Use the quickstart to run the offline demo, open your first report, and share the saved workspace with a colleague.</p>
 <div class="links">
 <a class="primary-action" href="{{ '/guide/en/quickstart/' | relative_url }}">Quickstart</a>
 <a href="{{ '/guide/en/' | relative_url }}">Operator guide</a>
@@ -148,7 +148,6 @@ description: An open, local-first security workbench from Fuzzy Technologies. Ru
 <a href="{{ '/api/latest/en/' | relative_url }}">Latest Python API reference</a>
 <a href="{{ '/versions/en/' | relative_url }}">Documentation versions</a>
 </div>
-<p>For an existing 0.3.0 installation, use the <a href="https://fuzzy-technologies.com/manuals/1337/0.3.0/en/">0.3.0 operator handbook</a> or see the <a href="https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.3.0">0.3.0 release notes</a>.</p>
 </section>
 
 <section class="content-section">
