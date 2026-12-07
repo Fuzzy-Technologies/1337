@@ -1,0 +1,205 @@
+{
+  "date": "2026-12-07",
+  "author_minutes_are_approximate": true,
+  "first_review_wait_minutes_counts_queue_only": true,
+  "issues": [
+    {
+      "issue": 177,
+      "pr": 712,
+      "exact_reviewed_head": "81e8f55bf1a8e3ef55ff11f1f3684494d2328045",
+      "landed_on_develop": "d64cd7e0eb87d3ae312bd9b06e1ee5d7c05331e1",
+      "author_development_and_local_checks_minutes": 19,
+      "pr_opened_utc": "2026-12-07T12:08:26Z",
+      "first_review_wait_minutes": 0,
+      "reviewed_utc": "2026-12-07T12:11:35.348Z",
+      "codeql_runs": [
+        {
+          "started_utc": "2026-12-07T12:08:33.000Z",
+          "ended_utc": "2026-12-07T12:11:07.000Z",
+          "elapsed_seconds": 154,
+          "jobs": [
+            {
+              "check": "CodeQL",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:09:00Z",
+              "ended_utc": "2026-12-07T12:09:06Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/runs/146621839164"
+            },
+            {
+              "check": "Analyze (actions)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:08:33Z",
+              "ended_utc": "2026-12-07T12:09:10Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47816981359/job/146621548730"
+            },
+            {
+              "check": "Analyze (javascript-typescript)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:08:33Z",
+              "ended_utc": "2026-12-07T12:09:22Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47816981359/job/146621548708"
+            },
+            {
+              "check": "Analyze (python)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:08:33Z",
+              "ended_utc": "2026-12-07T12:11:07Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47816981359/job/146621548124"
+            }
+          ]
+        }
+      ],
+      "total_codeql_elapsed_seconds": 154,
+      "seconds_from_final_codeql_to_reviewed": 28
+    },
+    {
+      "issue": 152,
+      "pr": 713,
+      "exact_reviewed_head": "5645caa375469a397dfcb349478bf3afe7ca57a8",
+      "landed_on_develop": "89bd9a5a686e4fcc43a3715cf0f9605e90ceebe1",
+      "author_development_and_local_checks_minutes": 41,
+      "pr_opened_utc": "2026-12-07T12:25:46Z",
+      "first_review_wait_minutes": 0,
+      "reviewed_utc": "2026-12-07T12:29:06.773Z",
+      "codeql_runs": [
+        {
+          "started_utc": "2026-12-07T12:25:52.000Z",
+          "ended_utc": "2026-12-07T12:28:52.000Z",
+          "elapsed_seconds": 180,
+          "jobs": [
+            {
+              "check": "CodeQL",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:26:16Z",
+              "ended_utc": "2026-12-07T12:26:23Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/runs/146631961123"
+            },
+            {
+              "check": "Analyze (javascript-typescript)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:25:52Z",
+              "ended_utc": "2026-12-07T12:26:45Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47819985078/job/146631712873"
+            },
+            {
+              "check": "Analyze (python)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:25:53Z",
+              "ended_utc": "2026-12-07T12:28:52Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47819985078/job/146631712724"
+            },
+            {
+              "check": "Analyze (actions)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:25:52Z",
+              "ended_utc": "2026-12-07T12:26:25Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47819985078/job/146631712308"
+            }
+          ]
+        }
+      ],
+      "total_codeql_elapsed_seconds": 180,
+      "seconds_from_final_codeql_to_reviewed": 15
+    },
+    {
+      "issue": 155,
+      "pr": 714,
+      "exact_reviewed_head": "61297099fdd9d9c63d692de7e932102b9d169fb5",
+      "landed_on_develop": "97585883c95844a624c1bf05fcef849d677ce032",
+      "author_development_and_local_checks_minutes": 66.2,
+      "pr_opened_utc": "2026-12-07T12:39:36Z",
+      "first_review_wait_minutes": 0,
+      "reviewed_utc": "2026-12-07T13:02:56.604Z",
+      "codeql_runs": [
+        {
+          "started_utc": "2026-12-07T12:39:42.000Z",
+          "ended_utc": "2026-12-07T12:42:04.000Z",
+          "elapsed_seconds": 142,
+          "jobs": [
+            {
+              "check": "CodeQL",
+              "status": "completed",
+              "conclusion": "failure",
+              "started_utc": "2026-12-07T12:40:03Z",
+              "ended_utc": "2026-12-07T12:40:10Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/runs/146640049946"
+            },
+            {
+              "check": "Analyze (actions)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:39:42Z",
+              "ended_utc": "2026-12-07T12:40:12Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47822350729/job/146639823244"
+            },
+            {
+              "check": "Analyze (javascript-typescript)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:39:42Z",
+              "ended_utc": "2026-12-07T12:40:39Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47822350729/job/146639823190"
+            },
+            {
+              "check": "Analyze (python)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:39:43Z",
+              "ended_utc": "2026-12-07T12:42:04Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47822350729/job/146639822585"
+            }
+          ]
+        },
+        {
+          "started_utc": "2026-12-07T12:56:34.000Z",
+          "ended_utc": "2026-12-07T12:58:56.000Z",
+          "elapsed_seconds": 142,
+          "jobs": [
+            {
+              "check": "CodeQL",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:57:04Z",
+              "ended_utc": "2026-12-07T12:57:06Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/runs/146649990084"
+            },
+            {
+              "check": "Analyze (javascript-typescript)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:56:35Z",
+              "ended_utc": "2026-12-07T12:57:29Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47825224403/job/146649679592"
+            },
+            {
+              "check": "Analyze (actions)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:56:34Z",
+              "ended_utc": "2026-12-07T12:57:15Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47825224403/job/146649679545"
+            },
+            {
+              "check": "Analyze (python)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_utc": "2026-12-07T12:56:34Z",
+              "ended_utc": "2026-12-07T12:58:56Z",
+              "url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47825224403/job/146649679195"
+            }
+          ]
+        }
+      ],
+      "total_codeql_elapsed_seconds": 284,
+      "seconds_from_final_codeql_to_reviewed": 241
+    }
+  ]
+}
