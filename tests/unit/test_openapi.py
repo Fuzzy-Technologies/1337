@@ -9,12 +9,16 @@ import json
 from copy import deepcopy
 from dataclasses import FrozenInstanceError, replace
 from datetime import datetime, timezone
+from unittest.mock import patch
 
 import pytest
 
 from fuzzy1337.openapi import (
     MAX_OPENAPI_BYTES,
+    MAX_OPENAPI_DEPTH,
+    MAX_OPENAPI_NODES,
     CheckOpenApiTarget,
+    DecodeApiDocument,
     ImportOpenApi,
     ProjectOpenApi,
 )
@@ -112,6 +116,32 @@ def test_StrictJsonRejectsDuplicatesConstantsUnicodeAndOversizedInputs(value):
 
     with pytest.raises(ValueError):
         ImportOpenApi(value, workspace_id="demo")
+
+
+@pytest.mark.parametrize("dimension", ["depth", "nodes"])
+def test_JsonStructureIsBoundedBeforeTreeDecoding(dimension):
+    """Admit each inclusive structural limit and refuse one extra node before decoding."""
+
+    # Quoted and escaped punctuation is part of one string node.
+    label = json.dumps('field ["quoted"] and backslash \\')
+    prefix = '{"openapi":"3.1.0","paths":{},"extension":'
+
+    if dimension == "depth":
+        # Root is depth zero; an empty final array can occupy the last allowed depth.
+        accepted = "[" * MAX_OPENAPI_DEPTH + "]" * MAX_OPENAPI_DEPTH
+        refused = "[" * MAX_OPENAPI_DEPTH + label + "]" * MAX_OPENAPI_DEPTH
+
+    else:
+        # Root, three keys, version value, paths object and extension array take seven nodes.
+        accepted = "[" + ",".join([label] * (MAX_OPENAPI_NODES - 7)) + "]"
+        refused = accepted[:-1] + ",null]"
+
+    source = prefix + accepted + "}"
+    assert DecodeApiDocument(source)[1] == "3.1.0", "The inclusive JSON limit was rejected"
+
+    with patch("fuzzy1337.openapi.json.loads", side_effect=AssertionError("decoder entered")):
+        with pytest.raises(ValueError, match="nodes/nesting"):
+            ImportOpenApi(prefix + refused + "}", workspace_id="demo")
 
 
 @pytest.mark.parametrize("change", [
