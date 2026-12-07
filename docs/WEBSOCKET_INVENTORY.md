@@ -49,6 +49,29 @@ manifest ID, SHA-256, byte length, and recorded source and tool versions.
 The review is offline and read-only. Before publishing a result, the command
 rechecks the workspace, scope and selected acquisition manifest.
 
+## Compare two retained captures
+
+```text
+1337 api review-websocket WORKSPACE --evidence sha256:BASELINE --compare-evidence sha256:COMPARISON --json
+```
+
+Both captures must be acknowledged by the workspace and declare the same
+local session within the same scope. The JSON shows the `baseline` and
+`comparison` originals in the selected order, with their independent source
+provenance, capture state, frame count and interior gaps.
+
+`baseline_only` and `comparison_only` list observed coordinates found in one
+selection. `disagreements` lists shared coordinates where direction or frame
+class differs. Each listed frame keeps its exact source pointer. Lists are
+ordered by numeric sequence. The human summary reports these three counts
+and the total number of shared coordinates, including disagreements.
+
+The comparison uses declared sequence coordinates. A coordinate seen on one
+side remains unknown on the other side. The two capture states are reported
+independently, and the result makes no assertion about session closure or
+which declaration is correct. The selected manifests and both originals are
+verified, and the workspace and scope are checked again before publication.
+
 The command returns `2` for invalid syntax, `4` for a failed source or
 owner check and `130` on interruption. Refusal emits no session inventory.
 
