@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 131 — v0.4.131 — 2026-12-07
+
+#### Digest
+
+- Reject oversized OpenAPI JSON structures before building their decoded tree.
+
+#### Security
+
+- Apply the existing node and nesting limits to JSON input before the standard
+  decoder runs, including structures inside ignored fields. Exactly bounded
+  OpenAPI and Swagger documents keep their original interpretation and digest.
+
 ### Patch 130 — v0.4.130 — 2026-12-07
 
 #### Digest
