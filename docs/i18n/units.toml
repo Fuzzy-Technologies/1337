@@ -30949,7 +30949,7 @@ path = "guide/ru/quickstart/index.md"
 id = "page:publication.guide.reports"
 kind = "page"
 sourcePath = "guide/en/reports/index.md"
-sourceHash = "sha256:4ef6d41b48f5646fb186d0f9219bd0728a0989fbc8b4c15d277a658b677fb772"
+sourceHash = "sha256:05d259a0a218641485b5e4e0b22178e02a0adcc61f0a41b0010ef4be0f6ca7e0"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"

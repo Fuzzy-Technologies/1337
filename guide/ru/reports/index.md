@@ -55,7 +55,7 @@ python -m fuzzy1337 report export portal-review/workspace --format html --output
 байты могли быть получены при разных сборах данных. Установить, при каком
 сборе их получили, можно по идентификатору исходной записи. Если рабочего
 пространства или исходного идентификатора нет, отметьте, какую часть проверки
-выполнить не удалось. См. [инструкцию по проверке сохранённых доказательств (на английском)](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/EVIDENCE.md#verify-a-retained-evidence-handoff)
+выполнить не удалось. См. [инструкцию по проверке сохранённых доказательств (на английском)](https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/EVIDENCE.md#verify-a-retained-evidence-handoff)
 и [пример передачи отчёта с тремя записями формы](../saved-web/#offline-session-handoff).
 
 Для работы из Python откройте [обзор офлайн-интерфейсов API]({{ '/api/latest/ru/' | relative_url }}#choose-an-interface).

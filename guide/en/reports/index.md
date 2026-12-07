@@ -43,7 +43,7 @@ requires independent verification.
 The content SHA-256 checks the bytes. Multiple acquisitions can record those
 same bytes, so their attribution requires the original record ID. If the
 workspace or original ID is missing, record the corresponding verification
-as unresolved. Follow the [retained evidence verification procedure](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/EVIDENCE.md#verify-a-retained-evidence-handoff)
+as unresolved. Follow the [retained evidence verification procedure](https://github.com/Fuzzy-Technologies/1337/blob/v0.4.0/docs/EVIDENCE.md#verify-a-retained-evidence-handoff)
 or [walk through a handoff with three saved forms](../saved-web/#offline-session-handoff).
 
 For Python integrations, the [offline API overview]({{ '/api/latest/en/' | relative_url }}#choose-an-interface)
