@@ -257,8 +257,14 @@ def test_ProductLandingLinksToCurrentDocumentation(page: Path, locale: str) -> N
     assert f'href="{versions}"' in gettingStarted, (
         f"The {locale} landing must link to the locale versions archive"
     )
-    assert f"https://fuzzy-technologies.com/manuals/1337/0.3.0/{locale}/" in gettingStarted, (
-        f"The {locale} landing must retain access to the 0.3.0 operator handbook"
+    handbook = f"https://fuzzy-technologies.com/manuals/1337/0.3.0/{locale}/"
+    assert handbook in archive and handbook not in gettingStarted, (
+        f"The {locale} Versions page must retain the 0.3.0 handbook outside current navigation"
+    )
+    release = "https://github.com/Fuzzy-Technologies/1337/releases/latest"
+    community = content.split('<h2 id="community">', 1)[1].split("</section>", 1)[0]
+    assert f'href="{release}"' in community, (
+        f"The {locale} Community section must open the latest release"
     )
 
 
