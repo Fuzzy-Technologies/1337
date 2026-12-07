@@ -201,7 +201,8 @@ No scanner is invoked and offline rendering still uses its separate profile.
 
 ## Verify the browser journey
 
-Focused local units use the locked `dev` extra and run without Chromium.
+Focused local units use the locked `dev` extra. They replay fixed browser
+responses, scope times, and deadlines using in-process doubles.
 
 ```bash
 uv run --locked --extra dev pytest tests/unit/test_browser_journey.py --no-cov -q

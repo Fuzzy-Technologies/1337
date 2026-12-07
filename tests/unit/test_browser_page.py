@@ -519,8 +519,9 @@ def test_OfflineRendererErrorPathsPreserveFixedControlsAndNeverCompleteAnAssessm
     launch = AsyncMock(return_value=browser, side_effect=launchFailure)
     manager = SimpleNamespace(chromium=SimpleNamespace(launch=launch),
         stop=AsyncMock(side_effect=RuntimeError(diagnostic) if mode == "stop" else None))
-    api = SimpleNamespace(TimeoutError=ApiTimeout, async_playwright=lambda: SimpleNamespace(
-        start=AsyncMock(return_value=manager)))
+    start = AsyncMock(return_value=manager)
+    api = SimpleNamespace(TimeoutError=ApiTimeout,
+        async_playwright=lambda: SimpleNamespace(start=start))
     version = Mock(return_value=RELEASED_PLAYWRIGHT if mode == "version" else PLAYWRIGHT_VERSION,
         side_effect=worker.metadata.PackageNotFoundError(diagnostic)
         if mode == "missing-package" else None)
@@ -555,13 +556,26 @@ def test_OfflineRendererErrorPathsPreserveFixedControlsAndNeverCompleteAnAssessm
         importEngine.assert_called_once_with("playwright.async_api")
 
     if mode in {"version", "missing-package", "import"}:
+        start.assert_not_awaited()
         launch.assert_not_awaited()
+        manager.stop.assert_not_awaited()
     else:
+        start.assert_awaited_once_with()
         launch.assert_awaited_once_with(headless=True, timeout=6000)
+
+        if mode == "stop":
+            assert manager.stop.await_count >= 1, "Close failure path was untested."
+
+        else:
+            manager.stop.assert_awaited_once_with()
 
     if mode in {"version", "missing-package", "import", "chromium-version", "timeout",
                 "api-launch-timeout"}:
         browser.new_context.assert_not_awaited()
+
+        if mode == "chromium-version":
+            browser.close.assert_awaited_once_with()
+
     else:
         browser.new_context.assert_awaited_once_with(offline=True, java_script_enabled=False,
             service_workers="block", accept_downloads=False)
@@ -582,9 +596,6 @@ def test_OfflineRendererErrorPathsPreserveFixedControlsAndNeverCompleteAnAssessm
 
     if mode == "extra-page":
         extraPage.close.assert_awaited_once_with(run_before_unload=False)
-
-    if mode == "stop":
-        assert manager.stop.await_count >= 1, "Close failure path was untested."
 
     if mode in ("api-launch-timeout", "api-content-timeout"):
         fixture = Fixture.Create(tmp_path / "workspace")

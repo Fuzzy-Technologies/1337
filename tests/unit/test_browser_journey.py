@@ -8,13 +8,27 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from fuzzy1337.browser_journey import BrowserJourneyError, CrossCheck, Encode, Rebind, ReviewPlan
 
 PLAN = Path(__file__).parents[1] / "contract" / "fixtures" / "browser-journey.owned.v1.json"
+FIXED_UTC = datetime(2026, 12, 7, tzinfo=UTC)
+FIXED_MONOTONIC = 100.0
+
+
+@pytest.fixture
+def worker_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the worker's scope and deadline clocks independent of test execution speed."""
+
+    from fuzzy1337 import browser_journey_worker as worker
+
+    monkeypatch.setattr(worker, "UtcNow", lambda: FIXED_UTC)
+    monkeypatch.setattr(worker, "time", SimpleNamespace(monotonic=lambda: FIXED_MONOTONIC))
 
 
 @pytest.mark.parametrize(("change", "failure"), [
@@ -149,7 +163,6 @@ def test_OwnerSettlesFixtureAndRetainsOnlyVerifiedWorkerMetadata(tmp_path, monke
 
     import asyncio
     from contextlib import asynccontextmanager, contextmanager
-    from types import SimpleNamespace
 
     from fuzzy1337 import browser_journey
     from fuzzy1337.adapters import AdapterExecution, ExecutionState
@@ -172,7 +185,7 @@ def test_OwnerSettlesFixtureAndRetainsOnlyVerifiedWorkerMetadata(tmp_path, monke
             if os.name == "posix":
                 mode = (self.root / "worker.json").stat().st_mode
                 assert mode & 0o777 == 0o600, (
-                    "Ephemeral test credentials must stay in the private file"
+                    "The worker plan must stay owner-only"
                 )
             record = {
                 "outcome": "completed", "completed_steps": 1, "policy_refusals": 0,
@@ -241,17 +254,13 @@ def test_OwnerSettlesFixtureAndRetainsOnlyVerifiedWorkerMetadata(tmp_path, monke
     assert not list(tmp_path.glob("browser-qa-*")), "Private invocation directory outlived its run"
 
 
-def test_ActiveBrowserRouteUsesExactScopeBudgetAndNeverFollowsRedirect():
+def test_ActiveBrowserRouteUsesExactScopeBudgetAndNeverFollowsRedirect(worker_clock):
     """Verify all per-request browser guards without contacting a target in the unit test."""
 
     import asyncio
-    import time
-    from datetime import timedelta
-    from types import SimpleNamespace
 
     from fuzzy1337.browser_journey import RequestShape
     from fuzzy1337.browser_journey_worker import Replay
-    from fuzzy1337.policy import UtcNow
     from fuzzy1337.scope import AuthorizationState, ScopeAuthorization, ScopeSnapshot
 
     class Route:
@@ -276,10 +285,8 @@ def test_ActiveBrowserRouteUsesExactScopeBudgetAndNeverFollowsRedirect():
         async def Fetch(self, **options):
             """Require closed route forwarding and a finite remaining timeout."""
 
-            assert options["max_redirects"] == options["max_retries"] == 0 and (
-                options["timeout"] > 0
-            ), (
-                "Forwarding may not auto-follow a new destination or retry"
+            assert options == {"max_redirects": 0, "max_retries": 0, "timeout": 2000}, (
+                "Forwarding changed the finite deadline, redirect or retry limits"
             )
             self.calls.append("upstream")
 
@@ -309,15 +316,14 @@ def test_ActiveBrowserRouteUsesExactScopeBudgetAndNeverFollowsRedirect():
         """Exercise fixed per-request checks under the same plan and fixture scope."""
 
         for path, method, resource, media, code, expired, expected in controls:
-            now = UtcNow()
-            early = now - timedelta(seconds=2)
-            stop = now - timedelta(seconds=1) if expired else now + timedelta(seconds=2)
+            early = FIXED_UTC - timedelta(seconds=2)
+            stop = FIXED_UTC + timedelta(seconds=-1 if expired else 2)
             targets = scenario.allowed_targets
             scope = ScopeSnapshot(scenario.scope_id, scenario.workspace_id, ScopeAuthorization(
                 AuthorizationState.GRANTED, "authority:fixture", "consent:fixture",
                 early.isoformat(), stop.isoformat(),
             ), targets=targets, allow=targets)
-            replay = Replay(origin, scope, scenario, "fixture", time.monotonic() + 2,
+            replay = Replay(origin, scope, scenario, "fixture", FIXED_MONOTONIC + 2,
                             RequestShape("/", "GET", "document"))
             route = Route(path, method, resource, media, code)
 
@@ -345,33 +351,27 @@ def test_ActiveBrowserRouteUsesExactScopeBudgetAndNeverFollowsRedirect():
 def WorkerReplay():
     """Construct the exact test plan and finite prepared browser context for unit controls."""
 
-    import time
-    from datetime import timedelta
-
     from fuzzy1337.browser_journey_worker import Replay
-    from fuzzy1337.policy import UtcNow
     from fuzzy1337.scope import AuthorizationState, ScopeAuthorization, ScopeSnapshot
 
     origin = "http://127.0.0.1:39125"
     scenario = Rebind(ReviewPlan(PLAN.read_bytes()), origin, "owned-browser-worker")
-    now = UtcNow()
     snapshot = ScopeSnapshot(scenario.scope_id, scenario.workspace_id, ScopeAuthorization(
-        AuthorizationState.GRANTED, "authority:fixture", "consent:fixture", now.isoformat(),
-        (now + timedelta(seconds=5)).isoformat(),
+        AuthorizationState.GRANTED, "authority:fixture", "consent:fixture", FIXED_UTC.isoformat(),
+        (FIXED_UTC + timedelta(seconds=5)).isoformat(),
     ), targets=scenario.allowed_targets, allow=scenario.allowed_targets)
 
-    return Replay(origin, snapshot, scenario, "fixture", time.monotonic() + 4)
+    return Replay(origin, snapshot, scenario, "fixture", FIXED_MONOTONIC + 4)
 
 
-def test_WorkerReplaysBrowserEventsAndClosesUnexpectedResources():
+def test_WorkerReplaysBrowserEventsAndClosesUnexpectedResources(monkeypatch, worker_clock):
     """Exercise all fixed action dispatch and refusal callbacks without a network transport."""
 
     import asyncio
-    from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
+    from fuzzy1337 import browser_journey_worker as worker
     from fuzzy1337.browser_journey import SelectAction
-    from fuzzy1337.browser_journey_worker import BrowserJourneyError
 
     replay = WorkerReplay()
     locator = SimpleNamespace(fill=AsyncMock(), click=AsyncMock(), wait_for=AsyncMock())
@@ -379,6 +379,8 @@ def test_WorkerReplaysBrowserEventsAndClosesUnexpectedResources():
     page = SimpleNamespace(url="", locator=lambda selected: locator, goto=AsyncMock())
     close = AsyncMock()
     cancel = AsyncMock()
+    pause = AsyncMock()
+    monkeypatch.setattr(worker, "asyncio", SimpleNamespace(wait_for=asyncio.wait_for, sleep=pause))
 
     def CompleteRequest():
         """Return the one declared observation from the fixed browser-control double."""
@@ -411,15 +413,16 @@ def test_WorkerReplaysBrowserEventsAndClosesUnexpectedResources():
         page.goto.side_effect = Navigate
         locator.click.side_effect = Click
 
-        for step in replay.scenario.steps:
-            expected = SelectAction(step, replay.origin)
-            tuned = replace(step, think_time_ms=1)
+        first, *remaining = replay.scenario.steps
 
-            await replay.RunStep(page, tuned, lambda requested: check)
+        for step in (replace(first, think_time_ms=250), *remaining):
+            expected = SelectAction(step, replay.origin)
+            await replay.RunStep(page, step, lambda requested: check)
 
             if expected.dataKey:
                 assert locator.fill.await_count > 0, "The selected form control was never filled"
 
+        pause.assert_awaited_once_with(0.25)
         await replay.RefuseSocket(SimpleNamespace(close=close))
         await replay.RefusePopup(SimpleNamespace(close=close))
         await replay.RefuseDownload(SimpleNamespace(cancel=cancel))
@@ -451,26 +454,23 @@ def test_WorkerReplaysBrowserEventsAndClosesUnexpectedResources():
     ("denied-action", "policy"),
 ])
 def test_WorkerExecutionClosesIsolatedContextAndClassifiesTerminalState(
-    monkeypatch, mode, expected,
+    monkeypatch, worker_clock, mode, expected,
 ):
     """Check optional-engine refusal and settled cleanup with a browser control double."""
 
     import asyncio
-    import time
     from contextlib import asynccontextmanager
-    from types import SimpleNamespace
     from unittest.mock import AsyncMock, Mock
 
     from fuzzy1337 import browser_journey_worker as worker
 
-    closure = AsyncMock()
     context = SimpleNamespace(
         route=AsyncMock(), route_web_socket=AsyncMock(), new_page=AsyncMock(
             return_value=SimpleNamespace(on=Mock())
-        ), close=closure, on=Mock(),
+        ), close=AsyncMock(), on=Mock(),
     )
     browser = SimpleNamespace(version=worker.CHROMIUM_VERSION if mode != "wrong-browser" else "0",
-                              new_context=AsyncMock(return_value=context), close=closure)
+        new_context=AsyncMock(return_value=context), close=AsyncMock())
     replay = WorkerReplay()
 
     @asynccontextmanager
@@ -502,12 +502,13 @@ def test_WorkerExecutionClosesIsolatedContextAndClassifiesTerminalState(
     monkeypatch.setattr(replay, "RunStep", Step)
 
     if mode == "timeout":
-        replay.deadline = time.monotonic() - 0.1
+        replay.deadline = FIXED_MONOTONIC - 1
 
     assert asyncio.run(worker.Execute(replay)) == expected, "Worker claimed an incorrect outcome"
 
     if mode in {"normal", "denied-action", "wrong-assertion"}:
-        assert closure.await_count == 2, "Both private browser owners must close"
+        context.close.assert_awaited_once_with()
+        browser.close.assert_awaited_once_with()
 
 
 def test_WorkerTerminalOutputContainsOnlyAdmittedMetadata(tmp_path, monkeypatch, capsysbinary):
@@ -675,7 +676,6 @@ def test_LauncherHandsOffOnlyToOneSameUidPeerAndSettles(peerUid, tmp_path, monke
     """Cover platform-independent owner, wrong-peer and unclaimed IPC behavior."""
 
     import asyncio
-    from types import SimpleNamespace
 
     from fuzzy1337 import browser_journey
 
