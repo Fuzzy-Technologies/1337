@@ -640,7 +640,7 @@ def test_OfflineReviewBindsSavedReceiptToItsOwnEvidence(tmp_path, capsys, comple
     )
     fixtureStatus = 200 if completed else 401
     fixtureRow = {"status": fixtureStatus, "path": "/saved-private-label"}
-    fixture = store.Put(Encode({"requests": [fixtureRow]}),
+    fixture = store.Put(Encode({"requests": [fixtureRow], "refusals": 0}),
                         "browser-qa-fixture-log", "application/json", provenance)
     scopeRecord = store.Put(Encode(scope.ToDict()), "browser-qa-fixture-scope",
                             "application/json", provenance)
@@ -704,6 +704,18 @@ def test_OfflineReviewBindsSavedReceiptToItsOwnEvidence(tmp_path, capsys, comple
     assert json.loads(Invoke({**receipt, "effective_plan_sha256": "4" * 64}, 4))["failure"] == (
         "evidence-integrity"
     ), "The retained invocation must agree with the receipt's effective plan"
+
+    if completed:
+        assert json.loads(Invoke({**receipt, "outcome": "assertion"}, 4))["failure"] == (
+            "evidence-integrity"
+        ), "A re-pinned outcome must agree with the browser observation"
+
+    else:
+        assert json.loads(Invoke({**receipt, "outcome": "timed-out", "termination": "timeout"},
+                                 4))["failure"] == "evidence-integrity", (
+            "A re-pinned termination must agree with the executor state"
+        )
+
     (moved / fixture.reference.locator).write_bytes(b"corrupt")
     assert json.loads(Invoke(receipt, 4))["failure"] == "evidence-integrity", (
         "A modified original must not be reported as intact"

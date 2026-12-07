@@ -432,8 +432,21 @@ def ReviewSavedBrowserJourney(raw: bytes, evidence: LocalEvidenceStore) -> dict[
     }
     hasBrowser = document["browser_observation"] is not None
 
+    execution = provenance.get("execution")
+    executorStates = {
+        ExecutionTermination.PROCESS_EXIT: (ExecutionState.SUCCEEDED, ExecutionState.FAILED),
+        ExecutionTermination.CANCELLATION: (ExecutionState.CANCELLED,),
+        ExecutionTermination.TIMEOUT: (ExecutionState.TIMED_OUT,),
+        ExecutionTermination.OUTPUT_LIMIT: (ExecutionState.CANCELLED,),
+    }
+
     if outcome not in terminalOutcomes.get(termination, ()) or (
-        outcome == "completed" and not hasBrowser
+        not isinstance(execution, dict)
+        or execution.get("state") not in executorStates.get(termination, ())
+    ) or (
+        outcome == "completed" and (
+            execution.get("state") != ExecutionState.SUCCEEDED or execution.get("exit_code") != 0
+        )
     ):
         raise BrowserJourneyError("invalid-outcome")
 
@@ -466,6 +479,19 @@ def ReviewSavedBrowserJourney(raw: bytes, evidence: LocalEvidenceStore) -> dict[
         raise BrowserJourneyError("invalid-fixture-observation")
 
     statuses = [row["status"] for row in rows]
+    metadata = json.loads(originals["browser_observation"]) if hasBrowser else None
+
+    if termination is ExecutionTermination.PROCESS_EXIT and outcome != "unverified" and (
+        not isinstance(metadata, dict) or metadata.get("outcome") != outcome
+        or fixture["refusals"] != 0 or (outcome == "completed" and metadata["policy_refusals"] != 0)
+    ):
+        raise BrowserJourneyError("invalid-outcome")
+
+    if hasBrowser and (
+        not isinstance(metadata, dict)
+        or [row["status"] for row in metadata["requests"]] != statuses
+    ):
+        raise BrowserJourneyError("invalid-browser-observation")
 
     return {
         "run_outcome": outcome, "termination": termination.value,
