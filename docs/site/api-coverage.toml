@@ -1115,6 +1115,20 @@ mode = "authored"
 page = "api/fuzzy1337.browser_page_worker.md"
 
 [[surfaces]]
+# Experimental SDK for one explicitly selected owned browser QA fixture.
+module = "fuzzy1337.browser_journey"
+source = "src/fuzzy1337/browser_journey.py"
+mode = "authored"
+page = "api/fuzzy1337.browser_journey.md"
+
+[[surfaces]]
+# Internal Chromium worker with invocation-local scope and bounded replay.
+module = "fuzzy1337.browser_journey_worker"
+source = "src/fuzzy1337/browser_journey_worker.py"
+mode = "authored"
+page = "api/fuzzy1337.browser_journey_worker.md"
+
+[[surfaces]]
 # Experimental pure base calculation; original attributed source assertions stay unchanged.
 module = "fuzzy1337.intelligence_cvss2_base"
 source = "src/fuzzy1337/intelligence_cvss2_base.py"

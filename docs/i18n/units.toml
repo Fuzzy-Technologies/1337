@@ -32076,3 +32076,313 @@ reviewClass = "technical"
 [units.translations.ru]
 state = "review"
 path = "docs/i18n/symbols/ru/fuzzy1337.kubernetes_policy_view.__doc__.txt"
+
+[[units]]
+id = "page:api.fuzzy1337.browser-journey"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.browser_journey.md"
+sourceHash = "sha256:12eba4063786bbefcbaf4e4c9bef093c02c3cb0bd3267cd54b14501723ccdc5a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.browser_journey.md"
+
+[[units]]
+id = "page:api.fuzzy1337.browser-journey-worker"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.browser_journey_worker.md"
+sourceHash = "sha256:682b02fc53110c88e230450a25cb93e22be35209bc5d3f77deff6e188f45ae0a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.browser_journey_worker.md"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.BrowserJourneyError"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:5e0f1778398819baceb9b83030e73d36dbb648538155a751612980e9a88922af"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.BrowserJourneyError.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.CrossCheck"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:d805bf2ae2862899798bac9731871681bb54c55476d0e547d523a242bf76144b"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.CrossCheck.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.Encode"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:24b422b4d5737e6e60ee39e8b2b0762acac74a9b4ffe7d85437836f58adf547f"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.Encode.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.EvidenceLink"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:4eb2edb5ad8a5e3b2c78c16aa320a2f982ee0fbc8e4c24686fcc2b3f1a1f9093"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.EvidenceLink.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.FixtureAction"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:3881b7866a240aa7ecade53a8aedd45aba2267c2235121db173270e8f7f2194c"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.FixtureAction.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.FixtureState"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:fc2d055952287702d6354d69a91d085e3372707aa99d532f1c2e4eef91ce7757"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.FixtureState.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.OpenFixture"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:7c8d2622ad9f07220d7e8d161fbb6607f5628d91d6f431ed5eebc34a8f8df10d"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.OpenFixture.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.PrivateOpen"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:e617dd9abb1e4881bfd8049c13e54db495761ed3a6f0566482bab59f9f1e99e1"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.PrivateOpen.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.Process"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:322108dab2035a638e263280e0b7ec459e9cc9c60f432fa30c403270463a0019"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.Process.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.Rebind"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:43896b134832e5b0a91c98ee2649005e98b47b50c03df758300e61da8ed3ce13"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.Rebind.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.RequestShape"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:675fc829b92623b2ab2df93056c0e43c765885442839ce2fe93e1ea4c544c69e"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.RequestShape.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.ReviewPlan"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:fbff577a83ea384dbb3e120b4cb3bf0ce5fbd1805554fb0d817543610d2d73f7"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.ReviewPlan.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.RunOwnedBrowserJourney"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:660a7e4bdd84aef25e23cae7abeadc69b5834add4efb949e1115b0adefbe65d9"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.RunOwnedBrowserJourney.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.SelectAction"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:8faf375d6a2ec8a9bf330d5bb052c9d142f434f9fb806ad2cbd45385bc6aa859"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.SelectAction.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:b8bc6eb8ad800722f0e281617fb964799cb3c78fe454df020dcaa5b57a157191"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.__doc__.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.Execute"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:71c088a4109853d641b6a35e0471dd067a845c77e7b25f6d78bf4fc2a0a7dcff"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.Execute.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.Main"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:3bae05534a69284366ef53d7e33e69d19a138214d06b7f7dacc622e542396781"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.Main.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.Replay"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:315c46d0061fd6ecbbf86a0da54fe4d2cc61c13be7f91158111e18181dfb6dad"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.Replay.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.Replay.Refuse"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:783f9982f4743dfbbbe03515f3897d160c912948c65c70266899c968d9c9d585"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.Replay.Refuse.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.Replay.RefuseDownload"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:d99d9c431aa242b7eaea5feacf041304eef259310c52f7951f417010b6f8f6db"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.Replay.RefuseDownload.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.Replay.RefusePopup"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:88bd945b3198b415103b327b6780e75ee30dba3412372d4a5a033d9cd705b961"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.Replay.RefusePopup.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.Replay.RefuseSocket"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:bc85517ecb7d65e9785f50f43ed7d639b03bfcd82983f8a3288fef6e566ef269"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.Replay.RefuseSocket.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.Replay.RemainingMilliseconds"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:fbce1280c0482ad89490fb18e58a4d2fb71e13b5f250db39e0b3bfc62fe51125"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.Replay.RemainingMilliseconds.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.Replay.RouteRequest"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:db92b8792bb11a351af1b5f2e83863514ba6922c8db092d41b2dd65b2a9129e8"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.Replay.RouteRequest.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.Replay.RunStep"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:5d8f7d41a3bf5a0700d755003a00f7c17b3d2641790f1182db60f4f235c7d730"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.Replay.RunStep.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:a3e425509ec1e4d079a53da5b53468c85ca5f574b567bd03d25bd84ce80b8e2c"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.__doc__.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.report_commands.RunBrowserJourneyReport"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/report_commands.py"
+sourceHash = "sha256:dd3dc95624a6d5623c29c6799d68e8782476d318ac6bd1cfa7e4c5295d01d6e5"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.RunBrowserJourneyReport.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey.SessionPassphraseChannel"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey.py"
+sourceHash = "sha256:eebf3b72985a44952faf6ae0b53479777269393402a241664b24ed9d3b162ce3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey.SessionPassphraseChannel.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.browser_journey_worker.ReadSessionPassphrase"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/browser_journey_worker.py"
+sourceHash = "sha256:7ee5b859d6c946b11ddd3d7258ea77808f4fb0cf68bd7ccee860b19e173c8235"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.browser_journey_worker.ReadSessionPassphrase.txt"

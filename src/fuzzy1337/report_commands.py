@@ -462,7 +462,8 @@ def ReportParser() -> argparse.ArgumentParser:
     parser = ReportArgumentParser(
         prog="1337 report", add_help=False,
         epilog=("For JMeter, see 1337 report jmeter-summary --help, "
-                "1337 report jmeter-plan --help, or 1337 report jmeter-run --help."),
+                "1337 report jmeter-plan --help, or 1337 report jmeter-run --help. "
+                "For browser QA, see 1337 report browser-journey --help."),
     )
     parser.add_argument("action", choices=("export",))
     parser.add_argument("workspace", type=Path)
@@ -689,6 +690,92 @@ def RunJMeterFixtureReport(arguments: Sequence[str], output: TextIO, *, jsonOutp
     return status
 
 
+def RunBrowserJourneyReport(
+    arguments: Sequence[str], output: TextIO, *, jsonOutput: bool,
+) -> int:
+    """Verify one selected journey plan and publish its owned QA invocation receipt."""
+
+    from fuzzy1337.browser_journey import BrowserJourneyError, RunOwnedBrowserJourney
+    from fuzzy1337.journeys import MAX_JOURNEY_BYTES
+
+    parser = ReportArgumentParser(prog="1337 report browser-journey", add_help=False)
+    parser.add_argument("plan", type=Path)
+    parser.add_argument("--sha256", required=True, help="SHA-256 of the supplied journey plan.")
+    parser.add_argument("--evidence-dir", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--confirm-owned-fixture", required=True, action="store_true")
+
+    if "--help" in arguments or "-h" in arguments:
+        parser.print_help(file=output)
+
+        return 0
+
+    result: dict[str, object] = {
+        "schema_version": 1, "command": "report.browser-journey", "status": "failed",
+        "published": False, "receipt_sha256": None, "failure": None,
+    }
+    phase = "configuration"
+    status = 4
+
+    try:
+        options = parser.parse_args(arguments)
+
+        if _SHA256.fullmatch(options.sha256) is None:
+            raise ReportFailure("configuration", 2)
+
+        source = RequireReportPath(options.plan)
+        root = RequireReportPath(options.evidence_dir)
+        destination = ReportOutputPath(options.output, root)
+        phase = "plan-integrity"
+
+        with BytesIO() as buffer:
+            original = ReadArtifactFile(source, "journey-plan.json", buffer,
+                                        max_bytes=MAX_JOURNEY_BYTES)
+
+            if original.sha256 != options.sha256:
+                raise ReportFailure("plan-integrity")
+
+            raw = buffer.getvalue()
+
+        phase = "execution"
+        receipt = asyncio.run(RunOwnedBrowserJourney(
+            raw, LocalEvidenceStore(root), confirmed=options.confirm_owned_fixture,
+        ))
+        phase = "publication"
+        payload = json.dumps(receipt, sort_keys=True, allow_nan=False,
+                             separators=(",", ":")).encode() + b"\n"
+        PublishReport(destination, payload)
+        outcome = str(receipt["outcome"])
+        result.update(status=outcome, published=True,
+                      receipt_sha256=hashlib.sha256(payload).hexdigest())
+        status = {"completed": 0, "cancelled": 130}.get(outcome, 4)
+
+    except BrowserJourneyError as error:
+        result["failure"] = str(error)
+
+    except ReportFailure as error:
+        result.update(failure=error.kind, published=error.published)
+        status = error.status
+
+    except (OSError, ValueError, LocalExecutionError, EvidenceError):
+        result["failure"] = phase
+        status = 2 if phase == "configuration" else 4
+
+    except KeyboardInterrupt:
+        result.update(status="cancelled", failure="interrupted")
+        status = 130
+
+    if jsonOutput:
+        output.write(json.dumps(result, sort_keys=True, allow_nan=False) + "\n")
+
+    else:
+        output.write(f"Owned browser fixture result: {result['failure'] or result['status']}.\n")
+
+    output.flush()
+
+    return status
+
+
 def RunReportCommands(
     arguments: Sequence[str], output: TextIO, *, json_output: bool = False,
 ) -> int:
@@ -710,6 +797,9 @@ def RunReportCommands(
 
     if arguments and arguments[0] == "jmeter-run":
         return RunJMeterFixtureReport(arguments[1:], output, jsonOutput=json_output)
+
+    if arguments and arguments[0] == "browser-journey":
+        return RunBrowserJourneyReport(arguments[1:], output, jsonOutput=json_output)
 
     parser = ReportParser()
 
