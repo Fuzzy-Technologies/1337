@@ -9,4 +9,9 @@ recorded workspace and scope.
 The read-only product route is `1337 api review-websocket`. See
 [WebSocket session review](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/WEBSOCKET_INVENTORY.md).
 
+If the original contains malformed JSON or invalid UTF-8, the Python review
+call raises a fixed `ValueError` without chaining the decoder exception.
+Its message omits the original session metadata. The CLI returns exit code 4
+and publishes no session inventory for that refusal.
+
 ::: fuzzy1337.websocket_inventory
