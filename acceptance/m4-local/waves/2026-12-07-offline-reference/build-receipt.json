@@ -1,0 +1,46 @@
+{
+  "base": "ac8603e285883976814aa1f426586c93b9b8fb8c",
+  "earlierReplayedCommits": [
+    "bf5a3e7d7dc1abdeef9cba12c3cd23c97f7db9b0",
+    "5877878a533975ea7cfbd5114217ea260b00e5eb"
+  ],
+  "candidate": "2b19ddd64fe97bc7df3491bf7847601ca0f162b6",
+  "tree": "8b42b293a5dd6dd854b8fc1986c20405da1c7724",
+  "reappliedPatchTree": "8b42b293a5dd6dd854b8fc1986c20405da1c7724",
+  "python": "3.13.5",
+  "noPlaywright": true,
+  "tests": {
+    "tests": 594,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "sourceDateEpoch": 1796657949,
+  "sourceUnchanged": true,
+  "runtimeImported": false,
+  "reproducible": true,
+  "wheelSha256": "379ea281b2f3c970434539bec691a8f21314a4aecf861c4cc2286ecc8568b0e3",
+  "locales": {
+    "en": {
+      "pages": 216,
+      "files": 263,
+      "approvedDescriptions": 0
+    },
+    "ru": {
+      "pages": 216,
+      "files": 263,
+      "approvedDescriptions": 0
+    }
+  },
+  "localeValidation": {
+    "exit": 0,
+    "diagnostics": 0
+  },
+  "releaseValidation": {
+    "exit": 1,
+    "diagnostics": 3509,
+    "missing": 2589,
+    "review": 920,
+    "approved": 0
+  }
+}

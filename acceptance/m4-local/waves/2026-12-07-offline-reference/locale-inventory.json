@@ -1,0 +1,75 @@
+{
+  "base": {
+    "page": {
+      "missing": 176,
+      "review": 55
+    },
+    "symbol": {
+      "missing": 2833,
+      "review": 445
+    }
+  },
+  "replayed": {
+    "page": {
+      "missing": 159,
+      "review": 72
+    },
+    "symbol": {
+      "missing": 2516,
+      "review": 762
+    }
+  },
+  "candidate": {
+    "page": {
+      "missing": 150,
+      "review": 81
+    },
+    "symbol": {
+      "missing": 2439,
+      "review": 839
+    }
+  },
+  "preservedCandidates": 334,
+  "prepared": {
+    "page": 9,
+    "symbol": 77
+  },
+  "groups": {
+    "fuzzy1337.path_analysis": {
+      "page": 1,
+      "symbol": 19
+    },
+    "fuzzy1337.path_commands": {
+      "page": 1,
+      "symbol": 13
+    },
+    "fuzzy1337.path_comparison": {
+      "page": 1,
+      "symbol": 3
+    },
+    "fuzzy1337.path_comparison_commands": {
+      "page": 1,
+      "symbol": 9
+    },
+    "fuzzy1337.path_rendering": {
+      "page": 1,
+      "symbol": 9
+    },
+    "fuzzy1337.web_saved_comparison_html": {
+      "page": 1,
+      "symbol": 6
+    },
+    "fuzzy1337.web_saved_overview": {
+      "page": 1,
+      "symbol": 4
+    },
+    "fuzzy1337.web_saved_overview_html": {
+      "page": 1,
+      "symbol": 8
+    },
+    "fuzzy1337.web_saved_scan": {
+      "page": 1,
+      "symbol": 6
+    }
+  }
+}
