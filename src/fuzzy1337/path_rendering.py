@@ -147,7 +147,16 @@ def Download(raw: bytes, media_type: str, filename: str, label: str) -> str:
 
 def DisconnectedComponents(references: tuple[str, ...], transitions: list[dict[str, Any]],
                            source: str) -> tuple[tuple[str, ...], ...]:
-    """Group displayed objects that share no drawn connection with the source component."""
+    """Group displayed objects that share no drawn connection with the source component.
+
+    Args:
+        references: Displayed object references in presentation order.
+        transitions: Displayed transitions between those references.
+        source: Reference of the source object.
+
+    Returns:
+        Ordered groups of references outside the source component.
+    """
 
     neighbors: dict[str, list[str]] = {reference: [] for reference in references}
 

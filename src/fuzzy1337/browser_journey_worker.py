@@ -56,7 +56,11 @@ class Replay:
     requestResult: asyncio.Event = field(default_factory=asyncio.Event)
 
     def RemainingMilliseconds(self) -> int:
-        """Provide a positive timeout from the original deadline, never a new timeout."""
+        """Provide a positive timeout from the original deadline, never a new timeout.
+
+        Returns:
+            A positive timeout in milliseconds derived from the remaining budget.
+        """
 
         remaining = self.deadline - time.monotonic()
 
@@ -72,7 +76,11 @@ class Replay:
         self.requestResult.set()
 
     async def RouteRequest(self, route: Any) -> None:
-        """Permit only the request bound to the current step, with a fresh exact scope check."""
+        """Permit only the request bound to the current step, with a fresh exact scope check.
+
+        Args:
+            route: Browser route for the observed request.
+        """
 
         request = route.request
         shape = self.pending
@@ -134,28 +142,46 @@ class Replay:
             await response.dispose()
 
     async def RefuseSocket(self, route: Any) -> None:
-        """Close unexpected sockets without opening an upstream connection."""
+        """Close unexpected sockets without opening an upstream connection.
+
+        Args:
+            route: Browser route for the unexpected socket.
+        """
 
         self.Refuse()
 
         await route.close()
 
     async def RefuseDownload(self, download: Any) -> None:
-        """Reject unexpected downloads without retaining their names or bytes."""
+        """Reject unexpected downloads without retaining their names or bytes.
+
+        Args:
+            download: Download event from the browser.
+        """
 
         self.Refuse()
 
         await download.cancel()
 
     async def RefusePopup(self, page: Any) -> None:
-        """Close unexpected pages without granting them an action or destination."""
+        """Close unexpected pages without granting them an action or destination.
+
+        Args:
+            page: Unexpected page reported by the browser.
+        """
 
         self.Refuse()
 
         await page.close(run_before_unload=False)
 
     async def RunStep(self, page: Any, step: JourneyStep, expect: Any) -> None:
-        """Replay a reviewed action and verify the operator's literal assertions."""
+        """Replay a reviewed action and verify the operator's literal assertions.
+
+        Args:
+            page: Page owned by the current QA context.
+            step: Previously reviewed step for this page.
+            expect: Browser assertion function.
+        """
 
         action = SelectAction(step, self.origin)
         before = len(self.observations)
@@ -212,7 +238,14 @@ class Replay:
 
 
 async def Execute(replay: Replay) -> str:
-    """Run one isolated browser context with closed process and network semantics."""
+    """Run one isolated browser context with closed process and network semantics.
+
+    Args:
+        replay: Reviewed replay and its current state.
+
+    Returns:
+        The terminal outcome category for the QA run.
+    """
 
     try:
         api = import_module("playwright.async_api")
@@ -272,7 +305,11 @@ async def Execute(replay: Replay) -> str:
 
 
 def ReadSessionPassphrase() -> str:
-    """Receive one bounded fixture credential from the owner's private local channel."""
+    """Receive one bounded fixture credential from the owner's private local channel.
+
+    Returns:
+        Transient fixture value received by the worker.
+    """
 
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
         connection.settimeout(5)
@@ -294,7 +331,11 @@ def ReadSessionPassphrase() -> str:
 
 
 def Main() -> int:
-    """Read the private invocation and emit only a finite response metadata document."""
+    """Read the private invocation and emit only a finite response metadata document.
+
+    Returns:
+        Worker exit status indicating completion or failure.
+    """
 
     try:
         with Path("worker.json").open("rb") as source:
