@@ -99,8 +99,10 @@ points and 64 KiB; the existing model limits each attribute projection to 64 KiB
 The JSON importer counts keys, values and containers before decoding the tree.
 The root has depth zero, and punctuation within a quoted string does not count
 as structure. The byte, node and depth limits also apply to ignored fields.
-Duplicate JSON keys, non-finite numbers and invalid Unicode are rejected. Validation errors do not echo
-invalid enum values or duplicate-key text.
+Duplicate JSON keys, non-finite numbers and invalid Unicode are rejected.
+Validation errors omit invalid enum values and duplicate-key text. For decoding
+failures, SDK callers receive a `ValueError` with a fixed message. Its exception
+chain contains no parser data or original input.
 
 ## Explicit optional YAML input
 
@@ -117,7 +119,8 @@ the tree is built. Root depth is zero. Built-in JSON-compatible tags must match
 their node type. Refuse custom tag directives, tags/types outside this profile,
 anchors/aliases, merge keys, duplicate decoded keys, non-string/complex keys,
 multidocument streams, invalid Unicode and non-finite/overflowing numbers, even
-in ignored fields. Diagnostics exclude parser marks and original source text.
+in ignored fields. SDK decoding errors exclude parser marks and original source
+text from both their messages and exception chains.
 
 Plain lowercase `null`, `true`, `false` and finite JSON-number spellings decode
 as their JSON types; an empty plain node is null. Quoted/block values are strings

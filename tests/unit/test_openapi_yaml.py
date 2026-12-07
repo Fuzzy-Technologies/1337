@@ -261,7 +261,8 @@ def test_StrictJsonSubsetHasTheSameBytesAndInterpretationUnderEitherExplicitForm
     ("synthetic-field: 1\nsynthetic-field: 2\n",
      "API YAML syntax, representation or resource bound is invalid"),
     ("info: synthetic-source" + chr(0xD800), "API JSON encoding, structure or nesting is invalid"),
-    (r'info: "synthetic-source\uD800"', "API YAML syntax, representation or resource bound is invalid"),
+    (r'info: "synthetic-source\uD800"',
+     "API YAML syntax, representation or resource bound is invalid"),
 ])
 def test_RejectedYamlDiscardsSourceBearingExceptions(document, message):
     """The public SDK discards parser marks and Unicode errors that retain rejected input."""
