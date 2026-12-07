@@ -20888,7 +20888,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.license_policy.md"
 sourceHash = "sha256:2c8ac68e53852fe8d8ca9d208575033c2da293d870ccbd5b33686f82cc3c5c26"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.license_policy.md"
 
 [[units]]
 id = "symbol:fuzzy1337.image_sbom_view.ImageLicensePolicyView"
@@ -20907,7 +20908,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:c4625c0e6ac2457689ec1718e2c1b9042d45fdfe746563b6c1246b327bd3da5a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.EvaluateLicenseExpression.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.license_policy.LicensePolicy"
@@ -20916,7 +20918,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:e673029696f9b6d178438ca7c3cbec6b518ac553be9e024dea2cf38a7a717386"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.LicensePolicy.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.license_policy.LicensePolicy.Description"
@@ -20925,7 +20928,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:dce0434396bb6de8cd3842a2dd2cc1ee22ed3e723c4ba29774e26ad1a835ab0f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.LicensePolicy.Description.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.license_policy.LicenseExpressionParser"
@@ -20934,7 +20938,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:8c691864c80f1c9ccc1c0d692587247416636f731c3f8949eb07e3b7200e0e77"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.LicenseExpressionParser.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.license_policy.LicenseExpressionParser.And"
@@ -20943,7 +20948,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:5fa919dca20367150d1bf300adb12df8a0482a2e23253a744b3c5c13802fe35a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.LicenseExpressionParser.And.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.license_policy.LicenseExpressionParser.Or"
@@ -20952,7 +20958,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:f332dda113a3cd08d6fc64a8e566e3987287cd668bb167f8bec5eb1acf0d476a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.LicenseExpressionParser.Or.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.license_policy.LicenseExpressionParser.Parse"
@@ -20961,7 +20968,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:cfe9f98bfcb7b8c8911d8001c56bb173069bf2da3a2d4faa279e74dd6923c4bc"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.LicenseExpressionParser.Parse.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.license_policy.LicenseExpressionParser.Primary"
@@ -20970,7 +20978,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:f92bf5708250be9bb171a407af8fb3c4410d93944c5d57b787bc4161d41b78b3"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.LicenseExpressionParser.Primary.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.license_policy.LicenseExpressionParser.Take"
@@ -20979,7 +20988,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:fb7d627a2e831ea2c77788dec3ba476bc0699ae979256277fc927aade3c7663a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.LicenseExpressionParser.Take.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.license_policy.LicenseExpressionValue"
@@ -20988,7 +20998,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:f405d5039b37ffaa585050531b0c81bff3e6dc5edc473fa04d7acc6d48859beb"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.LicenseExpressionValue.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.license_policy.LicenseIdentifier"
@@ -20997,7 +21008,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:3ace1cf8e4904d277f86c39fca58f5682340a8e0d198e0c1e397fc199bfb9571"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.LicenseIdentifier.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.license_policy.UnsupportedLicenseExpression"
@@ -21006,7 +21018,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:5c16224238ca7e4813cb041160aa351c334d1e5f7372cd5064b3572e934229f0"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.UnsupportedLicenseExpression.txt"
 
 [[units]]
 id = "page:api.fuzzy1337.path-rendering"
@@ -22638,7 +22651,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.trivy_license_policy.md"
 sourceHash = "sha256:001593170c8b992fc32baeee949176051d78d645ed93f3f53786521d80cea0ec"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.trivy_license_policy.md"
 
 [[units]]
 id = "symbol:fuzzy1337.trivy_license_policy.EvaluateVerifiedTrivyLicenses"
@@ -22647,7 +22661,8 @@ sourcePath = "src/fuzzy1337/trivy_license_policy.py"
 sourceHash = "sha256:8d53a7228f5a28d04e252104fbb46cee1bf96c7815b2bf289852c11751905a3c"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.trivy_license_policy.EvaluateVerifiedTrivyLicenses.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.trivy_license_policy.PreflightRecords"
@@ -22656,7 +22671,8 @@ sourcePath = "src/fuzzy1337/trivy_license_policy.py"
 sourceHash = "sha256:40580848370be9d2083c4b3777a1b3080e13be875959611e2e1de406c45c102a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.trivy_license_policy.PreflightRecords.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.trivy_license_policy.SelectedEvidenceStore"
@@ -22665,7 +22681,8 @@ sourcePath = "src/fuzzy1337/trivy_license_policy.py"
 sourceHash = "sha256:5b8bca8a30dd0084ed722adac05b7a205577b5b88d594f44ff034618e1f3a198"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.trivy_license_policy.SelectedEvidenceStore.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.trivy_license_policy.SelectedEvidenceStore.Read"
@@ -22674,7 +22691,8 @@ sourcePath = "src/fuzzy1337/trivy_license_policy.py"
 sourceHash = "sha256:570f57a3e42c0c44fe269edaf3ea80dbde2221eea55b3d78ca0e8c3a08cf52bf"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.trivy_license_policy.SelectedEvidenceStore.Read.txt"
 
 [[units]]
 id = "page:api.fuzzy1337.intelligence-cwe-commands"
@@ -26328,7 +26346,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:3cb30dda7328b38057c2f915a6b75df31e31909fa00852eb6c7eadaf834102da"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.local_image_archive.__doc__"
@@ -27133,7 +27152,8 @@ sourcePath = "src/fuzzy1337/trivy_license_policy.py"
 sourceHash = "sha256:24b08f9040fc6372a5a4d0fe080a7303574a35aa2a2e00a08199bf20edc646e0"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.trivy_license_policy.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.web_cache_posture.__doc__"
@@ -28832,7 +28852,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:3faa92032dfdde3f3ee473395d45f8c325cdc67cd9cbf0733f56f7167ffc378b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.LicenseExpressionParser.__init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.license_policy.LicensePolicy.__post_init__"
@@ -28841,7 +28862,8 @@ sourcePath = "src/fuzzy1337/license_policy.py"
 sourceHash = "sha256:91d24a83db780f52b3916ef284b66f22eb5bed9d231c126d9102907c30f33b60"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.LicensePolicy.__post_init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.local_image_archive.LocalImageArchivePin.__post_init__"
