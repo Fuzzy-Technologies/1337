@@ -74,7 +74,9 @@ SVG_STYLE = (
     f'@media (prefers-color-scheme:light){{#path-graph:root{{{LIGHT_REPORT_PALETTE}}}}}\n'
     f'@media print{{#path-graph:root{{{LIGHT_REPORT_PALETTE}}}}}\n'
     '''#path-graph text{font:13px system-ui,sans-serif;fill:var(--report-text)}
-.node-kind-group{pointer-events:none}
+.disconnected-component,.node-kind-group{pointer-events:none}
+.disconnected-component rect{fill:var(--report-panel);stroke:var(--report-border);
+stroke-width:2;stroke-dasharray:6 4}
 .node-kind-group rect{fill:var(--report-bg);stroke:var(--report-border);stroke-width:2}
 .node rect{fill:var(--report-panel-strong);stroke:var(--report-muted);stroke-width:2}
 .node.cut rect{stroke-width:5}.edge path{fill:none;stroke-width:3}
@@ -143,14 +145,54 @@ def Download(raw: bytes, media_type: str, filename: str, label: str) -> str:
             f'href="data:{escape(media_type, quote=True)};base64,{encoded}">{escape(label)}</a>')
 
 
+def DisconnectedComponents(references: tuple[str, ...], transitions: list[dict[str, Any]],
+                           source: str) -> tuple[tuple[str, ...], ...]:
+    """Group displayed objects that share no drawn connection with the source component."""
+
+    neighbors: dict[str, list[str]] = {reference: [] for reference in references}
+
+    for transition in transitions:
+        start, end = transition["source_reference"], transition["target_reference"]
+        neighbors[start].append(end)
+        neighbors[end].append(start)
+
+    order = {reference: index for index, reference in enumerate(references)}
+    remaining = set(references)
+    detached = []
+
+    for start in (source, *references):
+        if start not in remaining:
+            continue
+
+        pending = deque((start,))
+        remaining.remove(start)
+        members = []
+
+        while pending:
+            current = pending.popleft()
+            members.append(current)
+
+            for neighbor in neighbors[current]:
+                if neighbor in remaining:
+                    remaining.remove(neighbor)
+                    pending.append(neighbor)
+
+        if start != source:
+            detached.append(tuple(sorted(members, key=order.__getitem__)))
+
+    return tuple(detached)
+
+
 def Layout(references: tuple[str, ...], transitions: list[dict[str, Any]],
-           source: str) -> tuple[dict[str, tuple[int, int]], int, int]:
+           source: str, detached: tuple[tuple[str, ...], ...] = ()
+           ) -> tuple[dict[str, tuple[int, int]], int, int]:
     """Place every selected original node using bounded deterministic breadth-first ranks.
 
     Args:
         references: Sorted original selected endpoints, with no omitted source or target.
         transitions: Original directed selected transitions, including blocked and unknown ones.
         source: Exact explicit query source; rank is presentation only, never reachability.
+        detached: Ordered original-object groups with no drawn connection to the source.
 
     Returns:
         Original-reference coordinates and finite SVG width/height, preserving cycles and islands.
@@ -175,12 +217,28 @@ def Layout(references: tuple[str, ...], transitions: list[dict[str, Any]],
     finalRank = max(ranks.values()) + 1
     rows: dict[int, int] = {}
     positions = {}
+    detachedReferences = {reference for members in detached for reference in members}
 
     for reference in references:
+        if reference in detachedReferences:
+            continue
+
         rank = ranks.get(reference, finalRank)
         row = rows.get(rank, 0)
         positions[reference] = (320 + rank * 260, 120 + row * 140)
         rows[rank] = row + 1
+
+    if detached:
+        # Leave room for vertical curves and state labels on both sides of the column.
+        x = max(point[0] for point in positions.values()) + 500
+        y = 120
+
+        for members in detached:
+            for reference in members:
+                positions[reference] = (x, y)
+                y += 140
+
+            y += 24
 
     # Keep cubic control points, self-loops and complete state labels inside the static export.
     # The rightmost vertical curve extends 200 pixels; its state label is centered at +180.
@@ -346,7 +404,8 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
         raise ValueError("selected graph has foreign model endpoints")
 
     ordered = tuple(sorted(references, key=lambda reference: (kinds[reference], reference)))
-    positions, width, height = Layout(ordered, transitions, search["source_reference"])
+    detached = DisconnectedComponents(ordered, transitions, search["source_reference"])
+    positions, width, height = Layout(ordered, transitions, search["source_reference"], detached)
     cuts = {item["reference"] for item in analysis["cuts"]["verified"]}
     relations = {item.Reference(): item for item in model.relations}
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" id="path-graph" '
@@ -354,19 +413,34 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
            '<title id="graph-title">Selected original transition graph</title>',
            '<desc id="graph-desc">Directed selected transitions. Full state words and line '
            'patterns distinguish attestations. CUT means a verified structural cut in this '
-           'selected nonblocked graph. Repeated kinds in a column share a labelled layout group. '
-           'Each object and edge links to its original explanation.</desc>',
+           'selected nonblocked graph. Disconnected panels use displayed edges in either '
+           'direction and include all states. Repeated kinds share a labelled layout group '
+           'within their component and column. Each object and edge links to its original '
+           'explanation.</desc>',
            '<style>' + SVG_STYLE + '</style>',
            '<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" '
            'orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9"/>'
            '</marker></defs>']
     details = []
-    rowsByKind: dict[tuple[int, str], list[int]] = {}
+    componentByReference = {}
+    rowsByKind: dict[tuple[int, int, str], list[int]] = {}
+
+    for index, members in enumerate(detached, start=1):
+        x, firstY = positions[members[0]]
+        lastY = positions[members[-1]][1]
+        top = firstY - 106
+        panelHeight = lastY + 46 - top
+        label = f"Disconnected component {index}"
+        svg.append(f'<g class="disconnected-component" role="group" aria-label="{label}">'
+                   f'<rect x="{x - 246}" y="{top}" width="492" height="{panelHeight}" rx="14"/>'
+                   f'<text x="{x - 232}" y="{top + 20}">{label}</text></g>')
+        componentByReference.update(dict.fromkeys(members, index))
 
     for reference, (x, y) in positions.items():
-        rowsByKind.setdefault((x, kinds[reference]), []).append(y)
+        component = componentByReference.get(reference, 0)
+        rowsByKind.setdefault((component, x, kinds[reference]), []).append(y)
 
-    for (x, kind), rows in sorted(rowsByKind.items()):
+    for (_, x, kind), rows in sorted(rowsByKind.items()):
         if len(rows) < 2:
             continue
 

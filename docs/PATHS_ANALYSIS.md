@@ -165,7 +165,9 @@ without JavaScript.
 
 In each layout column, repeated object kinds share a labelled frame with a
 member count. Every object and transition remains individually visible and
-selectable. The standalone SVG uses the same layout.
+selectable. Separate panels group objects that share no displayed connection
+with the source component. The panels use displayed edges in either direction
+and include all transition states. The standalone SVG uses the same layout.
 
 Repeated object explanations of the same kind share a collapsible section, open
 by default. The source, target and verified structural-cut explanations stay

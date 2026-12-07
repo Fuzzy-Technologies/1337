@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 138 — v0.4.138 — 2026-12-07
+
+#### Digest
+
+- Separate disconnected components in retained topology reports.
+
+#### Added
+
+- Saved path reports and their SVG downloads place each disconnected component
+  in its own labelled panel. Every original transition and explanation remains
+  individually selectable. [#726](https://github.com/Fuzzy-Technologies/1337/issues/726)
+
 ### Patch 137 — v0.4.137 — 2026-12-07
 
 #### Digest
