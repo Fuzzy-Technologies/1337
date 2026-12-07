@@ -1,5 +1,7 @@
 # Приёмка M4 · 1337
 
+[Зависимости и очередь работ M4](waves/2026-12-07-m4-dependency-plan/README-ru.md).
+
 [Локальные пакеты для сквозного стенда #118–125](waves/2026-12-07-showcase-evidence/README-ru.md).
 
 [ROS 2, Kubernetes и браузерные сценарии: закрытые задачи, общая регрессия и блокеры M4](waves/2026-12-07-full-tasks/README-ru.md).
