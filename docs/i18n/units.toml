@@ -24136,7 +24136,7 @@ path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.OptionalText.txt"
 id = "symbol:fuzzy1337.bridge_sarif.Integer"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/bridge_sarif.py"
-sourceHash = "sha256:c89d9e79cde19cb50cf096a48ddb75f0202800bba7be37409b8412f5dd08d010"
+sourceHash = "sha256:b836c259197c4fde05b3006a60cbb5e34a4334aa6c022596b026fbf7ae9aedcd"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"
