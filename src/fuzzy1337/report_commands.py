@@ -805,8 +805,8 @@ def _OpenBrowserJourneyReview(
 
             return _ReviewSavedBrowserJourney(buffer.getvalue(), LocalEvidenceStore(root))
 
-    except (OSError, ValueError, EvidenceError, KeyError, TypeError, RecursionError) as error:
-        raise ReportFailure(phase) from error
+    except (OSError, ValueError, EvidenceError, KeyError, TypeError, RecursionError):
+        raise ReportFailure(phase) from None
 
 
 def _RunBrowserJourneyReview(
