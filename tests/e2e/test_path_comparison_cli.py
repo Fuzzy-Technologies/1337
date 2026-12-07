@@ -55,6 +55,25 @@ def test_ActualConsoleRetainsBothOriginalsExactDownloadsAndPortableReplay(tmp_pa
     assert result["before"] == json.loads(originalBefore.stdout) and result["after"] == json.loads(
         originalAfter.stdout,
     ), "Console pair differs from independent original machine outcomes."
+    proofs = re.findall(
+        r'<section aria-labelledby="(before|after)-heading \1-control-proof">(.*?)</section>',
+        rendered.stdout, re.DOTALL,
+    )
+    assert [side for side, _ in proofs] == ["before", "after"], (
+        "Each original needs its own readable focus-control proof."
+    )
+    left, right = (proof for _, proof in proofs)
+    assert "No retained blocking-control evidence for this transition." in left and (
+        'href="#before-proof"' in left
+    ), "An unsupported control was inferred or the original Before proof link is missing."
+    assert all(value in right for value in (
+        fixture.objects["identity-control"].Reference(),
+        fixture.observations["identity-control"].Reference(),
+        fixture.records["identity-control"].evidence_id,
+        'href="#after-proof"',
+    )) and fixture.objects["key-control"].Reference() not in right, (
+        "Readable After proof lost its exact retained references or included another transition."
+    )
     download = re.search(r'download="path-comparison.json" href="data:application/json;'
                          r'base64,([^"]+)"', rendered.stdout).group(1)
     assert base64.b64decode(download).decode() == machine.stdout, (

@@ -70,11 +70,13 @@ model are reread after both analyses; changed basis refuses the pair.
 ## Offline artifact and fixed limits
 
 HTML shows separate Before and After static graphs, complete escaped proof
-panels, state words and line patterns. Each graph is an isolated SVG data image;
-no new JavaScript is required. Exact comparison JSON and both original static
-SVGs can be downloaded. A restrictive CSP refuses external resources, scripts,
-frames and forms. The existing interactive single-state renderer remains
-available through `paths analyze --html`.
+panels, state words and line patterns. Each side lists the focus transition's
+retained blocking controls with their original claim, observation and support
+manifest references, or reports that no such evidence was retained. Each graph
+is an isolated SVG data image and needs no JavaScript. Exact comparison JSON and
+both original static SVGs can be downloaded. A restrictive CSP refuses external
+resources, scripts, frames and forms. The existing interactive single-state
+renderer remains available through `paths analyze --html`.
 
 The underlying analysis, evidence and model limits remain unchanged, including
 32 assessment manifests per side and the existing one-MiB analyze outcome.
