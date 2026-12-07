@@ -392,7 +392,8 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
         details.append(TransitionDetails(transition, kind, label, kinds))
 
     groups: dict[str, list[str]] = {}
-    nodes = []
+    principalDetails = []
+    companionDetails: dict[str, list[str]] = {}
 
     for reference in sorted(references):
         x, y = positions[reference]
@@ -414,11 +415,18 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
             f'{escape(reference[:19] + "…")}</text></a>')
         groups.setdefault(kind, []).append(f'<li><a href="#{Anchor(reference)}">'
             f'<code>{escape(reference)}</code></a>{escape(suffix)}</li>')
-        nodes.append(f'<details id="{Anchor(reference)}" open tabindex="-1">'
-            f'<summary>{escape(label)}'
-            f'</summary><p><code>{escape(reference)}</code></p><p>'
+        detail = (
+            f'<details id="{Anchor(reference)}" open tabindex="-1">'
+            f'<summary>{escape(label)}</summary><p><code>{escape(reference)}</code></p><p>'
             'Object kind and reference come from the exact saved model. Attributes, raw evidence '
-            'and inferred attack semantics are not rendered.</p></details>')
+            'and inferred attack semantics are not rendered.</p></details>'
+        )
+
+        if role or cut:
+            principalDetails.append(detail)
+
+        else:
+            companionDetails.setdefault(kind, []).append(detail)
 
     details.append('<nav id="selected-objects" tabindex="-1" aria-label="Selected objects by kind">'
                    '<h3>Selected objects by kind</h3>')
@@ -428,7 +436,17 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
                        + "".join(members) + '</ul></details>')
 
     details.append('</nav>')
-    details.extend(nodes)
+    details.extend(principalDetails)
+
+    for kind, members in sorted(companionDetails.items()):
+        if len(members) == 1:
+            details.extend(members)
+
+        else:
+            details.append(f'<details class="node-explanations" open>'
+                           f'<summary>{escape(kind)} explanations ({len(members)})</summary>'
+                           + "".join(members) + '</details>')
+
     svg.append('</svg>')
 
     return "".join(svg), "".join(details)
