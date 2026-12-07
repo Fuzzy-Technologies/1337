@@ -9735,7 +9735,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.report_commands.md"
 sourceHash = "sha256:9b0ac3136fbcf2ee1332fdb3eaba196ebe67790ddff526d9d7f0f72f58a07f27"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.report_commands.md"
 
 [[units]]
 id = "page:api.fuzzy1337.ci-commands"
@@ -9879,7 +9880,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:cdbe9c1728156d8118cdb47c2b4b263ff3bd52d46e28e42da78057fd2d8d9685"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.BoundedReportEvidenceStore.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.BoundedReportEvidenceStore.Check"
@@ -9888,7 +9890,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:7f7be0780ac037c0a2d57b3a2b32480ae68c28791dceb5eb01bc36eebaf8a1f2"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.BoundedReportEvidenceStore.Check.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.BoundedReportEvidenceStore.Read"
@@ -9897,7 +9900,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:89e77ddcc8336c5895c51e788fef02e9d1a6c66be519e4a233a1d2f2b46a6d34"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.BoundedReportEvidenceStore.Read.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.CheckReportSnapshot"
@@ -9906,7 +9910,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:4396ed5bb48e5f5943bd1773409e511d1a7fc44fccb59284b9c24b36f3b2660b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.CheckReportSnapshot.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.OpenReportInput"
@@ -9915,7 +9920,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:2f734fddb9f824bbd5b3ab3ace7976d26798f71e99461c1cb3653d2085c7ff08"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.OpenReportInput.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.OpenSavedReportModel"
@@ -9924,7 +9930,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:33c2ed12fc3690ad6ecbd9c89ec0cc7bcefc2fa46d59bb1cb89e9b7ecadc7440"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.OpenSavedReportModel.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.PublishReport"
@@ -9933,7 +9940,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:9302773857aea99376e7c318df54f97fb6fc307bb881bdd4a3a26b4cd7c6fce6"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.PublishReport.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.ReportArgumentParser"
@@ -9942,7 +9950,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:257f2eda18da56cf9b546d7fc60434e22be6a2e0efdc7b079139f5bfb1ad22e6"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.ReportArgumentParser.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.ReportArgumentParser.Error"
@@ -9951,7 +9960,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:1991ba43d746ec04b0cade9f3827d1c2761ee24b56f21fbc5791fb03a9d4f0a7"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.ReportArgumentParser.Error.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.ReportFailure"
@@ -9960,7 +9970,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:4d3168a88171efd6f77467f7fcd1c82b3e3a11c1d0f93a112487d086a57f5c12"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.ReportFailure.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.ReportInput"
@@ -9969,7 +9980,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:c498c0ec9dc2d5704a5b279c2b650f6aa0326f08a1893c08c1e61a65938afd97"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.ReportInput.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.ReportInput.PinSnapshotDigest"
@@ -9978,7 +9990,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:4f67024af099c15f7be327f341671ff80dfa71e3eacd34ff9f5b5159bca24159"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.ReportInput.PinSnapshotDigest.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.ReportOutputPath"
@@ -9987,7 +10000,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:9c957b1b332a7d646c29244f620f95eed902fca1d805f034111295a968891085"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.ReportOutputPath.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.ReportParser"
@@ -9996,7 +10010,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:085cea8f5e985b5e05a389589244429f1b944ed1e78c718336c637a20477e611"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.ReportParser.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.RequireReportPath"
@@ -10005,7 +10020,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:9cd234998f7224566a40bf4e9fc4fe1b47f52741315ef6eb7c24cce4b5f1e302"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.RequireReportPath.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.RunReportCommands"
@@ -10014,7 +10030,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:a1f921ea785b2416a1c41cb43eef8731eca1c00883cf0a8d001124dd16eed345"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.RunReportCommands.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.shell.InteractiveShell.do_report"
@@ -10032,7 +10049,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:2e9374378992d701c8c726afa01e5828d50d0dd88bb79a5c713ed06de3c2d30b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.ConfirmReportPublication.txt"
 
 [[units]]
 id = "page:api.fuzzy1337.artifact-fixture-worker"
@@ -24031,7 +24049,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:047cbef1893449596d3f06667dd4e82fc3c74728f7c905a8eb1c9461d01d7634"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.BoundedSarifStore.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.JsonBytes"
@@ -24040,7 +24059,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:41001c3bc64544a2545932a7edd241a46dcffed3822c45ec2fc849c8669a66e5"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.JsonBytes.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.UniqueObject"
@@ -24049,7 +24069,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:f6311d83cd58e690408aa64973e630fa3a901d1a807bdcce8f9dee9e95eb378a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.UniqueObject.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.InvalidConstant"
@@ -24058,7 +24079,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:ebd97853fac1e020ed37d7d80634407ad4287c2074f86dbd9c2701554ac114c4"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.InvalidConstant.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.JsonDocument"
@@ -24067,7 +24089,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:34fc3035d3a6b35e93a3615e39bf6d0056012b8a97c2d3f704ef028f1f7a3f01"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.JsonDocument.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.Object"
@@ -24076,7 +24099,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:0cf9256ddc50a60e64cecef2057648fc5cb08e86a7a6669c410dda0138e744be"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.Object.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.Array"
@@ -24085,7 +24109,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:a700a3cced03679fcbf9fe754ca5cf5f6f4eb2b8abaa121dd3ef232c90d28d54"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.Array.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.SourceText"
@@ -24094,7 +24119,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:c556f8d3aefecd8cc9daf632db186e1c5dbbb7351dbeb9219ea6e4f5996aa6ce"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.SourceText.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.OptionalText"
@@ -24103,16 +24129,18 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:edb90525a0403a6d50f39afde7543e464fc042fa47369e51a0780c97535fdb6f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.OptionalText.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.Integer"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/bridge_sarif.py"
-sourceHash = "sha256:c89d9e79cde19cb50cf096a48ddb75f0202800bba7be37409b8412f5dd08d010"
+sourceHash = "sha256:b836c259197c4fde05b3006a60cbb5e34a4334aa6c022596b026fbf7ae9aedcd"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.Integer.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.ArtifactLocation"
@@ -24121,7 +24149,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:acf37a687684f5fad50cd5ef6ac3875a3fd81723835941c2fb597cfb47a8dfe6"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.ArtifactLocation.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.Location"
@@ -24130,7 +24159,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:ce9f16636c144f45657c81bbe3ef354a6e10bd6bf1832b05fbed521126ed4afb"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.Location.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.Result"
@@ -24139,7 +24169,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:9e54b5dc591d4f5477fbc2bc86f75f55f368396ee3ce81b8ea0a7bbb6805d1c5"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.Result.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.ParseSarif"
@@ -24148,7 +24179,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:22c9bbcc08de44b578b182f1667c5544b663d5957286c086b5fc5d8ca18ddc8c"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.ParseSarif.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.BoundedSarifStore.Read"
@@ -24157,7 +24189,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:cb9a1a880fc3adebe1c3ca56bb176d4e76f9f477944356ab63cee4984c23e59e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.BoundedSarifStore.Read.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.BoundedSarifStore.Manifest"
@@ -24166,7 +24199,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:ee76d45963aff72ba00e4994097d3c8aa393bedd77e46bc2ffd2722690965baa"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.BoundedSarifStore.Manifest.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.ReceiptContent"
@@ -24175,7 +24209,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:4f0582de8dbcfcfddb71e46093b17e9178788288f912f84784881b027c2c44fa"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.ReceiptContent.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.LoadSavedSarif"
@@ -24184,7 +24219,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:5cf0e706494473b8e6a7aee42fac777161c372cc4a296e2ab2c223d9e2feaf5e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.LoadSavedSarif.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_commands.BridgeParser"
@@ -24193,7 +24229,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:bb07a6e49b6a80a3fcbfb11b145c08f74c5ab056de9073cce5fa0629df39da0d"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.BridgeParser.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_commands.BridgeArguments"
@@ -24202,7 +24239,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:97836abeb5b9e4c637900a8fba6656c8284de0b0d3f49257a287bdbe739eaf6e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.BridgeArguments.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_commands.BridgeRoot"
@@ -24211,7 +24249,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:c7485aa95ce1d2bf7ac321bda5b692931044f50570f72f1ba18ce22a501a4498"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.BridgeRoot.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_commands.BridgeTerminal"
@@ -24220,7 +24259,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:2471c58318d04e41c8246ff6ec3ec5a77c47f6c8cb6a8fee98097cf2153921e5"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.BridgeTerminal.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_commands.RunBridgeCommands"
@@ -24229,7 +24269,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:b99dc1e7a17b4139821099abfe1cca3b37ebeecda90350121a647d5c5f6da7a5"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.RunBridgeCommands.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.shell.InteractiveShell.do_bridge"
@@ -24247,7 +24288,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.bridge_sarif.md"
 sourceHash = "sha256:12545dc921f1e6a89aebf3478c19ad8bd2e42f59622b275e942ce1693b0ac05a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.bridge_sarif.md"
 
 [[units]]
 id = "page:api.fuzzy1337.bridge-commands"
@@ -24256,7 +24298,8 @@ sourcePath = "docs/site/content/en/api/fuzzy1337.bridge_commands.md"
 sourceHash = "sha256:6c8ada10a1db5062f55a5365ec8b7666458618f2f9b5ac090d18778985ac5888"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.bridge_commands.md"
 
 [[units]]
 id = "page:api.fuzzy1337.mcp-inventory"
@@ -25268,7 +25311,8 @@ sourceHash = "sha256:c668c26402e69f0c9b32a0b586067e90aed2d2349d9e140853666996f85
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.html_report_theme.md"
 
 [[units]]
 id = "page:api.fuzzy1337.web-saved-comparison-html"
@@ -25493,7 +25537,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:ec29122f75a781006db2acb80f60919af047a0c260276903ce83255699fda7e3"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.__doc__"
@@ -25502,7 +25547,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:d9ff5fa59539f446c8027f0b40000eb18dd4dc188d89a11913aa8e327afc6632"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.browser_page_worker.__doc__"
@@ -25821,7 +25867,8 @@ sourcePath = "src/fuzzy1337/html_report_theme.py"
 sourceHash = "sha256:f727b7dff83589ceeb905748dd0108a319038bea526a8904bee46a34a955bcfd"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.html_report_theme.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.image_evidence.__doc__"
@@ -26762,7 +26809,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:10eaab28f7421f26253a4f6ab382750dde48e0f187b8423af770a727b53863cc"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_formats.__doc__"
@@ -27530,7 +27578,8 @@ sourcePath = "src/fuzzy1337/bridge_commands.py"
 sourceHash = "sha256:92062e48a01642d45fb4b35d39b9dd2e7b20e8cb6f31003049ebdca2677e732b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_commands.ParseBridgeArguments.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.bridge_sarif.BoundedSarifStore.__init__"
@@ -27539,7 +27588,8 @@ sourcePath = "src/fuzzy1337/bridge_sarif.py"
 sourceHash = "sha256:396d6d1b458246df67a4eb0e3aaf7b5478de91b598e5cbd56ca9bd3e77e746f4"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.bridge_sarif.BoundedSarifStore.__init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.captured_web.AnchorParser.__init__"
@@ -29959,7 +30009,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:9b0976ffe1ccfa17194a9881c9f89c832d5dd4db214dc5fcd19cc827eba88448"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.BoundedReportEvidenceStore.__init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.report_commands.ReportFailure.__init__"
@@ -29968,7 +30019,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:2bd5ed485ca569c1547898d9b3b5b7b7246f148282389be48a729c4d2f01a4c7"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.ReportFailure.__init__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.reporting.FindingReferences.__post_init__"
@@ -31017,7 +31069,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:80f0e74178b823091fb495faca15a1e40ba7212309720e0f8b64e7d532dc2951"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.RunJMeterReport.txt"
 
 [[units]]
 id = "page:api.fuzzy1337.graphql-sdl"
@@ -31449,7 +31502,8 @@ sourcePath = "src/fuzzy1337/report_commands.py"
 sourceHash = "sha256:aa54fd29578d7f127f9a01a5e9daba695664c0b40b0428a4fef371a5b4d8de56"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.RunJMeterFixtureReport.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.kubernetes_inventory.AutoscalerFacts"
