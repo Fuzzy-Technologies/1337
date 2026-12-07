@@ -80,6 +80,53 @@ def SetKubernetesField(payload, path, value):
     target[path[-1]] = value
 
 
+@pytest.mark.parametrize(("raw", "message"), [
+    (b'{"k":"marker",', "Kubernetes List source requires complete bounded UTF-8 JSON"),
+    (b'{"k":"marker\xff"}', "Kubernetes List source requires complete bounded UTF-8 JSON"),
+    (b'{"k":"marker\\udfff"}', "Kubernetes inventory selected text must be valid UTF-8"),
+], ids=["truncated", "invalid-utf8", "escaped-surrogate"])
+def test_PublicOriginalRefusalDetachesDecoderInput(context, raw, message):
+    """A failed decode preserves original custody and detaches the rejected input."""
+
+    root, basis, _, evidence = context
+    record, provenance = AcquireKubernetes(context, raw)
+
+    with pytest.raises(ValueError) as failure:
+        ApplyKubernetes(context, record=record, provenance=provenance)
+
+    assert str(failure.value) == message, "Kubernetes decoder refusal changed"
+    assert failure.value.__context__ is failure.value.__cause__ is None, (
+        "Kubernetes decoder exception chain retains original input"
+    )
+    assert evidence.Read(record.reference) == raw, "The original Kubernetes evidence changed"
+    assert LocalModelStore(root).Open() == basis, "A rejected Kubernetes import changed the model"
+
+
+@pytest.mark.parametrize(("field", "message"), [
+    ("clusterIP", "Kubernetes Service address requires a literal IP"),
+    ("image", "Kubernetes inventory image declaration is unsupported"),
+])
+def test_PublicAddressRefusalDetachesRejectedField(context, field, message):
+    """Malformed addresses in selected fields cannot retain the rejected value in an exception."""
+
+    payload = KubernetesPayload()
+
+    if field == "clusterIP":
+        KubernetesResource(payload, "Service", "web", "blue")["spec"][field] = "decafbad"
+
+    else:
+        pod = KubernetesResource(payload, "Pod", "web-one", "blue")
+        pod["spec"]["containers"][0][field] = "[decafbad:::]/image"
+
+    with pytest.raises(ValueError) as failure:
+        ApplyKubernetes(context, payload)
+
+    assert str(failure.value) == message, "Kubernetes selected-field refusal changed"
+    assert failure.value.__context__ is failure.value.__cause__ is None, (
+        "Kubernetes selected-field exception chain retains the rejected address"
+    )
+
+
 @pytest.mark.parametrize(("field", "value"), [
     ("max_bytes", 0), ("max_bytes", 1048577), ("max_bytes", True),
     ("max_resources", 0), ("max_resources", 129), ("max_containers", 17),

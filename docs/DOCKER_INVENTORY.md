@@ -15,6 +15,10 @@ does not discover or export credential values. Review or redact sensitive input
 before acquisition; any such input is the supplied document, not an assertion that
 it contains unmodified daemon output.
 
+On malformed input, the SDK reports a fixed diagnostic. The decoder and address-parser
+exceptions cannot expose the rejected document or field through that diagnostic. The
+original remains in the evidence store under the existing read permissions.
+
 Create or select an existing canonical literal HOST object through the normal model
 owner. Supply its exact reference as both `host_reference` and model provenance's
 `target_reference`. `ApplyVerifiedDockerInspect` verifies the workspace, immutable

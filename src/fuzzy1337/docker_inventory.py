@@ -111,7 +111,10 @@ def Text(value: object, maximum: int = 4096, *, singleLine: bool = True) -> str:
         size = len(value.encode("utf-8"))
 
     except UnicodeError:
-        raise ValueError("Docker inventory selected text must be valid UTF-8") from None
+        size = None
+
+    if size is None:
+        raise ValueError("Docker inventory selected text must be valid UTF-8")
 
     if size > maximum:
         raise ValueError("Docker inventory selected text exceeds its byte bound")
@@ -311,7 +314,10 @@ def Address(value: object, version: int | None = None) -> str | None:
         address = ipaddress.ip_address(text)
 
     except ValueError:
-        raise ValueError("Docker inventory address must be a literal IP") from None
+        address = None
+
+    if address is None:
+        raise ValueError("Docker inventory address must be a literal IP")
 
     if version is not None and address.version != version:
         raise ValueError("Docker inventory address family differs from its selected field")
@@ -412,7 +418,11 @@ def Decode(raw: bytes, limits: DockerInventoryLimits, *,
                            parse_constant=RejectConstant, parse_float=FiniteFloat)
 
     except (UnicodeError, json.JSONDecodeError, RecursionError):
-        raise ValueError("Docker inspect source must be complete bounded UTF-8 JSON") from None
+        # JSON null has its own shape diagnostic. No valid JSON value is Ellipsis.
+        value = Ellipsis
+
+    if value is Ellipsis:
+        raise ValueError("Docker inspect source must be complete bounded UTF-8 JSON")
 
     pending = [(value, 0)]
     nodes = 0
