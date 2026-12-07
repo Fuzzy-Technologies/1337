@@ -101,3 +101,481 @@ def test_CrossCheckRequiresIndependentMatchingMetadataWithoutExtensionFields():
     assert CrossCheck(Encode(observation), [fixture], scenario, origin) is None, (
         "Unexpected metadata was retained"
     )
+
+
+def test_FixtureUsesOneSessionAndValidatesOnlyAcceptedRequestFormats():
+    """Confirm the real fixture's transport and session state independently of Chromium."""
+
+    from fuzzy1337.browser_journey import MEDIA, USER, FixtureState, Process
+
+    state = FixtureState(12, passphrase="fixture-passphrase", session="fixture-session")
+    credential = "qa_session=fixture-session"
+    form = MEDIA["form"]
+    media = MEDIA["json"]
+    login = f"user={USER}&passphrase=fixture-passphrase".encode()
+    controls = [
+        ("/", "GET", "", b"", "", 200, False),
+        ("/api/profile", "GET", "", b"", "", 401, False),
+        ("/signin", "POST", form, b"missing-separator", "", 401, False),
+        ("/signin", "POST", form, b"user=bad&passphrase=wrong", "", 401, False),
+        ("/signin", "POST", form, login, "", 200, True),
+        ("/api/theme", "POST", media, b"{}", credential, 400, True),
+        ("/api/theme", "POST", media, b'{"theme":"blue"}', credential, 200, True),
+        ("/api/profile", "GET", "", b"", credential, 200, True),
+        ("/signout", "POST", form, b"", credential, 200, False),
+        ("/api/profile", "GET", "", b"", credential, 401, False),
+    ]
+
+    for path, method, content, payload, offered, status, active in controls:
+        outcome, _, body, issued = Process(state, path, method, content, payload, offered)
+        assert outcome == status and state.active is active, "Fixture session matrix disagrees"
+
+        if path == "/signin" and status == 200:
+            assert issued.startswith(credential), "Only the owned successful sign-in issues state"
+
+        if path == "/api/profile" and status == 200:
+            assert b"Fixture theme: blue" in body, "The fixture failed to apply the declared choice"
+
+    assert all(value not in Encode(state.records) for value in (
+        b"fixture-passphrase", b"fixture-session", b"wrong",
+    )), "The independent observer must never retain inputs"
+
+
+@pytest.mark.parametrize("terminal", ["completed", "timeout", "cancellation", "output_limit",
+                                      "bad-worker-record", "incorrect-exit"])
+def test_OwnerSettlesFixtureAndRetainsOnlyVerifiedWorkerMetadata(tmp_path, monkeypatch, terminal):
+    """Exercise the real coordinator, scope and evidence owners with a finite executor double."""
+
+    import asyncio
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    from fuzzy1337 import browser_journey
+    from fuzzy1337.adapters import AdapterExecution, ExecutionState
+    from fuzzy1337.evidence import LocalEvidenceStore
+    from fuzzy1337.executors.contracts import ExecutionTermination
+
+    class Executor:
+        """Replay a single known fixture GET and return the selected terminal control."""
+
+        def __init__(self, root: Path) -> None:
+            """Retain the private invocation directory created by the original coordinator."""
+
+            self.root = root
+
+        async def Execute(self, request, **options):
+            """Check the real launch grant and emit the selected finite native completion."""
+
+            assert options["own_descendants"], "The coordinator must select the Linux owner"
+            options["pre_launch"](request)
+            assert (self.root / "worker.json").stat().st_mode & 0o777 == 0o600, (
+                "Ephemeral test credentials must stay in the private file"
+            )
+            record = {
+                "outcome": "completed", "completed_steps": 1, "policy_refusals": 0,
+                "requests": [{"step_id": "visit", "path": "/", "method": "GET", "status": 200,
+                              "resource": "document", "request_kind": "none",
+                              "response_media": "text/html"}],
+            }
+            reasons = {"timeout": ExecutionTermination.TIMEOUT,
+                       "cancellation": ExecutionTermination.CANCELLATION,
+                       "output_limit": ExecutionTermination.OUTPUT_LIMIT}
+            decision = reasons.get(terminal, ExecutionTermination.PROCESS_EXIT)
+            state = {
+                "timeout": ExecutionState.TIMED_OUT,
+                "cancellation": ExecutionState.CANCELLED,
+                "output_limit": ExecutionState.FAILED,
+                "incorrect-exit": ExecutionState.FAILED,
+            }.get(terminal, ExecutionState.SUCCEEDED)
+            code = 1 if state is ExecutionState.FAILED else (
+                0 if state is ExecutionState.SUCCEEDED else None
+            )
+
+            return SimpleNamespace(
+                termination=decision,
+                execution=AdapterExecution(state=state, exit_code=code, duration_seconds=0.1),
+                stdout=b"invalid" if terminal == "bad-worker-record" else Encode(record),
+            )
+
+    @contextmanager
+    def OwnedFixture(state):
+        """Generate the independent fixed response with the project's server-side behavior."""
+
+        browser_journey.Process(state, "/", "GET", "", b"", "")
+
+        yield SimpleNamespace(server_port=32123)
+
+    monkeypatch.setattr(browser_journey, "RequireLinuxOwnership", lambda: None)
+    monkeypatch.setattr(browser_journey, "LocalExecutor", Executor)
+    monkeypatch.setattr(browser_journey, "OpenFixture", OwnedFixture)
+    document = json.loads(PLAN.read_bytes())
+    document["steps"] = [document["steps"][1]]
+    store = LocalEvidenceStore(tmp_path)
+    receipt = asyncio.run(browser_journey.RunOwnedBrowserJourney(
+        Encode(document), store, confirmed=True,
+    ))
+    expected = {"timeout": "timed-out", "cancellation": "cancelled",
+                "bad-worker-record": "unverified", "incorrect-exit": "unverified"}
+    assert receipt["outcome"] == expected.get(terminal, terminal), "Terminal state was fabricated"
+    assert receipt["fixture_requests_served"] == 1, "Original fixture lost its one observation"
+    assert (receipt["browser_observation"] is None) is (terminal == "bad-worker-record"), (
+        "Only an admitted worker record may be registered as original metadata"
+    )
+    assert receipt["session_closed"] is True, "The fixture must settle before returning"
+    assert not list(tmp_path.glob("browser-qa-*")), "Private invocation directory outlived its run"
+
+
+def test_ActiveBrowserRouteUsesExactScopeBudgetAndNeverFollowsRedirect():
+    """Verify all per-request browser guards without contacting a target in the unit test."""
+
+    import asyncio
+    import time
+    from datetime import timedelta
+    from types import SimpleNamespace
+
+    from fuzzy1337.browser_journey import RequestShape
+    from fuzzy1337.browser_journey_worker import Replay
+    from fuzzy1337.policy import UtcNow
+    from fuzzy1337.scope import AuthorizationState, ScopeAuthorization, ScopeSnapshot
+
+    class Route:
+        """Expose a bounded approved response or a fixed refusal to the real route guard."""
+
+        def __init__(self, path, method, resource, media, status):
+            """Retain the known fake request and response shape."""
+
+            self.request = SimpleNamespace(url=origin + path, method=method,
+                                           resource_type=resource, header_value=self.Header)
+            self.media = media
+            self.status = status
+            self.calls = []
+
+        async def Header(self, name):
+            """Return only the selected content type field."""
+
+            assert name == "content-type", "The guard inspected an undeclared header"
+
+            return self.media
+
+        async def Fetch(self, **options):
+            """Require closed route forwarding and a finite remaining timeout."""
+
+            assert options["max_redirects"] == options["max_retries"] == 0 and (
+                options["timeout"] > 0
+            ), (
+                "Forwarding may not auto-follow a new destination or retry"
+            )
+            self.calls.append("upstream")
+
+            return SimpleNamespace(status=self.status, headers={"content-type": "text/html"},
+                                   dispose=self.Dispose)
+
+        async def Abort(self):
+            """Record a local browser abort."""
+
+            self.calls.append("abort")
+
+        async def Fulfill(self, *, response):
+            """Record a fixed route fulfillment after verified reply status."""
+
+            self.calls.append("fulfill")
+
+        async def Dispose(self):
+            """Record release of the completed response."""
+
+            self.calls.append("dispose")
+
+        fetch = Fetch
+        abort = Abort
+        fulfill = Fulfill
+
+    async def Run():
+        """Exercise fixed per-request checks under the same plan and fixture scope."""
+
+        for path, method, resource, media, code, expired, expected in controls:
+            now = UtcNow()
+            early = now - timedelta(seconds=2)
+            stop = now - timedelta(seconds=1) if expired else now + timedelta(seconds=2)
+            targets = scenario.allowed_targets
+            scope = ScopeSnapshot(scenario.scope_id, scenario.workspace_id, ScopeAuthorization(
+                AuthorizationState.GRANTED, "authority:fixture", "consent:fixture",
+                early.isoformat(), stop.isoformat(),
+            ), targets=targets, allow=targets)
+            replay = Replay(origin, scope, scenario, "fixture", time.monotonic() + 2,
+                            RequestShape("/", "GET", "document"))
+            route = Route(path, method, resource, media, code)
+
+            await replay.RouteRequest(route)
+
+            assert route.calls == expected, "The route granted an unapproved request or response"
+            assert bool(replay.observations) == ("fulfill" in expected), (
+                "A refused response leaked into successful native metadata"
+            )
+
+    origin = "http://127.0.0.1:39125"
+    scenario = Rebind(ReviewPlan(PLAN.read_bytes()), origin, "owned-browser-guard")
+    controls = [
+        ("/", "GET", "document", "", 200, False, ["upstream", "fulfill", "dispose"]),
+        ("/outside-plan", "GET", "document", "", 200, False, ["abort"]),
+        ("/", "POST", "document", "", 200, False, ["abort"]),
+        ("/", "GET", "fetch", "", 200, False, ["abort"]),
+        ("/", "GET", "document", "text/plain", 200, False, ["abort"]),
+        ("/", "GET", "document", "", 302, False, ["upstream", "abort", "dispose"]),
+        ("/", "GET", "document", "", 200, True, ["abort"]),
+    ]
+    asyncio.run(Run())
+
+
+def WorkerReplay():
+    """Construct the exact test plan and finite prepared browser context for unit controls."""
+
+    import time
+    from datetime import timedelta
+
+    from fuzzy1337.browser_journey_worker import Replay
+    from fuzzy1337.policy import UtcNow
+    from fuzzy1337.scope import AuthorizationState, ScopeAuthorization, ScopeSnapshot
+
+    origin = "http://127.0.0.1:39125"
+    scenario = Rebind(ReviewPlan(PLAN.read_bytes()), origin, "owned-browser-worker")
+    now = UtcNow()
+    snapshot = ScopeSnapshot(scenario.scope_id, scenario.workspace_id, ScopeAuthorization(
+        AuthorizationState.GRANTED, "authority:fixture", "consent:fixture", now.isoformat(),
+        (now + timedelta(seconds=5)).isoformat(),
+    ), targets=scenario.allowed_targets, allow=scenario.allowed_targets)
+
+    return Replay(origin, snapshot, scenario, "fixture", time.monotonic() + 4)
+
+
+def test_WorkerReplaysBrowserEventsAndClosesUnexpectedResources():
+    """Exercise all fixed action dispatch and refusal callbacks without a network transport."""
+
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from fuzzy1337.browser_journey import SelectAction
+    from fuzzy1337.browser_journey_worker import BrowserJourneyError
+
+    replay = WorkerReplay()
+    locator = SimpleNamespace(fill=AsyncMock(), click=AsyncMock(), wait_for=AsyncMock())
+    check = SimpleNamespace(to_contain_text=AsyncMock())
+    page = SimpleNamespace(url="", locator=lambda selected: locator, goto=AsyncMock())
+    close = AsyncMock()
+    cancel = AsyncMock()
+
+    def CompleteRequest():
+        """Return the one declared observation from the fixed browser-control double."""
+
+        if replay.pending is not None:
+            action = replay.pending
+            status = 401 if replay.stepId in {"before", "after"} else 200
+
+            if action.bodyKind == "form":
+                page.url = replay.origin + action.path
+
+            replay.pending = None
+            replay.observations.append({"status": status})
+            replay.requestResult.set()
+
+    async def Navigate(address, **options):
+        """Set only the selected destination and emit its controlled response."""
+
+        page.url = address
+        CompleteRequest()
+
+    async def Click(*, timeout):
+        """Emit the single closed request for an ordinary browser event."""
+
+        CompleteRequest()
+
+    async def Run():
+        """Confirm the real worker's step order, assertions, events and refusal counters."""
+
+        page.goto.side_effect = Navigate
+        locator.click.side_effect = Click
+
+        for step in replay.scenario.steps:
+            expected = SelectAction(step, replay.origin)
+            tuned = replace(step, think_time_ms=1)
+
+            await replay.RunStep(page, tuned, lambda requested: check)
+
+            if expected.dataKey:
+                assert locator.fill.await_count > 0, "The selected form control was never filled"
+
+        await replay.RefuseSocket(SimpleNamespace(close=close))
+        await replay.RefusePopup(SimpleNamespace(close=close))
+        await replay.RefuseDownload(SimpleNamespace(cancel=cancel))
+        assert replay.completed == 10 and len(replay.observations) == 8, "Unexpected step mapping"
+        assert replay.policyRefusals == 3 and close.await_count == 2 and cancel.await_count == 1, (
+            "An unexpected browser resource stayed open"
+        )
+
+        with pytest.raises(BrowserJourneyError, match="assertion"):
+            await replay.RunStep(page, replay.scenario.steps[2], lambda requested: check)
+
+        badStatus = replace(replay.scenario.steps[0], assertions=(replace(
+            replay.scenario.steps[0].assertions[0], expected=200,
+        ),))
+
+        with pytest.raises(BrowserJourneyError, match="assertion"):
+            await replay.RunStep(page, badStatus, lambda requested: check)
+
+    asyncio.run(Run())
+
+
+@pytest.mark.parametrize(("mode", "expected"), [
+    ("normal", "completed"),
+    ("timeout", "deadline"),
+    ("missing", "engine"),
+    ("wrong-driver", "engine"),
+    ("wrong-browser", "engine"),
+    ("wrong-assertion", "assertion"),
+    ("denied-action", "policy"),
+])
+def test_WorkerExecutionClosesIsolatedContextAndClassifiesTerminalState(
+    monkeypatch, mode, expected,
+):
+    """Check optional-engine refusal and settled cleanup with a browser control double."""
+
+    import asyncio
+    import time
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, Mock
+
+    from fuzzy1337 import browser_journey_worker as worker
+
+    closure = AsyncMock()
+    context = SimpleNamespace(
+        route=AsyncMock(), route_web_socket=AsyncMock(), new_page=AsyncMock(
+            return_value=SimpleNamespace(on=Mock())
+        ), close=closure, on=Mock(),
+    )
+    browser = SimpleNamespace(version=worker.CHROMIUM_VERSION if mode != "wrong-browser" else "0",
+                              new_context=AsyncMock(return_value=context), close=closure)
+    replay = WorkerReplay()
+
+    @asynccontextmanager
+    async def Engine():
+        """Expose a browser facade ready for the real worker to close."""
+
+        yield SimpleNamespace(chromium=SimpleNamespace(launch=AsyncMock(return_value=browser)))
+
+    def SelectEngine(name):
+        """Return the selected optional provider, or a deterministic absence."""
+
+        if mode == "missing":
+            raise ImportError("optional package is absent")
+
+        return SimpleNamespace(async_playwright=Engine, expect=Mock(), Error=RuntimeError)
+
+    async def Step(page, selected, expectation):
+        """Terminate a step with the selected owned failure mode."""
+
+        if mode == "denied-action":
+            replay.Refuse()
+
+        if mode == "wrong-assertion":
+            raise AssertionError("independent UI condition failed")
+
+    monkeypatch.setattr(worker, "import_module", SelectEngine)
+    driver = "0" if mode == "wrong-driver" else worker.PLAYWRIGHT_VERSION
+    monkeypatch.setattr(worker, "version", lambda package: driver)
+    monkeypatch.setattr(replay, "RunStep", Step)
+
+    if mode == "timeout":
+        replay.deadline = time.monotonic() - 0.1
+
+    assert asyncio.run(worker.Execute(replay)) == expected, "Worker claimed an incorrect outcome"
+
+    if mode in {"normal", "denied-action", "wrong-assertion"}:
+        assert closure.await_count == 2, "Both private browser owners must close"
+
+
+def test_WorkerTerminalOutputContainsOnlyAdmittedMetadata(tmp_path, monkeypatch, capsysbinary):
+    """Exercise the standalone entry path and ensure it writes no private configuration."""
+
+    from fuzzy1337 import browser_journey_worker as worker
+
+    async def Completed(replay):
+        """Supply a finite directly declared terminal control to the worker entry point."""
+
+        replay.completed = len(replay.scenario.steps)
+
+        return "completed"
+
+    replay = WorkerReplay()
+    config = {"scope": replay.scope.ToDict(), "origin": replay.origin,
+              "scenario": replay.scenario.ToDict(), "passphrase": "synthetic-transient-value"}
+    source = tmp_path / "worker.json"
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(worker, "Execute", Completed)
+
+    assert worker.Main() == 2, "The worker must refuse a missing private invocation"
+    source.write_bytes(Encode({**config, "origin": "http://127.0.0.2:1"}))
+    assert worker.Main() == 2, "The worker must reject a different routing origin"
+    source.write_bytes(Encode(config))
+    assert worker.Main() == 0, "The worker could not publish an admitted terminal record"
+    outcome = capsysbinary.readouterr().out
+    assert b"synthetic-transient-value" not in outcome, "Worker emitted private configuration"
+    assert json.loads(outcome) == {
+        "outcome": "completed", "completed_steps": 10, "requests": [], "policy_refusals": 0,
+    }, "Worker emitted unexpected transport fields"
+
+
+def test_ReportJourneyRequiresExplicitInputPinConsentAndFreshOutput(tmp_path, monkeypatch):
+    """Cover the installed report dispatch boundary without running an engine in unit tests."""
+
+    import hashlib
+    from io import StringIO
+
+    from fuzzy1337 import browser_journey
+    from fuzzy1337.report_commands import RunReportCommands
+
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+    target = tmp_path / "receipt.json"
+    plan = PLAN.read_bytes()
+    inputPin = hashlib.sha256(plan).hexdigest()
+
+    async def Complete(raw, owner, *, confirmed):
+        """Check exact SDK parameters from the product and return a finite terminal record."""
+
+        assert raw == plan and owner.root == evidence and confirmed is True, (
+            "The command must preserve the exact selected plan and explicit consent"
+        )
+
+        return {"outcome": "completed", "fixture_requests_served": 8}
+
+    monkeypatch.setattr(browser_journey, "RunOwnedBrowserJourney", Complete)
+    arguments = [
+        "browser-journey", str(PLAN), "--evidence-dir", str(evidence), "--output", str(target),
+    ]
+
+    for digest, consent, expected, published in [
+        ("xyz", True, 2, False), ("0" * 64, True, 4, False),
+        (inputPin, False, 2, False), (inputPin, True, 0, True),
+    ]:
+        command = [*arguments, "--sha256", digest]
+
+        if consent:
+            command.append("--confirm-owned-fixture")
+
+        output = StringIO()
+        assert RunReportCommands(command, output, json_output=True) == expected, (
+            "The command returned an incorrect configuration status"
+        )
+        envelope = json.loads(output.getvalue())
+        assert target.exists() is published and envelope["published"] is published, (
+            "Publication status must reflect the actual receipt file"
+        )
+
+    assert envelope["receipt_sha256"] == hashlib.sha256(target.read_bytes()).hexdigest(), (
+        "The command result must pin the file it published"
+    )
+    helpOutput = StringIO()
+    assert RunReportCommands(["browser-journey", "--help"], helpOutput) == 0, (
+        "Reading the owned profile help must require no engine invocation"
+    )

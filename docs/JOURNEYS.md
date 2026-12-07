@@ -148,8 +148,8 @@ workspace or Security Object Model schema, relations, or persisted truth store.
 The Experimental browser profile in [ADR 0185](adr/0185-owned-browser-qa.md)
 runs a selected scenario against a new in-process test service. It requires
 Linux with owned-process support, the pinned Playwright 1.65.2 extra, and its
-Chromium 159.0.8154.6 build installed alongside Playwright. Install the
-browser with `PLAYWRIGHT_BROWSERS_PATH=0 python -m playwright install --only-shell chromium`
+Chromium 159.0.8154.6 build installed alongside Playwright. Minimal Linux
+images need the standard browser libraries and fonts. Install the browser with `PLAYWRIGHT_BROWSERS_PATH=0 python -m playwright install --only-shell chromium`
 inside the installation's Python environment.
 
 Select the repository's [owned browser plan](../tests/contract/fixtures/browser-journey.owned.v1.json)
@@ -185,6 +185,10 @@ session state and the actual responses. Both omit request and response
 bodies, cookies, headers and credentials. Original records can be reopened
 by their manifest IDs. The receipt includes independent scope and
 invocation evidence and the exact original/effective scenario digests.
+
+In the receipt, `session_closed` records teardown of the isolated browser
+and its fixture. The separate fixture log records whether the plan
+explicitly revoked its synthetic application session.
 
 A completed run returns 0. A missing confirmation or invalid command
 returns 2. A denied action, partial result or unverifiable observation

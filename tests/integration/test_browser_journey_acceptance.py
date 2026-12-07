@@ -18,6 +18,8 @@ from urllib.parse import urlsplit
 
 import pytest
 
+from fuzzy1337 import browser_journey
+from fuzzy1337.adapters.contracts import SerializeContract
 from fuzzy1337.browser_journey import Encode, RunOwnedBrowserJourney
 from fuzzy1337.evidence import LocalEvidenceStore
 from fuzzy1337.executors.owned_process import RequireLinuxOwnership
@@ -101,9 +103,16 @@ def test_InstalledBrowserReplaysAuthenticatedSessionAndRetainsIndependentFacts(t
     assert workerProof == fixtureProof == scopeProof == launchProof, (
         "All evidence manifests must bind the same owner-settled execution"
     )
-    assert invocation["request"]["parameters"]["original_plan_sha256"] == (
-        receipt["original_plan_sha256"]
-    ), "Invoked engine must bind the exact original plan"
+    parameters = invocation["request"]["parameters"]
+    assert parameters == {
+        "original_plan_sha256": receipt["original_plan_sha256"],
+        "effective_plan_sha256": receipt["effective_plan_sha256"],
+        "scope_revision": scope["revision"],
+        "max_requests": receipt["request_limit"],
+    }, "The provider grant must bind the original/effective plans, scope and request limit"
+    assert hashlib.sha256(SerializeContract(invocation).encode()).hexdigest() == (
+        receipt["provenance"]["invocation_sha256"]
+    ), "Original invocation must verify against the exact provider grant"
     assert [(
         row["path"], row["method"], row["status"], row["session_before"], row["session_after"],
         row["request_kind"],
@@ -179,6 +188,37 @@ def test_InstalledBrowserRefusesDigestAndMissingConsentBeforeLaunching(tmp_path)
         assert not report.exists() and not list(evidence.iterdir()), (
             "A validation denial must leave the evidence owner untouched"
         )
+
+
+    document = json.loads(raw)
+    del document["workload"]["requests_per_second"]
+    result, evidence, report = Invoke(Encode(document), tmp_path / "missing-workload")
+    assert result.returncode == 4 and json.loads(result.stdout)["failure"] == "plan-schema", (
+        "A missing required workload field must reach the fixed schema refusal"
+    )
+    assert not report.exists() and not list(evidence.iterdir()), (
+        "An invalid plan must leave the evidence owner untouched"
+    )
+
+
+def test_InstalledBrowserNeverPersistsSyntheticSecrets(tmp_path, monkeypatch):
+    """Use known ephemeral fixture values and check every real retained output for redaction."""
+
+    secrets = (b"owner-known-passphrase", b"owner-known-session-cookie")
+    choices = iter(value.decode() for value in secrets)
+    monkeypatch.setattr(browser_journey.secrets, "token_urlsafe", lambda count: next(choices))
+    evidence = tmp_path / "secrets-evidence"
+    evidence.mkdir()
+    receipt = asyncio.run(RunOwnedBrowserJourney(
+        PLAN.read_bytes(), LocalEvidenceStore(evidence), confirmed=True,
+    ))
+    assert receipt["outcome"] == "completed", "Both synthetic values must reach the real fixture"
+    outcomes = [path.read_bytes() for path in evidence.rglob("*") if path.is_file()]
+    outcomes.append(Encode(receipt))
+    assert outcomes and all(secret not in data for data in outcomes for secret in secrets), (
+        "The evidence owner retained a passphrase or a cookie"
+    )
+    assert not list(evidence.glob("browser-qa-*")), "The private invocation directory must be gone"
 
 
 def BrowserDescendants(pid: int) -> set[int]:

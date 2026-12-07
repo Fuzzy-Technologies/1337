@@ -455,7 +455,8 @@ async def RunOwnedBrowserJourney(
             invocation = AdapterInvocation(
                 PROVIDER,
                 AdapterRequest(CAPABILITY.identifier, targets[0].Reference(), ImpactLevel.SAFE, {
-                    "source_plan_sha256": digest, "effective_plan_sha256": prepared.scenario_digest,
+                    "original_plan_sha256": digest,
+                    "effective_plan_sha256": prepared.scenario_digest,
                     "scope_revision": scope.revision, "max_requests": limit,
                 }), (sys.executable, "-I", "-m", "fuzzy1337.browser_journey_worker"),
                 timeout, PLAYWRIGHT_VERSION,
