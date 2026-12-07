@@ -17,7 +17,11 @@ import pytest
 from fuzzy1337.api_commands import RunApiCommands
 from fuzzy1337.cli import Main
 from fuzzy1337.evidence import EvidenceIntegrityError, EvidenceProvenance, LocalEvidenceStore
-from fuzzy1337.grpc_inventory import CompareGrpcMethodDeclarations, ViewRetainedGrpcInventory
+from fuzzy1337.grpc_inventory import (
+    CompareGrpcMethodDeclarations,
+    CompareRetainedGrpcInventory,
+    ViewRetainedGrpcInventory,
+)
 from fuzzy1337.scope import LocalScopeStore, ScopeSnapshot
 from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
 from tests.api_import_helpers import Files
@@ -502,9 +506,28 @@ def test_GrpcReviewDiscardsDecoderException(tmp_path, raw):
     with pytest.raises(ValueError) as refusal:
         ViewRetainedGrpcInventory(root, original.evidence_id)
 
-    assert refusal.value.args == ("gRPC descriptor set is outside the declaration profile",)
+    assert refusal.value.args == ("gRPC descriptor set is outside the declaration profile",), (
+        "A malformed descriptor must retain its fixed SDK error"
+    )
     assert refusal.value.__cause__ is None and refusal.value.__context__ is None, (
         "The original decoder error must not be reachable through the raised exception"
+    )
+
+
+@pytest.mark.parametrize("selection", ["baseline", "comparison"])
+def test_GrpcPairDiscardsMalformedSelectionDecoder(tmp_path, selection):
+    """Use the same fixed refusal for either side of a retained descriptor comparison."""
+
+    root = tmp_path / "owned"
+    valid = Retain(root, json.dumps(Descriptor()).encode())
+    invalid = AddRetained(root, b'{"comparison":"synthetic-private-grpc"')
+    pair = (invalid, valid) if selection == "baseline" else (valid, invalid)
+
+    with pytest.raises(ValueError) as refusal:
+        CompareRetainedGrpcInventory(root, pair[0].evidence_id, pair[1].evidence_id)
+
+    assert refusal.value.__cause__ is None and refusal.value.__context__ is None, (
+        "A comparison refusal kept the decoder error from the failing descriptor"
     )
 
 

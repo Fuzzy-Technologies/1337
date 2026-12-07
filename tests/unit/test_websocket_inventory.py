@@ -253,7 +253,11 @@ def test_WebSocketReviewDiscardsDecoderException(tmp_path, raw):
     with pytest.raises(ValueError) as refusal:
         ViewRetainedWebSocketInventory(root, original.evidence_id)
 
-    assert refusal.value.args == ("WebSocket record is outside the saved session metadata profile",)
+    assert refusal.value.args == (
+        "WebSocket record is outside the saved session metadata profile",
+    ), (
+        "A malformed session must retain its fixed SDK error"
+    )
     assert refusal.value.__cause__ is None and refusal.value.__context__ is None, (
         "The original decoder error must not be reachable through the raised exception"
     )
