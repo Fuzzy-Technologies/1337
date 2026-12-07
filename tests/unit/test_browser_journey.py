@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import replace
 from pathlib import Path
 
@@ -168,9 +169,11 @@ def test_OwnerSettlesFixtureAndRetainsOnlyVerifiedWorkerMetadata(tmp_path, monke
 
             assert options["own_descendants"], "The coordinator must select the Linux owner"
             options["pre_launch"](request)
-            assert (self.root / "worker.json").stat().st_mode & 0o777 == 0o600, (
-                "Ephemeral test credentials must stay in the private file"
-            )
+            if os.name == "posix":
+                mode = (self.root / "worker.json").stat().st_mode
+                assert mode & 0o777 == 0o600, (
+                    "Ephemeral test credentials must stay in the private file"
+                )
             record = {
                 "outcome": "completed", "completed_steps": 1, "policy_refusals": 0,
                 "requests": [{"step_id": "visit", "path": "/", "method": "GET", "status": 200,
