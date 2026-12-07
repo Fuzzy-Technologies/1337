@@ -490,6 +490,24 @@ def test_ReviewRefusesMalformedDeclarationWithoutSourceValues(tmp_path, capsys, 
     )
 
 
+@pytest.mark.parametrize("raw", [
+    b'{"note":"synthetic-private-grpc"', b'{"note":"synthetic-private-grpc"}\xff',
+], ids=["malformed-json", "invalid-utf8"])
+def test_GrpcReviewDiscardsDecoderException(tmp_path, raw):
+    """Keep the original descriptor out of decoder causes and contexts exposed by the SDK."""
+
+    root = tmp_path / "owned"
+    original = Retain(root, raw)
+
+    with pytest.raises(ValueError) as refusal:
+        ViewRetainedGrpcInventory(root, original.evidence_id)
+
+    assert refusal.value.args == ("gRPC descriptor set is outside the declaration profile",)
+    assert refusal.value.__cause__ is None and refusal.value.__context__ is None, (
+        "The original decoder error must not be reachable through the raised exception"
+    )
+
+
 def test_ReviewRefusesOverLimitBeforeOriginalRead(tmp_path, monkeypatch):
     """Limit stored descriptor size before delegated original byte verification."""
 

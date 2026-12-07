@@ -147,8 +147,9 @@ def DescribeDeclarations(raw: bytes) -> dict[str, object]:
             parse_constant=RejectManifestConstant,
         )
 
-    except (UnicodeError, ValueError, RecursionError) as error:
-        raise ValueError(_INVALID_DESCRIPTOR) from error
+    except (ValueError, RecursionError):
+        # Decoder exceptions can retain the complete original bytes or JSON text.
+        decoded = None
 
     setFields = frozenset({"file"})
     fileSet = DeclarationFields(decoded, setFields, setFields)

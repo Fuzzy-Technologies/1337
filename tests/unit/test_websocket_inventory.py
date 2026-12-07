@@ -241,6 +241,24 @@ def test_WebSocketReviewRefusesMalformedOrUnredactedSources(tmp_path, capsys, re
     )
 
 
+@pytest.mark.parametrize("raw", [
+    b'{"note":"synthetic-private-websocket"', b'{"note":"synthetic-private-websocket"}\xff',
+], ids=["malformed-json", "invalid-utf8"])
+def test_WebSocketReviewDiscardsDecoderException(tmp_path, raw):
+    """Keep the original session out of decoder causes and contexts exposed by the SDK."""
+
+    root = tmp_path / "owned"
+    original = Retain(root, raw)
+
+    with pytest.raises(ValueError) as refusal:
+        ViewRetainedWebSocketInventory(root, original.evidence_id)
+
+    assert refusal.value.args == ("WebSocket record is outside the saved session metadata profile",)
+    assert refusal.value.__cause__ is None and refusal.value.__context__ is None, (
+        "The original decoder error must not be reachable through the raised exception"
+    )
+
+
 @pytest.mark.parametrize("role,raw", [
     ("grpc-descriptor-set", b'{"file":[{}]}'),
     ("websocket-session-metadata", b" " * (256 * 1024 + 1)),
