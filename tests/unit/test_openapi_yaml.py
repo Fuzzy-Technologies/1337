@@ -264,8 +264,13 @@ def test_StrictJsonSubsetHasTheSameBytesAndInterpretationUnderEitherExplicitForm
     (r'info: "synthetic-source\uD800"',
      "API YAML syntax, representation or resource bound is invalid"),
 ])
-def test_RejectedYamlDiscardsSourceBearingExceptions(document, message):
-    """The public SDK discards parser marks and Unicode errors that retain rejected input."""
+def test_RejectedYamlDiscardsSourceBearingExceptions(document: str, message: str) -> None:
+    """The public SDK discards parser marks and Unicode errors that retain rejected input.
+
+    Args:
+        document: A synthetic document with invalid syntax, duplicate keys or invalid Unicode.
+        message: The existing public diagnostic for this rejection.
+    """
 
     with pytest.raises(ValueError) as rejected:
         Import(document)

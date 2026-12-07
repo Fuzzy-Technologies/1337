@@ -579,8 +579,13 @@ def test_ConcreteTargetPreflightChecksCurrentScopeAndNeverUsesPathWildcards():
     (r'{"x-private": "synthetic-source\ud800"}',
      "API JSON encoding, structure or nesting is invalid"),
 ])
-def test_RejectedJsonDiscardsSourceBearingExceptions(document, message):
-    """The public SDK reports the same error without retaining parser data or field names."""
+def test_RejectedJsonDiscardsSourceBearingExceptions(document: str, message: str) -> None:
+    """The public SDK reports the same error without retaining parser data or field names.
+
+    Args:
+        document: A synthetic document with invalid syntax, duplicate keys or invalid Unicode.
+        message: The existing public diagnostic for this rejection.
+    """
 
     with pytest.raises(ValueError) as rejected:
         ImportOpenApi(document, workspace_id="owned")
