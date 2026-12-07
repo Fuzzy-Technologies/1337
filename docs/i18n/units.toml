@@ -13431,10 +13431,11 @@ state = "missing"
 id = "page:api.fuzzy1337.grpc-inventory"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.grpc_inventory.md"
-sourceHash = "sha256:8c32bb6bd4ab673cb582e045ca8be06cebefd38bb9e0cc873808cb74d2c714de"
+sourceHash = "sha256:64499c012e836cf81bf4f888e6b4f62efb8f3c9b4657a034014528d06f693dcd"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.grpc_inventory.md"
 
 [[units]]
 id = "symbol:fuzzy1337.grpc_inventory.DeclarationFields"
@@ -13443,7 +13444,8 @@ sourcePath = "src/fuzzy1337/grpc_inventory.py"
 sourceHash = "sha256:47bf43b5471fb9075de9cb373cbee5d2187f6ccac437e8551c5e2c5b02d8faea"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.DeclarationFields.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.grpc_inventory.DeclarationRows"
@@ -13452,7 +13454,8 @@ sourcePath = "src/fuzzy1337/grpc_inventory.py"
 sourceHash = "sha256:301caa72c2fbc8b5005e18b3660f1f18efd119f6826762d7ec28f5c1514550cd"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.DeclarationRows.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.grpc_inventory.DescribeDeclarations"
@@ -13461,7 +13464,8 @@ sourcePath = "src/fuzzy1337/grpc_inventory.py"
 sourceHash = "sha256:3665fd73d6a659c19dd6c828aaa6bb1829eb352b5b0156f1dc7c5db5193f1152"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.DescribeDeclarations.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.grpc_inventory.DescribeMethod"
@@ -13470,7 +13474,8 @@ sourcePath = "src/fuzzy1337/grpc_inventory.py"
 sourceHash = "sha256:3c4c240585e47866a30cdfe8fc27a8c803f3fc5e746708900e90ab0b04e64625"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.DescribeMethod.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.grpc_inventory.DescriptorIdentifier"
@@ -13479,7 +13484,8 @@ sourcePath = "src/fuzzy1337/grpc_inventory.py"
 sourceHash = "sha256:75bda158eb719d03ad70e802b93e6d433e7e763ff5a46555674dd09bb5ec1fb2"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.DescriptorIdentifier.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.grpc_inventory.__doc__"
@@ -13488,7 +13494,8 @@ sourcePath = "src/fuzzy1337/grpc_inventory.py"
 sourceHash = "sha256:99d94840e44f76e9ffbfa101d979c4ad6211bf0bb640e2e204d14ca585ecc2b5"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.grpc_inventory.ViewRetainedGrpcInventory"
@@ -13497,16 +13504,18 @@ sourcePath = "src/fuzzy1337/grpc_inventory.py"
 sourceHash = "sha256:305d613989bd320d2eb2577ce3ead09cc7621665a29b0acc7d91aab80c77438e"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.ViewRetainedGrpcInventory.txt"
 
 [[units]]
 id = "page:api.fuzzy1337.websocket-inventory"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.websocket_inventory.md"
-sourceHash = "sha256:8b7730b879478e95fdc9d14ab48e97b2ad621c9ab2e010b30d20f6845365aa89"
+sourceHash = "sha256:f200393abd18a9af6cae470d32dc6d27f1b57bc7202004e345e3dbfac490c06b"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.websocket_inventory.md"
 
 [[units]]
 id = "symbol:fuzzy1337.api_commands.ReviewRetainedApiEvidence"
@@ -13533,7 +13542,8 @@ sourcePath = "src/fuzzy1337/websocket_inventory.py"
 sourceHash = "sha256:749cc2d23d81dd0c982cf44fcbb7a393dbb10f35791283f30c9b2fafa17a800f"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.websocket_inventory.DescribeWebSocketSession.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.websocket_inventory.ViewRetainedWebSocketInventory"
@@ -13542,7 +13552,8 @@ sourcePath = "src/fuzzy1337/websocket_inventory.py"
 sourceHash = "sha256:a723408e074a93c0a8639484b8bf1f4e40a82bf7ce8157781584f44642613a21"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.websocket_inventory.ViewRetainedWebSocketInventory.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.websocket_inventory.__doc__"
@@ -13551,7 +13562,8 @@ sourcePath = "src/fuzzy1337/websocket_inventory.py"
 sourceHash = "sha256:d6eb25cc2117ad932d594172080deff7d9e479245a9ea21efa3f8c95c6612b36"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.websocket_inventory.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.api_commands.PreflightApiReferences"
@@ -31549,7 +31561,8 @@ sourcePath = "src/fuzzy1337/grpc_inventory.py"
 sourceHash = "sha256:585d2f609749cd0ee2186b18e7c0a02a2341b81b14190f1b5ab3ee6e14cdb610"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.CompareGrpcMethodDeclarations.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.grpc_inventory.CompareRetainedGrpcInventory"
@@ -31558,7 +31571,8 @@ sourcePath = "src/fuzzy1337/grpc_inventory.py"
 sourceHash = "sha256:8d730c7233ad1805350d7b88fa8f1a644707c1d0002b5ebebbf091cffc06c60a"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.CompareRetainedGrpcInventory.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.grpc_inventory.IndexGrpcMethodDeclarations"
@@ -31567,7 +31581,8 @@ sourcePath = "src/fuzzy1337/grpc_inventory.py"
 sourceHash = "sha256:f4e4f24bed5943b3e0798a268980fe3b8ced164b60f834dce35632370ccd08db"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.grpc_inventory.IndexGrpcMethodDeclarations.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.kubernetes_runtime_view.MatchRolloutWorkloads"
