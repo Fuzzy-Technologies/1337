@@ -322,7 +322,7 @@ Refresh and source composition are not supplied.
 OpenAPI JSON imports every operation and requires concrete endpoint paths.
   review-grpc WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
   review-websocket WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
-  review-graphql-sdl WORKSPACE --evidence sha256:MANIFEST
+  review-graphql-sdl WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
   review-openapi WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
 Review protocol or schema metadata from acknowledged local acquisitions.""",
     )
@@ -347,9 +347,7 @@ Review protocol or schema metadata from acknowledged local acquisitions.""",
         reviewer = actions.add_parser(action, add_help=False)
         reviewer.add_argument("workspace", type=Path)
         reviewer.add_argument("--evidence", required=True)
-
-        if action in ("review-grpc", "review-websocket", "review-openapi"):
-            reviewer.add_argument("--compare-evidence")
+        reviewer.add_argument("--compare-evidence")
 
     return parser
 
@@ -851,12 +849,15 @@ def RunApiCommands(
         )
 
     if arguments and arguments[0] == "review-graphql-sdl":
-        from fuzzy1337.graphql_sdl import ViewRetainedGraphQlSdl
+        from fuzzy1337.graphql_sdl import CompareRetainedGraphQlSdl, ViewRetainedGraphQlSdl
 
         return RunRetainedApiReview(
             parser, arguments, output, command="api.review-graphql-sdl", failureCategory="schema",
             jsonOutput=json_output, view=ViewRetainedGraphQlSdl,
             summary=(("operations", "operation_count"),),
+            compare=CompareRetainedGraphQlSdl,
+            comparisonSummary=(("added", "added_count"), ("removed", "removed_count"),
+                               ("changed", "changed_count")),
         )
 
     if arguments and arguments[0] == "review-openapi":

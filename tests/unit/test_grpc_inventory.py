@@ -628,14 +628,13 @@ def test_ReviewRejectsGrammarAndInterruptionWithoutEcho(tmp_path, capsys, monkey
 
 
 @pytest.mark.parametrize("route", ["review-grpc", "review-websocket", "review-graphql-sdl"])
-def test_CompareRejectsInvalidOrUnsupportedArguments(tmp_path, capsys, route):
-    """Keep pair syntax explicit and confined to the two supported reviews."""
+def test_CompareRejectsInvalidArguments(tmp_path, capsys, route):
+    """Keep pair syntax and the allowed manifest form explicit."""
 
     evidenceId = "sha256:" + "a" * 64
-    otherId = evidenceId if route == "review-graphql-sdl" else PRIVATE_MARKER
     arguments = ["api", route, str(tmp_path), "--evidence", evidenceId,
-                 "--compare-evidence", otherId, "--json"]
-    assert Main(arguments) == 2, "An invalid or unsupported pair syntax must fail immediately"
+                 "--compare-evidence", PRIVATE_MARKER, "--json"]
+    assert Main(arguments) == 2, "An invalid pair selection must fail immediately"
     output = capsys.readouterr().out
     outcome = json.loads(output)
     assert outcome["failure"] == "configuration" and outcome["inventory"] is None, (

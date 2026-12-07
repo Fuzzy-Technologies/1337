@@ -31501,10 +31501,31 @@ path = "docs/i18n/symbols/ru/fuzzy1337.report_commands.RunJMeterReport.txt"
 id = "page:api.fuzzy1337.graphql-sdl"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.graphql_sdl.md"
-sourceHash = "sha256:e5cab20247a48c3bea99ee1dfea9336640636a94d1729c92d0b18d7efb35d0e4"
+sourceHash = "sha256:4c6b2a6e789c947c54670bf7c0c31b338263b1312744d10160a757d89bb422d6"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.graphql_sdl.md"
+
+[[units]]
+id = "symbol:fuzzy1337.graphql_sdl.CompareRetainedGraphQlSdl"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/graphql_sdl.py"
+sourceHash = "sha256:2e27aa326218097fb9b88e9ff7f79a13823ded550422a4cda8842e69359731bd"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.graphql_sdl.CompareRetainedGraphQlSdl.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.graphql_sdl.CompareSdlOperations"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/graphql_sdl.py"
+sourceHash = "sha256:7b545ada66d1ca3bc1af546767633e6e80bd06cb0646436916f9564304b1a766"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.graphql_sdl.CompareSdlOperations.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.graphql_sdl.DescribeSdl"
@@ -31523,6 +31544,16 @@ sourceHash = "sha256:7d7ead95aba56d92172b578ed7b15cda68db1e36876d116e6ba2f28f2aa
 reviewClass = "technical"
 [units.translations.ru]
 state = "missing"
+
+[[units]]
+id = "symbol:fuzzy1337.graphql_sdl.IndexSdlOperations"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/graphql_sdl.py"
+sourceHash = "sha256:8093e008b98271c775e4533810d3d86367a0c52d6b906a5648d83ef34df768d3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.graphql_sdl.IndexSdlOperations.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.graphql_sdl.SdlCoordinate"
@@ -31555,10 +31586,11 @@ state = "missing"
 id = "symbol:fuzzy1337.graphql_sdl.__doc__"
 kind = "symbol"
 sourcePath = "src/fuzzy1337/graphql_sdl.py"
-sourceHash = "sha256:79d75d1b5cff98a08424a3b469026e67e2969c75a97fc5271569ceff90cc75ab"
+sourceHash = "sha256:5e8bb72b6bf6030afb40683f36980f9fe958efd952a8c41850ab5b89a8276611"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.graphql_sdl.__doc__.txt"
 
 [[units]]
 id = "page:api.fuzzy1337.jmeter-plan"

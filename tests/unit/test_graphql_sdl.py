@@ -9,14 +9,19 @@ import builtins
 import json
 import socket
 import traceback
+from dataclasses import replace
+from io import StringIO
 
 import pytest
 
+from fuzzy1337 import graphql_sdl as graphqlSdl
 from fuzzy1337.cli import Main
 from fuzzy1337.evidence import EvidenceIntegrityError
 from fuzzy1337.graphql_sdl import ViewRetainedGraphQlSdl
+from fuzzy1337.shell import InteractiveShell
+from fuzzy1337.workspace import LocalWorkspaceStore
 from tests.api_import_helpers import Files
-from tests.unit.test_grpc_inventory import Retain
+from tests.unit.test_grpc_inventory import AddRetained, Retain
 
 SOURCE_ID = "inventory.graphql-sdl"
 SCHEMA = b'''schema { query: Catalog mutation: Editor subscription: Updates }
@@ -207,4 +212,234 @@ def test_ReviewOptionalDependencyHasFixedRefusal(tmp_path, capsys, monkeypatch):
                  "--evidence", record.evidence_id]) == 4, "Missing parser must refuse the command"
     assert json.loads(capsys.readouterr().out)["failure"] == "dependency", (
         "A missing optional dependency must remain distinguishable from a bad schema"
+    )
+
+
+def ComparisonArguments(root, baseline, comparison):
+    """Build the CLI selection for two exact retained manifest identities."""
+
+    return ["api", "review-graphql-sdl", str(root), "--evidence", baseline.evidence_id,
+            "--compare-evidence", comparison.evidence_id]
+
+
+def AddSdl(root, raw, **overrides):
+    """Acknowledge another SDL source without replacing an earlier manifest."""
+
+    return AddRetained(root, raw, **({"role": "graphql-sdl", "mediaType": "text/plain",
+                                    "source_id": SOURCE_ID} | overrides))
+
+
+def test_CompareRetainsBothOriginalsAndReportsOnlyRootShapeChanges(tmp_path, capsys, monkeypatch):
+    """Exercise an offline comparison with changed wrappers, argument shapes and root kinds."""
+
+    root = tmp_path / "source"
+    baseline = RetainSdl(root, b"""
+        schema { query: Catalog mutation: Editor }
+        type Catalog {
+            old: String
+            books(search: String = "baseline literal", first: Int!, shelf: ID): [String!]!
+        }
+        type Editor { books: String }
+    """)
+    comparison = AddSdl(root, b"""
+        schema { query: CatalogV2 mutation: Editor }
+        type Editor { books: String }
+        type CatalogV2 {
+            "Private candidate description"
+            books(shelf: ID, first: Int = 3, search: String = "candidate literal"): [String!]
+            new: String!
+        }
+    """, scopeId="comparison")
+    before = Files(root)
+    arguments = ComparisonArguments(root, baseline, comparison)
+
+    def RefuseNetwork(*args, **kwargs):
+        """Tripwire any network use from the comparison entry point."""
+
+        pytest.fail("The SDL comparison attempted a network operation")
+
+    monkeypatch.setattr(socket, "getaddrinfo", RefuseNetwork)
+    monkeypatch.setattr(socket, "socket", RefuseNetwork)
+    assert Main(["--json", *arguments]) == 0, "Both registered originals must be comparable"
+    rendered = capsys.readouterr().out
+    result = json.loads(rendered)["inventory"]
+    assert result["kind"] == "graphql-sdl-operation-comparison", (
+        "The comparison must identify its distinct schema-one result kind"
+    )
+    assert result["workspace_revision"] == LocalWorkspaceStore(root).Open().revision, (
+        "The result must carry the single verified workspace basis"
+    )
+
+    for label, record in (("baseline_source", baseline), ("comparison_source", comparison)):
+        source = result[label]
+        assert (source["evidence_id"], source["sha256"], source["scope_reference"]) == (
+            record.evidence_id, record.reference.sha256, record.provenance.scope_reference,
+        ), "Each comparison side must retain the exact acquisition and scope"
+
+    assert result["added"] == [
+        {"identity": "query:new", "kind": "query", "name": "new", "root_type": "CatalogV2",
+         "type": "String!", "arguments": []},
+    ] and result["removed"] == [
+        {"identity": "query:old", "kind": "query", "name": "old", "root_type": "Catalog",
+         "type": "String", "arguments": []},
+    ], "Declared additions and removals must retain their exact normalized shapes"
+    assert result["changed"] == [
+        {"identity": "query:books", "changed_fields": ["root_type", "type", "arguments"],
+         "baseline": {"root_type": "Catalog", "type": "[String!]!", "arguments": [
+             {"name": "first", "type": "Int!", "has_default": False},
+             {"name": "search", "type": "String", "has_default": True},
+             {"name": "shelf", "type": "ID", "has_default": False},
+         ]},
+         "comparison": {"root_type": "CatalogV2", "type": "[String!]", "arguments": [
+             {"name": "first", "type": "Int", "has_default": True},
+             {"name": "search", "type": "String", "has_default": True},
+             {"name": "shelf", "type": "ID", "has_default": False},
+         ]}},
+    ], "Shared names across operation kinds must stay distinct"
+    assert all(value not in rendered for value in ("source_coordinate", "baseline literal",
+        "candidate literal", "Private candidate description")), (
+        "Only structural metadata may appear in the comparison"
+    )
+    assert Files(root) == before, "Read-only comparison must preserve the workspace bytes"
+    arguments[2] = str(root.rename(tmp_path / "relocated"))
+    assert Main(["--json", *arguments]) == 0 and capsys.readouterr().out == rendered, (
+        "Relocating the two originals must preserve the exact result"
+    )
+    assert Main(arguments) == 0, "The terminal path must also accept the explicit comparison"
+    assert capsys.readouterr().out == (
+        "api.review-graphql-sdl: succeeded\nadded: 1\nremoved: 1\nchanged: 1\n"
+    ), "The text mode must report all three comparison counts"
+
+
+def test_CompareIgnoresCoordinatesOrderingAndDefaultValues(tmp_path, capsys):
+    """Treat reordered declarations and different default literals as unchanged shapes."""
+
+    root = tmp_path / "source"
+    baseline = RetainSdl(root, b'''
+        type Query { search(a: String = "baseline", b: Boolean): String other: Int }
+    ''')
+    comparison = AddSdl(root, b'''
+        # A shifted declaration
+        type Query {
+            other: Int
+            search(b: Boolean, a: String = "comparison"): String
+        }
+    ''')
+    assert Main(["--json", *ComparisonArguments(root, baseline, comparison)]) == 0, (
+        "Valid reordered declarations must compare successfully"
+    )
+    result = json.loads(capsys.readouterr().out)["inventory"]
+    assert result["baseline_source"]["sha256"] != result["comparison_source"]["sha256"], (
+        "The equality oracle must use distinct original bytes"
+    )
+    assert result["added"] == result["removed"] == result["changed"] == [], (
+        "Ordering, coordinates, comments and literal values are outside the comparison"
+    )
+
+
+@pytest.mark.parametrize("overrides,category,exitCode", [
+    ({"registerManifest": False}, "integrity", 4),
+    ({"role": "grpc-descriptor-set"}, "integrity", 4),
+    ({"mediaType": "application/json"}, "integrity", 4),
+    ({"badManifestSyntax": True}, "configuration", 2),
+])
+def test_CompareRefusesEitherUnadmittedSourceBeforeReadingOriginals(
+    tmp_path, capsys, monkeypatch, overrides, category, exitCode,
+):
+    """Reject the entire comparison before opening either selected source."""
+
+    root = tmp_path / "source"
+    baseline = RetainSdl(root)
+    options = dict(overrides)
+    badManifestSyntax = options.pop("badManifestSyntax", False)
+    comparison = AddSdl(root, b"type Query { item: String }", **options)
+    arguments = ComparisonArguments(root, baseline, comparison)
+
+    if badManifestSyntax:
+        arguments[-1] = "not-a-manifest"
+
+    before = Files(root)
+
+    def RefuseRead(*args, **kwargs):
+        """Tripwire any raw read before both selections pass admission."""
+
+        pytest.fail("The comparison opened original bytes before complete admission")
+
+    monkeypatch.setattr("fuzzy1337.api_commands.LocalEvidenceStore.Read", RefuseRead)
+    assert Main(["--json", *arguments]) == exitCode, "An inadmissible original must refuse the pair"
+    assert json.loads(capsys.readouterr().out) == {
+        "schema_version": 1, "command": "api.review-graphql-sdl", "status": "failed",
+        "inventory": None, "failure": category,
+    }, "Failure must contain no partial comparison or source values"
+    assert Files(root) == before, "Failed two-source admission must preserve workspace bytes"
+
+
+def test_CompareMalformedSecondSourceReturnsNoPartialInventory(tmp_path, capsys):
+    """Keep parsing failures on one side from exposing the already reviewed side."""
+
+    root = tmp_path / "source"
+    baseline = RetainSdl(root)
+    comparison = AddSdl(root, b"type Query { field: SensitiveUnknownType }")
+    before = Files(root)
+    assert Main(["--json", *ComparisonArguments(root, baseline, comparison)]) == 4, (
+        "Bad SDL on either side must refuse the comparison"
+    )
+    assert json.loads(capsys.readouterr().out) == {
+        "schema_version": 1, "command": "api.review-graphql-sdl", "status": "failed",
+        "inventory": None, "failure": "schema",
+    }, "The parser failure must not reflect the private type or show the other source"
+    assert Files(root) == before, "Failed parsing must not write workspace files"
+
+
+def test_CompareRefusesChangedWorkspaceBasisAfterReading(tmp_path, capsys, monkeypatch):
+    """Simulate a concurrent workspace revision change at the final ownership check."""
+
+    root = tmp_path / "source"
+    baseline = RetainSdl(root)
+    comparison = AddSdl(root, b"type Query { item: String }")
+    before = Files(root)
+    originalCompare = graphqlSdl.CompareSdlOperations
+    originalOpen = LocalWorkspaceStore.Open
+    compared = False
+
+    def CompareWithConcurrentRevision(inventories):
+        """Mark the point after both originals have been read and composed."""
+
+        nonlocal compared
+        result = originalCompare(inventories)
+        compared = True
+
+        return result
+
+    def ChangedAfterComparison(store):
+        """Return a newer snapshot at the final ownership check."""
+
+        snapshot = originalOpen(store)
+
+        return replace(snapshot, revision=snapshot.revision + 1) if compared else snapshot
+
+    monkeypatch.setattr(graphqlSdl, "CompareSdlOperations", CompareWithConcurrentRevision)
+    monkeypatch.setattr(LocalWorkspaceStore, "Open", ChangedAfterComparison)
+    assert Main(["--json", *ComparisonArguments(root, baseline, comparison)]) == 4, (
+        "A changed basis must fail before returning the structural comparison"
+    )
+    assert compared and json.loads(capsys.readouterr().out) == {
+        "schema_version": 1, "command": "api.review-graphql-sdl", "status": "failed",
+        "inventory": None, "failure": "integrity",
+    }, "Both manifests must remain on one verified workspace basis"
+    assert Files(root) == before, "Comparison must not change workspace bytes"
+
+
+def test_CompareHelpIsDiscoverableWithoutLocalState(capsys):
+    """Advertise the explicit two-source syntax in the CLI and foreground shell."""
+
+    assert Main(["api", "review-graphql-sdl", "--help"]) == 0, "API help must require no workspace"
+    lines = capsys.readouterr().out.splitlines()
+    line = next(line for line in lines if line.lstrip().startswith("review-graphql-sdl WORKSPACE"))
+    assert "--compare-evidence sha256:MANIFEST" in line, "API help must advertise the selection"
+    output = StringIO()
+    shell = InteractiveShell(stdout=output)
+    shell.onecmd("help api review-graphql-sdl")
+    assert "--compare-evidence sha256:MANIFEST" in output.getvalue(), (
+        "The foreground shell must advertise the same selection"
     )
