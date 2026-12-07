@@ -460,6 +460,9 @@ Review an acknowledged original.
   review-kubernetes-rollout WORKSPACE --evidence sha256:MANIFEST
     [--kubeconfig FILE --context CONTEXT --namespace NAMESPACE --deployment NAME
      --policy FILE --scope SCOPE_ID]
+  review-kubernetes-policy WORKSPACE --evidence sha256:LIST --delivery sha256:RECEIVER
+    --ingress-log sha256:CONTROLLER --audit sha256:API
+    [--scan-completion sha256:SCAN --repository-digest DIGEST --image-manifest sha256:OCI]
 
 Observe an explicitly authorized local Kubernetes API.
   observe-kubernetes-resource WORKSPACE --cluster OBJECT_REFERENCE --kind KIND
@@ -498,6 +501,15 @@ Observe an explicitly authorized local Kubernetes API.
 
     for field in ("context", "scope", "namespace", "deployment"):
         rollout.add_argument("--" + field)
+
+    retained = actions.add_parser("review-kubernetes-policy", add_help=False)
+    retained.add_argument("workspace", type=Path)
+
+    for field in ("evidence", "delivery", "ingress-log", "audit"):
+        retained.add_argument("--" + field, required=True)
+
+    for field in ("scan-completion", "repository-digest", "image-manifest"):
+        retained.add_argument("--" + field)
 
     for action in ("observe-kubernetes-resource", "inventory-kubernetes-namespace"):
         resource = actions.add_parser(action, add_help=False)
@@ -1013,6 +1025,11 @@ def RunRuntimeCommands(arguments: Sequence[str], output: TextIO, *, json_output:
 
     if arguments and arguments[0] == "review-kubernetes-rollout":
         return RunRetainedKubernetesRollout(parser, arguments, output, jsonOutput=json_output)
+
+    if arguments and arguments[0] == "review-kubernetes-policy":
+        from fuzzy1337.kubernetes_policy_view import RunRetainedKubernetesPolicy
+
+        return RunRetainedKubernetesPolicy(parser, arguments, output, jsonOutput=json_output)
 
     outcome: dict[str, object] = {
         "schema_version": 1, "command": "runtime.import.docker-inspect", "status": "failed",
