@@ -222,6 +222,27 @@ indicates an unreadable receipt or missing, mismatched or modified evidence.
 Use the SHA-256 captured at publication, since a digest computed from a changed
 receipt cannot establish that it came from the selected run.
 
+### Compare two saved browser QA runs offline
+
+Select a baseline and candidate from separate runs of the same original plan
+with the same request limit. Supply the two published receipt digests and each
+run's retained evidence root.
+
+```bash
+1337 --json report browser-journey-compare baseline.json candidate.json \
+  --baseline-sha256 "${BASELINE_SHA256}" --baseline-evidence-dir baseline-evidence \
+  --candidate-sha256 "${CANDIDATE_SHA256}" --candidate-evidence-dir candidate-evidence
+```
+
+The command verifies both inputs and compares their outcomes, termination,
+ordered fixture HTTP status codes, verified original counts and presence of
+verified browser observations. JSON lists differences in `changed_fields`.
+Exit code 0 means the comparison was verified, even if the candidate outcome
+changed. Exit code 4 indicates an integrity failure, a different plan or
+request limit, or two selections from the same run. Moving or copying a
+receipt does not create an independent run. Exit code 2 indicates incorrect
+command options.
+
 ## Verify the browser journey
 
 Focused local units use the locked `dev` extra. They replay fixed browser

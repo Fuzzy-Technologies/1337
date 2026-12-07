@@ -380,7 +380,19 @@ def _ReadReviewOriginal(
     return evidence.Read(record.reference)
 
 
-def _ReviewSavedBrowserJourney(raw: bytes, evidence: LocalEvidenceStore) -> dict[str, object]:
+@dataclass(frozen=True, slots=True)
+class _SavedBrowserJourneyReview:
+    """Keep verified run identity and comparison inputs separate from the public summary."""
+
+    runId: str
+    originalPlanSha256: str
+    requestLimit: int
+    summary: dict[str, object]
+
+
+def _ReviewSavedBrowserJourney(
+    raw: bytes, evidence: LocalEvidenceStore,
+) -> _SavedBrowserJourneyReview:
     """Reopen one already-pinned QA receipt and project only verified saved outcomes."""
 
     if not 1 <= len(raw) <= MAX_RECEIPT_BYTES:
@@ -493,11 +505,14 @@ def _ReviewSavedBrowserJourney(raw: bytes, evidence: LocalEvidenceStore) -> dict
     ):
         raise BrowserJourneyError("invalid-browser-observation")
 
-    return {
+    summary: dict[str, object] = {
         "run_outcome": outcome, "termination": termination.value,
         "fixture_response_statuses": statuses, "verified_originals": len(originals),
         "browser_observation_verified": hasBrowser,
     }
+
+    return _SavedBrowserJourneyReview(runId, document["original_plan_sha256"], requestLimit,
+                                      summary)
 
 
 def Rebind(scenario: JourneyScenario, origin: str, runId: str) -> JourneyScenario:

@@ -601,9 +601,8 @@ def test_ReportJourneyRequiresExplicitInputPinConsentAndFreshOutput(tmp_path, mo
     )
 
 
-@pytest.mark.parametrize("completed", [True, False])
-def test_OfflineReviewBindsSavedReceiptToItsOwnEvidence(tmp_path, capsys, completed):
-    """Use the CLI and physical evidence owner without starting a browser or server."""
+def _SaveReviewReceipt(rootPath, completed, *, runToken="1", planToken="2", requestLimit=4):
+    """Write a finite QA receipt's real owned artifacts without a browser or server."""
 
     import hashlib
 
@@ -616,17 +615,16 @@ def test_OfflineReviewBindsSavedReceiptToItsOwnEvidence(tmp_path, capsys, comple
     )
     from fuzzy1337.adapters.contracts import SerializeContract
     from fuzzy1337.browser_journey import CAPABILITY, PLAYWRIGHT_VERSION, PROVIDER, EvidenceLink
-    from fuzzy1337.cli import Main
     from fuzzy1337.evidence import EvidenceProvenance, LocalEvidenceStore
     from fuzzy1337.scope import ScopeSnapshot
 
-    root = tmp_path / "evidence"
-    root.mkdir()
+    root = rootPath / "evidence"
+    root.mkdir(parents=True)
     store = LocalEvidenceStore(root)
-    runId = "browser-qa-" + "1" * 32
+    runId = "browser-qa-" + runToken * 32
     scope = ScopeSnapshot(runId, runId)
-    parameters = {"original_plan_sha256": "2" * 64, "effective_plan_sha256": "3" * 64,
-                  "scope_revision": scope.revision, "max_requests": 4}
+    parameters = {"original_plan_sha256": planToken * 64, "effective_plan_sha256": "3" * 64,
+                  "scope_revision": scope.revision, "max_requests": requestLimit}
     invocationBytes = SerializeContract(AdapterInvocation(
         PROVIDER, AdapterRequest(CAPABILITY.identifier, "target:fixture", ImpactLevel.SAFE,
                                  parameters), ("test-only-executable",), 3,
@@ -660,13 +658,29 @@ def test_OfflineReviewBindsSavedReceiptToItsOwnEvidence(tmp_path, capsys, comple
         "outcome": outcome, "termination": termination,
         "original_plan_sha256": parameters["original_plan_sha256"],
         "effective_plan_sha256": parameters["effective_plan_sha256"],
-        "request_limit": 4, "fixture_requests_served": 1, "session_closed": True,
+        "request_limit": requestLimit, "fixture_requests_served": 1, "session_closed": True,
         "browser_observation": browserLink, "fixture_observation": EvidenceLink(fixture),
         "scope": EvidenceLink(scopeRecord), "invocation": EvidenceLink(invocation),
         "provenance": provenance.ToDict(),
     }
-    moved = root.rename(tmp_path / "portable")
+
+    return receipt, root.rename(rootPath / "portable"), fixture
+
+
+@pytest.mark.parametrize("completed", [True, False])
+def test_OfflineReviewBindsSavedReceiptToItsOwnEvidence(tmp_path, capsys, completed):
+    """Use the CLI and physical evidence owner without starting a browser or server."""
+
+    import hashlib
+
+    from fuzzy1337.browser_journey import EvidenceLink
+    from fuzzy1337.cli import Main
+
+    receipt, moved, fixture = _SaveReviewReceipt(tmp_path, completed)
     receiptPath = tmp_path / "receipt.json"
+    outcome = "completed" if completed else "cancelled"
+    termination = "process_exit" if completed else "cancellation"
+    fixtureStatus = 200 if completed else 401
 
     def Invoke(document, expected: int, *, pin: str | None = None, asJson: bool = True) -> str:
         """Drive the normal command and return only its safe projected result."""
@@ -720,6 +734,84 @@ def test_OfflineReviewBindsSavedReceiptToItsOwnEvidence(tmp_path, capsys, comple
     assert json.loads(Invoke(receipt, 4))["failure"] == "evidence-integrity", (
         "A modified original must not be reported as intact"
     )
+
+
+@pytest.mark.parametrize(("scenario", "expectedFailure", "failedSide"), [
+    ("changed", None, None),
+    ("unchanged", None, None),
+    ("same-run", "same-run", None),
+    ("another-plan", "incomparable-runs", None),
+    ("another-limit", "incomparable-runs", None),
+    ("bad-pin", "receipt-integrity", "candidate"),
+    ("bad-original", "evidence-integrity", "baseline"),
+])
+def test_OfflineCompareChecksBothReceiptsBeforeProjectingDrift(
+    tmp_path, capsys, scenario, expectedFailure, failedSide,
+):
+    """Exercise comparison through the CLI against two independently pinned local stores."""
+
+    import hashlib
+
+    from fuzzy1337.cli import Main
+
+    baseline, baselineRoot, fixture = _SaveReviewReceipt(tmp_path / "baseline", True)
+    candidate, candidateRoot, _ = _SaveReviewReceipt(
+        tmp_path / "candidate", scenario != "changed",
+        runToken="1" if scenario == "same-run" else "4",
+        planToken="5" if scenario == "another-plan" else "2",
+        requestLimit=5 if scenario == "another-limit" else 4,
+    )
+    baselinePath = baselineRoot.parent / "result.json"
+    candidatePath = candidateRoot.parent / "result.json"
+    baselineRaw = Encode(baseline) + b"\n"
+    candidateRaw = Encode(candidate) + b"\n"
+    baselinePath.write_bytes(baselineRaw)
+    candidatePath.write_bytes(candidateRaw)
+    candidateDigest = hashlib.sha256(candidateRaw).hexdigest()
+
+    if scenario == "bad-original":
+        (baselineRoot / fixture.reference.locator).write_bytes(b"corrupt")
+
+    command = [
+        "report", "browser-journey-compare", str(baselinePath), str(candidatePath),
+        "--baseline-sha256", hashlib.sha256(baselineRaw).hexdigest(),
+        "--baseline-evidence-dir", str(baselineRoot),
+        "--candidate-sha256", "0" * 64 if scenario == "bad-pin" else candidateDigest,
+        "--candidate-evidence-dir", str(candidateRoot),
+    ]
+    assert Main(["--json", *command]) == (4 if expectedFailure else 0), (
+        "The compare exit status must distinguish verification failure from QA drift"
+    )
+    terminal = capsys.readouterr().out
+    result = json.loads(terminal)
+    assert "/saved-private-label" not in terminal and str(tmp_path) not in terminal, (
+        "Comparison must not leak input paths or retained request labels"
+    )
+    assert baselinePath.read_bytes() == baselineRaw and candidatePath.read_bytes() == candidateRaw
+    assert result["failure"] == expectedFailure and result["failed_side"] == failedSide
+
+    if expectedFailure:
+        assert result["status"] == "failed"
+        assert {"baseline", "candidate", "changed_fields"}.isdisjoint(result)
+
+        return
+
+    expectedChanges = [
+        "run_outcome", "termination", "fixture_response_statuses", "verified_originals",
+        "browser_observation_verified",
+    ]
+    assert result["status"] == "verified"
+    assert result["changed_fields"] == (expectedChanges if scenario == "changed" else [])
+    assert result["baseline"]["fixture_response_statuses"] == [200]
+    assert result["candidate"]["fixture_response_statuses"] == (
+        [401] if scenario == "changed" else [200]
+    )
+
+    if scenario == "changed":
+        assert Main(command) == 0
+        text = capsys.readouterr().out
+        assert "Baseline: completed (process_exit)." in text
+        assert "Candidate: cancelled (cancellation)." in text
 
 
 @pytest.mark.parametrize(("frame", "uidDelta", "expected"), [
