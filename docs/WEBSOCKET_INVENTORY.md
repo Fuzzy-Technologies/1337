@@ -51,3 +51,7 @@ rechecks the workspace, scope and selected acquisition manifest.
 
 The command returns `2` for invalid syntax, `4` for a failed source or
 owner check and `130` on interruption. Refusal emits no session inventory.
+
+When a session record contains malformed JSON or invalid UTF-8, the Python
+review call raises a fixed `ValueError`. The exception chain omits the
+decoder error, which may contain the original session metadata.

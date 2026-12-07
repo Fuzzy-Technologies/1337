@@ -58,3 +58,7 @@ require inspecting message bodies, field descriptors, and options.
 Exit `2` means the selection syntax was refused, `4` means a source or
 owner check failed, and `130` means review was interrupted. The JSON
 inventory is empty on refusal.
+
+When an original contains malformed JSON or invalid UTF-8, direct Python
+review and comparison calls raise a fixed `ValueError`. The exception chain
+omits the decoder error, which may contain the original descriptor.
