@@ -11,12 +11,13 @@ import sys
 from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
 
 import pytest
 import yaml
 
 from tests.workflow_fixture import ParseWorkflow, ReadWorkflow
-from tools.release_delivery import MASTER_JOBS
+from tools.release_delivery import MASTER_JOBS, ORIGINAL_MASTER_JOBS
 
 WORKFLOWS = {
     "python-quality.yml": {"quality", "browser-page-quality", "container-quality", "synthetic-lab",
@@ -75,11 +76,10 @@ PORTABLE_PROTOCOL_FEATURE_CONDITION = (
     "&& github.event.pull_request.draft == true "
     "&& contains(github.event.pull_request.body, '[owned-response-protocol-checkpoint]'))"
 )
-BROWSER_FEATURE_CONDITION = (
-    "needs.saved-report-acceptance.outputs.integration_profile == 'full' && ( "
-    + INTEGRATION_CONDITION + " || (github.event_name == 'pull_request' "
-    "&& github.event.pull_request.draft == true "
-    "&& contains(github.event.pull_request.body, '[browser-feature-checkpoint]')))"
+BROWSER_RELEASE_CONDITION = (
+    "needs.saved-report-acceptance.outputs.integration_profile == 'full' && "
+    "github.event_name == 'pull_request' && github.base_ref == 'master' && "
+    "github.event.pull_request.draft == false"
 )
 NUCLEI_PREREQUISITE_CONDITION = (
     "github.event_name == 'pull_request' && github.event.pull_request.draft == true "
@@ -234,7 +234,7 @@ def test_EveryHeavyJobWaitsForFinalReadinessWithoutWeakeningTheGate(name: str) -
         expectedCondition = (
             EXTERNAL_NATIVE_FEATURE_CONDITION if jobId == "external-targets"
             else CONTAINER_INTEGRATION_CONDITION if jobId == "container-quality"
-            else BROWSER_FEATURE_CONDITION if jobId == "browser-page-quality"
+            else BROWSER_RELEASE_CONDITION if jobId == "browser-page-quality"
             else "!cancelled() && ( " + PORTABLE_PROTOCOL_FEATURE_CONDITION + ")"
             if jobId == "quality"
             else "!cancelled() && ( " + INTEGRATION_CONDITION + ")"
@@ -729,7 +729,7 @@ def test_OfflineBrowserAcceptanceRequiresAnInstalledEngineAndSeparatesTheOwnedFi
     commands = tuple(step for step in job["steps"] if "run" in step)
     assert any("uv sync --locked --extra dev --extra browser" in step["run"]
                for step in commands), "The pinned optional browser dependency was not installed."
-    assert any("python -m playwright install chromium --only-shell" in step["run"]
+    assert any("-m playwright install chromium --only-shell" in step["run"]
                for step in commands), "Actual pinned Chromium installation was omitted."
     tests = tuple(step for step in commands if "test_browser_page_execution.py" in step["run"])
     assert len(tests) == 2, "Browser acceptance no longer separates owner and fixed-port cases."
@@ -771,6 +771,71 @@ def test_OfflinePathPresentationRequiresGenuineBrowserCoverageAndRetainsItsArtif
     )
     assert "functional-evidence/path-comparison*" in artifacts[0]["with"]["path"], (
         "Original paired-presentation browser evidence must survive failure")
+
+
+def test_OwnedBrowserJourneysShareTheReleaseBrowserAndRetainTheirEvidence() -> None:
+    """Use one installed release candidate, one engine download and a named execution check."""
+
+    job = Workflow("python-quality.yml")["jobs"]["browser-page-quality"]
+    steps = {step["name"]: step for step in job["steps"]}
+    installs = [step["run"] for step in steps.values()
+                if "playwright install chromium" in step.get("run", "")]
+    assert len(installs) == 1 and "local.symlink_to" in installs[0], (
+        "Offline and owned-journey workers must share one pinned Chromium installation")
+    assert steps["Install the release candidate and browser extra as wheels"]["run"] == (
+        "uv sync --locked --extra dev --extra browser --no-editable")
+    selected = steps["Verify installed owned browser journeys"]
+    assert selected["env"] == {"FUZZY1337_RUN_BROWSER_JOURNEY_ACCEPTANCE": "1"}
+    assert shlex.split(selected["run"]) == [
+        ".venv/bin/python", "-I", "-m", "pytest",
+        "tests/integration/test_browser_journey_acceptance.py",
+        "--no-cov", "-n", "2", "--dist=load", "-q",
+        "--junitxml=functional-evidence/browser-journey.xml",
+    ], "The single journey step must run the full selected suite from the installed environment"
+    assert all("uv run" not in step.get("run", "") for step in steps.values()), (
+        "A subsequent uv sync must not replace the non-editable install or package-local browser")
+    assert steps["Preserve genuine browser acceptance evidence"]["if"] == "always()"
+    assert "functional-evidence/browser-*" in (
+        steps["Preserve genuine browser acceptance evidence"]["with"]["path"])
+
+    required = MASTER_JOBS["python-quality.yml"][job["name"]]
+    historical = ORIGINAL_MASTER_JOBS["python-quality.yml"][job["name"]]
+    assert required == (*historical, "Verify installed owned browser journeys",
+                        "Require executed owned browser journeys")
+    assert historical == ("Verify real browser descendant cancellation and timeout",
+                          "Verify real offline DOM and original source custody"), (
+        "Acceptance receipts for the original release must retain their executed named steps")
+
+
+@pytest.mark.parametrize("fault", [None, "missing-case", "skipped", "failure", "error", "absent"])
+def test_OwnedBrowserReleaseGateRequiresOriginalExecutedCases(tmp_path: Path, fault: str | None):
+    """Verify the actual release predicate against complete and refused synthetic JUnit outcomes."""
+
+    job = Workflow("python-quality.yml")["jobs"]["browser-page-quality"]
+    script = next(step["run"] for step in job["steps"]
+                  if step["name"] == "Require executed owned browser journeys")
+    source = (Path(__file__).resolve().parents[1]
+              / "integration/test_browser_journey_acceptance.py")
+    names = [entry.name for entry in ast.parse(source.read_bytes()).body
+             if isinstance(entry, ast.FunctionDef) and entry.name.startswith("test_")]
+    assert names, "Synthetic JUnit must reflect the actual journey suite"
+
+    if fault != "absent":
+        destination = tmp_path / "functional-evidence/browser-journey.xml"
+        destination.parent.mkdir()
+        suite = ElementTree.Element("testsuite")
+        cases = [ElementTree.SubElement(suite, "testcase", name=name)
+                 for name in (names[1:] if fault == "missing-case" else names)]
+
+        if fault in {"skipped", "failure", "error"}:
+            ElementTree.SubElement(cases[0], fault)
+
+        ElementTree.ElementTree(suite).write(destination, encoding="utf-8")
+
+    result = subprocess.run([sys.executable, "-I", "-c", script], cwd=tmp_path,
+                            capture_output=True, text=True, timeout=10, check=False)
+    assert (result.returncode == 0) is (fault is None), (
+        "Only complete executed journey evidence may satisfy the release predicate")
 
 
 def test_NmapAcceptanceRequiresGenuinePinnedProviderAndProductOracle() -> None:

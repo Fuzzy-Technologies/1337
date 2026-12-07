@@ -793,11 +793,9 @@ jobs:
   browser-page-quality:
     needs: saved-report-acceptance
     if: >-
-      needs.saved-report-acceptance.outputs.integration_profile == 'full' && (
-      github.event_name == 'push' || (github.event_name == 'pull_request'
-      && github.event.pull_request.draft == false) || (github.event_name == 'pull_request'
-      && github.event.pull_request.draft == true
-      && contains(github.event.pull_request.body, '[browser-feature-checkpoint]')))
+      needs.saved-report-acceptance.outputs.integration_profile == 'full' &&
+      github.event_name == 'pull_request' && github.base_ref == 'master' &&
+      github.event.pull_request.draft == false
     name: Offline browser page acceptance
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -812,17 +810,29 @@ jobs:
           python-version: "3.13"
       - name: Install pinned uv
         run: python -m pip install uv==0.11.33
-      - name: Synchronize the explicit browser extra
-        run: uv sync --locked --extra dev --extra browser
+      - name: Install the release candidate and browser extra as wheels
+        run: uv sync --locked --extra dev --extra browser --no-editable
       - name: Install the pinned Chromium headless shell
-        run: >-
-          uv run --locked --extra dev --extra browser
-          python -m playwright install chromium --only-shell
+        run: |
+          set -euo pipefail
+          cache="$(.venv/bin/python -I -c 'from pathlib import Path; import os, pwd; print(Path(pwd.getpwuid(os.getuid()).pw_dir) / ".cache/ms-playwright")')"
+          export PLAYWRIGHT_BROWSERS_PATH="$cache"
+          .venv/bin/python -I -m playwright install chromium --only-shell
+          .venv/bin/python -I - <<'PY'
+          import os
+          from pathlib import Path
+          import playwright
+
+          # The offline worker uses the default cache. The journey worker requests
+          # Playwright's package-local layout. Both can use the same pinned install.
+          local = Path(playwright.__file__).parent / "driver/package/.local-browsers"
+          local.symlink_to(os.environ["PLAYWRIGHT_BROWSERS_PATH"], target_is_directory=True)
+          PY
       - name: Verify real browser descendant cancellation and timeout
         env:
           FUZZY1337_RUN_PLAYWRIGHT_ACCEPTANCE: "1"
         run: >-
-          uv run --locked --extra dev --extra browser pytest
+          .venv/bin/python -I -m pytest
           tests/integration/test_browser_page_execution.py
           --no-cov -n 2 --dist=load -q -m 'not serial'
           --junitxml=functional-evidence/browser-owner.xml
@@ -830,7 +840,7 @@ jobs:
         env:
           FUZZY1337_RUN_PLAYWRIGHT_ACCEPTANCE: "1"
         run: >-
-          uv run --locked --extra dev --extra browser pytest
+          .venv/bin/python -I -m pytest
           tests/integration/test_browser_page_execution.py
           --no-cov -n 0 -q -m serial
           --junitxml=functional-evidence/browser-dom.xml
@@ -838,11 +848,39 @@ jobs:
         env:
           FUZZY1337_RUN_PLAYWRIGHT_ACCEPTANCE: "1"
         run: >-
-          uv run --locked --extra dev --extra browser pytest
+          .venv/bin/python -I -m pytest
           tests/integration/test_path_rendering_browser.py
           tests/integration/test_path_comparison_browser.py
           --no-cov -n 0 -q
           --junitxml=functional-evidence/path-renderer-browser.xml
+      - name: Verify installed owned browser journeys
+        env:
+          FUZZY1337_RUN_BROWSER_JOURNEY_ACCEPTANCE: "1"
+        run: >-
+          .venv/bin/python -I -m pytest
+          tests/integration/test_browser_journey_acceptance.py
+          --no-cov -n 2 --dist=load -q
+          --junitxml=functional-evidence/browser-journey.xml
+      - name: Require executed owned browser journeys
+        shell: python
+        run: |
+          from xml.etree import ElementTree
+
+          expected = {
+              "test_InstalledBrowserReplaysAuthenticatedSessionAndRetainsIndependentFacts",
+              "test_InstalledBrowserDeniesUnselectedSubrequestAndExhaustedBudget",
+              "test_InstalledBrowserRefusesDigestAndMissingConsentBeforeLaunching",
+              "test_InstalledBrowserNeverPersistsSyntheticSecrets",
+              "test_OwnerOnlySessionChannelIsOneUseAndSettlesIfUnclaimed",
+              "test_InstalledBrowserCancellationSettlesObservedOwnedDescendants",
+          }
+          report = ElementTree.parse("functional-evidence/browser-journey.xml")
+          cases = {case.get("name") for case in report.iter("testcase")}
+          if not expected <= cases or any(
+              next(report.iter(outcome), None) is not None
+              for outcome in ("skipped", "failure", "error")
+          ):
+              raise SystemExit("Every owned browser journey case must execute and pass")
       - name: Preserve genuine browser acceptance evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
