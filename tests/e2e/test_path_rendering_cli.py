@@ -52,11 +52,12 @@ def test_InstalledHtmlRetainsActualOriginalBarrierAndExactMachineOutput(tmp_path
         "Installed rendered graph lost its original barrier or exposed raw witnesses"
     )
     relation = fixture.relations["portal-identity"]
-    detail = re.search(f'<details id="{Anchor(relation.Reference())}" open>(.*?)</details>',
+    anchor = Anchor(relation.Reference())
+    detail = re.search(f'<details open><summary id="{anchor}-label">(.*?)</details>',
                        rendered.stdout, re.DOTALL)
     assert detail is not None, "The exact selected barrier lacks an inspectable proof panel"
     panel = detail.group(1)
-    assert "<summary>BLOCKED · related-to</summary>" in panel and (
+    assert panel.startswith("BLOCKED · related-to</summary>") and (
         f'href="#{Anchor(relation.source_reference)}"' in panel
         and f'href="#{Anchor(relation.target_reference)}"' in panel
     ), "The original relation type, state or endpoint links were lost"
@@ -94,7 +95,7 @@ def test_InstalledHtmlRetainsActualOriginalBarrierAndExactMachineOutput(tmp_path
                               r'<summary>asset explanations \(\d+\)</summary>'
                               r'(.*?)</details></details>', rendered.stdout, re.DOTALL)
     assert groupedDetails is not None and set(re.findall(
-        r'<details id="(detail-[0-9a-f]{64})"', groupedDetails.group(1)
+        r'<div id="(detail-[0-9a-f]{64})"', groupedDetails.group(1)
     )) == {Anchor(reference) for reference in nodeReferences - separate}, (
         "The installed report did not group exactly the remaining asset explanations"
     )

@@ -86,9 +86,8 @@ def test_DeterministicSvgRetainsStatesOriginalRefsAndScriptHash():
         "selected-objects", "path-proof-summary", "path-downloads",
     ], "The section shortcuts must point to the object index, original proof and downloads"
     anchor = rendering.Anchor(model.objects[0].Reference())
-    assert f'<details id="{anchor}" open tabindex="-1">' in html, (
-        "A grouped object link must focus its original explanation"
-    )
+    target = f'<div id="{anchor}" tabindex="-1" role="group" aria-labelledby="{anchor}-label">'
+    assert target in html, "A grouped object link must focus its original explanation"
     assert ('<pre role="region" aria-labelledby="path-proof-summary" tabindex="0">' in html
             and all(html.count(f'id="{target}"') == 1 for target in (
                 "selected-objects", "path-proof-summary", "path-downloads",
@@ -125,7 +124,7 @@ def test_RepeatedKindExplanationsKeepPrincipalAndSingleCardsSeparate():
     assert group is not None and html.count('class="node-explanations"') == 1, (
         "Only the repeated companion kind must have an initially open group"
     )
-    grouped = re.findall(r'<details id="([^"]+)"', group.group(1))
+    grouped = re.findall(r'<div id="([^"]+)"', group.group(1))
     hosts = sorted(node.Reference() for node in model.objects
                    if node.identity.kind is ObjectKind.HOST)
     assert grouped == [rendering.Anchor(reference) for reference in hosts], (

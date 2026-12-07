@@ -42,7 +42,8 @@ def ScriptCoverage(functions, size):
     return sum(value > 0 for value in counts) / size
 
 
-def test_RequiredActualChromiumFollowsSingleReportShortcutsWithNoScript(tmp_path):
+@pytest.mark.parametrize("scripts_enabled", (False, True))
+def test_RequiredActualChromiumFollowsSingleReportShortcuts(tmp_path, scripts_enabled):
     """Verify native keyboard focus, proof scrolling and exact downloads at 320 pixels."""
 
     if os.environ.get("FUZZY1337_RUN_PLAYWRIGHT_ACCEPTANCE") != "1":
@@ -51,7 +52,7 @@ def test_RequiredActualChromiumFollowsSingleReportShortcutsWithNoScript(tmp_path
     assert metadata.version("playwright") == "1.65.2", "Required browser differs from explicit pin"
     from playwright.sync_api import expect, sync_playwright
 
-    document, model, _ = Presentation(20)
+    document, model, _ = Presentation(64)
     artifact = tmp_path / "single-path.html"
     artifact.write_text(RenderPathHtml(document, model), encoding="utf-8")
     uri = artifact.as_uri()
@@ -59,7 +60,7 @@ def test_RequiredActualChromiumFollowsSingleReportShortcutsWithNoScript(tmp_path
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(args=["--disable-background-networking"])
-        context = browser.new_context(java_script_enabled=False, accept_downloads=True,
+        context = browser.new_context(java_script_enabled=scripts_enabled, accept_downloads=True,
                                       viewport={"width": 320, "height": 720})
         context.route(re.compile(r"https?://"), lambda route: (
             external.append(route.request.url), route.abort()))
@@ -83,14 +84,16 @@ def test_RequiredActualChromiumFollowsSingleReportShortcutsWithNoScript(tmp_path
         anchor = objectLink.get_attribute("href")
         assert anchor is not None, "A grouped object is missing its original explanation link"
         original = page.locator(anchor)
-        original.evaluate("element => { element.open = false; }")
-        page.keyboard.press("Enter")
+        summary = original.locator("..").locator(":scope > summary")
+        summary.press("Enter")
+        expect(original).to_be_hidden()
+        objectLink.press("Enter")
         page.wait_for_url(uri + anchor)
         expect(original).to_be_focused()
-        page.keyboard.press("Tab")
-        expect(original.locator("summary")).to_be_focused()
-        page.keyboard.press("Enter")
+        expect(original.locator("code")).to_be_visible()
         expect(original.locator("code")).to_have_text(objectLink.inner_text())
+        page.keyboard.press("Shift+Tab")
+        expect(summary).to_be_focused()
         navigation.get_by_role("link", name="Path evidence").press("Enter")
         page.wait_for_url(uri + "#path-proof-summary")
         expect(page.locator("#path-proof-summary")).to_be_focused()
@@ -129,25 +132,45 @@ def test_RequiredActualChromiumFollowsSingleReportShortcutsWithNoScript(tmp_path
         repeated = page.locator("details.node-explanations")
         expect(repeated).to_have_count(1)
         groupSummary = repeated.locator("summary").first
-        expect(groupSummary).to_have_text("asset explanations (18)")
-        companion = repeated.locator("details[id]").first
+        expect(groupSummary).to_have_text("asset explanations (62)")
+        companion = repeated.locator("div[role=group]").first
+        toggle = companion.locator("..").locator(":scope > summary")
         target = "#" + (companion.get_attribute("id") or "")
         expect(companion).to_be_visible()
-        groupSummary.press("Enter")
+        toggle.press("Enter")
         expect(companion).to_be_hidden()
+        groupSummary.press("Enter")
         svgLink = page.locator(f'#path-graph a.node[href="{target}"]')
         svgLink.press("Enter")
         page.wait_for_url(uri + target)
         expect(companion).to_be_focused()
         expect(companion).to_be_visible()
-        groupSummary.press("Enter")
+        toggle.press("Enter")
         expect(companion).to_be_hidden()
+        groupSummary.press("Enter")
         navigation.get_by_role("link", name="Browse selected objects by kind").press("Enter")
         page.wait_for_url(uri + "#selected-objects")
         index.locator(f'a[href="{target}"]').press("Enter")
         page.wait_for_url(uri + target)
         expect(companion).to_be_focused()
         expect(companion).to_be_visible()
+
+        edge = page.locator("#path-graph a.edge").first
+        fragment = edge.get_attribute("href")
+        explanation = page.locator(fragment)
+        explanation.locator("..").locator(":scope > summary").press("Enter")
+        expect(explanation).to_be_hidden()
+        edge.press("Enter")
+        expect(explanation).to_be_focused()
+        expect(explanation.locator("code").first).to_be_visible()
+
+        endpoint = explanation.locator("dd a").first
+        destination = page.locator(endpoint.get_attribute("href"))
+        destination.locator("..").locator(":scope > summary").press("Enter")
+        expect(destination).to_be_hidden()
+        endpoint.press("Enter")
+        expect(destination).to_be_focused()
+        expect(destination.locator("code").first).to_be_visible()
 
         assert not external, "Offline report attempted an external request"
         context.close()
@@ -225,14 +248,16 @@ def test_RequiredActualChromiumUsesOfflineArtifactControlsDownloadsAndCsp(tmp_pa
         edge = page.locator("#path-graph a.edge").first
         anchor = edge.get_attribute("href")
         detail = page.locator(anchor)
-        detail.evaluate("element => { element.open = false; }")
+        detail.locator("..").locator(":scope > summary").press("Enter")
         edge.locator("text").click()
-        assert detail.get_attribute("open") is not None, "Actual edge click lost inspection"
-        detail.evaluate("element => { element.open = false; }")
+        assert detail.is_visible(), "Actual edge click lost inspection"
+        detail.locator("..").locator(":scope > summary").press("Enter")
         edge.focus()
         edge.press("Enter")
-        assert detail.get_attribute("open") is not None, "Keyboard inspection failed"
-        assert "UNKNOWN" in detail.inner_text(), "Original unassessed state was hidden"
+        assert detail.is_visible(), "Keyboard inspection failed"
+        assert "UNKNOWN" in detail.locator("..").locator("summary").inner_text(), (
+            "Original unassessed state was hidden"
+        )
         assert page.evaluate("window.renderedXss") is None, "Source text executed as browser code"
         page.evaluate('''() => {
             const injected = document.createElement("script");

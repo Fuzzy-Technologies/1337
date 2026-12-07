@@ -166,11 +166,14 @@ without JavaScript.
 Repeated object explanations of the same kind share a collapsible section, open
 by default. The source, target and verified structural-cut explanations stay
 outside those sections. Following a link to a grouped explanation from the graph
-or object index reveals its original card, including with JavaScript disabled.
+or object index opens the group and the individual card, even if both were
+collapsed. Links to edges and their endpoints also reveal and focus the original
+explanation. These links work with JavaScript disabled.
 
 Use the section shortcuts to move keyboard focus to the object index, path
 evidence or downloads. In the index, open a kind and follow an object link to
-focus its original explanation. From the path evidence summary, press Tab to
+focus its original explanation. Press Shift+Tab to reach the card’s own summary
+and toggle it with Enter or Space. From the path evidence summary, press Tab to
 reach the named proof region and scroll through its original contents.
 
 Download the exact ordinary JSON outcome and the same standalone SVG from the

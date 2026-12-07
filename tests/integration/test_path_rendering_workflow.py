@@ -75,7 +75,7 @@ def test_ActualOriginalSixPhaseOutputMatchesJsonAndSurvivesRelocation(tmp_path, 
 
     if phase == "likely":
         reference = fixture.relations["identity-billing"].Reference()
-        proof = re.search(f'<details id="{rendering.Anchor(reference)}" open>(.*?)</details>',
+        proof = re.search(f'<div id="{rendering.Anchor(reference)}"[^>]*>(.*?)</div>',
                           html, re.DOTALL)
         assert proof is not None and (
             "Inference rule <code>rule.synthetic-hop</code>" in proof.group(1)

@@ -67,12 +67,6 @@ graph.addEventListener("pointermove", event => {
 });
 graph.addEventListener("pointerup", () => { drag = null; });
 graph.addEventListener("pointercancel", () => { drag = null; });
-document.querySelectorAll("a.inspect").forEach(link => {
-    link.addEventListener("click", () => {
-        const detail = document.getElementById(link.getAttribute("href").slice(1));
-        detail.open = true;
-    });
-});
 '''
 
 SVG_STYLE = (
@@ -264,8 +258,10 @@ def TransitionDetails(transition: dict[str, Any], kind: str, label: str,
     """
 
     reference = transition["relation_reference"]
-    parts = [f'<details id="{Anchor(reference)}" open><summary>{escape(label + " · " + kind)}'
-             f'</summary><p>Relation <code>{escape(reference)}</code></p><dl>']
+    anchor = Anchor(reference)
+    parts = [f'<details open><summary id="{anchor}-label">{escape(label + " · " + kind)}</summary>'
+             f'<div id="{anchor}" tabindex="-1" role="group" aria-labelledby="{anchor}-label">'
+             f'<p>Relation <code>{escape(reference)}</code></p><dl>']
 
     for role, name in (("Source", "source_reference"), ("Target", "target_reference")):
         endpoint = transition[name]
@@ -312,7 +308,7 @@ def TransitionDetails(transition: dict[str, Any], kind: str, label: str,
 
         parts.append('</ol>')
 
-    parts.append('</details>')
+    parts.append('</div></details>')
 
     return "".join(parts)
 
@@ -396,6 +392,7 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
     companionDetails: dict[str, list[str]] = {}
 
     for reference in sorted(references):
+        anchor = Anchor(reference)
         x, y = positions[reference]
         role = "SOURCE" if reference == search["source_reference"] else (
             "TARGET" if reference == search["target_reference"] else "")
@@ -404,7 +401,7 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
         suffix = (" · " + role if role else "") + (" · CUT" if cut else "")
         label = kind + suffix
         svg.append(f'<a class="node inspect{" cut" if cut else ""}" '
-            f'href="#{Anchor(reference)}" '
+            f'href="#{anchor}" '
             f'aria-label="{escape(label + " " + reference, quote=True)}">'
             f'<rect x="{x - 100}" y="{y - 30}" width="200" height="60" rx="9"/>'
             f'<text x="{x}" y="{y - 6}" text-anchor="middle" '
@@ -413,13 +410,14 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
             f'<text x="{x}" y="{y + 16}" text-anchor="middle" textLength="140" '
             f'lengthAdjust="spacingAndGlyphs">'
             f'{escape(reference[:19] + "…")}</text></a>')
-        groups.setdefault(kind, []).append(f'<li><a href="#{Anchor(reference)}">'
+        groups.setdefault(kind, []).append(f'<li><a href="#{anchor}">'
             f'<code>{escape(reference)}</code></a>{escape(suffix)}</li>')
         detail = (
-            f'<details id="{Anchor(reference)}" open tabindex="-1">'
-            f'<summary>{escape(label)}</summary><p><code>{escape(reference)}</code></p><p>'
+            f'<details open><summary id="{anchor}-label">{escape(label)}</summary>'
+            f'<div id="{anchor}" tabindex="-1" role="group" aria-labelledby="{anchor}-label">'
+            f'<p><code>{escape(reference)}</code></p><p>'
             'Object kind and reference come from the exact saved model. Attributes, raw evidence '
-            'and inferred attack semantics are not rendered.</p></details>'
+            'and inferred attack semantics are not rendered.</p></div></details>'
         )
 
         if role or cut:
