@@ -1,0 +1,98 @@
+{
+  "base": "fd0472a3280de5865f5af71f4b1076beb60f2428",
+  "firstAuthorCommit": "da6418adb6f33e017a6db02e6807c32fe706d849",
+  "candidate": "a79bffb9c80e24488b73863282b4eda272fdd260",
+  "baselineStates": {
+    "page missing": 176,
+    "page review": 52,
+    "symbol missing": 2833,
+    "symbol review": 405
+  },
+  "candidateStates": {
+    "page missing": 159,
+    "page review": 69,
+    "symbol missing": 2516,
+    "symbol review": 722
+  },
+  "prepared": {
+    "fuzzy1337": {
+      "page": 1,
+      "symbol": 1
+    },
+    "fuzzy1337.artifact_inputs": {
+      "page": 1,
+      "symbol": 33
+    },
+    "fuzzy1337.configuration_evidence": {
+      "page": 1,
+      "symbol": 15
+    },
+    "fuzzy1337.docker_inventory": {
+      "page": 1,
+      "symbol": 35
+    },
+    "fuzzy1337.docker_runtime_view": {
+      "page": 1,
+      "symbol": 10
+    },
+    "fuzzy1337.image_layer_archive": {
+      "page": 1,
+      "symbol": 16
+    },
+    "fuzzy1337.ioc_artifacts": {
+      "page": 1,
+      "symbol": 35
+    },
+    "fuzzy1337.ioc_bundle": {
+      "page": 1,
+      "symbol": 5
+    },
+    "fuzzy1337.ioc_commands": {
+      "page": 1,
+      "symbol": 11
+    },
+    "fuzzy1337.jmeter_report": {
+      "page": 1,
+      "symbol": 3
+    },
+    "fuzzy1337.kubernetes_inventory": {
+      "symbol": 42
+    },
+    "fuzzy1337.kubernetes_runtime_view": {
+      "symbol": 5
+    },
+    "fuzzy1337.local_image_archive": {
+      "page": 1,
+      "symbol": 10
+    },
+    "fuzzy1337.native_configuration_evidence": {
+      "page": 1,
+      "symbol": 11
+    },
+    "fuzzy1337.owned_response_custody": {
+      "page": 1,
+      "symbol": 33
+    },
+    "fuzzy1337.retained_report_ci": {
+      "page": 1,
+      "symbol": 4
+    },
+    "fuzzy1337.scope": {
+      "page": 1,
+      "symbol": 39
+    },
+    "fuzzy1337.web_saved_scan_model": {
+      "page": 1,
+      "symbol": 5
+    },
+    "fuzzy1337.web_saved_scan_report": {
+      "page": 1,
+      "symbol": 4
+    }
+  },
+  "secondBatch": {
+    "page": 7,
+    "symbol": 132
+  },
+  "preservedFirstBatchBytes": 195
+}

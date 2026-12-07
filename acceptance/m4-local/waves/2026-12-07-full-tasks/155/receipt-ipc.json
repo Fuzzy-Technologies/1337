@@ -1,0 +1,93 @@
+{
+  "base": "89bd9a5a686e4fcc43a3715cf0f9605e90ceebe1",
+  "final_source_commit_utc": "2026-12-07T12:54:11Z",
+  "host_coverage_cases": 101,
+  "host_targeted_cases": 287,
+  "isolated_linux_chromium": "159.0.8154.6",
+  "local_chromium_and_unit_statement_branch_coverage": {
+    "src/fuzzy1337/browser_journey.py": {
+      "covered_branches": 52,
+      "covered_lines": 271,
+      "excluded_lines": 0,
+      "missing_branches": 8,
+      "missing_lines": 16,
+      "num_branches": 60,
+      "num_partial_branches": 8,
+      "num_statements": 287,
+      "percent_branches_covered": 86.66666666666667,
+      "percent_branches_covered_display": "87",
+      "percent_covered": 93.0835734870317,
+      "percent_covered_display": "93",
+      "percent_statements_covered": 94.42508710801394,
+      "percent_statements_covered_display": "94"
+    },
+    "src/fuzzy1337/browser_journey_worker.py": {
+      "covered_branches": 51,
+      "covered_lines": 175,
+      "excluded_lines": 0,
+      "missing_branches": 3,
+      "missing_lines": 2,
+      "num_branches": 54,
+      "num_partial_branches": 3,
+      "num_statements": 177,
+      "percent_branches_covered": 94.44444444444444,
+      "percent_branches_covered_display": "94",
+      "percent_covered": 97.83549783549783,
+      "percent_covered_display": "98",
+      "percent_statements_covered": 98.87005649717514,
+      "percent_statements_covered_display": "99"
+    }
+  },
+  "native_cases": 6,
+  "native_guest_terminal_marker": "M4EXIT 0",
+  "native_measured_test_seconds": 96.249,
+  "native_source": "fe89b7e8e3911f2d723d048e8bce393ae698205e",
+  "native_test_sha256": "845347555452fe63062c04ea84c78d2924c93eaf85d67fe2f71b584d6404179b",
+  "native_wheel_matches_final_reviewed_tree": true,
+  "native_wheel_sha256": "93047383a833b401dc6cece7284dc471e960f73c775e85474923f2d49f362266",
+  "new_report_dispatch_statement_branch_coverage": {
+    "covered": 51,
+    "percent": 85.0,
+    "total": 60
+  },
+  "playwright": "1.65.2",
+  "python": "3.13.5",
+  "python_naming_cases": 3,
+  "revision_author_start_utc": "2026-12-07T12:43:22Z",
+  "source": "22f1c4b1dd990aac52d28146dd9a120e0cd65a1d",
+  "tree": "f785ee61f59510a5f9b46ed20049f2eb293cbf3b",
+  "unit_module_statement_branch_coverage": {
+    "src/fuzzy1337/browser_journey.py": {
+      "covered_branches": 48,
+      "covered_lines": 241,
+      "excluded_lines": 0,
+      "missing_branches": 12,
+      "missing_lines": 46,
+      "num_branches": 60,
+      "num_partial_branches": 6,
+      "num_statements": 287,
+      "percent_branches_covered": 80.0,
+      "percent_branches_covered_display": "80",
+      "percent_covered": 83.28530259365995,
+      "percent_covered_display": "83",
+      "percent_statements_covered": 83.97212543554006,
+      "percent_statements_covered_display": "84"
+    },
+    "src/fuzzy1337/browser_journey_worker.py": {
+      "covered_branches": 46,
+      "covered_lines": 171,
+      "excluded_lines": 0,
+      "missing_branches": 8,
+      "missing_lines": 6,
+      "num_branches": 54,
+      "num_partial_branches": 6,
+      "num_statements": 177,
+      "percent_branches_covered": 85.18518518518519,
+      "percent_branches_covered_display": "85",
+      "percent_covered": 93.93939393939394,
+      "percent_covered_display": "94",
+      "percent_statements_covered": 96.61016949152543,
+      "percent_statements_covered_display": "97"
+    }
+  }
+}
