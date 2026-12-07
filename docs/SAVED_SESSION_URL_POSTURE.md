@@ -43,6 +43,12 @@ statuses, and fixed observation codes. These are posture observations from
 operator-supplied names, with zero requests to the source. Keep URL values
 and credential data out of the selected file.
 
+If the selected JSON is malformed, the Python review function raises a fixed
+`ValueError`. Its message contains no supplied field names, and its normal
+traceback has no chained decoder exception containing the source text or
+bytes. The terminal command reports `invalid_configuration` and exits with
+status 2.
+
 ## Static POST forms
 
 Select a complete, pre-redacted HTML document and list the known session

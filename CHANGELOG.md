@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 130 — v0.4.130 — 2026-12-07
+
+#### Digest
+
+- Keep private input out of diagnostics when a saved session observation cannot be decoded.
+
+#### Security
+
+- Saved response review now rejects malformed JSON, duplicate fields and
+  invalid UTF-8 with a fixed message. Python callers receive no chained
+  decoder exception holding the original observation.
+
 ### Patch 129 — v0.4.129 — 2026-12-07
 
 #### Digest

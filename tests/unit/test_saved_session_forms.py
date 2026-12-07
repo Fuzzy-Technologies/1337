@@ -38,6 +38,26 @@ def Form(controls="", attributes='method="post" action="/update"'):
     return f"<form {attributes}>{controls}</form>"
 
 
+@pytest.mark.parametrize("raw", [
+    b'{"profile":"session","private-synthetic-marker":1,"private-synthetic-marker":2}',
+    b'{"profile":"session-form","html":"private-synthetic-marker"',
+    b'{"profile":"session-url","private-synthetic-marker":1}\xff',
+], ids=["duplicate-name", "unfinished-json", "invalid-utf8"])
+def test_RejectedSessionObservationDoesNotExposeDecoderInputs(raw):
+    """Keep source fields, JSON text and original bytes out of public error diagnostics."""
+
+    with pytest.raises(ValueError) as refusal:
+        ReviewResponseObservationBytes(raw)
+
+    assert refusal.value.args == ("response posture requires a bounded UTF-8 JSON object",), (
+        "Malformed input must produce a fixed diagnostic"
+    )
+    assert type(refusal.value) is ValueError
+    assert refusal.value.__cause__ is None and refusal.value.__context__ is None, (
+        "A chained parser error retains the selected observation"
+    )
+
+
 def test_SavedSessionFormFindingsRemainPrivateAndPortable(tmp_path, capsys, monkeypatch):
     """Match the independent cases then persist and reopen redacted findings without contact."""
 

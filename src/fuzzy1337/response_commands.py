@@ -242,7 +242,15 @@ def ReviewSelectedBytes(raw: bytes) -> tuple[dict[str, object], bool | None]:
     if type(raw) is not bytes or len(raw) > MAX_RESPONSE_REVIEW_BYTES:
         raise ValueError("response posture requires bounded observation bytes")
 
-    document = IntelligenceObject(BoundedJson(raw))
+    try:
+        document = IntelligenceObject(BoundedJson(raw))
+
+    except ValueError:
+        # Decoder errors can retain the complete source or echo a supplied field name.
+        document = None
+
+    if document is None:
+        raise ValueError("response posture requires a bounded UTF-8 JSON object")
 
     version = document.get("schema_version")
 
