@@ -1,0 +1,140 @@
+{
+  "python": "3.13.5",
+  "input": "synthetic retained files",
+  "invalid": [
+    {
+      "profile": "grpc",
+      "case": "malformed-json",
+      "sdk_error": "ValueError",
+      "cause": null,
+      "context": null,
+      "original_in_traceback": false,
+      "console_text_exit": 4,
+      "console_json_exit": 4,
+      "stdout_contains_original": false,
+      "stderr_empty": true,
+      "owner_files_unchanged": true
+    },
+    {
+      "profile": "grpc-compare",
+      "case": "baseline",
+      "sdk_error": "ValueError",
+      "cause": null,
+      "context": null,
+      "original_in_traceback": false,
+      "console_text_exit": 4,
+      "console_json_exit": 4,
+      "stdout_contains_original": false,
+      "stderr_empty": true,
+      "owner_files_unchanged": true
+    },
+    {
+      "profile": "grpc-compare",
+      "case": "comparison",
+      "sdk_error": "ValueError",
+      "cause": null,
+      "context": null,
+      "original_in_traceback": false,
+      "console_text_exit": 4,
+      "console_json_exit": 4,
+      "stdout_contains_original": false,
+      "stderr_empty": true,
+      "owner_files_unchanged": true
+    },
+    {
+      "profile": "grpc",
+      "case": "invalid-utf8",
+      "sdk_error": "ValueError",
+      "cause": null,
+      "context": null,
+      "original_in_traceback": false,
+      "console_text_exit": 4,
+      "console_json_exit": 4,
+      "stdout_contains_original": false,
+      "stderr_empty": true,
+      "owner_files_unchanged": true
+    },
+    {
+      "profile": "grpc",
+      "case": "duplicate-key",
+      "sdk_error": "ValueError",
+      "cause": null,
+      "context": null,
+      "original_in_traceback": false,
+      "console_text_exit": 4,
+      "console_json_exit": 4,
+      "stdout_contains_original": false,
+      "stderr_empty": true,
+      "owner_files_unchanged": true
+    },
+    {
+      "profile": "websocket",
+      "case": "malformed-json",
+      "sdk_error": "ValueError",
+      "cause": null,
+      "context": null,
+      "original_in_traceback": false,
+      "console_text_exit": 4,
+      "console_json_exit": 4,
+      "stdout_contains_original": false,
+      "stderr_empty": true,
+      "owner_files_unchanged": true
+    },
+    {
+      "profile": "websocket",
+      "case": "invalid-utf8",
+      "sdk_error": "ValueError",
+      "cause": null,
+      "context": null,
+      "original_in_traceback": false,
+      "console_text_exit": 4,
+      "console_json_exit": 4,
+      "stdout_contains_original": false,
+      "stderr_empty": true,
+      "owner_files_unchanged": true
+    },
+    {
+      "profile": "websocket",
+      "case": "duplicate-key",
+      "sdk_error": "ValueError",
+      "cause": null,
+      "context": null,
+      "original_in_traceback": false,
+      "console_text_exit": 4,
+      "console_json_exit": 4,
+      "stdout_contains_original": false,
+      "stderr_empty": true,
+      "owner_files_unchanged": true
+    }
+  ],
+  "valid": [
+    {
+      "profile": "grpc",
+      "sdk_console_equal": true,
+      "console_exit": 0,
+      "owner_files_unchanged": true
+    },
+    {
+      "profile": "websocket",
+      "sdk_console_equal": true,
+      "console_exit": 0,
+      "owner_files_unchanged": true
+    }
+  ],
+  "integrity": [
+    {
+      "profile": "grpc",
+      "sdk_error": "EvidenceIntegrityError",
+      "cli_failure": "integrity",
+      "console_exit": 4,
+      "owner_files_unchanged": true
+    },
+    {
+      "profile": "websocket",
+      "sdk_error": "EvidenceIntegrityError",
+      "cli_failure": "integrity",
+      "console_exit": 4,
+      "owner_files_unchanged": true
+    }
+  ]
+}

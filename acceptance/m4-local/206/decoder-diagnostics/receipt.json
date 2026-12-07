@@ -1,0 +1,76 @@
+{
+  "task": 206,
+  "checkout": "575ae8dec7bbc5b711ce095a1434f7a523535915",
+  "base": "a7b0dbc1a5b8e1701a809ef06f80d452729b8a9f",
+  "tree": "356b7c4b68e441c2a1e18bd7d380c6f3277f62f4",
+  "baseline_for_original_failure": "313b48239da3a5dbea2d9feeb2ee0c3bdcac99d5",
+  "baseline_new_sdk_tests": {
+    "tests": 4,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 4
+  },
+  "local_targeted_tests": {
+    "tests": 197,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "two_protocol_test_selection": {
+    "tests": 88,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "local_branch_coverage": {
+    "src/fuzzy1337/grpc_inventory.py": {
+      "covered_lines": 99,
+      "num_statements": 99,
+      "percent_covered": 100.0,
+      "percent_covered_display": "100",
+      "missing_lines": 0,
+      "excluded_lines": 0,
+      "percent_statements_covered": 100.0,
+      "percent_statements_covered_display": "100",
+      "num_branches": 28,
+      "num_partial_branches": 0,
+      "covered_branches": 28,
+      "missing_branches": 0,
+      "percent_branches_covered": 100.0,
+      "percent_branches_covered_display": "100"
+    },
+    "src/fuzzy1337/websocket_inventory.py": {
+      "covered_lines": 52,
+      "num_statements": 52,
+      "percent_covered": 100.0,
+      "percent_covered_display": "100",
+      "missing_lines": 0,
+      "excluded_lines": 0,
+      "percent_statements_covered": 100.0,
+      "percent_statements_covered_display": "100",
+      "num_branches": 12,
+      "num_partial_branches": 0,
+      "covered_branches": 12,
+      "missing_branches": 0,
+      "percent_branches_covered": 100.0,
+      "percent_branches_covered_display": "100"
+    }
+  },
+  "environment": "CPython 3.13.5, Linux, pytest 9.2.0, coverage 7.17.5, mypy 2.4.1, ruff 0.17.6",
+  "wheel": {
+    "filename": "1337-0.3.0-py3-none-any.whl",
+    "sha256": "a568f18a610d41d5e0d51ba00816d815c781c2a9635e58ba5e611803e306bd7a"
+  },
+  "read_only_acceptance_counts": {
+    "success": 2,
+    "malformed": 8,
+    "changed_blob": 2
+  },
+  "static_checks": {
+    "ruff": "pass",
+    "mypy_strict_changed_modules": "pass",
+    "markdown_table_alignment": "pass",
+    "git_diff_check": "pass"
+  },
+  "scope": "Offline WebSocket/gRPC retained original decoding and peer comparison diagnostics."
+}

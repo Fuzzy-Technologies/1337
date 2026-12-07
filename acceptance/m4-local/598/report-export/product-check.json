@@ -1,0 +1,25 @@
+{
+  "junit_export_exit": 0,
+  "xml_attributes": {
+    "name": "1337 retained findings",
+    "tests": "4",
+    "failures": "2",
+    "errors": "0",
+    "skipped": "2"
+  },
+  "junit_leaf_elements": [
+    "failure",
+    "skipped",
+    "skipped",
+    "failure"
+  ],
+  "sarif_export_exit": 0,
+  "exported_findings": 2,
+  "report_exports_left_workspace_unchanged": true,
+  "bridge_import_exit": 0,
+  "bridge_inspect_after_input_deleted_exit": 0,
+  "bridge_inspect_left_workspace_unchanged": true,
+  "rule_index_minus_one": -1,
+  "rule_id_at_minus_one": null,
+  "rule_index_minus_two_rejected": true
+}

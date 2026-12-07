@@ -1,0 +1,16 @@
+{
+  "base": "313b482",
+  "candidate": "034f114",
+  "units": 54,
+  "counts": {
+    "report_commands": 23,
+    "bridge_sarif": 21,
+    "bridge_commands": 8,
+    "html_report_theme": 2
+  },
+  "canonical_fingerprint_changes": [
+    "symbol:fuzzy1337.bridge_sarif.Integer"
+  ],
+  "only_documentation_changed": true,
+  "paths_checked": 56
+}

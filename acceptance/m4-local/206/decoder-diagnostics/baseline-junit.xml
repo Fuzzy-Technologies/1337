@@ -1,0 +1,86 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="4" time="0.315" timestamp="2026-12-07T06:01:18.545245+00:00"><testcase classname="tests.unit.test_grpc_inventory" name="test_GrpcReviewDiscardsDecoderException[{&quot;note&quot;:&quot;synthetic-private-grpc&quot;]" time="0.005"><failure message="assert (JSONDecodeError(&quot;Expecting ',' delimiter: line 1 column 33 (char 32)&quot;) is None)&#10; +  where JSONDecodeError(&quot;Expecting ',' delimiter: line 1 column 33 (char 32)&quot;) = ValueError('gRPC descriptor set is outside the declaration profile').__cause__&#10; +    where ValueError('gRPC descriptor set is outside the declaration profile') = &lt;ExceptionInfo ValueError('gRPC descriptor set is outside the declaration profile') tblen=6&gt;.value">tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-0/test_GrpcReviewDiscardsDecoder0')
+raw = b'{"note":"synthetic-private-grpc"'
+
+    @pytest.mark.parametrize("raw", [
+        b'{"note":"synthetic-private-grpc"', b'{"note":"synthetic-private-grpc"}\xff',
+    ])
+    def test_GrpcReviewDiscardsDecoderException(tmp_path, raw):
+        """Keep the original descriptor out of decoder causes and contexts exposed by the SDK."""
+    
+        root = tmp_path / "owned"
+        original = Retain(root, raw)
+    
+        with pytest.raises(ValueError) as refusal:
+            ViewRetainedGrpcInventory(root, original.evidence_id)
+    
+        assert refusal.value.args == ("gRPC descriptor set is outside the declaration profile",)
+&gt;       assert refusal.value.__cause__ is None and refusal.value.__context__ is None
+E       assert (JSONDecodeError("Expecting ',' delimiter: line 1 column 33 (char 32)") is None)
+E        +  where JSONDecodeError("Expecting ',' delimiter: line 1 column 33 (char 32)") = ValueError('gRPC descriptor set is outside the declaration profile').__cause__
+E        +    where ValueError('gRPC descriptor set is outside the declaration profile') = &lt;ExceptionInfo ValueError('gRPC descriptor set is outside the declaration profile') tblen=6&gt;.value
+
+tests/unit/test_grpc_inventory.py:506: AssertionError</failure></testcase><testcase classname="tests.unit.test_grpc_inventory" name="test_GrpcReviewDiscardsDecoderException[{&quot;note&quot;:&quot;synthetic-private-grpc&quot;}\xff]" time="0.003"><failure message="assert (UnicodeDecodeError('utf-8', b'{&quot;note&quot;:&quot;synthetic-private-grpc&quot;}\xff', 33, 34, 'invalid start byte') is None)&#10; +  where UnicodeDecodeError('utf-8', b'{&quot;note&quot;:&quot;synthetic-private-grpc&quot;}\xff', 33, 34, 'invalid start byte') = ValueError('gRPC descriptor set is outside the declaration profile').__cause__&#10; +    where ValueError('gRPC descriptor set is outside the declaration profile') = &lt;ExceptionInfo ValueError('gRPC descriptor set is outside the declaration profile') tblen=6&gt;.value">tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-0/test_GrpcReviewDiscardsDecoder1')
+raw = b'{"note":"synthetic-private-grpc"}\xff'
+
+    @pytest.mark.parametrize("raw", [
+        b'{"note":"synthetic-private-grpc"', b'{"note":"synthetic-private-grpc"}\xff',
+    ])
+    def test_GrpcReviewDiscardsDecoderException(tmp_path, raw):
+        """Keep the original descriptor out of decoder causes and contexts exposed by the SDK."""
+    
+        root = tmp_path / "owned"
+        original = Retain(root, raw)
+    
+        with pytest.raises(ValueError) as refusal:
+            ViewRetainedGrpcInventory(root, original.evidence_id)
+    
+        assert refusal.value.args == ("gRPC descriptor set is outside the declaration profile",)
+&gt;       assert refusal.value.__cause__ is None and refusal.value.__context__ is None
+E       assert (UnicodeDecodeError('utf-8', b'{"note":"synthetic-private-grpc"}\xff', 33, 34, 'invalid start byte') is None)
+E        +  where UnicodeDecodeError('utf-8', b'{"note":"synthetic-private-grpc"}\xff', 33, 34, 'invalid start byte') = ValueError('gRPC descriptor set is outside the declaration profile').__cause__
+E        +    where ValueError('gRPC descriptor set is outside the declaration profile') = &lt;ExceptionInfo ValueError('gRPC descriptor set is outside the declaration profile') tblen=6&gt;.value
+
+tests/unit/test_grpc_inventory.py:506: AssertionError</failure></testcase><testcase classname="tests.unit.test_websocket_inventory" name="test_WebSocketReviewDiscardsDecoderException[{&quot;note&quot;:&quot;synthetic-private-websocket&quot;]" time="0.003"><failure message="assert (JSONDecodeError(&quot;Expecting ',' delimiter: line 1 column 38 (char 37)&quot;) is None)&#10; +  where JSONDecodeError(&quot;Expecting ',' delimiter: line 1 column 38 (char 37)&quot;) = ValueError('WebSocket record is outside the saved session metadata profile').__cause__&#10; +    where ValueError('WebSocket record is outside the saved session metadata profile') = &lt;ExceptionInfo ValueError('WebSocket record is outside the saved session metadata profile') tblen=5&gt;.value">tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-0/test_WebSocketReviewDiscardsDe0')
+raw = b'{"note":"synthetic-private-websocket"'
+
+    @pytest.mark.parametrize("raw", [
+        b'{"note":"synthetic-private-websocket"', b'{"note":"synthetic-private-websocket"}\xff',
+    ])
+    def test_WebSocketReviewDiscardsDecoderException(tmp_path, raw):
+        """Keep the original session out of decoder causes and contexts exposed by the SDK."""
+    
+        root = tmp_path / "owned"
+        original = Retain(root, raw)
+    
+        with pytest.raises(ValueError) as refusal:
+            ViewRetainedWebSocketInventory(root, original.evidence_id)
+    
+        assert refusal.value.args == ("WebSocket record is outside the saved session metadata profile",)
+&gt;       assert refusal.value.__cause__ is None and refusal.value.__context__ is None
+E       assert (JSONDecodeError("Expecting ',' delimiter: line 1 column 38 (char 37)") is None)
+E        +  where JSONDecodeError("Expecting ',' delimiter: line 1 column 38 (char 37)") = ValueError('WebSocket record is outside the saved session metadata profile').__cause__
+E        +    where ValueError('WebSocket record is outside the saved session metadata profile') = &lt;ExceptionInfo ValueError('WebSocket record is outside the saved session metadata profile') tblen=5&gt;.value
+
+tests/unit/test_websocket_inventory.py:257: AssertionError</failure></testcase><testcase classname="tests.unit.test_websocket_inventory" name="test_WebSocketReviewDiscardsDecoderException[{&quot;note&quot;:&quot;synthetic-private-websocket&quot;}\xff]" time="0.003"><failure message="assert (UnicodeDecodeError('utf-8', b'{&quot;note&quot;:&quot;synthetic-private-websocket&quot;}\xff', 38, 39, 'invalid start byte') is None)&#10; +  where UnicodeDecodeError('utf-8', b'{&quot;note&quot;:&quot;synthetic-private-websocket&quot;}\xff', 38, 39, 'invalid start byte') = ValueError('WebSocket record is outside the saved session metadata profile').__cause__&#10;[+1 more line; full report in element text]">tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-0/test_WebSocketReviewDiscardsDe1')
+raw = b'{"note":"synthetic-private-websocket"}\xff'
+
+    @pytest.mark.parametrize("raw", [
+        b'{"note":"synthetic-private-websocket"', b'{"note":"synthetic-private-websocket"}\xff',
+    ])
+    def test_WebSocketReviewDiscardsDecoderException(tmp_path, raw):
+        """Keep the original session out of decoder causes and contexts exposed by the SDK."""
+    
+        root = tmp_path / "owned"
+        original = Retain(root, raw)
+    
+        with pytest.raises(ValueError) as refusal:
+            ViewRetainedWebSocketInventory(root, original.evidence_id)
+    
+        assert refusal.value.args == ("WebSocket record is outside the saved session metadata profile",)
+&gt;       assert refusal.value.__cause__ is None and refusal.value.__context__ is None
+E       assert (UnicodeDecodeError('utf-8', b'{"note":"synthetic-private-websocket"}\xff', 38, 39, 'invalid start byte') is None)
+E        +  where UnicodeDecodeError('utf-8', b'{"note":"synthetic-private-websocket"}\xff', 38, 39, 'invalid start byte') = ValueError('WebSocket record is outside the saved session metadata profile').__cause__
+E        +    where ValueError('WebSocket record is outside the saved session metadata profile') = &lt;ExceptionInfo ValueError('WebSocket record is outside the saved session metadata profile') tblen=5&gt;.value
+
+tests/unit/test_websocket_inventory.py:257: AssertionError</failure></testcase></testsuite></testsuites>

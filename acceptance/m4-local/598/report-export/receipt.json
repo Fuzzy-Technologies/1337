@@ -1,0 +1,81 @@
+{
+  "issue": 598,
+  "base": "313b48239da3a5dbea2d9feeb2ee0c3bdcac99d5",
+  "head": "034f114fe95c1ff37e0f952bb54b3c70025c35bd",
+  "tree": "c7a855c59225675c75bb7fb53b951e604bb6a3b1",
+  "local_commits": [
+    "e14fe72b0c1ececd997d81ee8135bc9f11319338",
+    "a3bbae9da6d4e79774f7039bb48702d7253e80e1",
+    "e7de1d02946121f048693a4bfebeffbe77a702cc",
+    "034f114fe95c1ff37e0f952bb54b3c70025c35bd"
+  ],
+  "environment": {
+    "python": "3.13.5",
+    "system": "Linux"
+  },
+  "modules": [
+    "bridge_commands",
+    "bridge_sarif",
+    "html_report_theme",
+    "report_commands"
+  ],
+  "translated_units": {
+    "page": 4,
+    "symbol": 50
+  },
+  "technical_review": "fixed JUnit failure and skipped semantics, errors=0, publication result and ruleIndex -1 compatibility; only Integer canonical fingerprint changed",
+  "tests": {
+    "tests": 497,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "wheel": {
+    "sha256": "3cb9de5d7ffa19e91147f88e290a60cdb7836619e6c9b9ce59c902059ed37f06",
+    "reproducible": true,
+    "sourceUnchanged": true,
+    "runtimeImported": false,
+    "pagesPerLocale": {
+      "en": 213,
+      "ru": 213
+    },
+    "unmappedDescriptions": {
+      "en": [],
+      "ru": []
+    }
+  },
+  "module_checks": {
+    "anchors_per_variant": 86,
+    "links_per_variant": {
+      "en": 1039,
+      "ru": 1039,
+      "editorial": 1039
+    },
+    "description_count": 50,
+    "ordinary_ru_state": "fallback",
+    "editorial_ru_state": "review"
+  },
+  "release": {
+    "locales_exit": 0,
+    "release_exit": 1,
+    "approved": 0,
+    "missing": 3068,
+    "review": 398
+  },
+  "commands": [
+    "python tools/locale_documentation.py validate",
+    "python tools/locale_documentation.py validate-release",
+    "python tools/build_api_reference.py",
+    "python -m pytest -n 2 --dist loadscope --no-cov -q tests/unit/test_{api_reference,documentation_render,locale_documentation,report_commands,bridge_sarif,bridge_commands,reporting}.py",
+    "python _build/review/preview.py",
+    "python _build/review/verify.py",
+    "python _build/review/exercise.py"
+  ],
+  "sha256": {
+    "pairs.json": "43e6afb8d4134a70a510bce2cfb8e83eb6d04a114a2e82ccd38918527676fecb",
+    "report-export-en-ru.html": "790246c4ec1d76b5c11382b33da0cb86402617e5a06f62abf8699fbc53b8545a",
+    "unit-junit.xml": "ba29b6795852995115db3f03461373278587f92d286ef2bce8b9bb713e029e7d",
+    "render-checks.json": "798a9b0f6ac1efcd21ac128f6334cd852863de2ae97aaf54ead1cbe6c3b7f4fd",
+    "product-check.json": "a9704a7df3c207caee1fabd40b1800fede5e6d575cf85f5283246aafb39e5653"
+  }
+}

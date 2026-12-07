@@ -1,0 +1,98 @@
+{
+  "bridge_commands": {
+    "en": {
+      "anchors": 16,
+      "relative_links_checked": 242,
+      "description_units": 0,
+      "states": {}
+    },
+    "ru": {
+      "anchors": 16,
+      "relative_links_checked": 242,
+      "description_units": 7,
+      "states": {
+        "fallback": 7
+      }
+    },
+    "editorial": {
+      "anchors": 16,
+      "relative_links_checked": 242,
+      "description_units": 7,
+      "states": {
+        "review": 7
+      }
+    }
+  },
+  "bridge_sarif": {
+    "en": {
+      "anchors": 29,
+      "relative_links_checked": 285,
+      "description_units": 0,
+      "states": {}
+    },
+    "ru": {
+      "anchors": 29,
+      "relative_links_checked": 285,
+      "description_units": 20,
+      "states": {
+        "fallback": 20
+      }
+    },
+    "editorial": {
+      "anchors": 29,
+      "relative_links_checked": 285,
+      "description_units": 20,
+      "states": {
+        "review": 20
+      }
+    }
+  },
+  "html_report_theme": {
+    "en": {
+      "anchors": 10,
+      "relative_links_checked": 221,
+      "description_units": 0,
+      "states": {}
+    },
+    "ru": {
+      "anchors": 10,
+      "relative_links_checked": 221,
+      "description_units": 1,
+      "states": {
+        "fallback": 1
+      }
+    },
+    "editorial": {
+      "anchors": 10,
+      "relative_links_checked": 221,
+      "description_units": 1,
+      "states": {
+        "review": 1
+      }
+    }
+  },
+  "report_commands": {
+    "en": {
+      "anchors": 31,
+      "relative_links_checked": 291,
+      "description_units": 0,
+      "states": {}
+    },
+    "ru": {
+      "anchors": 31,
+      "relative_links_checked": 291,
+      "description_units": 22,
+      "states": {
+        "fallback": 22
+      }
+    },
+    "editorial": {
+      "anchors": 31,
+      "relative_links_checked": 291,
+      "description_units": 22,
+      "states": {
+        "review": 22
+      }
+    }
+  }
+}

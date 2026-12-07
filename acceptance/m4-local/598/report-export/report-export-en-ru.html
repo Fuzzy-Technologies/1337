@@ -1,0 +1,692 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Отчёты и SARIF · EN/RU</title><style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:90rem;margin:auto;padding:2rem}h2,h3{overflow-wrap:anywhere}h3{font:600 1rem monospace}h4{margin:.4rem 0}article{border-top:1px solid GrayText;margin-top:1.6rem}.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:700px){.columns{display:block}}</style><main><h1>Отчёты и SARIF</h1><p>Четыре страницы и 50 описаний API. Русские тексты ожидают редакторского и технического утверждения. Команды, поля и идентификаторы сохранены.</p><nav><ul><li><a href="#report_commands">Экспорт отчётов</a></li><li><a href="#bridge_sarif">Исходный SARIF</a></li><li><a href="#bridge_commands">Команды Bridge</a></li><li><a href="#html_report_theme">Оформление HTML</a></li></ul></nav><section id="report_commands"><h2>Экспорт отчётов</h2><article><h3>page:api.fuzzy1337.report-commands</h3><div class="columns"><section lang="en"><h4>English</h4><pre># fuzzy1337.report_commands
+
+Internal foreground CLI/shell consumer of the existing workspace, model, scope,
+evidence and report owners. Its house-style helpers are not new public SDK APIs.
+ADR 0049 and ADR 0077 define bounded JSON/SARIF/HTML/JUnit publication and failure truth.
+No command starts a scan or establishes source success or scan completeness.
+
+All four explicit formats consume the same exact owner-verified saved snapshot.
+HTML and JUnit delegate to the existing pure SDK renderers; the outcome format
+enum grows additively at schema version 1. Report publication exits zero even
+when the JUnit artifact contains retained failing Finding cases. Original triage,
+failed-source facts, quotas and no-clobber/post-link acknowledgement truth remain
+unchanged. Export neither reads current authority as permission nor acquires data.
+
+`jmeter-summary` fingerprints an explicitly selected saved CSV and publishes a
+JSON summary through the same no-clobber writer. The summary attributes the
+declared plan, provider version, request ceiling and outcome to the operator.
+`jmeter-plan` uses the same original pin and publication writer to review
+configured sample counts from a saved plan.
+
+`jmeter-run` runs a reviewed JMX plan on its own finite loopback QA fixture and
+stores the original JMeter results with the exact launch and outcome evidence.
+
+::: fuzzy1337.report_commands</pre></section><section><h4>Русский</h4><pre># fuzzy1337.report_commands
+
+Команды CLI и интерактивной оболочки экспортируют отчёт из сохранённого рабочего
+пространства. Команды читают модель, область проверки и доказательства через
+соответствующие хранилища. Вспомогательные функции модуля имеют статус Internal.
+Порядок записи JSON, SARIF, HTML и JUnit, ограничения размера и правила обработки
+ошибок определены в ADR 0049 и ADR 0077. Экспорт работает с уже собранными данными.
+По его результату нельзя судить об успехе источника или о полноте сканирования.
+
+Для всех четырёх форматов используется один и тот же снимок, проверенный
+хранилищами. Для HTML и JUnit команды вызывают функции форматирования SDK.
+Дополнительные значения формата входят в версию 1 схемы результата команды.
+В JUnit сохранённым находкам со статусом `open` или `confirmed` соответствует
+элемент `failure`, остальным — `skipped`. Счётчик `errors` равен 0. При
+успешной записи файла команда завершается с кодом 0 и при наличии `failure`.
+Исходные
+решения по находкам и сведения о сбоях источников сохраняются. Действуют квоты
+чтения и запрет перезаписи. Если ошибка произошла после создания ссылки на
+готовый файл, в результате отдельно указывается подтверждённое состояние записи.
+Экспорт не получает новые данные и не использует текущее состояние полномочий
+как разрешение на их сбор.
+
+Команда `jmeter-summary` вычисляет хеш явно выбранного файла CSV и записывает
+сводку в JSON через тот же механизм защиты от перезаписи. Сведения о плане,
+версии JMeter, предельном числе запросов и результате прогона указывает оператор.
+Команда `jmeter-plan` использует тот же способ сверки исходного хеша и записи
+результата. Она показывает число измерений, предусмотренное сохранённым планом.
+
+Команда `jmeter-run` выполняет проверенный план JMX на собственном локальном
+тестовом сервисе с заданными ограничениями и сохраняет исходные результаты JMeter
+вместе со сведениями о фактическом запуске и его исходе.
+
+::: fuzzy1337.report_commands</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.BoundedReportEvidenceStore</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Add only consumer read quotas; ownership, parsing and byte integrity remain in the store.</pre></section><section><h4>Русский</h4><pre>Ограничивает объём чтения для команды отчёта. Разбор данных, проверка принадлежности и контроль целостности байтов остаются за хранилищем доказательств.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.BoundedReportEvidenceStore.Check</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Bound actual stored bytes before any owning raw read, without following input links.
+
+Args:
+    reference: Owned canonical content reference whose actual stored size is checked.</pre></section><section><h4>Русский</h4><pre>До чтения содержимого сверяет фактический размер файла с квотами. Ссылки во входном пути не разыменовываются.
+
+Args:
+    reference: Каноническая ссылка на содержимое в хранилище, для которого проверяется размер на диске.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.BoundedReportEvidenceStore.Read</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Apply quotas to direct reads and the owner&#x27;s Get path before delegating verification.
+
+Args:
+    reference: Owned reference reached directly or through an acquisition manifest.
+
+Returns:
+    Original bytes after the existing owner verifies their exact length and digest.</pre></section><section><h4>Русский</h4><pre>Применяет квоты как при прямом чтении, так и при обращении через метод `Get` хранилища, затем передаёт ему проверку данных.
+
+Args:
+    reference: Ссылка хранилища, переданная напрямую или полученная из манифеста записи о получении данных.
+
+Returns:
+    Исходные байты после проверки их точной длины и хеша штатным хранилищем.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.BoundedReportEvidenceStore.__init__</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Retain one existing owning store and an invocation-local distinct-byte budget.
+
+Args:
+    root: Existing physical workspace evidence root.</pre></section><section><h4>Русский</h4><pre>Открывает существующее хранилище и задаёт на один вызов лимиты для уникальных порций данных.
+
+Args:
+    root: Существующий каталог доказательств рабочего пространства на диске.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.CheckReportSnapshot</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Compare once before publication rather than substituting a newer saved model or scope.
+
+Args:
+    root: Explicit existing workspace reopened through its owners.
+    original: Previously owner-read workspace/model projection selected for export.</pre></section><section><h4>Русский</h4><pre>Перед записью отчёта один раз сверяет снимок с исходными данными. Более новая модель или область проверки не подставляется вместо выбранной.
+
+Args:
+    root: Явно выбранное существующее рабочее пространство, которое повторно открывается через штатные хранилища.
+    original: Ранее прочитанное состояние рабочего пространства и модели для выбранного экспорта.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.ConfirmReportPublication</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Confirm a lost link acknowledgement using only the original private file&#x27;s identity.
+
+Args:
+    destination: Selected output inspected without following links or reparse points.
+    owned_metadata: Original fstat identity of the completely written private file.
+
+Returns:
+    True only for the same physical regular file and size; equal foreign bytes do not count.
+    Missing, unsafe or unreadable metadata cannot confirm a publication.</pre></section><section><h4>Русский</h4><pre>Если подтверждение создания ссылки потеряно, сверяет выходной файл с исходным временным файлом по атрибутам файловой системы.
+
+Args:
+    destination: Выбранный выходной путь. Проверка не переходит по ссылкам и точкам повторной обработки.
+    owned_metadata: Атрибуты полностью записанного временного файла, полученные вызовом `fstat`.
+
+Returns:
+    `True`, только если по выходному пути доступен тот же обычный файл нужного размера. Совпадения байтов в постороннем файле недостаточно. Отсутствие атрибутов, ошибка чтения или небезопасный путь не позволяют подтвердить запись.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.OpenReportInput</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Reopen retained acquisitions/context before verifying the exact saved model projection.
+
+Args:
+    root: Explicit existing physical workspace selected for this invocation.
+
+Returns:
+    Owner-read workspace and byte-verified report of its exact saved model.</pre></section><section><h4>Русский</h4><pre>Открывает сохранённые записи о получении данных и проверяет их контекст перед проверкой снимка модели.
+
+Args:
+    root: Явно выбранный для этого вызова существующий каталог рабочего пространства на диске.
+
+Returns:
+    Состояние рабочего пространства из хранилища и отчёт по его сохранённой модели с проверенными исходными байтами доказательств.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.OpenSavedReportModel</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Classify out-of-range saved model values as input integrity failures.
+
+Args:
+    root: Existing owner workspace containing the selected saved model.
+
+Returns:
+    The unchanged model reopened through its owning store.
+
+Raises:
+    ReportFailure: A stored value cannot be represented by the model reader.</pre></section><section><h4>Русский</h4><pre>Открывает сохранённую модель. Если значение выходит за допустимые для чтения пределы, регистрирует ошибку целостности входных данных.
+
+Args:
+    root: Существующий каталог рабочего пространства с выбранной моделью.
+
+Returns:
+    Исходное состояние модели, повторно открытой через её хранилище.
+
+Raises:
+    ReportFailure: Хранилище не может представить сохранённое значение при чтении модели.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.PublishReport</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Publish complete selected bytes without clobbering, retaining post-link failure truth.
+
+Args:
+    destination: Validated new selected file in an existing physical parent.
+    payload: Complete bounded report bytes serialized before publication.
+    onConfirmed: Optional caller acknowledgement recorded after directory synchronization.</pre></section><section><h4>Русский</h4><pre>Записывает подготовленный отчёт без замены существующего файла. При последующей ошибке сохраняет сведения о том, успела ли появиться ссылка на готовый файл.
+
+Args:
+    destination: Проверенный путь нового файла в существующем каталоге.
+    payload: Полный отчёт, заранее сериализованный с учётом ограничения размера.
+    onConfirmed: Необязательная функция вызывающей стороны для подтверждения записи после синхронизации каталога.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.ReportArgumentParser</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Preserve argparse grammar while replacing diagnostics that echo rejected argument values.</pre></section><section><h4>Русский</h4><pre>Сохраняет синтаксис аргументов argparse и заменяет сообщения, в которых могли бы появиться отклонённые значения.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.ReportArgumentParser.Error</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Reject configuration with a fixed category; the framework message stays unretained.
+
+Args:
+    message: Unretained argparse diagnostic that may contain rejected argument values.
+
+Returns:
+    Never returns; configuration fails without rendering framework diagnostic text.</pre></section><section><h4>Русский</h4><pre>Отклоняет конфигурацию с фиксированной категорией ошибки. Сообщение argparse не сохраняется.
+
+Args:
+    message: Исходное сообщение argparse, которое может содержать значения отклонённых аргументов.
+
+Returns:
+    Управление не возвращается. Конфигурация отклоняется без вывода текста сообщения argparse.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.ReportFailure</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Carry a fixed consumer diagnostic without rejected arguments or exception text.</pre></section><section><h4>Русский</h4><pre>Представляет ошибку команды одной из фиксированных категорий. Текст исключения и отклонённые аргументы в сообщение не попадают.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.ReportFailure.__init__</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Retain a trusted category and confirmed publication state for terminal presentation.
+
+Args:
+    kind: Fixed diagnostic category, never rejected arguments or exception text.
+    status: Command exit status for this failure.
+    published: Whether the selected complete output was already atomically linked.</pre></section><section><h4>Русский</h4><pre>Сохраняет категорию ошибки и подтверждённое состояние записи файла для вывода в терминал.
+
+Args:
+    kind: Установленная программой категория ошибки без текста исключения и отклонённых аргументов.
+    status: Код завершения команды при этой ошибке.
+    published: Успела ли команда атомарно создать ссылку на полностью записанный файл по выбранному пути.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.ReportInput</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Pin one owner-read workspace/model projection without another authoritative store.</pre></section><section><h4>Русский</h4><pre>Фиксирует состояние рабочего пространства и снимок модели, прочитанные из штатных хранилищ.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.ReportInput.PinSnapshotDigest</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Retain this immutable report&#x27;s canonical digest for the publication check.
+
+Returns:
+    The exact selected report digest retained for the final source comparison.</pre></section><section><h4>Русский</h4><pre>Запоминает канонический хеш неизменяемого отчёта для проверки перед записью файла.
+
+Returns:
+    Хеш выбранного отчёта, с которым сверяются исходные данные перед записью.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.ReportOutputPath</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Require a new output in an existing physical parent outside any supplied source workspace.
+
+Args:
+    destination: Explicit new output filename whose physical parent already exists.
+    root: Optional source workspace boundary in which derived output is forbidden.
+
+Returns:
+    Validated absolute destination without creating or replacing any file.</pre></section><section><h4>Русский</h4><pre>Проверяет, что выбран новый файл в существующем каталоге на диске. Если задано исходное рабочее пространство, выходной файл должен находиться за его пределами.
+
+Args:
+    destination: Явно заданное имя нового файла в существующем каталоге.
+    root: Необязательный корневой каталог исходного рабочего пространства, внутри которого запись отчёта запрещена.
+
+Returns:
+    Проверенный абсолютный путь. Проверка не создаёт и не заменяет файлы.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.ReportParser</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Declare one explicit export command; output format and new filename are always required.
+
+Returns:
+    Parser that rejects invalid configuration without retaining rejected arguments.</pre></section><section><h4>Русский</h4><pre>Задаёт синтаксис команды экспорта с обязательным выбором формата и имени нового файла.
+
+Returns:
+    Парсер, который отклоняет неверную конфигурацию без сохранения отклонённых аргументов.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.RequireReportPath</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Accept one finite explicit path without traversal or control-bearing components.
+
+Args:
+    path: Explicit input or output path, never inferred from shell context.
+
+Returns:
+    Absolute selected path after configuration validation.</pre></section><section><h4>Русский</h4><pre>Проверяет явно заданный путь. Ограничивает длину пути, отклоняет переходы в родительский каталог и управляющие символы.
+
+Args:
+    path: Явно заданный входной или выходной путь. Контекст оболочки не используется для его выбора.
+
+Returns:
+    Абсолютный путь после проверки конфигурации.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.RunJMeterFixtureReport</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Run a local QA fixture and publish its result receipt without overwriting.
+
+Args:
+    arguments: Explicit plan pin, pinned provider archive, evidence directory and consent.
+    output: Caller-owned terminal stream for fixed outcomes and safe digests.
+    jsonOutput: Emit a machine-readable command outcome instead of terminal prose.
+
+Returns:
+    Zero on a complete run, two for configuration, four for failure or 130 for cancellation.</pre></section><section><h4>Русский</h4><pre>Выполняет план на локальном тестовом сервисе и записывает квитанцию о результате без перезаписи файла.
+
+Args:
+    arguments: Заданные хеш плана и архив JMeter с зафиксированным хешем, каталог доказательств и согласие на запуск.
+    output: Поток вызывающей стороны для фиксированных сообщений о результате и хешей, допустимых для вывода.
+    jsonOutput: Вывести результат команды в машиночитаемом формате.
+
+Returns:
+    0 при завершённом прогоне, 2 при ошибке конфигурации, 4 при сбое, 130 при отмене.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.RunJMeterReport</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Publish an offline review of exactly one digest-pinned saved JMeter source.
+
+Args:
+    arguments: Explicit local source, content pin, declared provenance and new output path.
+    output: Caller-owned terminal stream for fixed outcomes and safe digests.
+    jsonOutput: Emit a machine-readable command outcome instead of terminal prose.
+    reviewPlan: Review a saved JMX plan instead of summarizing a saved samples export.
+
+Returns:
+    Product exit status for completed publication, configuration, failure or interruption.</pre></section><section><h4>Русский</h4><pre>Записывает результаты офлайн-разбора одного сохранённого файла JMeter, сверенного с заданным хешем.
+
+Args:
+    arguments: Явно заданные локальный источник, ожидаемый хеш, сведения о происхождении и путь нового файла.
+    output: Поток вызывающей стороны для фиксированных сообщений о результате и хешей, допустимых для вывода.
+    jsonOutput: Вывести результат команды в машиночитаемом формате.
+    reviewPlan: Разобрать сохранённый план JMX вместо подготовки сводки по файлу с результатами измерений.
+
+Returns:
+    Код завершения для успешной записи, неверной конфигурации, сбоя или прерывания.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.RunReportCommands</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Dispatch offline report publication and render only a safe command outcome.
+
+Args:
+    arguments: Explicit product action, selected saved input and new output path.
+    output: Caller-owned terminal stream; report bytes go only to the selected output file.
+    json_output: Emit a schema-v1 outcome instead of concise human presentation.
+
+Returns:
+    Zero for completed publication, two for invalid configuration, four for a processing
+    failure, or 130 for interruption. Source outcomes never control publication status.</pre></section><section><h4>Русский</h4><pre>Обрабатывает команды отчётности и выводит в терминал сведения об исходе операции, допустимые для показа.
+
+Args:
+    arguments: Явно заданные действие, сохранённый источник и путь нового файла.
+    output: Поток терминала вызывающей стороны. Сам отчёт записывается только в выбранный файл.
+    json_output: Вывести результат по схеме версии 1 вместо краткого текста для оператора.
+
+Returns:
+    0 при успешной записи, 2 при ошибке конфигурации, 4 при сбое обработки, 130 при прерывании. Исход операций, отражённых в сохранённых данных, не определяет код завершения экспорта.</pre></section></div></article><article><h3>symbol:fuzzy1337.report_commands.__doc__</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Bounded offline product report export; internal consumers of the existing owning stores.</pre></section><section><h4>Русский</h4><pre>Экспорт офлайн-отчётов с ограничениями на объём данных. Внутренние команды обращаются к штатным хранилищам рабочего пространства.</pre></section></div></article></section><section id="bridge_sarif"><h2>Исходный SARIF</h2><article><h3>page:api.fuzzy1337.bridge-sarif</h3><div class="columns"><section lang="en"><h4>English</h4><pre># fuzzy1337.bridge_sarif
+
+Internal bounded SARIF 2.1.0 source decoding and original/receipt verification.
+This module introduces no public Python SDK or canonical Finding/target schema.
+The Experimental operator interface is described in the
+[saved SARIF guide](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/BRIDGE_SARIF_IMPORT.md)
+and [ADR 0157](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0157-owned-saved-sarif-import.md).
+
+`ParseSarif` consumes complete UTF-8 JSON under fixed byte/tree/text/array and
+independent projection budgets. Literal tool/rule/classification/position facts
+and unknowns retain source order, including duplicates. Same-document indices
+never become filesystem/network lookups. Effective SARIF defaults, Markdown,
+message templates, code flows, fixes and external-property files are not resolved.
+
+`BoundedSarifStore` preflights exact manifest/profile and role/media/byte domains
+before owning body reads. `LoadSavedSarif` verifies workspace/scope/provenance,
+original/receipt/SHA joins and complete original reparse before returning any
+projection. It performs no acquisition, clock call, owner write, authentication
+or risk interpretation. Receipt content binds source bytes and original read
+descriptions without granting new read or execution authority.
+
+::: fuzzy1337.bridge_sarif</pre></section><section><h4>Русский</h4><pre># fuzzy1337.bridge_sarif
+
+Внутренний модуль разбирает данные из сохранённого SARIF 2.1.0 в пределах
+заданных ограничений и проверяет оригинал и квитанцию. Сведения источника
+сохраняют собственный смысл. Модуль не вводит публичный Python SDK и не
+определяет каноническую схему находок или целей. Экспериментальный интерфейс
+оператора описан в [руководстве по импорту SARIF](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/BRIDGE_SARIF_IMPORT.md)
+и [ADR 0157](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0157-owned-saved-sarif-import.md).
+
+`ParseSarif` читает JSON целиком в UTF-8. Действуют ограничения на размер
+в байтах, структуру дерева, текст и массивы; объём извлечённых данных
+ограничивается отдельно. Сведения об инструменте, правиле, классификации
+и позиции сохраняются в том виде и порядке, в котором их указал источник.
+Повторные записи остаются отдельными, неизвестные значения — неизвестными.
+Индексы связывают записи внутри самого документа. Обращений к файловой системе
+или сети по таким ссылкам не производится. Обработчик не подставляет значения
+SARIF по умолчанию и не интерпретирует Markdown, шаблоны сообщений, потоки
+выполнения, предлагаемые исправления или внешние файлы свойств.
+
+`BoundedSarifStore` до чтения содержимого сверяет идентификатор манифеста,
+его соответствие выбранному профилю, роль данных, тип содержимого и допустимый
+размер. `LoadSavedSarif` проверяет рабочее пространство, область проверки
+и происхождение данных, сопоставляет оригинал, квитанцию и ожидаемый SHA-256
+и повторно разбирает оригинал целиком. Только после этого функция возвращает
+извлечённые сведения. Она не получает новые данные, не обращается к часам, не
+записывает данные в хранилище, не выполняет аутентификацию и не оценивает риск.
+Квитанция связывает исходные байты со сведениями об исходном чтении. Новых
+полномочий на чтение или выполнение она не даёт.
+
+::: fuzzy1337.bridge_sarif</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.Array</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Require a bounded original array before iteration.
+
+Args:
+    value: Selected source collection.
+    maximum: Fixed inclusive collection ceiling.
+
+Returns:
+    Original bounded collection, retaining order and duplicate results.</pre></section><section><h4>Русский</h4><pre>Проверяет тип и размер исходного массива перед перебором элементов.
+
+Args:
+    value: Выбранная коллекция источника.
+    maximum: Максимальное допустимое число элементов включительно.
+
+Returns:
+    Исходный массив допустимого размера с сохранением порядка и повторяющихся результатов.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.ArtifactLocation</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Join only an in-document artifact index while never resolving a URI or filesystem path.
+
+Args:
+    value: Original artifactLocation object.
+    artifacts: Same-run bounded artifact table.
+
+Returns:
+    Literal URI/base-ID declarations and index, with absent data kept unknown.</pre></section><section><h4>Русский</h4><pre>Разрешает индекс артефакта только по таблице в самом документе. URI и пути в файловой системе не разыменовываются.
+
+Args:
+    value: Исходный объект `artifactLocation`.
+    artifacts: Таблица артефактов ограниченного размера из той же записи запуска SARIF.
+
+Returns:
+    Исходные URI, идентификаторы базового URI и индекс артефакта. Отсутствующие необязательные сведения остаются неизвестными.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.BoundedSarifStore</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Apply fixed owning role/media/byte ceilings before implicit raw-body verification.</pre></section><section><h4>Русский</h4><pre>Перед неявной проверкой исходных байтов применяет заданные профилем ограничения на роль данных, тип содержимого и размер.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.BoundedSarifStore.Manifest</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Preflight exact profile/manifest identity without reading its referenced raw body.
+
+Args:
+    evidenceId: Explicit immutable original or receipt manifest identifier.
+
+Returns:
+    Parsed original metadata for complete context checks before owning Get verification.</pre></section><section><h4>Русский</h4><pre>Проверяет идентификатор манифеста и его соответствие профилю без чтения содержимого, на которое он ссылается.
+
+Args:
+    evidenceId: Явно заданный идентификатор неизменяемого манифеста оригинала или квитанции.
+
+Returns:
+    Разобранные метаданные записи, по которым проверяется контекст перед полной проверкой через метод `Get` хранилища.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.BoundedSarifStore.Read</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Reject wrong-role or oversized artifacts before the owning reader consumes their bytes.
+
+Args:
+    reference: Untrusted selected reference supplied by the owning manifest decoder.
+
+Returns:
+    Hash-verified original bytes within the fixed expected artifact domain.</pre></section><section><h4>Русский</h4><pre>Отклоняет артефакты с неверной ролью или превышением размера до чтения их байтов штатным хранилищем.
+
+Args:
+    reference: Выбранная непроверенная ссылка, переданная обработчиком манифеста хранилища.
+
+Returns:
+    Исходные байты с проверенным хешем, соответствующие ожидаемым роли, типу содержимого и размеру.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.BoundedSarifStore.__init__</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Select one profile-owned artifact domain, independent of untrusted manifest claims.
+
+Args:
+    root: Existing owning evidence directory.
+    role: Fixed original or receipt role.
+    maximum: Fixed role-specific byte ceiling.</pre></section><section><h4>Русский</h4><pre>Выбирает ожидаемую роль артефакта и допустимый размер по профилю, независимо от заявлений в непроверенном манифесте.
+
+Args:
+    root: Существующий каталог хранилища доказательств.
+    role: Установленная роль оригинала или квитанции.
+    maximum: Предельный объём в байтах для выбранной роли.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.Integer</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Require exact bounded source indices or one-based coordinates.
+
+Args:
+    value: Source integer, excluding booleans.
+    minimum: Lower bound, normally zero for indices and one for line/column coordinates.
+        SARIF ruleIndex also admits the sentinel value -1.
+
+Returns:
+    Unchanged integer within the profile&#x27;s signed 32-bit coordinate bound.</pre></section><section><h4>Русский</h4><pre>Проверяет целочисленный индекс или координату с нумерацией от единицы в допустимом диапазоне.
+
+Args:
+    value: Целое число источника; логические значения не допускаются.
+    minimum: Допустимая нижняя граница. Обычно индексы начинаются с 0, строки и столбцы — с 1. Для `ruleIndex` также допускается специальное значение -1.
+
+Returns:
+    Исходное целое число в заданном диапазоне с верхней границей 2 147 483 647.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.InvalidConstant</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Reject nonstandard JSON numbers without exposing source text.
+
+Args:
+    value: Decoder constant token outside finite JSON.
+
+Raises:
+    ValueError: Such tokens are outside this profile.</pre></section><section><h4>Русский</h4><pre>Отклоняет нестандартные числовые константы JSON без раскрытия исходного текста.
+
+Args:
+    value: Прочитанная декодером константа, которая не представляет конечное число JSON.
+
+Raises:
+    ValueError: Константа недопустима в этом профиле.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.JsonBytes</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Encode deterministic native JSON without interpreting source values.
+
+Args:
+    value: Finite detached source or receipt fields.
+
+Returns:
+    Canonical UTF-8 bytes with strict finite numbers.</pre></section><section><h4>Русский</h4><pre>Детерминированно кодирует данные в JSON, сохраняя исходные значения без интерпретации.
+
+Args:
+    value: Подготовленные поля исходного документа или квитанции с конечными числовыми значениями.
+
+Returns:
+    Каноническое представление в UTF-8; допускаются только конечные числа.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.JsonDocument</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Decode one complete bounded UTF-8 object with finite tree/string budgets.
+
+Args:
+    raw: Complete original bytes or profile-controlled receipt.
+    maximum: Owning role-specific byte ceiling.
+
+Returns:
+    Detached object after full JSON completion and every tree-budget check.</pre></section><section><h4>Русский</h4><pre>Разбирает один объект JSON целиком в UTF-8 с учётом ограничений на размер входа, дерево и строки.
+
+Args:
+    raw: Полный набор байтов оригинала или квитанции, формат которой задаёт профиль.
+    maximum: Предельный размер в байтах для выбранной роли данных.
+
+Returns:
+    Самостоятельный объект после полного разбора JSON и проверки всех ограничений дерева.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.LoadSavedSarif</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Verify explicit original/receipt roots and fully reparse source facts without writes or time.
+
+Args:
+    root: Existing owning workspace, including a relocated copy.
+    originalId: Independently retained original manifest identity.
+    receiptId: Independently retained successful product receipt identity.
+    expectedSha256: Caller-selected original-byte pin, never taken from candidate content.
+
+Returns:
+    Complete source projection and exact owning original/receipt records after verification.</pre></section><section><h4>Русский</h4><pre>Проверяет независимо заданные идентификаторы оригинала и квитанции и заново разбирает сведения из источника без записи и обращения к часам.
+
+Args:
+    root: Существующее рабочее пространство, в том числе перенесённое в другой каталог.
+    originalId: Ранее сохранённый независимый идентификатор манифеста оригинала.
+    receiptId: Ранее сохранённый независимый идентификатор квитанции об успешной операции продукта.
+    expectedSha256: Ожидаемый хеш исходных байтов, который указывает вызывающая сторона независимо от проверяемого содержимого.
+
+Returns:
+    Полный набор извлечённых сведений и точные записи оригинала и квитанции из хранилища после проверки.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.Location</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Preserve explicit source coordinates without reading a source file or guessing offsets.
+
+Args:
+    value: Same-run source location.
+    artifacts: Bounded original artifact table.
+
+Returns:
+    Literal physical location fields; missing physical facts remain None.</pre></section><section><h4>Русский</h4><pre>Сохраняет явно заданные координаты в исходном файле без его чтения и без вычисления предполагаемых смещений.
+
+Args:
+    value: Местоположение, указанное в той же записи запуска.
+    artifacts: Таблица артефактов исходного документа в допустимых пределах.
+
+Returns:
+    Явно заданные поля физического местоположения. Для отсутствующих сведений сохраняется `None`.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.Object</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Require a real decoded object without permissive coercion.
+
+Args:
+    value: Selected original JSON value.
+
+Returns:
+    Original string-keyed object.</pre></section><section><h4>Русский</h4><pre>Проверяет, что разобранное значение уже является объектом JSON, без приведения других типов.
+
+Args:
+    value: Выбранное значение исходного JSON.
+
+Returns:
+    Исходный объект со строковыми ключами.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.OptionalText</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Distinguish an omitted source field from an explicitly malformed value.
+
+Args:
+    value: Selected source object.
+    key: Fixed profile-owned property name.
+
+Returns:
+    Exact declared string, or None only when the property was absent.</pre></section><section><h4>Русский</h4><pre>Различает отсутствие поля и недопустимое значение явно заданного поля.
+
+Args:
+    value: Выбранный исходный объект.
+    key: Имя свойства, заданное профилем.
+
+Returns:
+    Точная исходная строка. Значение `None` означает, что свойство отсутствовало.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.ParseSarif</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Project only bounded inline SARIF 2.1.0 source assertions after complete original decoding.
+
+Args:
+    raw: Exact caller-supplied original log bytes, never a path or remote locator.
+
+Returns:
+    Ordered source runs/results, without effective defaults, risk or canonical findings.</pre></section><section><h4>Русский</h4><pre>После полного разбора исходного документа извлекает сведения, включённые непосредственно в SARIF 2.1.0 и допустимые в данном профиле.
+
+Args:
+    raw: Исходные байты журнала, переданные вызывающей стороной. Путь к файлу или удалённый адрес здесь не принимаются.
+
+Returns:
+    Записи запусков и результатов в исходном порядке, без подстановки значений по умолчанию, оценки риска или создания канонических находок.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.ReceiptContent</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Bind exact original custody, declared read descriptions and deterministic source projection.
+
+Args:
+    original: Confirmed original product acquisition.
+    consent: Original non-secret actor/read-record descriptions, not a new read grant.
+    projection: Complete pure reparse of exactly those retained source bytes.
+
+Returns:
+    Closed receipt content; receipt publication acknowledgement remains outcome-only.</pre></section><section><h4>Русский</h4><pre>Связывает в квитанции сохранённый оригинал, сведения об исходном чтении и детерминированно извлечённые данные.
+
+Args:
+    original: Подтверждённая запись продукта о получении оригинала.
+    consent: Исходные несекретные сведения об операторе и согласии на чтение. Нового разрешения на чтение они не дают.
+    projection: Результат полного повторного разбора именно тех байтов, которые были сохранены.
+
+Returns:
+    Содержимое квитанции с фиксированным набором полей. Подтверждение записи самой квитанции входит только в результат операции.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.Result</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Retain one source result rather than manufacturing a canonical finding or disposition.
+
+Args:
+    value: Original result object.
+    rules: Same-driver rule descriptors.
+    artifacts: Same-run artifact table.
+    index: Original zero-based result ordinal, including duplicate occurrences.
+
+Returns:
+    Exact source claims and unknowns after selected-field admission.</pre></section><section><h4>Русский</h4><pre>Извлекает один результат источника. Каноническая находка и решение по её разбору при этом не создаются.
+
+Args:
+    value: Исходный объект результата SARIF.
+    rules: Описания правил того же компонента `driver`.
+    artifacts: Таблица артефактов той же записи запуска.
+    index: Порядковый номер результата в оригинале, начиная с нуля. Повторы имеют собственные номера.
+
+Returns:
+    Проверенные сведения, явно заявленные источником в поддерживаемых полях, с сохранением неизвестных значений.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.SourceText</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Preserve exact source text, including escaped multiline messages, within a UTF-8 cap.
+
+Args:
+    value: Literal source string; never a path to open or a URI to fetch.
+    maximum: Inclusive UTF-8 byte ceiling.
+
+Returns:
+    Unchanged valid source text, without terminal rendering or normalization.</pre></section><section><h4>Русский</h4><pre>Сохраняет точный текст источника, включая переводы строк, экранированные в JSON. Размер строки проверяется в UTF-8.
+
+Args:
+    value: Строка из исходного документа. Она не используется для открытия пути или запроса URI.
+    maximum: Максимальный допустимый объём строки в байтах UTF-8 включительно.
+
+Returns:
+    Исходный допустимый текст без нормализации или форматирования для терминала.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.UniqueObject</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Reject duplicate original or receipt keys before any source projection.
+
+Args:
+    pairs: Original ordered JSON object members.
+
+Returns:
+    Exact unique-key mapping without value-derived diagnostics.</pre></section><section><h4>Русский</h4><pre>Отклоняет повторяющиеся ключи в оригинале или квитанции до извлечения сведений из источника.
+
+Args:
+    pairs: Пары ключей и значений объекта JSON в исходном порядке.
+
+Returns:
+    Отображение с исходными значениями и уникальными ключами. Диагностические сообщения не формируются из входных значений.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_sarif.__doc__</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Internal bounded saved SARIF source assertions and original-byte custody, without execution.</pre></section><section><h4>Русский</h4><pre>Проверяет сохранённый оригинал SARIF и извлекает сведения источника в пределах заданных ограничений. Операции выполняются локально без запуска инструментов.</pre></section></div></article></section><section id="bridge_commands"><h2>Команды Bridge</h2><article><h3>page:api.fuzzy1337.bridge-commands</h3><div class="columns"><section lang="en"><h4>English</h4><pre># fuzzy1337.bridge_commands
+
+Internal operator facade over existing physical-file, evidence, and model
+owners. `bridge sarif import` requires an explicit existing file, SHA, workspace,
+scope and actor/read-consent descriptions; `inspect` requires independently
+selected original/receipt/SHA pins. It starts no provider and changes no
+canonical model/workspace state.
+
+`BridgeParser`, `BridgeArguments` and `BridgeRoot` reject malformed selections
+before physical access. `RunBridgeCommands` uses `ReadArtifactFile`, complete
+pure source normalization and independent original/receipt publications.
+Unreturned publications remain unknown; a refusal emits no source projection.
+
+`BridgeTerminal` stages complete portable ASCII-safe JSON or labelled source
+facts within the actual byte ceiling. Source URI/path/Markdown text never becomes
+an action. Failed/short writes are not retried; inspection uses retained originals
+without an input file, provider, clock or owner write.
+
+See the [operator guide](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/BRIDGE_SARIF_IMPORT.md).
+
+`bridge mcp` accepts a selected offline inventory and exact model revision,
+records operator approvals, and reviews verified declarations. The
+[MCP command transport](fuzzy1337.mcp_commands.md) returns versioned
+outcomes for humans and CI. Helpers are Internal and the terminal
+profiles are Experimental version one.
+
+::: fuzzy1337.bridge_commands</pre></section><section><h4>Русский</h4><pre># fuzzy1337.bridge_commands
+
+Внутренний модуль команд Bridge принимает явно выбранные файлы и обращается
+к штатным хранилищам доказательств и модели. Для `bridge sarif import` укажите
+существующий файл, его хеш SHA-256, рабочее пространство, область проверки,
+сведения об операторе и согласии на чтение. Для `inspect` отдельно укажите
+идентификаторы манифестов оригинала и квитанции, а также ожидаемый хеш оригинала.
+Команды SARIF не запускают поставщика данных и не изменяют каноническое состояние
+модели или рабочего пространства.
+
+`BridgeParser`, `BridgeArguments` и `BridgeRoot` отклоняют ошибочные аргументы
+до обращения к выбранным файлам. `RunBridgeCommands` читает входной файл через
+`ReadArtifactFile`, разбирает источник целиком и раздельно записывает оригинал
+и квитанцию. Если подтверждение записи не получено, её результат остаётся
+неизвестным. При отказе извлечённые сведения из источника не выводятся.
+
+`BridgeTerminal` готовит результат целиком и проверяет его фактический размер
+в байтах. Для вывода доступны JSON в кодировке ASCII и текст с подписями
+к сведениям из источника. URI, пути и Markdown остаются данными. При ошибке
+или неполной записи в поток команда не повторяет попытку. Для просмотра
+сохранённого оригинала не нужны входной файл, поставщик данных, обращение
+к часам или запись в хранилище.
+
+Подробности приведены в [руководстве по импорту SARIF](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/BRIDGE_SARIF_IMPORT.md).
+
+`bridge mcp` принимает выбранную офлайн-инвентаризацию и точную ревизию модели,
+фиксирует согласования оператора и позволяет просмотреть проверенные декларации.
+[Обработчик команд MCP](fuzzy1337.mcp_commands.md) возвращает результаты
+с указанием версии формата для оператора и CI. Вспомогательные функции имеют
+статус Internal, профили терминальных команд — Experimental, версия 1.
+
+::: fuzzy1337.bridge_commands</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_commands.BridgeArguments</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Refuse repeated scalar options before paths or owning stores are touched.
+
+Args:
+    arguments: Forwarded tokens after the shared CLI&#x27;s global help/JSON normalization.</pre></section><section><h4>Русский</h4><pre>Отклоняет повторно переданные скалярные параметры до обращения к путям и хранилищам.
+
+Args:
+    arguments: Аргументы, переданные общим обработчиком CLI после обработки глобальных параметров справки и вывода JSON.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_commands.BridgeParser</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Declare explicit saved SARIF custody and offline MCP review selections.
+
+Args:
+    topic: Exact optional help path, without reading any source or workspace.
+
+Returns:
+    Strict non-abbreviating parser with fixed diagnostics and no execution actions.</pre></section><section><h4>Русский</h4><pre>Задаёт синтаксис команд для сохранённых данных SARIF и офлайн-проверки MCP. Источник или запись для проверки выбирает оператор.
+
+Args:
+    topic: Необязательная точная последовательность команд для вывода справки без чтения источника или рабочего пространства.
+
+Returns:
+    Парсер, который требует полные имена параметров, использует фиксированные сообщения об ошибках и сам не выполняет команды.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_commands.BridgeRoot</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Validate an explicit immutable root&#x27;s grammar without opening its workspace.
+
+Args:
+    value: Independently selected original or receipt manifest identifier.</pre></section><section><h4>Русский</h4><pre>Проверяет формат явно заданного идентификатора неизменяемого манифеста без открытия рабочего пространства.
+
+Args:
+    value: Отдельно выбранный идентификатор манифеста оригинала или квитанции.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_commands.BridgeTerminal</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Stage complete portable output without interpreting source URI or Markdown strings.
+
+Args:
+    outcome: Actual command facts, with a projection only after complete verification.
+    jsonOutput: Select a machine document rather than a labelled source-assertion display.
+
+Returns:
+    One complete ASCII-safe text value within the actual terminal byte budget.</pre></section><section><h4>Русский</h4><pre>Готовит для вывода полный переносимый результат. Строки URI и Markdown из источника выводятся как текст.
+
+Args:
+    outcome: Фактический результат команды. Данные, извлечённые из источника, включаются только после полной проверки.
+    jsonOutput: Вывести машиночитаемый документ; в текстовом режиме сведениям из источника сопоставляются подписи.
+
+Returns:
+    Полностью сформированный текст в ASCII, фактический размер которого укладывается в ограничение для терминала.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_commands.ParseBridgeArguments</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Apply shared exact bridge grammar before any selected local owner is opened.
+
+Args:
+    arguments: Explicit profile, action and scalar CLI selections.
+
+Returns:
+    Validated syntax independently of the selected workspace or evidence.
+
+Raises:
+    IntelFailure: Command grammar rejects missing, repeated or invalid option values.</pre></section><section><h4>Русский</h4><pre>Проверяет аргументы по общим правилам синтаксиса Bridge до открытия выбранного локального хранилища.
+
+Args:
+    arguments: Явно заданные профиль, действие и значения скалярных параметров CLI.
+
+Returns:
+    Проверенные аргументы команды. Проверка синтаксиса не зависит от рабочего пространства и его доказательств.
+
+Raises:
+    IntelFailure: Обязательный параметр отсутствует, указан повторно или имеет недопустимое значение.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_commands.RunBridgeCommands</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Dispatch explicit saved SARIF or offline MCP operations to their existing owners.
+
+Args:
+    arguments: Explicit local profile/action, source or immutable saved selections.
+    output: Caller-owned terminal stream; no partial source projection is written.
+    jsonOutput: Emit the selected profile&#x27;s version-one outcome.
+    clock: Actual acquisition clock for the saved SARIF import profile.
+
+Returns:
+    Zero for help, custody, approval or unchanged review; one for verified MCP drift;
+    two for configuration, three for missing MCP baseline, four for integrity, parsing,
+    storage or presentation refusal, five for incomplete MCP review, and 130 for interruption.</pre></section><section><h4>Русский</h4><pre>Передаёт явно запрошенные операции с сохранённым SARIF или офлайн-данными MCP соответствующим обработчикам.
+
+Args:
+    arguments: Явно заданные локальный профиль и действие, источник или идентификаторы неизменяемых сохранённых записей.
+    output: Поток вывода вызывающей стороны. Неполный набор извлечённых из источника сведений для вывода не формируется.
+    jsonOutput: Вывести результат выбранного профиля по схеме версии 1.
+    clock: Источник фактического времени получения данных при импорте сохранённого SARIF.
+
+Returns:
+    0 при выводе справки, успешной операции с оригиналом и квитанцией, согласовании или проверке без изменений; 1 при подтверждённом расхождении MCP; 2 при ошибке конфигурации; 3 при отсутствии эталона MCP; 4 при отказе на этапе проверки целостности, разбора, хранения или вывода; 5 при неполной проверке MCP; 130 при прерывании.</pre></section></div></article><article><h3>symbol:fuzzy1337.bridge_commands.__doc__</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Route owned saved SARIF custody and offline MCP review through existing stores.</pre></section><section><h4>Русский</h4><pre>Обрабатывает команды сохранения и проверки исходных файлов SARIF и офлайн-проверки MCP через штатные хранилища.</pre></section></div></article></section><section id="html_report_theme"><h2>Оформление HTML</h2><article><h3>page:api.fuzzy1337.html-report-theme</h3><div class="columns"><section lang="en"><h4>English</h4><pre># Offline HTML report appearance
+
+The internal report theme provides the Fuzzy Technologies color tokens and
+the native light theme control used by the self-contained exporters.
+
+::: fuzzy1337.html_report_theme</pre></section><section><h4>Русский</h4><pre># Оформление автономных HTML-отчётов { #offline-html-report-appearance }
+
+Внутренний модуль задаёт общую палитру Fuzzy Technologies для автономных
+HTML-отчётов и встроенный переключатель светлой темы.
+
+::: fuzzy1337.html_report_theme</pre></section></div></article><article><h3>symbol:fuzzy1337.html_report_theme.__doc__</h3><div class="columns"><section lang="en"><h4>English</h4><pre>Shared offline appearance for the Workbench HTML reports.</pre></section><section><h4>Русский</h4><pre>Общее оформление автономных HTML-отчётов Workbench.</pre></section></div></article></section></main></html>
