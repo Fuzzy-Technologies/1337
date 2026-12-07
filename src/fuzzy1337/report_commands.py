@@ -463,7 +463,8 @@ def ReportParser() -> argparse.ArgumentParser:
         prog="1337 report", add_help=False,
         epilog=("For JMeter, see 1337 report jmeter-summary --help, "
                 "1337 report jmeter-plan --help, or 1337 report jmeter-run --help. "
-                "For browser QA, see 1337 report browser-journey --help."),
+                "For browser QA, see 1337 report browser-journey --help or "
+                "1337 report browser-journey-review --help."),
     )
     parser.add_argument("action", choices=("export",))
     parser.add_argument("workspace", type=Path)
@@ -776,6 +777,80 @@ def RunBrowserJourneyReport(
     return status
 
 
+def RunBrowserJourneyReview(
+    arguments: Sequence[str], output: TextIO, *, jsonOutput: bool,
+) -> int:
+    """Verify a saved owned QA receipt without operating its browser or fixture."""
+
+    from fuzzy1337.browser_journey import MAX_RECEIPT_BYTES, ReviewSavedBrowserJourney
+
+    parser = ReportArgumentParser(prog="1337 report browser-journey-review", add_help=False)
+    parser.add_argument("receipt", type=Path)
+    parser.add_argument("--sha256", required=True, help="SHA-256 of the saved QA receipt.")
+    parser.add_argument("--evidence-dir", required=True, type=Path)
+
+    if "--help" in arguments or "-h" in arguments:
+        parser.print_help(file=output)
+
+        return 0
+
+    result: dict[str, object] = {
+        "schema_version": 1, "command": "report.browser-journey-review", "status": "failed",
+        "failure": None,
+    }
+    phase = "receipt-integrity"
+    status = 4
+
+    try:
+        options = parser.parse_args(arguments)
+
+        if _SHA256.fullmatch(options.sha256) is None:
+            raise ReportFailure("configuration", 2)
+
+        source = RequireReportPath(options.receipt)
+        root = RequireReportPath(options.evidence_dir)
+
+        with BytesIO() as buffer:
+            selected = ReadArtifactFile(source, "browser-qa-receipt.json", buffer,
+                                        max_bytes=MAX_RECEIPT_BYTES)
+
+            if selected.sha256 != options.sha256:
+                raise ReportFailure("receipt-integrity")
+
+            phase = "evidence-integrity"
+            result.update(ReviewSavedBrowserJourney(buffer.getvalue(), LocalEvidenceStore(root)))
+
+        result["status"] = "verified"
+        status = 0
+
+    except ReportFailure as error:
+        result["failure"] = error.kind
+        status = error.status
+
+    except (OSError, ValueError, EvidenceError, KeyError, TypeError, RecursionError):
+        result["failure"] = phase
+
+    except KeyboardInterrupt:
+        result.update(status="cancelled", failure="interrupted")
+        status = 130
+
+    if jsonOutput:
+        output.write(json.dumps(result, sort_keys=True, allow_nan=False) + "\n")
+
+    elif status == 0:
+        output.write(f"Saved browser QA outcome: {result['run_outcome']}. "
+                     f"Termination: {result['termination']}. "
+                     f"Verified originals: {result['verified_originals']}. "
+                     f"Fixture HTTP statuses: {result['fixture_response_statuses']}.\n")
+
+    else:
+        output.write(f"Saved browser QA verification failed: {result['failure']}.\n")
+
+    output.flush()
+
+    return status
+
+
 def RunReportCommands(
     arguments: Sequence[str], output: TextIO, *, json_output: bool = False,
 ) -> int:
@@ -800,6 +875,9 @@ def RunReportCommands(
 
     if arguments and arguments[0] == "browser-journey":
         return RunBrowserJourneyReport(arguments[1:], output, jsonOutput=json_output)
+
+    if arguments and arguments[0] == "browser-journey-review":
+        return RunBrowserJourneyReview(arguments[1:], output, jsonOutput=json_output)
 
     parser = ReportParser()
 
