@@ -25311,7 +25311,8 @@ sourceHash = "sha256:c668c26402e69f0c9b32a0b586067e90aed2d2349d9e140853666996f85
 reviewClass = "technical"
 
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.html_report_theme.md"
 
 [[units]]
 id = "page:api.fuzzy1337.web-saved-comparison-html"
@@ -25866,7 +25867,8 @@ sourcePath = "src/fuzzy1337/html_report_theme.py"
 sourceHash = "sha256:f727b7dff83589ceeb905748dd0108a319038bea526a8904bee46a34a955bcfd"
 reviewClass = "technical"
 [units.translations.ru]
-state = "missing"
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.html_report_theme.__doc__.txt"
 
 [[units]]
 id = "symbol:fuzzy1337.image_evidence.__doc__"
