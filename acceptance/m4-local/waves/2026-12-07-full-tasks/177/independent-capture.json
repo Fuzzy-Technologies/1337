@@ -1,0 +1,78 @@
+{
+  "artifact_sha256": "e7876d6f003167dd4af96af81eaff7a0e18f4a97f176d4c3954ea6836779cc8c",
+  "cases": [
+    {
+      "controller": {
+        "finally_lit": true,
+        "implementation": "rmw_fastrtps_cpp",
+        "initially_lit": false,
+        "input": "scheduled-maintenance-indication",
+        "node": "/m4_virtual_indicator/virtual_indicator"
+      },
+      "maintenance_enabled": true,
+      "observed_at": "2026-12-07T12:08:10.719339+00:00",
+      "phase": "before",
+      "source": {
+        "implementation": "rmw_fastrtps_cpp",
+        "node": "/m4_virtual_indicator/maintenance_source",
+        "published": "scheduled-maintenance-indication",
+        "response": "lit"
+      }
+    },
+    {
+      "controller": {
+        "finally_lit": false,
+        "implementation": "rmw_fastrtps_cpp",
+        "initially_lit": false,
+        "input": "scheduled-maintenance-indication",
+        "node": "/m4_virtual_indicator/virtual_indicator"
+      },
+      "maintenance_enabled": false,
+      "observed_at": "2026-12-07T12:08:11.418435+00:00",
+      "phase": "maintenance-locked",
+      "source": {
+        "implementation": "rmw_fastrtps_cpp",
+        "node": "/m4_virtual_indicator/maintenance_source",
+        "published": "scheduled-maintenance-indication",
+        "response": "off"
+      }
+    },
+    {
+      "controller": {
+        "finally_lit": true,
+        "implementation": "rmw_fastrtps_cpp",
+        "initially_lit": false,
+        "input": "scheduled-maintenance-indication",
+        "node": "/m4_virtual_indicator/virtual_indicator"
+      },
+      "maintenance_enabled": true,
+      "observed_at": "2026-12-07T12:08:12.067168+00:00",
+      "phase": "restored-health",
+      "source": {
+        "implementation": "rmw_fastrtps_cpp",
+        "node": "/m4_virtual_indicator/maintenance_source",
+        "published": "scheduled-maintenance-indication",
+        "response": "lit"
+      }
+    }
+  ],
+  "finished_at": "2026-12-07T12:08:12.067266+00:00",
+  "profile": "ros2-virtual-indicator",
+  "runtime": {
+    "distribution": "jazzy",
+    "interfaces": [
+      "lo"
+    ],
+    "packages": {
+      "rclpy": "7.1.13",
+      "rmw_fastrtps_cpp": "8.4.5",
+      "std_msgs": "5.3.8"
+    }
+  },
+  "schema_version": 1,
+  "started_at": "2026-12-07T12:08:09.993699+00:00",
+  "topics": {
+    "receipt": "/m4_virtual_indicator/receipt",
+    "request": "/m4_virtual_indicator/request"
+  }
+}
