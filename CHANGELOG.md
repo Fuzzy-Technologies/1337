@@ -8,6 +8,28 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 132 — v0.4.132 — 2026-12-07
+
+#### Digest
+
+- Improve error privacy in offline imports and keyboard navigation in saved path reports.
+
+#### Fixed
+
+- Following an object or relation link in a saved HTML path report reveals and
+  focuses its explanation, even after the reader collapsed the card and its
+  group. The links work with JavaScript disabled. [#702](https://github.com/Fuzzy-Technologies/1337/issues/702)
+
+#### Security
+
+- Rejected OpenAPI JSON and YAML documents now produce SDK errors whose
+  exception chains omit the parser's source text and field names. [#698](https://github.com/Fuzzy-Technologies/1337/issues/698)
+- GraphQL introspection import and retained SDL review now discard parser
+  exceptions that can hold the original bytes, document text or rejected
+  names. [#699](https://github.com/Fuzzy-Technologies/1337/issues/699)
+- Docker inspect and Kubernetes List imports keep rejected source bytes and
+  address values out of the SDK exception chain. [#700](https://github.com/Fuzzy-Technologies/1337/issues/700)
+
 ### Patch 131 — v0.4.131 — 2026-12-07
 
 #### Digest
