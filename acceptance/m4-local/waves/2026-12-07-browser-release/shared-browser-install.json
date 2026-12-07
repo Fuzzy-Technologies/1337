@@ -1,0 +1,8 @@
+{
+  "python": "3.13.5",
+  "playwright": "1.65.2",
+  "installed_candidate": true,
+  "installed_cli": true,
+  "one_engine_inode": true,
+  "chromium_shell_sha256": "24eb0a14de64ab0c9c2e283a5512ca817db64af8fd853cdb4d818f19a8e23b9b"
+}

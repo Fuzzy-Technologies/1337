@@ -1,0 +1,88 @@
+{
+  "issue": 715,
+  "source": "3a4a0b81e77d39bf57244c521eaef6a73fc5fc7c",
+  "tree": "99108e706aef99564b822b133da48689e8b36d93",
+  "author_worktree_started_utc": "2026-12-07T13:56:17Z",
+  "final_author_commit_utc": "2026-12-07T14:34:33Z",
+  "author_elapsed_minutes_including_local_verification": 38.27,
+  "legacy_step_definitions_unchanged": 9,
+  "wheel_sha256": "93047383a833b401dc6cece7284dc471e960f73c775e85474923f2d49f362266",
+  "native_test_sha256": "845347555452fe63062c04ea84c78d2924c93eaf85d67fe2f71b584d6404179b",
+  "native_plan_sha256": "6445f98f36a8c062248b2c2cd6479ec1d501c27d01e3357b70fac2a53a266f53",
+  "prior_native_original": {
+    "source": "fe89b7e8e3911f2d723d048e8bce393ae698205e",
+    "playwright": "1.65.2",
+    "chromium": "159.0.8154.6",
+    "terminal": "M4EXIT 0",
+    "same_wheel_and_test_bytes": true,
+    "release_junit_predicate_passed": true
+  },
+  "intermediate_rehearsal": {
+    "source": "48a0071ff7615fe578eafee8b4dd74e994341ff8",
+    "vm": "Debian 13 on QEMU TCG without a network interface",
+    "start_utc": "2026-12-07T14:23:28Z",
+    "outer_vm_status": 124,
+    "terminal_marker": null,
+    "journey_progress_passes": 4,
+    "journey_progress_failures": 1,
+    "journey_complete": false
+  },
+  "junit": {
+    "default-no-browser.xml": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6,
+      "duration_seconds": 0.09,
+      "sha256": "84a1d5774b5bef7b71ea941011959f1f278f2755a45b1738cdf7f3854920a1c9"
+    },
+    "develop-units.xml": {
+      "tests": 121,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "duration_seconds": 0.988,
+      "sha256": "0e2cc8f9bcbf38a1c4582109625fa6aec4267bde742cfaf8831d7323439cfe61"
+    },
+    "prior-installed-native-serial.xml": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "duration_seconds": 96.249,
+      "sha256": "061a2033c7853466484e2fdd7cdd18db9d5cb7e8267c50cc7cb7a574ed7088f0"
+    },
+    "rehearsal-browser-dom.xml": {
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "duration_seconds": 10.234,
+      "sha256": "ddc8323acd7cfb1b8f193d3535c5a9912bf7f4d1c741b0b8b45d69a23035f55d"
+    },
+    "rehearsal-browser-owner.xml": {
+      "tests": 2,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "duration_seconds": 13.938,
+      "sha256": "2fe224682cb65e2854ba21bf5d1bf09cdc4e758cdfcd829778848299375c6e66"
+    },
+    "rehearsal-path-renderer-browser.xml": {
+      "tests": 4,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "duration_seconds": 52.48,
+      "sha256": "3b45c1984b54128019a0ee4cda1b00b79c48803dcae282c6031c089e0345dcf0"
+    },
+    "workflow-routing.xml": {
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "duration_seconds": 0.816,
+      "sha256": "02e9408dbba495ce65029c9ef820786139522c43b96a9f3fb2091b0108073e43"
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "issue": 715,
+  "pr": 716,
+  "reviewed_local_commit": "3a4a0b81e77d39bf57244c521eaef6a73fc5fc7c",
+  "published_head": "536552bb67b152da29021efee16562dfb4abd328",
+  "tree": "99108e706aef99564b822b133da48689e8b36d93",
+  "author_development_and_local_verification_minutes": 38.27,
+  "wait_to_start_review_minutes": 0,
+  "published_head_unit_results": {
+    "tests": 573,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0,
+    "seconds": 3.52,
+    "playwright_installed": false
+  },
+  "codeql": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-07T14:37:34Z",
+      "completed_at": "2026-12-07T14:37:38Z",
+      "html_url": "https://github.com/Fuzzy-Technologies/1337/runs/146715261259"
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-07T14:37:01Z",
+      "completed_at": "2026-12-07T14:39:01Z",
+      "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47844010381/job/146714844390"
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-07T14:37:01Z",
+      "completed_at": "2026-12-07T14:37:46Z",
+      "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47844010381/job/146714844187"
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-07T14:37:01Z",
+      "completed_at": "2026-12-07T14:37:43Z",
+      "html_url": "https://github.com/Fuzzy-Technologies/1337/actions/runs/47844010381/job/146714843776"
+    }
+  ]
+}
