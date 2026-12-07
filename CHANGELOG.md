@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 135 — v0.4.135 — 2026-12-07
+
+#### Digest
+
+- Reserve native Chromium acceptance for ready release pull requests.
+
+#### Changed
+
+- Share one pinned browser installation between the offline DOM, renderer and
+  owned journey checks. The release gate retains JUnit for the installed-wheel
+  journey and requires every existing case to execute.
+  [#715](https://github.com/Fuzzy-Technologies/1337/issues/715)
+
 ### Patch 134 — v0.4.134 — 2026-12-07
 
 #### Digest

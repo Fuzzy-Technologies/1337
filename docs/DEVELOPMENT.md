@@ -169,6 +169,12 @@ Publish the reviewed commits together. Verify the PR head, record review and squ
 
 The full hosted suite and required CodeQL analysis gate release promotion into `master`. The existing Python/OS matrix, container and synthetic lifecycle checks keep their protected check names. A protected `master` push builds and publishes the landed documentation. Tag-based publication has its own release checks. Historical passive and draft-marker routing is described in the [routing reference](PASSIVE_ROUTING.md).
 
+During ordinary development, use focused browser units with the `dev` extra.
+The existing offline browser acceptance job uses one Chromium installation for
+native DOM, renderer and owned journey checks on a ready PR into `master`.
+See [local journey verification](JOURNEYS.md#verify-the-browser-journey) to run
+the browser explicitly.
+
 Mandatory tests/checks use deterministic code and assertions over versioned inputs
 and controlled owned targets. No live LLM call, model-service credential or model
 judgment participates in a test result. Future AI integration tests use fixed

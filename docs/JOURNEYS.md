@@ -188,6 +188,26 @@ bodies, cookies, headers and credentials. Original records can be reopened
 by their manifest IDs. The receipt includes independent scope and
 invocation evidence and the exact original/effective scenario digests.
 
+## Verify the browser journey
+
+Focused local units use the locked `dev` extra and run without Chromium.
+
+```bash
+uv run --locked --extra dev pytest tests/unit/test_browser_journey.py --no-cov -q
+```
+
+The release PR into `master` runs the full owned journey from an installed
+wheel and preserves its JUnit report. To reproduce the native journey suite
+locally on Linux with owned-process support, opt in explicitly.
+
+```bash
+uv sync --locked --extra dev --extra browser --no-editable
+PLAYWRIGHT_BROWSERS_PATH=0 .venv/bin/python -I -m playwright install chromium --only-shell
+FUZZY1337_RUN_BROWSER_JOURNEY_ACCEPTANCE=1 .venv/bin/python -I -m pytest \
+  tests/integration/test_browser_journey_acceptance.py --no-cov -n 2 --dist=load -q \
+  --junitxml=functional-evidence/browser-journey.xml
+```
+
 In the receipt, `session_closed` records teardown of the isolated browser
 and its fixture. The separate fixture log records whether the plan
 explicitly revoked its synthetic application session.
