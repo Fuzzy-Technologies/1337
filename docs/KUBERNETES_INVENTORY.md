@@ -13,6 +13,10 @@ bounded `cluster_id`, and identity key `kubernetes-cluster:<cluster_id>`. The
 importer revalidates the current persisted basis before evidence reads and again
 before applying the candidate. Model persistence remains caller-owned CAS.
 
+On malformed input, the SDK reports a fixed diagnostic. The decoder and address-parser
+exceptions cannot expose the rejected document or field through that diagnostic. The
+original remains in the evidence store under the existing read permissions.
+
 ## Original source profile
 
 Supply immutable evidence with role `kubernetes-list`, media type
