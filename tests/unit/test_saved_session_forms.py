@@ -52,7 +52,7 @@ def test_RejectedSessionObservationDoesNotExposeDecoderInputs(raw):
     assert refusal.value.args == ("response posture requires a bounded UTF-8 JSON object",), (
         "Malformed input must produce a fixed diagnostic"
     )
-    assert type(refusal.value) is ValueError
+    assert type(refusal.value) is ValueError, "Invalid session input must raise a plain ValueError"
     assert refusal.value.__cause__ is None and refusal.value.__context__ is None, (
         "A chained parser error retains the selected observation"
     )
