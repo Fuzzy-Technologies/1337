@@ -31956,3 +31956,123 @@ reviewClass = "technical"
 [units.translations.ru]
 state = "review"
 path = "docs/i18n/symbols/ru/fuzzy1337.runtime_commands.ReadAcknowledgedRuntimeSource.txt"
+
+[[units]]
+id = "page:api.fuzzy1337.kubernetes-policy-view"
+kind = "page"
+sourcePath = "docs/site/content/en/api/fuzzy1337.kubernetes_policy_view.md"
+sourceHash = "sha256:80a749c31658fb66190f6d99f88d338bc12fe695bfb9b2b6dffa6771a120596c"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/site/content/ru/api/fuzzy1337.kubernetes_policy_view.md"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_policy_view.Authorization"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_policy_view.py"
+sourceHash = "sha256:ad16d7ce2a15255fb22b6705e58b6b8109fa114c9afbd05cc2988b0da39d86d7"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.kubernetes_policy_view.Authorization.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_policy_view.Clock"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_policy_view.py"
+sourceHash = "sha256:bc737eae1d625845c3b4e72fa20602f98e846a8648f753b77bf5f01aea8ed4fe"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.kubernetes_policy_view.Clock.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_policy_view.Fields"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_policy_view.py"
+sourceHash = "sha256:e8a94bbd71952b49bf0754d1cb042fee555ec1da8f40c7d8e7a7f5be162a74f8"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.kubernetes_policy_view.Fields.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_policy_view.Literal"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_policy_view.py"
+sourceHash = "sha256:140780fccbb1c8a2b967600f40a91dae58d20eb5408c37808e6a757a569a71e3"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.kubernetes_policy_view.Literal.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_policy_view.Original"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_policy_view.py"
+sourceHash = "sha256:f6e1213aa9f286950d0baabce43e5e47c459adefdc1f1db2501f10df3eec64d5"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.kubernetes_policy_view.Original.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_policy_view.Resource"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_policy_view.py"
+sourceHash = "sha256:a7a5363c0ae06e51f3c7628358c94337bcdff4c14854099d0847cf920534152a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.kubernetes_policy_view.Resource.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_policy_view.Router"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_policy_view.py"
+sourceHash = "sha256:87e0fcbb7e0cc06fced072b29cf7b4ac37d8d260dd31d78677af434e9b103f76"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.kubernetes_policy_view.Router.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_policy_view.RunRetainedKubernetesPolicy"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_policy_view.py"
+sourceHash = "sha256:d27887e3e66c7fc26b5cd7b365f1e0bb3eac1d9e47e340814f9b770272842b3a"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.kubernetes_policy_view.RunRetainedKubernetesPolicy.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_policy_view.Topology"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_policy_view.py"
+sourceHash = "sha256:2f80c22f9a977738efa5e6f462d253139563ceba3e5ff8a2221bd00f32f698cd"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.kubernetes_policy_view.Topology.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_policy_view.ViewRetainedKubernetesPolicy"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_policy_view.py"
+sourceHash = "sha256:234d5b4cc598137a5d90824936162f65dc3527ae8dea0dc70acb76ecb013e9c0"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.kubernetes_policy_view.ViewRetainedKubernetesPolicy.txt"
+
+[[units]]
+id = "symbol:fuzzy1337.kubernetes_policy_view.__doc__"
+kind = "symbol"
+sourcePath = "src/fuzzy1337/kubernetes_policy_view.py"
+sourceHash = "sha256:f72809986c72127d3b3e76901c9e3a205f1374e57a507d4921be9aa3e5d11f10"
+reviewClass = "technical"
+[units.translations.ru]
+state = "review"
+path = "docs/i18n/symbols/ru/fuzzy1337.kubernetes_policy_view.__doc__.txt"
