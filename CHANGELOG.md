@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 147 — v0.4.147 — 2026-12-08
+
+#### Digest
+
+- Pan saved path graphs with the arrow keys.
+
+#### Added
+
+- Press Tab from **Reset view** to focus the graph. Use the arrow keys to pan,
+  then press Tab to reach its node and edge links.
+  [#751](https://github.com/Fuzzy-Technologies/1337/issues/751)
+
 ### Patch 146 — v0.4.146 — 2026-12-08
 
 #### Digest
