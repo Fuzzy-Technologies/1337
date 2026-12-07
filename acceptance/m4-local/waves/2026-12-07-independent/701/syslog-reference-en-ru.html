@@ -1,0 +1,400 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Syslog · сверка EN/RU · 1337</title><style>body{font:16px/1.53 system-ui,sans-serif;color:#142332;max-width:1340px;margin:2.5rem auto;padding:0 2rem}h1{font-size:2rem}h2{border-top:2px solid #546b80;padding-top:1rem}h3{font:600 1rem/1.5 monospace;overflow-wrap:anywhere}h5{margin:1rem 0 .25rem}nav{display:flex;flex-wrap:wrap;gap:1.3rem}a{color:#23577a}code{font: .93em ui-monospace,monospace;overflow-wrap:anywhere}.pair{display:grid;grid-template-columns:1fr 1fr;gap:2rem}.pair>div{border-top:1px solid #c5d0d7;min-width:0}.lang{font-size:.8rem;color:#406075}dt{font-weight:bold}dd{margin:0 0 .6rem 1rem}section{margin-bottom:1.4rem}summary{cursor:pointer} @media(max-width:800px){.pair{display:block}body{padding:0 1rem}}</style><main><h1>Сохранённые журналы syslog</h1><p>Четыре страницы и 40 описаний API для редакторской и технической вычитки. Слева английский оригинал, справа русская адаптация. Для всех единиц в реестре указан статус <code>review</code>.</p><nav>
+<a href="#syslog_records">Форматы записей и разбор</a>
+<a href="#syslog_artifacts">Импорт и хранение оригинала</a>
+<a href="#syslog_order">Хронология нескольких журналов</a>
+<a href="#syslog_commands">Команды импорта и просмотра</a>
+</nav>
+<h2 id="syslog_records">Форматы записей и разбор</h2><p><code>fuzzy1337.syslog_records</code></p>
+<section id="page:api.fuzzy1337.syslog-records"><h3>page:api.fuzzy1337.syslog-records</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/docs/site/content/en/api/fuzzy1337.syslog_records.md">EN · fuzzy1337.syslog_records.md</a></p><p>Experimental SDK version one exposes only <code>ParseSavedSyslog(payload,
+expectedSha256=..., framing=...)</code>. It accepts a complete bounded saved RFC 5424
+version-one original and an independent lowercase SHA-256, without I/O or custody.
+It returns immutable canonical UTF-8 JSON bytes containing source fields, exact
+original byte coordinates, NIL/offset knowledge, ordered SD values and message
+span/hash metadata. It never returns MSG body. Other symbols, including parser
+helpers, limits and diagnostic implementation, are Internal.</p>
+<p>The explicit <code>single</code> framing preserves the whole message, including binary
+unmarked MSG and LF/control bytes. <code>lines</code> is a separate saved-export restriction:
+only byte LF or CRLF delimiters separate messages; significant spaces and Unicode
+line separators remain data. <code>octet-counted</code> uses adjacent decimal-length-prefixed
+messages, including embedded newlines. Each record reports its original prefix
+span, message span and physical header line. Counted originals use parser
+revision 2, while <code>single</code> and <code>lines</code> retain revision 1. Duplicate SD IDs refuse, repeated parameter names
+remain ordered, unknown escapes retain their backslash, and UTF-8 controls in
+parameter values remain data. BOM-marked MSG requires valid UTF-8; unmarked MSG
+is opaque octets. Original timestamp/NIL and offset spelling remain source facts.
+<code>offset_known</code> means a declared local numeric offset, not UTC availability:
+NIL is <code>null</code>, <code>Z</code>/<code>-00:00</code> are <code>false</code>, and explicit numeric offsets including
+<code>+00:00</code> are <code>true</code>. Following RFC 3339 as updated by RFC 9557, <code>Z</code> and <code>-00:00</code>
+retain known UTC time. <code>timestamp_utc</code> preserves precision and <code>utc_status</code> reports
+<code>available</code>, <code>unknown</code> for NIL, or <code>unrepresentable</code> for an out-of-range nonzero
+offset conversion. No geographic timezone, DST or clock accuracy is inferred.</p>
+<p>Profile bounds and complete grammar are documented in the
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SYSLOG_SAVED_IMPORT.md">operator guide</a>
+and <a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0156-owned-saved-rfc5424.md">ADR 0156</a>.
+Malformed or over-limit originals return no partial document. Parser output is
+source-only, without entity, Core Event, incident, identity or risk semantics.
+For genuine local acquisition and retained verification use the
+<a href="#syslog_artifacts">original owner facade</a>.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/site/content/ru/api/fuzzy1337.syslog_records.md">RU · fuzzy1337.syslog_records.md</a></p><p>В экспериментальном SDK версии 1 доступна функция <code>ParseSavedSyslog(payload,
+expectedSha256=..., framing=...)</code>. Ей передают целиком сохранённый журнал
+в формате RFC 5424 версии 1 и независимо полученную сумму SHA-256 в нижнем
+регистре. Функция работает в памяти. Результат — неизменяемые байты
+канонического JSON в UTF-8. В документ входят исходные поля, точные
+байтовые координаты, сведения о NIL и часовом смещении, упорядоченные значения
+структурированных данных (SD), границы и хеш поля сообщения MSG. Сам текст MSG
+в результат не включается. Остальные части модуля имеют статус Internal.</p>
+<p>Параметр <code>framing</code> задаёт способ выделения записей в файле.</p>
+<ul>
+<li><code>single</code> — весь файл содержит одно сообщение. Бинарные данные MSG без
+  маркера кодировки, переводы строки и управляющие байты сохраняются.</li>
+<li><code>lines</code> — записи в построчной выгрузке разделены байтами LF или CRLF.
+  Значимые пробелы и символы Юникода для разделения строк остаются частью данных.</li>
+<li><code>octet-counted</code> — каждому сообщению предшествует десятичная длина в байтах
+  и один пробел ASCII. Переводы строки могут встречаться внутри сообщения.
+  Этот формат обрабатывает редакция 2 парсера. Для <code>single</code> и <code>lines</code>
+  сохраняется редакция 1.</li>
+</ul>
+<p>Результат указывает границы префикса длины, если он есть, границы сообщения
+и номер физической строки с заголовком. Повтор идентификатора SD приводит
+к отказу. Параметры с одинаковыми именами сохраняются в исходном порядке.
+В неизвестной управляющей последовательности сохраняется обратная косая черта.
+Управляющие символы UTF-8 внутри значений параметров остаются данными.
+MSG с маркером BOM должен содержать корректный UTF-8. Без маркера содержимое
+обрабатывается как последовательность байтов.</p>
+<p>Исходное написание метки времени и смещения сохраняется. Поле <code>offset_known</code>
+показывает, указано ли числовое смещение местного времени. Для NIL значение
+равно <code>null</code>, для <code>Z</code> и <code>-00:00</code> — <code>false</code>, для явно заданного числового
+смещения, включая <code>+00:00</code>, — <code>true</code>. По RFC 3339 с уточнением RFC 9557
+обозначения <code>Z</code> и <code>-00:00</code> позволяют определить время UTC. Поле
+<code>timestamp_utc</code> сохраняет точность исходной метки. Статус <code>utc_status</code>
+принимает значение <code>available</code>, <code>unknown</code> для NIL или <code>unrepresentable</code>,
+если применение ненулевого смещения даёт момент за пределами допустимых дат.
+Географический часовой пояс, переход на летнее время и точность часов
+по журналу не определяются.</p>
+<p>При нарушении формата или превышении лимита парсер отклоняет весь документ.
+В результате остаются только сведения из источника. Привязка к сущностям,
+событиям Core, инцидентам и оценкам риска в этот контракт не входит.
+Грамматика и пределы описаны в <a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SYSLOG_SAVED_IMPORT.md">руководстве оператора</a>
+и <a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0156-owned-saved-rfc5424.md">ADR 0156</a>.
+Для приёма локального файла в хранилище и последующей проверки служит
+<a href="#syslog_artifacts">модуль хранения оригиналов</a>.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.__doc__"><h3>module fuzzy1337.syslog_records</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Decode bounded saved RFC 5424 version-one originals into source-only canonical records.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.__doc__.txt">RU · fuzzy1337.syslog_records.__doc__.txt</a></p><p>Разбирает сохранённые журналы RFC 5424 версии 1 в пределах ограничений профиля и возвращает канонические записи со сведениями из источника.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.HeaderValue"><h3>def HeaderValue(value: bytes, maximum: int) -&gt; str | None</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Decode one bounded printable ASCII header field while preserving NIL as unknown.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Complete original field token.</dd><dt><code>maximum</code></dt><dd>RFC field-specific maximum byte length.</dd></dl><h5>Returns</h5><p>Exact case-sensitive source string, or None for the original NIL token.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.HeaderValue.txt">RU · fuzzy1337.syslog_records.HeaderValue.txt</a></p><p>Разбирает поле заголовка из печатных символов ASCII с учётом допустимой длины. NIL обозначает неизвестное значение.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Полная исходная последовательность байтов поля.</dd><dt><code>maximum</code></dt><dd>Максимальная длина этого поля в байтах согласно RFC.</dd></dl><h5>Returns</h5><p>Исходная строка с сохранением регистра либо None для исходного маркера NIL.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.OctetCountedSpan"><h3>def OctetCountedSpan(payload: bytes, start: int) -&gt; tuple[int, int]</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Locate a complete RFC 6587 counted message within the bounded saved original.</p><h5>Args</h5><dl><dt><code>payload</code></dt><dd>Complete original including the count prefixes.</dd><dt><code>start</code></dt><dd>Zero-based offset of the next decimal count.</dd></dl><h5>Returns</h5><p>Half-open message span following the count and its single ASCII space.</p><h5>Raises</h5><dl><dt><code>SyslogDecodeError</code></dt><dd>A decimal prefix, size or declared span is invalid.</dd></dl></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.OctetCountedSpan.txt">RU · fuzzy1337.syslog_records.OctetCountedSpan.txt</a></p><p>Находит полное сообщение RFC 6587 с префиксом длины в сохранённом оригинале допустимого размера.</p><h5>Args</h5><dl><dt><code>payload</code></dt><dd>Весь оригинал вместе с префиксами длины.</dd><dt><code>start</code></dt><dd>Смещение следующего десятичного префикса от начала файла, начиная с 0.</dd></dl><h5>Returns</h5><p>Полуинтервал байтов сообщения после десятичной длины и одного пробела ASCII. Начальная позиция включена, конечная исключена.</p><h5>Raises</h5><dl><dt><code>SyslogDecodeError</code></dt><dd>Недопустимы десятичный префикс, размер или заявленные границы сообщения.</dd></dl></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.ParseSavedSyslog"><h3>def ParseSavedSyslog(payload: bytes, *, expectedSha256: str, framing: str=&#x27;single&#x27;) -&gt; bytes</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Parse an explicit saved original into canonical source-only JSON without custody or I/O.</p><h5>Args</h5><dl><dt><code>payload</code></dt><dd>Complete caller-supplied original bytes, never a path or network source.</dd><dt><code>expectedSha256</code></dt><dd>Independent exact original byte checksum.</dd><dt><code>framing</code></dt><dd>Single message bytes, an LF/CRLF line export, or an octet-counted saved file.</dd></dl><h5>Returns</h5><p>Immutable canonical JSON containing source fields, NILs and original byte coordinates. Message content is never included; SD values remain exact source declarations.</p><h5>Raises</h5><dl><dt><code>ValueError</code></dt><dd>Original pin, framing, RFC consumed grammar or finite profile is refused.</dd></dl></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.ParseSavedSyslog.txt">RU · fuzzy1337.syslog_records.ParseSavedSyslog.txt</a></p><p>Разбирает переданный оригинал в памяти и возвращает канонический JSON со сведениями из источника. Функция не читает файлы и не регистрирует доказательства в хранилище.</p><h5>Args</h5><dl><dt><code>payload</code></dt><dd>Полные байты оригинала, переданные вызывающей стороной. Пути и сетевые источники не принимаются.</dd><dt><code>expectedSha256</code></dt><dd>Независимо полученная контрольная сумма точных байтов всего оригинала.</dd><dt><code>framing</code></dt><dd>Формат файла — одно сообщение (single), построчная выгрузка с LF или CRLF (lines) либо сообщения с префиксом длины (octet-counted).</dd></dl><h5>Returns</h5><p>Неизменяемые байты канонического JSON с исходными полями, значениями NIL и байтовыми координатами. Тело MSG не включается. Значения SD сохраняются в том виде, в каком они были заданы источником, с декодированием предусмотренных RFC последовательностей.</p><h5>Raises</h5><dl><dt><code>ValueError</code></dt><dd>Не прошла проверка контрольной суммы или способа выделения записей, нарушена поддерживаемая грамматика RFC либо превышен лимит профиля.</dd></dl></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.ParseSyslogRecord"><h3>def ParseSyslogRecord(frame: bytes, base: int, ordinal: int, lineNumber: int, terminator: str | None) -&gt; dict[str, object]</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Decode one complete record without message interpretation or entity inference.</p><h5>Args</h5><dl><dt><code>frame</code></dt><dd>Exact message bytes excluding any saved-file framing.</dd><dt><code>base</code></dt><dd>Original zero-based record offset.</dd><dt><code>ordinal</code></dt><dd>One-based source-order record index.</dd><dt><code>lineNumber</code></dt><dd>One-based physical header line.</dd><dt><code>terminator</code></dt><dd>Explicit LF/CRLF delimiter, or None.</dd></dl><h5>Returns</h5><p>Source fields, structured data and original byte coordinates; message bytes stay raw.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.ParseSyslogRecord.txt">RU · fuzzy1337.syslog_records.ParseSyslogRecord.txt</a></p><p>Разбирает одну полную запись и извлекает исходные поля без интерпретации сообщения или отождествления сущностей.</p><h5>Args</h5><dl><dt><code>frame</code></dt><dd>Точные байты сообщения без префикса длины и разделителей сохранённого файла.</dd><dt><code>base</code></dt><dd>Смещение записи от начала оригинала в байтах, начиная с 0.</dd><dt><code>ordinal</code></dt><dd>Порядковый номер записи в исходном журнале, начиная с 1.</dd><dt><code>lineNumber</code></dt><dd>Номер физической строки с заголовком, начиная с 1.</dd><dt><code>terminator</code></dt><dd>Явный разделитель LF или CRLF либо None.</dd></dl><h5>Returns</h5><p>Исходные поля, структурированные данные и байтовые координаты. Байты MSG остаются в оригинале.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.ReadSdName"><h3>def ReadSdName(frame: bytes, position: int, terminators: bytes) -&gt; tuple[str, int]</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Read the RFC SD-NAME grammar, including a permitted opening bracket.</p><h5>Args</h5><dl><dt><code>frame</code></dt><dd>One complete bounded record.</dd><dt><code>position</code></dt><dd>First name byte within that record.</dd><dt><code>terminators</code></dt><dd>Grammar-specific end markers for this name coordinate.</dd></dl><h5>Returns</h5><p>Exact ASCII name and first unconsumed delimiter index.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.ReadSdName.txt">RU · fuzzy1337.syslog_records.ReadSdName.txt</a></p><p>Читает имя SD-NAME по грамматике RFC, в том числе допустимую в имени открывающую квадратную скобку.</p><h5>Args</h5><dl><dt><code>frame</code></dt><dd>Полная запись в рамках ограничений профиля.</dd><dt><code>position</code></dt><dd>Позиция первого байта имени в записи.</dd><dt><code>terminators</code></dt><dd>Разделители, которыми в данном месте грамматики завершается имя.</dd></dl><h5>Returns</h5><p>Точное имя в ASCII и индекс первого непрочитанного разделителя.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.ReadSdValue"><h3>def ReadSdValue(frame: bytes, position: int) -&gt; tuple[str, int, int, int]</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Decode exact RFC escapes and preserve an unknown backslash sequence unchanged.</p><h5>Args</h5><dl><dt><code>frame</code></dt><dd>Complete bounded record with an opening parameter quote at position.</dd><dt><code>position</code></dt><dd>Original opening quote coordinate.</dd></dl><h5>Returns</h5><p>Valid UTF-8 value, next cursor, raw value offset and raw escaped byte length.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.ReadSdValue.txt">RU · fuzzy1337.syslog_records.ReadSdValue.txt</a></p><p>Декодирует предусмотренные RFC последовательности экранирования. Неизвестная последовательность с обратной косой чертой сохраняется как есть.</p><h5>Args</h5><dl><dt><code>frame</code></dt><dd>Полная запись допустимого размера. На позиции position должна находиться открывающая кавычка значения параметра.</dd><dt><code>position</code></dt><dd>Исходная позиция открывающей кавычки.</dd></dl><h5>Returns</h5><p>Корректное значение в UTF-8, следующая позиция чтения, смещение исходного значения в записи и его исходная длина в байтах с учётом экранирования.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.ReadStructuredData"><h3>def ReadStructuredData(frame: bytes, position: int, base: int) -&gt; tuple[list[dict[str, object]] | None, int]</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Preserve SD order and repeated parameters while refusing duplicate SD identifiers.</p><h5>Args</h5><dl><dt><code>frame</code></dt><dd>Complete bounded RFC record.</dd><dt><code>position</code></dt><dd>First structured-data byte.</dd><dt><code>base</code></dt><dd>Frame start in the complete original for global byte coordinates.</dd></dl><h5>Returns</h5><p>Ordered elements or NIL, plus the first byte after structured data.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.ReadStructuredData.txt">RU · fuzzy1337.syslog_records.ReadStructuredData.txt</a></p><p>Сохраняет порядок элементов SD и повторяющихся параметров. Повтор идентификатора элемента SD приводит к отказу.</p><h5>Args</h5><dl><dt><code>frame</code></dt><dd>Полная запись RFC в пределах ограничений профиля.</dd><dt><code>position</code></dt><dd>Позиция первого байта структурированных данных.</dd><dt><code>base</code></dt><dd>Смещение начала записи в исходном файле для расчёта сквозных байтовых координат.</dd></dl><h5>Returns</h5><p>Упорядоченные элементы или NIL и позиция первого байта после структурированных данных.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.RequireSyslogDigest"><h3>def RequireSyslogDigest(value: object) -&gt; str</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Require an independent exact lowercase SHA-256 byte pin.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Caller-retained source checksum, not a manifest identity.</dd></dl><h5>Returns</h5><p>Unchanged admitted digest.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.RequireSyslogDigest.txt">RU · fuzzy1337.syslog_records.RequireSyslogDigest.txt</a></p><p>Проверяет, что независимая сумма SHA-256 исходных байтов записана в точном шестнадцатеричном формате в нижнем регистре.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Сохранённая вызывающей стороной контрольная сумма исходного файла. Идентификатор манифеста здесь не подходит.</dd></dl><h5>Returns</h5><p>Проверенная контрольная сумма в исходном виде.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.RequireSyslogFraming"><h3>def RequireSyslogFraming(value: object) -&gt; str</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Validate the saved file framing selected by the caller.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>An explicit single, lines or octet-counted selection.</dd></dl><h5>Returns</h5><p>Unchanged selected saved-file framing.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.RequireSyslogFraming.txt">RU · fuzzy1337.syslog_records.RequireSyslogFraming.txt</a></p><p>Проверяет способ выделения записей, выбранный для сохранённого файла.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Явно указанное значение single, lines или octet-counted.</dd></dl><h5>Returns</h5><p>Проверенное значение без изменений.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.SyslogDecodeError"><h3>class SyslogDecodeError(ValueError)</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Retain only a fixed parser category and original numeric record coordinates.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.SyslogDecodeError.txt">RU · fuzzy1337.syslog_records.SyslogDecodeError.txt</a></p><p>Хранит категорию ошибки парсера из фиксированного набора и исходные числовые координаты записи.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.SyslogDecodeError.__init__"><h3>def __init__(self, code: str, recordIndex: int=0, byteOffset: int=0) -&gt; None</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Preserve bounded diagnostic facts without source values or message text.</p><h5>Args</h5><dl><dt><code>code</code></dt><dd>Implementation-owned profile refusal category.</dd><dt><code>recordIndex</code></dt><dd>One-based record ordinal, or zero before framing.</dd><dt><code>byteOffset</code></dt><dd>Zero-based frame start in the complete original.</dd></dl></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.SyslogDecodeError.__init__.txt">RU · fuzzy1337.syslog_records.SyslogDecodeError.__init__.txt</a></p><p>Сохраняет диагностические сведения в заданных пределах, исключая значения из источника и текст сообщения.</p><h5>Args</h5><dl><dt><code>code</code></dt><dd>Предусмотренная реализацией категория отказа.</dd><dt><code>recordIndex</code></dt><dd>Порядковый номер записи начиная с 1 либо 0, если границы записей ещё не выделены.</dd><dt><code>byteOffset</code></dt><dd>Смещение начала записи в байтах от начала всего оригинала, начиная с 0.</dd></dl></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.SyslogJson"><h3>def SyslogJson(value: object) -&gt; bytes</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Render profile-controlled JSON without retaining arbitrary message bytes.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Bounded JSON-compatible parser or receipt metadata.</dd></dl><h5>Returns</h5><p>Canonical UTF-8 JSON, including exact source strings without normalization.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.SyslogJson.txt">RU · fuzzy1337.syslog_records.SyslogJson.txt</a></p><p>Преобразует метаданные профиля в JSON без включения произвольных байтов тела сообщения.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Совместимые с JSON метаданные парсера или квитанции в пределах заданных ограничений.</dd></dl><h5>Returns</h5><p>Канонический JSON в UTF-8. Исходные строки сохраняются без нормализации.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.SyslogLimits"><h3>def SyslogLimits() -&gt; dict[str, int]</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Return the independent fixed limits of this saved-source profile.</p><h5>Returns</h5><p>Detached ceilings, never transport limits or modifications of another parser.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.SyslogLimits.txt">RU · fuzzy1337.syslog_records.SyslogLimits.txt</a></p><p>Возвращает фиксированные ограничения профиля сохранённых журналов.</p><h5>Returns</h5><p>Копия значений лимитов этого профиля. Они не задают ограничения транспорта и не изменяют настройки других парсеров.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_records.TimestampValue"><h3>def TimestampValue(value: bytes) -&gt; dict[str, object]</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_records.py">EN · syslog_records.py</a></p><p>Keep known source UTC separate from local-offset knowledge and clock accuracy.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Original timestamp token, including a possible NIL marker.</dd></dl><h5>Returns</h5><p>Original spelling, declared local-offset knowledge and precision-preserving source UTC. Z and negative zero keep UTC known without declaring a local numeric offset.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_records.TimestampValue.txt">RU · fuzzy1337.syslog_records.TimestampValue.txt</a></p><p>Разбирает метку времени, отдельно учитывая известность UTC и наличие числового смещения. Достоверность часов по метке не устанавливается.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Исходное обозначение времени, в том числе возможный маркер NIL.</dd></dl><h5>Returns</h5><p>Исходное написание, признак известности местного смещения и время UTC с исходной точностью, если его можно представить. Для Z и -00:00 время UTC известно, хотя числовое местное смещение не объявлено.</p></div>
+</div></section>
+<h2 id="syslog_artifacts">Импорт и хранение оригинала</h2><p><code>fuzzy1337.syslog_artifacts</code></p>
+<section id="page:api.fuzzy1337.syslog-artifacts"><h3>page:api.fuzzy1337.syslog-artifacts</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/docs/site/content/en/api/fuzzy1337.syslog_artifacts.md">EN · fuzzy1337.syslog_artifacts.md</a></p><p>Experimental SDK version one exposes <code>SyslogSource</code> (including <code>ToDict</code>),
+<code>SyslogAcquisition</code>, <code>ImportSavedSyslogFile</code> and <code>LoadSavedSyslog</code>.
+All other classes, functions, constants and helpers in this module are Internal.
+These functions compose the unchanged <a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/docs/site/content/en/api/fuzzy1337.artifact_inputs.md">artifact reader</a>,
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/docs/site/content/en/api/fuzzy1337.evidence.md">local evidence owner</a> and
+<a href="#syslog_records">pure source parser</a>, without a new storage/Core family.</p>
+<p>Import requires an existing physical workspace, one explicitly selected owned
+non-secret file, independent raw SHA-256, declared source/version/locator,
+explicit framing, scope attribution and selected-file actor/consent references.
+The original tool version remains unknown unless declared; the actual parser
+identity/version is separate. The original is retained byte for byte with a
+closed profile-specific receipt pinning its exact raw manifest, parser/limits,
+source/framing, descriptive read declaration and normalized-document checksum.
+A checksum refusal publishes nothing; correctly pinned malformed input retains
+the original and refusal receipt without usable records.</p>
+<p>Raw and receipt ACKs are independent <code>not-attempted|unknown|confirmed</code> facts.
+A later failure does not roll back earlier verified publication. Recovery after
+a lost reply requires an actually committed original receipt and independently
+retained original receipt ID and raw checksum. No automatic retry, signing,
+authentication, orphan cleanup or atomic two-record promise is introduced.</p>
+<p>Reopen takes only the workspace, independent original receipt manifest ID and
+independent raw checksum. It preflights role/media/size before eager owner reads,
+checks the complete selected chain/provenance, and reparses exact retained bytes
+before returning records. Acquisition times do not change. A copied complete
+workspace works after the caller file is removed; no model/scope creation,
+source locator retrieval, clock, acquisition or file write occurs. The returned
+<code>ackBasis</code> is <code>verified-present</code>, distinct from original caller ACK history.
+The profile does not register new workspace evidence references or automatically
+attach log records to reports; use the explicit original pins to inspect it.</p>
+<p>See the
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SYSLOG_SAVED_IMPORT.md">operator guide</a>
+for bounded wire fields, framing, SDK example, refusal/recovery and owner limits.
+The file-read references do not authenticate an actor or authorize assessment.
+No Core Event, incident, identity, compromise, applicability or scoring claim
+follows from the source-only records.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/site/content/ru/api/fuzzy1337.syslog_artifacts.md">RU · fuzzy1337.syslog_artifacts.md</a></p><p>Экспериментальный SDK версии 1 предоставляет <code>SyslogSource</code> с методом
+<code>ToDict</code>, класс <code>SyslogAcquisition</code> и функции <code>ImportSavedSyslogFile</code>
+и <code>LoadSavedSyslog</code>. Остальные компоненты модуля имеют статус Internal.
+Для обработки файла SDK использует <a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/docs/site/content/en/api/fuzzy1337.artifact_inputs.md">модуль чтения артефактов</a>,
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/site/content/ru/api/fuzzy1337.evidence.md">локальное хранилище доказательств</a> и
+<a href="#syslog_records">парсер syslog</a>. Данные сохраняются в существующей
+модели хранения.</p>
+<p>При импорте оператор выбирает один принадлежащий ему файл без секретных данных
+и существующий каталог рабочего пространства. Необходимы независимо полученная
+сумма SHA-256 исходного файла, описание источника, его версии и расположения,
+способ разделения записей, ссылка на область сбора, а также ссылки на участника
+и согласие на чтение выбранного файла. Версия инструмента, создавшего журнал,
+остаётся неизвестной, пока её не укажут явно. Идентификатор и версия парсера
+учитываются отдельно.</p>
+<p>Оригинал сохраняется побайтно. Квитанция связывает его точный манифест
+с парсером и его лимитами, источником, способом разделения записей, сведениями
+о чтении и контрольной суммой нормализованного документа. При несовпадении
+исходной суммы запись в хранилище не производится. Если сумма верна, но формат
+некорректен, сохраняются оригинал и квитанция об отказе. Записей для просмотра
+в этом случае нет.</p>
+<p>Результат хранения исходных байтов и результат хранения квитанции подтверждаются
+по отдельности. Для каждого возможны <code>not-attempted</code>, <code>unknown</code> и <code>confirmed</code>.
+Если один шаг завершился сбоем, ранее подтверждённая запись сохраняется.
+После потери ответа восстановление возможно по уже записанной квитанции,
+когда её идентификатор и исходная сумма сохранены независимо. Профиль не
+предусматривает автоматических повторов, подписи, проверки подлинности
+или удаления записей без квитанции. Атомарность двух записей не гарантируется.</p>
+<p>Для повторного открытия достаточно рабочего пространства, идентификатора
+исходного манифеста квитанции и исходной суммы SHA-256. До чтения содержимого
+проверяются роль, тип данных и размер. Затем проверяются все звенья
+происхождения и повторно разбираются точные байты оригинала. Полная копия
+рабочего пространства пригодна и после удаления входного файла. Время приёма
+сохраняется. Модели и области проверки не создаются, обращения по адресу
+источника, чтения часов и записи файлов не происходит. При повторном открытии значение
+<code>verified-present</code> в поле <code>ackBasis</code> означает, что сохранённые данные найдены
+и проверены. Первоначальные подтверждения записи сохраняют своё значение.</p>
+<p>Профиль не регистрирует новые ссылки на доказательства в рабочем пространстве
+и не прикрепляет записи журнала к отчётам автоматически. Для просмотра нужны
+явно указанные идентификатор квитанции и контрольная сумма. Ссылки на чтение
+файла фиксируют заявление оператора, но сами по себе не подтверждают его
+личность и полномочия на проведение проверки. Импорт не создаёт событий Core
+и не устанавливает
+факты инцидента, компрометации или применимости уязвимости и не выставляет
+оценку риска. Форматы полей, пример SDK, условия отказа и восстановления
+приведены в <a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SYSLOG_SAVED_IMPORT.md">руководстве оператора</a>.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.__doc__"><h3>module fuzzy1337.syslog_artifacts</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Retain owned saved-syslog originals and reparse exact independently pinned receipts offline.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.__doc__.txt">RU · fuzzy1337.syslog_artifacts.__doc__.txt</a></p><p>Сохраняет оригиналы принадлежащих оператору журналов syslog и проверяет их при повторном офлайн-разборе по независимо сохранённым реквизитам квитанции.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.ImportSavedSyslogFile"><h3>def ImportSavedSyslogFile(workspaceRoot: Path, sourcePath: Path, source: SyslogSource, *, scopeReference: str, consent: ArtifactReadConsent) -&gt; SyslogAcquisition</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Read one consented original, verify its pin and publish through existing evidence owners.</p><h5>Args</h5><dl><dt><code>workspaceRoot</code></dt><dd>Existing physical workspace; no model is created or required.</dd><dt><code>sourcePath</code></dt><dd>Explicit owned original file, never a remote locator or daemon.</dd><dt><code>source</code></dt><dd>Declared source/version/tool/framing and independent original byte checksum.</dd><dt><code>scopeReference</code></dt><dd>Existing collection attribution string, not a target or execution grant.</dd><dt><code>consent</code></dt><dd>Descriptive selected-file actor/read references; identity is not authenticated.</dd></dl><h5>Returns</h5><p>Independent truthful original/receipt acknowledgements. Parser refusal retains the complete verified original but exposes no normalized document; storage uncertainty never implies rollback. No Core or workspace state is saved.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.ImportSavedSyslogFile.txt">RU · fuzzy1337.syslog_artifacts.ImportSavedSyslogFile.txt</a></p><p>Читает выбранный файл с согласия оператора, сверяет контрольную сумму и передаёт оригинал и квитанцию в хранилище доказательств.</p><h5>Args</h5><dl><dt><code>workspaceRoot</code></dt><dd>Существующий каталог рабочего пространства. Модель не требуется и не создаётся.</dd><dt><code>sourcePath</code></dt><dd>Явно выбранный собственный локальный файл. Удалённые адреса и службы здесь не поддерживаются.</dd><dt><code>source</code></dt><dd>Сведения об источнике, версии, инструменте, способе разделения записей и независимой контрольной сумме оригинала.</dd><dt><code>scopeReference</code></dt><dd>Ссылка на область сбора. Эта строка не задаёт цель и не разрешает выполнение действий.</dd><dt><code>consent</code></dt><dd>Ссылки на участника и заявление о чтении выбранного файла. Подлинность личности здесь не проверяется.</dd></dl><h5>Returns</h5><p>Отдельные подтверждения записи оригинала и квитанции. При отказе парсера проверенный оригинал сохраняется целиком, а нормализованный документ отсутствует. Неизвестный результат записи не означает отката. Состояние Core и модель рабочего пространства не записываются.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.LoadSavedSyslog"><h3>def LoadSavedSyslog(workspaceRoot: Path, receiptId: str, expectedSha256: str) -&gt; SyslogAcquisition</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Verify an independent receipt and source pin before complete original-byte reparse.</p><h5>Args</h5><dl><dt><code>workspaceRoot</code></dt><dd>Existing owning workspace, including a complete relocated or copied store.</dd><dt><code>receiptId</code></dt><dd>Independently retained original receipt manifest ID, never a raw checksum.</dd><dt><code>expectedSha256</code></dt><dd>Independently retained complete original-file SHA-256.</dd></dl><h5>Returns</h5><p>Verified-present original source records without acquisition, clocks, Core or file writes. A correctly retained parser refusal remains refused and has no usable records.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.LoadSavedSyslog.txt">RU · fuzzy1337.syslog_artifacts.LoadSavedSyslog.txt</a></p><p>Сверяет исходную квитанцию и независимую контрольную сумму перед полным повторным разбором сохранённых байтов.</p><h5>Args</h5><dl><dt><code>workspaceRoot</code></dt><dd>Существующее рабочее пространство с исходным хранилищем либо его полная копия, в том числе после переноса.</dd><dt><code>receiptId</code></dt><dd>Независимо сохранённый идентификатор исходного манифеста квитанции. Контрольная сумма файла для этого параметра не подходит.</dd><dt><code>expectedSha256</code></dt><dd>Независимо сохранённая сумма SHA-256 всего исходного файла.</dd></dl><h5>Returns</h5><p>Записи из оригинала, наличие и целостность которого подтверждены. Повторное получение, чтение часов и запись в Core или файлы не выполняются. Для оригинала с сохранённым отказом парсера результат по-прежнему не содержит пригодных к просмотру записей.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.OriginalSyslogPath"><h3>def OriginalSyslogPath(value: Path, *, directory: bool=False) -&gt; Path</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Select an explicit physical path through the existing artifact owner.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Absolute operator-selected path, never a header or source-declared locator.</dd><dt><code>directory</code></dt><dd>Require the owning workspace directory instead of an original file.</dd></dl><h5>Returns</h5><p>Unchanged bounded path after non-following physical ownership checks.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.OriginalSyslogPath.txt">RU · fuzzy1337.syslog_artifacts.OriginalSyslogPath.txt</a></p><p>Проверяет явно выбранный путь в файловой системе средствами существующего модуля чтения артефактов.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Абсолютный путь, выбранный оператором. Значения заголовков и заявленный адрес источника здесь не используются.</dd><dt><code>directory</code></dt><dd>Требовать каталог рабочего пространства вместо исходного файла.</dd></dl><h5>Returns</h5><p>Исходный путь допустимой длины после проверки объекта файловой системы без перехода по ссылкам.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.SourceFromDict"><h3>def SourceFromDict(value: object) -&gt; SyslogSource</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Rebuild the closed declared source without accepting substituted optional fields.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Bounded receipt metadata from the exact selected original receipt.</dd></dl><h5>Returns</h5><p>Validated immutable source declaration.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SourceFromDict.txt">RU · fuzzy1337.syslog_artifacts.SourceFromDict.txt</a></p><p>Восстанавливает описание источника по фиксированному набору полей и отклоняет подмену необязательных полей.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Метаданные допустимого размера из выбранной исходной квитанции.</dd></dl><h5>Returns</h5><p>Проверенное неизменяемое описание источника.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.SyslogAcquisition"><h3>class SyslogAcquisition; public-fields: state: str; source: SyslogSource; sourceSha256: str; raw: EvidenceRecord | None = None; receipt: EvidenceRecord | None = None; rawAck: str = &#x27;not-attempted&#x27;; receiptAck: str = &#x27;not-attempted&#x27;; ackBasis: str = &#x27;sdk-returned&#x27;; document: bytes | None = None; readConsent: ArtifactReadConsent | None = None</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Keep original storage acknowledgements separate from immutable normalized JSON bytes.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogAcquisition.txt">RU · fuzzy1337.syslog_artifacts.SyslogAcquisition.txt</a></p><p>Хранит подтверждения записи оригинала и квитанции отдельно от неизменяемых байтов нормализованного JSON.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.SyslogAcquisition.__post_init__"><h3>def __post_init__(self) -&gt; None</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Refuse mutable/subclass substitutions and inconsistent completion flags.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogAcquisition.__post_init__.txt">RU · fuzzy1337.syslog_artifacts.SyslogAcquisition.__post_init__.txt</a></p><p>Отклоняет подмену ожидаемых значений изменяемыми объектами или экземплярами подклассов, а также противоречивые признаки завершения.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.SyslogEvidenceStore"><h3>class SyslogEvidenceStore(LocalEvidenceStore)</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Preflight one profile-controlled role/media/byte domain before the owner&#x27;s eager read.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogEvidenceStore.txt">RU · fuzzy1337.syslog_artifacts.SyslogEvidenceStore.txt</a></p><p>До чтения содержимого из хранилища проверяет роль, тип данных и допустимый размер выбранного объекта.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.SyslogEvidenceStore.Read"><h3>def Read(self, reference: EvidenceReference) -&gt; bytes</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Bound even Get&#x27;s implicit raw verification before reading the selected blob.</p><h5>Args</h5><dl><dt><code>reference</code></dt><dd>Untrusted reference parsed from an immutable candidate manifest.</dd></dl><h5>Returns</h5><p>Original hash-verified bytes only within the selected role&#x27;s finite profile.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogEvidenceStore.Read.txt">RU · fuzzy1337.syslog_artifacts.SyslogEvidenceStore.Read.txt</a></p><p>Ограничивает чтение выбранного объекта, в том числе при неявной проверке исходных байтов методом Get.</p><h5>Args</h5><dl><dt><code>reference</code></dt><dd>Ещё не проверенная ссылка, прочитанная из неизменяемого манифеста.</dd></dl><h5>Returns</h5><p>Исходные байты после проверки хеша и ограничений для выбранной роли.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.SyslogEvidenceStore.__init__"><h3>def __init__(self, root: Path, role: str) -&gt; None</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Select the original or receipt allocation budget before any stored source read.</p><h5>Args</h5><dl><dt><code>root</code></dt><dd>Existing evidence owner within the explicit workspace.</dd><dt><code>role</code></dt><dd>Implementation-owned exact original or receipt role.</dd></dl></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogEvidenceStore.__init__.txt">RU · fuzzy1337.syslog_artifacts.SyslogEvidenceStore.__init__.txt</a></p><p>До первого чтения выбирает ограничение на объём данных для оригинала либо квитанции.</p><h5>Args</h5><dl><dt><code>root</code></dt><dd>Существующее хранилище доказательств в выбранном рабочем пространстве.</dd><dt><code>role</code></dt><dd>Предусмотренная реализацией роль для оригинала либо квитанции.</dd></dl></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.SyslogReceipt"><h3>def SyslogReceipt(payload: bytes) -&gt; dict[str, object]</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Decode finite canonical receipt metadata with no duplicate or non-JSON values.</p><h5>Args</h5><dl><dt><code>payload</code></dt><dd>Exact selected receipt blob, already role/size/hash checked by its owner.</dd></dl><h5>Returns</h5><p>Closed canonical profile metadata; malformed identity or structure raises ValueError.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogReceipt.txt">RU · fuzzy1337.syslog_artifacts.SyslogReceipt.txt</a></p><p>Разбирает канонические метаданные квитанции установленного размера. Повторяющиеся ключи и значения за пределами формата JSON отклоняются.</p><h5>Args</h5><dl><dt><code>payload</code></dt><dd>Точные байты выбранной квитанции, для которых хранилище уже проверило роль, размер и хеш.</dd></dl><h5>Returns</h5><p>Канонические метаданные установленной структуры. При недопустимом идентификаторе или нарушении структуры возникает ValueError.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.SyslogSource"><h3>class SyslogSource; public-fields: sourceId: str; sourceVersion: str; sourceLocator: str; expectedSha256: str; framing: str; sourceToolVersion: str | None = None</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Describe a declared local source and byte pin, separately from parser identity.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogSource.txt">RU · fuzzy1337.syslog_artifacts.SyslogSource.txt</a></p><p>Описывает заявленный локальный источник и контрольную сумму исходных байтов. Сведения о парсере учитываются отдельно.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.SyslogSource.ToDict"><h3>def ToDict(self) -&gt; dict[str, object]</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Detach exact source declarations; no locator or producer is contacted.</p><h5>Returns</h5><p>Closed source metadata, keeping an unknown original tool version unknown.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogSource.ToDict.txt">RU · fuzzy1337.syslog_artifacts.SyslogSource.ToDict.txt</a></p><p>Возвращает копию заявленных сведений об источнике без обращения к его создателю или по его адресу.</p><h5>Returns</h5><p>Метаданные источника установленного формата. Версия инструмента, создавшего журнал, остаётся неизвестной, если её не указали.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.SyslogSource.__post_init__"><h3>def __post_init__(self) -&gt; None</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Require closed immutable source fields without authenticating their declarations.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogSource.__post_init__.txt">RU · fuzzy1337.syslog_artifacts.SyslogSource.__post_init__.txt</a></p><p>Проверяет фиксированный набор неизменяемых полей источника. Проверка структуры не удостоверяет подлинность заявленных сведений.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_artifacts.SyslogText"><h3>def SyslogText(value: object) -&gt; str</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_artifacts.py">EN · syslog_artifacts.py</a></p><p>Validate bounded descriptive metadata, independently from arbitrary RFC parameter values.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Explicit non-secret source, scope or read-declaration reference.</dd></dl><h5>Returns</h5><p>Exact string, without inferring identity, authority or a retrievable location.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_artifacts.SyslogText.txt">RU · fuzzy1337.syslog_artifacts.SyslogText.txt</a></p><p>Проверяет ограничения на описательные метаданные источника. Значения параметров RFC 5424 обрабатываются отдельно.</p><h5>Args</h5><dl><dt><code>value</code></dt><dd>Явно указанная ссылка без секретных данных на источник, область сбора или заявление о чтении.</dd></dl><h5>Returns</h5><p>Точная исходная строка. По ней не устанавливаются личность, полномочия и доступность источника по указанному адресу.</p></div>
+</div></section>
+<h2 id="syslog_order">Хронология нескольких журналов</h2><p><code>fuzzy1337.syslog_order</code></p>
+<section id="page:api.fuzzy1337.syslog-order"><h3>page:api.fuzzy1337.syslog-order</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/docs/site/content/en/api/fuzzy1337.syslog_order.md">EN · fuzzy1337.syslog_order.md</a></p><p><code>ViewRetainedSyslogOrder</code> verifies two to four individually selected original
+receipts and source SHA-256 pins. The schema-one result includes original
+source provenance, a UTC-ordered record projection, and a separate group
+with original coordinates and status when UTC is unavailable. Equivalent
+instants preserve input selection order and original record order.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/site/content/ru/api/fuzzy1337.syslog_order.md">RU · fuzzy1337.syslog_order.md</a></p><p>Функция <code>ViewRetainedSyslogOrder</code> принимает от двух до четырёх исходных журналов
+из одного рабочего пространства. Для каждого нужны идентификатор квитанции о приёме
+и независимо сохранённая контрольная сумма SHA-256 исходного файла. Функция
+проверяет каждую пару перед построением хронологии.</p>
+<p>Результат по схеме версии 1 содержит сведения о происхождении каждого журнала
+и записи с известным временем, упорядоченные по UTC. При совпадении времени
+решает порядок выбора журналов, а внутри журнала — исходный порядок записей.
+Записи, для которых время UTC недоступно, вынесены в отдельную группу.
+В ней сохранены исходные координаты и причина отсутствия времени UTC.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_order.__doc__"><h3>module fuzzy1337.syslog_order</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_order.py">EN · syslog_order.py</a></p><p>Read-only chronology of explicitly selected original RFC 5424 sources.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_order.__doc__.txt">RU · fuzzy1337.syslog_order.__doc__.txt</a></p><p>Строит хронологию по явно выбранным сохранённым оригиналам RFC 5424 в режиме чтения.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_order.ViewRetainedSyslogOrder"><h3>def ViewRetainedSyslogOrder(workspaceRoot: Path, selections: tuple[tuple[str, str], ...]) -&gt; dict[str, object]</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_order.py">EN · syslog_order.py</a></p><p>Project the observed UTC timestamps of independently pinned retained originals.</p><h5>Args</h5><dl><dt><code>workspaceRoot</code></dt><dd>Existing owning workspace or its complete relocated copy.</dd><dt><code>selections</code></dt><dd>Two to four ordered (original receipt ID, independent source SHA-256) pairs. Each receipt must be unique.</dd></dl><h5>Returns</h5><p>Version-one source metadata, UTC-ordered rows, and separate rows without available UTC. Equal instants and rows without UTC retain input selection order then original ordinal. Only timestamp and record position fields are projected, with at most 1,024 rows.</p><h5>Raises</h5><dl><dt><code>ValueError</code></dt><dd>Selection, original verification or retained parser outcome was refused.</dd><dt><code>EvidenceError</code></dt><dd>Selected evidence is missing or corrupt.</dd><dt><code>OSError</code></dt><dd>The owning saved workspace cannot be opened.</dd></dl></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_order.ViewRetainedSyslogOrder.txt">RU · fuzzy1337.syslog_order.ViewRetainedSyslogOrder.txt</a></p><p>Упорядочивает исходные метки времени по UTC после независимой проверки каждого сохранённого оригинала.</p><h5>Args</h5><dl><dt><code>workspaceRoot</code></dt><dd>Существующее рабочее пространство, в котором находятся оригиналы, либо его полная копия после переноса.</dd><dt><code>selections</code></dt><dd>От двух до четырёх упорядоченных пар из идентификатора исходной квитанции и независимой суммы SHA-256 файла. Идентификаторы квитанций должны быть уникальными.</dd></dl><h5>Returns</h5><p>Метаданные источников по схеме версии 1, строки в порядке времени UTC и отдельная группа строк без доступного времени UTC. При равном времени и внутри группы без UTC сохраняется порядок выбора источников, а затем исходный порядковый номер записи. Результат ограничен 1 024 строками и содержит только поля времени и позиции записи с указанием источника.</p><h5>Raises</h5><dl><dt><code>ValueError</code></dt><dd>Отклонён выбор источников, проверка оригинала либо сохранённый результат парсера.</dd><dt><code>EvidenceError</code></dt><dd>Выбранное доказательство отсутствует или повреждено.</dd><dt><code>OSError</code></dt><dd>Не удалось открыть рабочее пространство, в котором находятся данные.</dd></dl></div>
+</div></section>
+<h2 id="syslog_commands">Команды импорта и просмотра</h2><p><code>fuzzy1337.syslog_commands</code></p>
+<section id="page:api.fuzzy1337.syslog-commands"><h3>page:api.fuzzy1337.syslog-commands</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/docs/site/content/en/api/fuzzy1337.syslog_commands.md">EN · fuzzy1337.syslog_commands.md</a></p><p>This module is Internal CLI/shell transport. All classes, functions and helpers,
+including <code>RunSyslogCommands</code>, are implementation details.
+The installed development-wheel operation <code>trace syslog import|inspect</code> is
+Experimental at contract version one. It delegates source bytes, parsing and
+original ownership to the <a href="#syslog_artifacts">SDK facade</a>; routing is
+additive to the existing <code>trace ioc</code> family and does not change its TSV/receipt v1.</p>
+<p>Import requires all original file/source/hash/framing/scope/read declarations.
+Before reporting success the handler independently reopens and compares the
+actual original receipt chain. Inspect requires the independently retained
+original receipt ID and original raw checksum, verifies before presenting any
+record and never saves model/workspace/evidence. Defaults expose original header
+inventory, NIL/offset semantics, provenance, numeric codes and byte coordinates
+without MSG content or SD values. <code>inspect --export-records --json</code> explicitly
+includes ordered decoded SD values; it still excludes MSG body.</p>
+<p>The finite schema-one <code>saved-syslog-cli-v1</code> terminal envelope reports separate
+raw/receipt acknowledgements and their basis. All source strings are ASCII JSON
+escaped, including human record lines; diagnostics contain fixed categories.
+Invalid selections exit <code>2</code>, parse/storage/integrity/presentation refusal exits
+<code>4</code>, interruption exits <code>130</code> and complete verified success exits <code>0</code>.
+Presentation is staged before one checked write; an incomplete write is not
+retried. Discovery/help grants no authority or inferred source selection.</p>
+<p>See the
+<a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SYSLOG_SAVED_IMPORT.md">operator guide</a>
+for actual console syntax, file framing and independent saved-source replay.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/site/content/ru/api/fuzzy1337.syslog_commands.md">RU · fuzzy1337.syslog_commands.md</a></p><p>Модуль со статусом Internal обслуживает CLI и интерактивную оболочку.
+Все его классы и функции, включая <code>RunSyslogCommands</code>, относятся к деталям
+реализации. Команды <code>trace syslog import</code> и <code>trace syslog inspect</code> доступны
+в установленной сборке для разработки по экспериментальному контракту версии 1.
+Чтение исходных байтов, разбор и хранение оригинала выполняет
+<a href="#syslog_artifacts">интерфейс SDK</a>. Команды дополняют семейство
+<code>trace ioc</code>, у которого сохранены прежние форматы TSV и квитанций версии 1.</p>
+<p>При импорте оператор указывает файл, источник, контрольную сумму, способ
+разделения записей, область сбора и сведения о согласии на чтение.
+До сообщения об успехе обработчик заново открывает сохранённые данные
+по квитанции и сверяет цепочку оригинала. Для просмотра нужны независимо
+сохранённые идентификатор квитанции и контрольная сумма исходного файла.
+Команда сначала проверяет все данные и лишь затем выводит записи.
+Модель, рабочее пространство и доказательства при просмотре не изменяются.</p>
+<p>По умолчанию выводятся исходные поля заголовков, сведения о NIL и часовом
+смещении, происхождение, числовые коды и байтовые координаты. Текст сообщения
+MSG и значения структурированных данных (SD) в обычном выводе отсутствуют.
+Команда <code>inspect --export-records --json</code> также выводит декодированные
+значения SD в исходном порядке. Содержимое MSG исключено и при таком экспорте.</p>
+<p>Формат вывода <code>saved-syslog-cli-v1</code> (схема версии 1) отдельно указывает
+подтверждения хранения исходных байтов и квитанции, а также их основание.
+Строки из источника экранируются по правилам JSON с выводом в ASCII, включая
+текст для терминала. Диагностика использует фиксированные категории ошибок.
+Код завершения <code>0</code> означает полный проверенный успех, <code>2</code> — недопустимые
+параметры выбора, <code>4</code> — отказ при разборе, хранении, проверке целостности
+или выводе, <code>130</code> — прерывание. Текст вывода готовится целиком и передаётся
+одним вызовом с проверкой результата. При неполной записи повтор не выполняется.
+Справка по командам не выбирает источник и не предоставляет полномочий.</p>
+<p>Синтаксис команд, способы разделения записей в файле и проверка сохранённых
+оригиналов описаны в <a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/SYSLOG_SAVED_IMPORT.md">руководстве оператора</a>.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_commands.__doc__"><h3>module fuzzy1337.syslog_commands</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_commands.py">EN · syslog_commands.py</a></p><p>Present owned saved-syslog imports and independently anchored offline records.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_commands.__doc__.txt">RU · fuzzy1337.syslog_commands.__doc__.txt</a></p><p>Представляет результаты импорта сохранённого журнала syslog и офлайн-проверки записей по исходной квитанции и контрольной сумме.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_commands.DescribeSyslog"><h3>def DescribeSyslog(acquired: SyslogAcquisition) -&gt; dict[str, object]</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_commands.py">EN · syslog_commands.py</a></p><p>Detach truthful acknowledgements and provenance without exposing a message body.</p><h5>Args</h5><dl><dt><code>acquired</code></dt><dd>Exact first-party immutable acquisition or verified-present replay.</dd></dl><h5>Returns</h5><p>Bounded safe metadata; neither a source declaration nor read declaration authenticates.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_commands.DescribeSyslog.txt">RU · fuzzy1337.syslog_commands.DescribeSyslog.txt</a></p><p>Формирует отдельное описание происхождения и подтверждений записи без тела сообщения.</p><h5>Args</h5><dl><dt><code>acquired</code></dt><dd>Неизменяемый результат приёма журналов средствами SDK либо результат проверки уже сохранённого оригинала.</dd></dl><h5>Returns</h5><p>Метаданные установленного размера. Заявления об источнике и чтении сами по себе не подтверждают подлинность.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_commands.RenderSyslog"><h3>def RenderSyslog(outcome: dict[str, object], machine: bool) -&gt; str</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_commands.py">EN · syslog_commands.py</a></p><p>Stage bounded ASCII-safe terminal text before the single presentation write.</p><h5>Args</h5><dl><dt><code>outcome</code></dt><dd>Completed trusted envelope, with records attached only after full verification.</dd><dt><code>machine</code></dt><dd>Render the closed CLI envelope instead of human metadata and record lines.</dd></dl><h5>Returns</h5><p>Complete finite escaped text; no terminal control from source values is interpreted.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_commands.RenderSyslog.txt">RU · fuzzy1337.syslog_commands.RenderSyslog.txt</a></p><p>Полностью готовит ограниченный по размеру ASCII-текст перед единственной записью в терминал.</p><h5>Args</h5><dl><dt><code>outcome</code></dt><dd>Проверенный результат операции. Записи добавлены только после полной проверки источника.</dd><dt><code>machine</code></dt><dd>Вернуть весь результат в машиночитаемом формате CLI вместо текстовых метаданных и строк журнала.</dd></dl><h5>Returns</h5><p>Готовый экранированный текст в пределах установленного размера. Управляющие символы источника не интерпретируются терминалом.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_commands.RunSyslogCommands"><h3>def RunSyslogCommands(arguments: Sequence[str], output: TextIO, *, jsonOutput: bool=False) -&gt; int</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_commands.py">EN · syslog_commands.py</a></p><p>Import a saved file or reparse an independently pinned retained original offline.</p><h5>Args</h5><dl><dt><code>arguments</code></dt><dd>Explicit import or inspect action and all original selections.</dd><dt><code>output</code></dt><dd>Caller-owned terminal; messages and rejected arguments are never reflected.</dd><dt><code>jsonOutput</code></dt><dd>Render safe metadata; inspect --export-records additionally reveals SD values.</dd></dl><h5>Returns</h5><p>Zero on complete verified success, two for invalid local selections, four for parsing/storage/integrity refusal or presentation failure, and 130 on interruption. Unknown storage acknowledgements remain unknown; no Core or workspace model is saved.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_commands.RunSyslogCommands.txt">RU · fuzzy1337.syslog_commands.RunSyslogCommands.txt</a></p><p>Импортирует сохранённый файл либо повторно разбирает оригинал в хранилище с независимой проверкой идентификатора квитанции и хеша файла.</p><h5>Args</h5><dl><dt><code>arguments</code></dt><dd>Явно выбранная операция import или inspect и её параметры для исходных данных.</dd><dt><code>output</code></dt><dd>Поток вывода вызывающей стороны. Содержимое MSG и отклонённые аргументы в него не копируются.</dd><dt><code>jsonOutput</code></dt><dd>Вывести метаданные в JSON. При inspect с параметром --export-records также выводятся значения SD.</dd></dl><h5>Returns</h5><p>Код 0 при полном проверенном успехе, 2 при недопустимых параметрах, 4 при отказе разбора, хранения, проверки целостности или вывода, 130 при прерывании. Если результат записи неизвестен, этот статус сохраняется. Модель рабочего пространства и данные Core не записываются.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_commands.SyslogArguments"><h3>class SyslogArguments(argparse.ArgumentParser); public-fields: error = Error</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_commands.py">EN · syslog_commands.py</a></p><p>Keep rejected selections out of framework diagnostics.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_commands.SyslogArguments.txt">RU · fuzzy1337.syslog_commands.SyslogArguments.txt</a></p><p>Исключает отклонённые пользовательские значения из сообщений об ошибках аргументов.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_commands.SyslogArguments.Error"><h3>def Error(self, message: str) -&gt; Never</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_commands.py">EN · syslog_commands.py</a></p><p>Raise a fixed error without copying rejected source strings.</p><h5>Args</h5><dl><dt><code>message</code></dt><dd>Discarded framework diagnostic.</dd></dl><h5>Returns</h5><p>Never returns.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_commands.SyslogArguments.Error.txt">RU · fuzzy1337.syslog_commands.SyslogArguments.Error.txt</a></p><p>Возбуждает исключение с фиксированным сообщением, в которое не попадают отклонённые исходные строки.</p><h5>Args</h5><dl><dt><code>message</code></dt><dd>Диагностический текст механизма разбора аргументов. Его содержимое отбрасывается.</dd></dl><h5>Returns</h5><p>Выполнение всегда завершается исключением.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_commands.SyslogParser"><h3>def SyslogParser(action: str | None=None) -&gt; argparse.ArgumentParser</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_commands.py">EN · syslog_commands.py</a></p><p>Build file-only command help without opening any source or store.</p><h5>Args</h5><dl><dt><code>action</code></dt><dd>Optional known action selected only for help.</dd></dl><h5>Returns</h5><p>Complete parser or the selected action parser.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_commands.SyslogParser.txt">RU · fuzzy1337.syslog_commands.SyslogParser.txt</a></p><p>Формирует справку по обработке сохранённых файлов без открытия источника или хранилища.</p><h5>Args</h5><dl><dt><code>action</code></dt><dd>Необязательное имя известной операции, для которой нужна справка.</dd></dl><h5>Returns</h5><p>Полный парсер аргументов или парсер выбранной операции.</p></div>
+</div></section>
+<section id="symbol:fuzzy1337.syslog_commands.VisibleSyslogRecords"><h3>def VisibleSyslogRecords(document: bytes, *, exportValues: bool) -&gt; list[dict[str, object]]</h3><div class="pair">
+<div lang="en"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/a71879966deb5c834caf239799fce465f0b7057b/src/fuzzy1337/syslog_commands.py">EN · syslog_commands.py</a></p><p>Preserve verified coordinates and NILs while making SD value exposure explicit.</p><h5>Args</h5><dl><dt><code>document</code></dt><dd>Original loader-verified canonical parser bytes.</dd><dt><code>exportValues</code></dt><dd>Include ordered decoded SD values only for explicit JSON export.</dd></dl><h5>Returns</h5><p>Source-order records with no arbitrary MSG content, including for explicit exports.</p></div>
+<div lang="ru"><p class="lang"><a href="https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/i18n/symbols/ru/fuzzy1337.syslog_commands.VisibleSyslogRecords.txt">RU · fuzzy1337.syslog_commands.VisibleSyslogRecords.txt</a></p><p>Сохраняет проверенные координаты и значения NIL. Вывод значений структурированных данных включается отдельно.</p><h5>Args</h5><dl><dt><code>document</code></dt><dd>Канонические байты результата разбора, проверенные при открытии оригинала.</dd><dt><code>exportValues</code></dt><dd>Включить декодированные значения SD в исходном порядке при явно запрошенном экспорте в JSON.</dd></dl><h5>Returns</h5><p>Записи в исходном порядке. Содержимое MSG исключено, в том числе при явном экспорте.</p></div>
+</div></section>
+</main></html>
