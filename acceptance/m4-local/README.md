@@ -1,5 +1,7 @@
 # M4 local verification
 
+[Seven closed tasks, 2,407 local checks, timings and remaining M4 criteria](waves/2026-12-07-independent/README.md).
+
 ## Local verification on 7 December 2026
 
 Six PRs landed in [develop](https://github.com/Fuzzy-Technologies/1337/commit/a71879966deb5c834caf239799fce465f0b7057b). Each integrated commit was tested locally. The Kubernetes report covers separate runs in local virtual machines.

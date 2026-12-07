@@ -1,0 +1,18 @@
+{
+  "validate": {
+    "exit": 0,
+    "diagnostics": 0,
+    "states": {
+      "missing": 3009,
+      "review": 457
+    }
+  },
+  "validate-release": {
+    "exit": 1,
+    "diagnostics": 3466,
+    "states": {
+      "missing": 3009,
+      "review": 457
+    }
+  }
+}

@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="2" time="2.141" timestamp="2026-12-07T10:12:02.707728+00:00"><testcase classname="tests.integration.test_path_rendering_browser" name="test_RequiredActualChromiumFollowsSingleReportShortcuts[False]" time="1.249" /><testcase classname="tests.integration.test_path_rendering_browser" name="test_RequiredActualChromiumFollowsSingleReportShortcuts[True]" time="0.786" /></testsuite></testsuites>
