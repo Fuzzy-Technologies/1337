@@ -333,12 +333,12 @@ def test_ErrorRenderingNeverCopiesAnUnselectedOwnedPrivateMarker(context):
 
 
 @pytest.mark.parametrize(("raw", "message"), [
-    (b'{"field":"inventory-example",', "Docker inspect source must be complete bounded UTF-8 JSON"),
-    (b'{"field":"inventory-example\xff"}', "Docker inspect source must be complete bounded UTF-8 JSON"),
-    (b'{"field":"inventory-example\\udfff"}', "Docker inventory selected text must be valid UTF-8"),
+    (b'{"k":"marker",', "Docker inspect source must be complete bounded UTF-8 JSON"),
+    (b'{"k":"marker\xff"}', "Docker inspect source must be complete bounded UTF-8 JSON"),
+    (b'{"k":"marker\\udfff"}', "Docker inventory selected text must be valid UTF-8"),
 ], ids=["truncated", "invalid-utf8", "escaped-surrogate"])
 def test_PublicOriginalRefusalDetachesDecoderInput(context, raw, message):
-    """Explicit source custody survives a decoder refusal without leaking input in its exceptions."""
+    """A failed decode preserves original custody and detaches the rejected input."""
 
     root, basis, _, evidence = context
     record, provenance = Acquire(context, raw)

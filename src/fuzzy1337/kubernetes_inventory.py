@@ -126,7 +126,10 @@ def Text(value: object, maximum: int = 4096, *, empty: bool = False,
         size = len(value.encode("utf-8"))
 
     except UnicodeError:
-        raise ValueError("Kubernetes inventory selected text must be valid UTF-8") from None
+        size = None
+
+    if size is None:
+        raise ValueError("Kubernetes inventory selected text must be valid UTF-8")
 
     if size > maximum:
         raise ValueError("Kubernetes inventory selected text exceeds its byte budget")
@@ -332,7 +335,11 @@ def Decode(raw: bytes, limits: KubernetesInventoryLimits) -> list[dict[str, obje
                            parse_constant=RejectConstant, parse_float=FiniteFloat)
 
     except (UnicodeError, json.JSONDecodeError, RecursionError):
-        raise ValueError("Kubernetes List source requires complete bounded UTF-8 JSON") from None
+        # JSON null has its own shape diagnostic. No valid JSON value is Ellipsis.
+        value = Ellipsis
+
+    if value is Ellipsis:
+        raise ValueError("Kubernetes List source requires complete bounded UTF-8 JSON")
 
     pending = [(value, 0)]
     nodes = 0
@@ -685,14 +692,15 @@ def ImageDeclaration(value: object) -> str:
     if image.startswith("["):
         registry = re.fullmatch(r"\[([0-9A-Fa-f:]+)\](?::[0-9]+)?/(.+)", image)
 
+        if registry is not None:
+            try:
+                ipaddress.IPv6Address(registry[1])
+
+            except ValueError:
+                registry = None
+
         if registry is None:
             raise ValueError("Kubernetes inventory image declaration is unsupported")
-
-        try:
-            ipaddress.IPv6Address(registry[1])
-
-        except ValueError:
-            raise ValueError("Kubernetes inventory image declaration is unsupported") from None
 
         name = registry[2]
 
@@ -1043,7 +1051,10 @@ def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
                 address = str(ipaddress.ip_address(literal))
 
             except ValueError:
-                raise ValueError("Kubernetes Service address requires a literal IP") from None
+                address = None
+
+            if address is None:
+                raise ValueError("Kubernetes Service address requires a literal IP")
 
         attributes.update({"service_type": "kubernetes-service", "configured_type": serviceType,
             "configured_cluster_ip": address,
