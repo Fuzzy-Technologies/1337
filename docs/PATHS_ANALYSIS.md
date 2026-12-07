@@ -163,6 +163,10 @@ kind in expandable sections. Each selected object keeps its individual graph
 item and explanation. The index, explanations and static graph are available
 without JavaScript.
 
+In each layout column, repeated object kinds share a labelled frame with a
+member count. Every object and transition remains individually visible and
+selectable. The standalone SVG uses the same layout.
+
 Repeated object explanations of the same kind share a collapsible section, open
 by default. The source, target and verified structural-cut explanations stay
 outside those sections. Following a link to a grouped explanation from the graph
@@ -182,8 +186,8 @@ text is escaped independently for HTML and inert JSON; only the fixed control
 script's exact hash is admitted by the artifact's CSP.
 
 This is a structural saved-graph presentation slice of #121. Canonical scenario
-reasoning from #119, additional graph object families and grouping within the
-graph layout remain separate work. See the [presentation profile](adr/0124-offline-selected-path-presentation.md)
+reasoning from #119 and additional graph object families remain separate work.
+See the [presentation profile](adr/0124-offline-selected-path-presentation.md)
 and the [same-basis comparison command](PATH_STATE_COMPARISON.md).
 
 | Exit code | Result                                                                   |

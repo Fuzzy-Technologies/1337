@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 136 — v0.4.136 — 2026-12-07
+
+#### Digest
+
+- Group repeated object kinds visually in retained topology reports.
+
+#### Added
+
+- Offline path reports and their SVG downloads show a labelled frame around
+  repeated objects of one kind in the same layout column. Each object and edge
+  keeps its original evidence and explanation link.
+  [#719](https://github.com/Fuzzy-Technologies/1337/issues/719)
+
 ### Patch 135 — v0.4.135 — 2026-12-07
 
 #### Digest

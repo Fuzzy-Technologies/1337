@@ -132,7 +132,7 @@ def test_ActualOppositeAttestationsAndSelfLoopKeepIndependentVisibleGeometry(tmp
 
 @pytest.mark.parametrize("disconnected", [False, True])
 def test_ActualSameRankCurvesAndAllLabelsFitHtmlAndDownloadedStaticSvg(tmp_path, disconnected):
-    """Original same-rank edges, reverse curves and self-loops fit the static artifact."""
+    """Original same-rank edges and labelled kind groups fit the same static SVG."""
 
     root = tmp_path / "owned geometry workspace"
     LocalWorkspaceStore(root).Create(WorkspaceConfiguration("Owned graph geometry"), "geometry")
@@ -140,7 +140,8 @@ def test_ActualSameRankCurvesAndAllLabelsFitHtmlAndDownloadedStaticSvg(tmp_path,
     initial = store.Create()
     provenance = ModelProvenance("owned.geometry", "run:geometry", "2026-10-14T00:00:00Z",
                                 "scope:owned", "target:owned")
-    kinds = {"a": ObjectKind.DOMAIN, "b": ObjectKind.SERVICE, "c": ObjectKind.ENDPOINT}
+    kinds = {"a": ObjectKind.DOMAIN, "b": ObjectKind.SERVICE, "c": ObjectKind.ENDPOINT,
+             "peer": ObjectKind.SERVICE, "later": ObjectKind.SERVICE}
 
     if disconnected:
         kinds.update({"d": ObjectKind.TECHNOLOGY, "e": ObjectKind.HOST})
@@ -150,7 +151,7 @@ def test_ActualSameRankCurvesAndAllLabelsFitHtmlAndDownloadedStaticSvg(tmp_path,
         keys.get(alias, "owned-geometry:" + alias)), provenance=(provenance,))
         for alias, kind in kinds.items()}
     coordinates = (("a", "b"), ("a", "c"), ("b", "c"), ("c", "b"), ("b", "a"),
-                   ("a", "a"), ("b", "b"), ("c", "c"))
+                   ("a", "a"), ("b", "b"), ("c", "c"), ("a", "peer"), ("peer", "later"))
 
     if disconnected:
         coordinates += (("d", "e"), ("e", "d"))
@@ -180,6 +181,30 @@ def test_ActualSameRankCurvesAndAllLabelsFitHtmlAndDownloadedStaticSvg(tmp_path,
         assert left == top == 0, "Static graph changed its declared finite canvas origin"
         assert len(document.findall("svg:a/svg:path", namespace)) == len(relations), (
             "Geometry bounds fix silently omitted an original transition"
+        )
+        group, = document.findall("svg:g[@class='node-kind-group']", namespace)
+        assert group.find("svg:text", namespace).text == "service (2)", (
+            "The layout must group the same-rank services and keep the later service separate"
+        )
+        frame = group.find("svg:rect", namespace)
+        groupLeft, groupTop = (int(frame.attrib[key]) for key in ("x", "y"))
+        groupRight = groupLeft + int(frame.attrib["width"])
+        groupBottom = groupTop + int(frame.attrib["height"])
+        assert 0 <= groupLeft < groupRight <= width and 0 <= groupTop < groupBottom <= height, (
+            "The labelled group is clipped outside the static canvas"
+        )
+        grouped = set()
+
+        for node in document.findall("svg:a[svg:rect]", namespace):
+            card = node.find("svg:rect", namespace)
+            cardLeft, cardTop = (int(card.attrib[key]) for key in ("x", "y"))
+            if (groupLeft <= cardLeft <= cardLeft + int(card.attrib["width"]) <= groupRight
+                and groupTop <= cardTop <= cardTop + int(card.attrib["height"]) <= groupBottom):
+                grouped.add(node.attrib["href"])
+
+        assert grouped == {"#" + rendering.Anchor(objects[alias].Reference())
+                           for alias in ("b", "peer")}, (
+            "The visual frame swept in a different kind/rank or lost the original node link"
         )
 
         for path in document.findall("svg:a/svg:path", namespace):

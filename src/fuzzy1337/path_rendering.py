@@ -74,6 +74,8 @@ SVG_STYLE = (
     f'@media (prefers-color-scheme:light){{#path-graph:root{{{LIGHT_REPORT_PALETTE}}}}}\n'
     f'@media print{{#path-graph:root{{{LIGHT_REPORT_PALETTE}}}}}\n'
     '''#path-graph text{font:13px system-ui,sans-serif;fill:var(--report-text)}
+.node-kind-group{pointer-events:none}
+.node-kind-group rect{fill:var(--report-bg);stroke:var(--report-border);stroke-width:2}
 .node rect{fill:var(--report-panel-strong);stroke:var(--report-muted);stroke-width:2}
 .node.cut rect{stroke-width:5}.edge path{fill:none;stroke-width:3}
 .edge text{paint-order:stroke;stroke:var(--report-panel);stroke-width:5px;stroke-linejoin:round}
@@ -343,8 +345,8 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
     if not references <= kinds.keys():
         raise ValueError("selected graph has foreign model endpoints")
 
-    positions, width, height = Layout(tuple(sorted(references)), transitions,
-                                      search["source_reference"])
+    ordered = tuple(sorted(references, key=lambda reference: (kinds[reference], reference)))
+    positions, width, height = Layout(ordered, transitions, search["source_reference"])
     cuts = {item["reference"] for item in analysis["cuts"]["verified"]}
     relations = {item.Reference(): item for item in model.relations}
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" id="path-graph" '
@@ -352,13 +354,27 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
            '<title id="graph-title">Selected original transition graph</title>',
            '<desc id="graph-desc">Directed selected transitions. Full state words and line '
            'patterns distinguish attestations. CUT means a verified structural cut in this '
-           'selected nonblocked graph. Each object and edge links to its original '
-           'explanation.</desc>',
+           'selected nonblocked graph. Repeated kinds in a column share a labelled layout group. '
+           'Each object and edge links to its original explanation.</desc>',
            '<style>' + SVG_STYLE + '</style>',
            '<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" '
            'orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9"/>'
            '</marker></defs>']
     details = []
+    rowsByKind: dict[tuple[int, str], list[int]] = {}
+
+    for reference, (x, y) in positions.items():
+        rowsByKind.setdefault((x, kinds[reference]), []).append(y)
+
+    for (x, kind), rows in sorted(rowsByKind.items()):
+        if len(rows) < 2:
+            continue
+
+        top = min(rows) - 56
+        groupHeight = max(rows) + 42 - top
+        svg.append(f'<g class="node-kind-group" aria-hidden="true">'
+                   f'<rect x="{x - 110}" y="{top}" width="220" height="{groupHeight}" rx="12"/>'
+                   f'<text x="{x - 100}" y="{top + 18}">{escape(kind)} ({len(rows)})</text></g>')
 
     for transition in transitions:
         reference = transition["relation_reference"]
