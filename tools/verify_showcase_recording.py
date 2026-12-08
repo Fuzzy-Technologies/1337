@@ -34,7 +34,10 @@ def _ReadManifest(path: Path, digest: str) -> dict[str, Any]:
     """Decode only bounded, hash-matched metadata with unique fields."""
 
     content = BytesIO()
-    record = ReadArtifactFile(path, path.name, content, max_bytes=_MAX_MANIFEST_BYTES)
+    # The reader's logical name is independent of the selected local manifest filename.
+    record = ReadArtifactFile(
+        path, "recording-manifest.json", content, max_bytes=_MAX_MANIFEST_BYTES,
+    )
 
     if record.sha256 != digest:
         raise ValueError("Pinned recording manifest digest differs.")
@@ -72,7 +75,10 @@ def _ParseArtifacts(values: object, manifestName: str) -> dict[str, ArtifactFile
 
         files[role] = record
 
-    ArtifactNames((manifestName, *(value.name for value in files.values())))
+    names = ArtifactNames(value.name for value in files.values())
+
+    if manifestName.casefold() in {name.casefold() for name in names}:
+        raise ValueError("Recording manifest cannot also name a selected artifact.")
 
     if sum(record.size_bytes for record in files.values()) > MAX_ARTIFACT_FILE_BYTES:
         raise ValueError("Recording artifacts exceed the aggregate byte limit.")

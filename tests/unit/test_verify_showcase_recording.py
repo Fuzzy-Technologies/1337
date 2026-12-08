@@ -97,6 +97,38 @@ def test_ExactRecordingReusesBoundedCustodyAndEmitsNoPayload(tmp_path, capsys):
     assert "inert" not in output and ".bin" not in output, "Asset data and names must stay local."
 
 
+@pytest.mark.parametrize("localName", ["Recording manifest (1).json", "D\u00e9mo recording.json"])
+def test_RelocatedManifestKeepsItsExactRecordingIdentity(tmp_path, capsys, localName):
+    """Keep the same review result after a local directory move and manifest rename."""
+
+    original = tmp_path / "original"
+    original.mkdir()
+    path, digest = _Save(original, _CreateRecording(original))
+    assert Main(_Arguments(path, digest)) == 0, "The original bundle must verify."
+    expected = capsys.readouterr().out
+    relocated = original.rename(tmp_path / "downloaded files")
+    renamed = (relocated / path.name).rename(relocated / localName)
+    before = {item.name: item.read_bytes() for item in relocated.iterdir()}
+
+    assert Main(_Arguments(renamed, digest)) == 0, "The manifest's local name is not its identity."
+    assert capsys.readouterr().out == expected and before == {
+        item.name: item.read_bytes() for item in relocated.iterdir()
+    }, "Renaming the selected manifest must preserve the evidence bytes and verification output."
+
+
+@pytest.mark.parametrize("alias", ["recording.json", "RECORDING.JSON"])
+def test_ManifestNameCannotAlsoBeAnArtifact(tmp_path, alias):
+    """Keep the manifest separate from asset names even on case-insensitive filesystems."""
+
+    document = _CreateRecording(tmp_path)
+    document["artifacts"]["recording"]["name"] = alias
+    path, digest = _Save(tmp_path, document)
+
+    assert _Verify(path, digest)["custody"] == "invalid", (
+        "A selected manifest basename must remain unavailable as a portable asset name."
+    )
+
+
 @pytest.mark.parametrize("option,replacement", [
     ("--manifest-sha256", "3" * 64), ("--source-commit", "3" * 40),
     ("--scenario-sha256", "3" * 64), ("--run-id", "different-run"),
