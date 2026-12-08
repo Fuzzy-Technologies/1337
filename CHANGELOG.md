@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 155 — v0.4.155 — 2026-12-08
+
+#### Digest
+
+- Reject repeated recording reviewer controls.
+
+#### Security
+
+- The offline recording verifier requires one value for each independent pin
+  and phase limit before reading handoff files. Duplicate options produce an
+  argument error. [#767](https://github.com/Fuzzy-Technologies/1337/issues/767)
+
 ### Patch 154 — v0.4.154 — 2026-12-08
 
 #### Digest

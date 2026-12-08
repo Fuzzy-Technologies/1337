@@ -267,19 +267,25 @@ def Main(argv: Sequence[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
-    parser.add_argument("--manifest-sha256", required=True)
-    parser.add_argument("--source-commit", required=True)
-    parser.add_argument("--scenario-sha256", required=True)
-    parser.add_argument("--run-id", required=True)
+    parser.add_argument("--manifest-sha256", required=True, action="append")
+    parser.add_argument("--source-commit", required=True, action="append")
+    parser.add_argument("--scenario-sha256", required=True, action="append")
+    parser.add_argument("--run-id", required=True, action="append")
 
     for phase in _PHASES:
-        parser.add_argument(f"--{phase}-ms", required=True, type=int)
+        parser.add_argument(f"--{phase}-ms", required=True, type=int, action="append")
 
     args = parser.parse_args(argv)
+    pins = (args.manifest_sha256, args.source_commit, args.scenario_sha256, args.run_id)
+    limits = {phase: getattr(args, phase + "_ms") for phase in _PHASES}
+
+    if any(len(values) != 1 for values in (*pins, *limits.values())):
+        parser.error("each recording pin and phase limit must be supplied exactly once")
+
     result = VerifyRecording(
-        args.manifest, manifestSha256=args.manifest_sha256, sourceCommit=args.source_commit,
-        scenarioSha256=args.scenario_sha256, runId=args.run_id,
-        budgets={phase: getattr(args, phase + "_ms") for phase in _PHASES},
+        args.manifest, manifestSha256=args.manifest_sha256[0], sourceCommit=args.source_commit[0],
+        scenarioSha256=args.scenario_sha256[0], runId=args.run_id[0],
+        budgets={phase: values[0] for phase, values in limits.items()},
     )
     print(json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False))
 

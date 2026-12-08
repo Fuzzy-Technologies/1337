@@ -97,6 +97,37 @@ def test_ExactRecordingReusesBoundedCustodyAndEmitsNoPayload(tmp_path, capsys):
     assert "inert" not in output and ".bin" not in output, "Asset data and names must stay local."
 
 
+@pytest.mark.parametrize("option,replacement", [
+    ("--manifest-sha256", "3" * 64), ("--source-commit", "3" * 40),
+    ("--scenario-sha256", "3" * 64), ("--run-id", "different-run"),
+    ("--startup-ms", "210"), ("--discovery-ms", "110"),
+    ("--graph-ms", "40"), ("--complete-ms", "510"),
+])
+@pytest.mark.parametrize("sameValue", [False, True])
+def test_RepeatedRecordingOptionsStopBeforeVerification(
+    tmp_path, capsys, monkeypatch, option, replacement, sameValue,
+):
+    """Reject conflicting or identical duplicate controls before a path can be observed."""
+
+    def RefuseVerification(*args, **kwargs):
+        """Fail if ambiguous CLI arguments reach the recording verifier."""
+
+        pytest.fail("Repeated review controls reached verification.")
+
+    monkeypatch.setattr(verifier, "VerifyRecording", RefuseVerification)
+    arguments = _Arguments(tmp_path / "recording.json", "4" * 64)
+    supplied = arguments[arguments.index(option) + 1]
+    repeated = [option, supplied] if sameValue else [f"{option}={replacement}"]
+
+    with pytest.raises(SystemExit) as failure:
+        Main([*arguments, *repeated])
+
+    output = capsys.readouterr()
+    assert failure.value.code == 2 and output.out == "" and (
+        "each recording pin and phase limit must be supplied exactly once" in output.err
+    ), "Repeated controls must report argument error before emitting any custody result."
+
+
 @pytest.mark.parametrize(("pin", "wrong"), [
     ("manifestSha256", "3" * 64), ("sourceCommit", "3" * 40),
     ("scenarioSha256", "3" * 64), ("runId", "different-run"),
