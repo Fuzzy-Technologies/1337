@@ -81,8 +81,8 @@ def ResponseParser() -> ProductArgumentParser:
         help="Compare posture across two saved response observations.")
     comparison.add_argument("baseline", type=Path)
     comparison.add_argument("candidate", type=Path)
-    comparison.add_argument("--output-html", type=Path,
-        help="Publish a standalone comparison to a new file.")
+    comparison.add_argument("--output-html", type=Path, action="append",
+        help="Publish a standalone comparison to one new file. Specify at most once.")
     scan = actions.add_parser("scan-saved",
         help="Assess selected saved responses and retain redacted findings and reports.")
     scan.add_argument("output_root", type=Path)
@@ -513,14 +513,19 @@ def RunResponseCommands(argv: Sequence[str], output: TextIO, *, json_output: boo
             return 0
 
         elif args.action == "compare-posture":
+            outputPaths = args.output_html or ()
+
+            if len(outputPaths) > 1:
+                raise ValueError("select at most one comparison HTML destination")
+
             comparison = CompareSuppliedResponsePosture(args.baseline, args.candidate)
 
-            if args.output_html is not None:
+            if outputPaths:
                 from fuzzy1337.report_commands import PublishReport, ReportFailure, ReportOutputPath
                 from fuzzy1337.web_saved_comparison_html import RenderSavedWebComparisonHtml
 
                 try:
-                    destination = ReportOutputPath(args.output_html)
+                    destination = ReportOutputPath(outputPaths[0])
                     PublishReport(destination, RenderSavedWebComparisonHtml(comparison))
 
                 except ReportFailure as error:

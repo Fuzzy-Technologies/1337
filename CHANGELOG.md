@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 157 — v0.4.157 — 2026-12-08
+
+#### Digest
+
+- Require a single HTML destination for saved response comparisons.
+
+#### Fixed
+
+- `response compare-posture` rejects repeated `--output-html` options before
+  reading the selected observations or writing a report.
+  [#769](https://github.com/Fuzzy-Technologies/1337/issues/769)
+
 ### Patch 156 — v0.4.156 — 2026-12-08
 
 #### Digest
