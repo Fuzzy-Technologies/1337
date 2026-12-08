@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 151 — v0.4.151 — 2026-12-08
+
+#### Digest
+
+- Collapse repeated layout groups in offline saved path graphs.
+
+#### Added
+
+- **Graph groups** controls hide or reveal repeated-kind nodes and their
+  incident transitions. The original explanations remain available in the
+  report alongside the expanded static SVG download.
+  [#758](https://github.com/Fuzzy-Technologies/1337/issues/758)
+
 ### Patch 150 — v0.4.150 — 2026-12-08
 
 #### Digest

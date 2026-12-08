@@ -166,10 +166,13 @@ item and explanation. The index, explanations and static graph are available
 without JavaScript.
 
 In each layout column, repeated object kinds share a labelled frame with a
-member count. Every object and transition remains individually visible and
-selectable. Separate panels group objects that share no displayed connection
+member count. **Graph groups** lets you hide or show each repeated layout group.
+Hiding a group hides its members and their incident transitions in the drawing.
+A transition between two hidden groups returns when both groups are shown.
+The original explanations and fully expanded SVG download stay available.
+Separate panels group objects that share no displayed connection
 with the source component. The panels use displayed edges in either direction
-and include all transition states. The standalone SVG uses the same layout.
+and include all transition states.
 
 Repeated object explanations of the same kind share a collapsible section, open
 by default. The source, target and verified structural-cut explanations stay

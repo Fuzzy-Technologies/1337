@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from fuzzy1337.model import CanonicalModelJson
-from fuzzy1337.path_rendering import SCRIPT, GraphSvg, RenderPathHtml
+from fuzzy1337.model import CanonicalModelJson, LocalModelStore, Relation, RelationKind
+from fuzzy1337.path_rendering import SCRIPT, Anchor, GraphSvg, RenderPathHtml
 from tests.e2e.test_path_rendering_cli import Console
 from tests.path_command_helpers import SmallArguments, SmallGraph, Value
 from tests.unit.test_path_comparison import Presentation
@@ -186,9 +186,16 @@ def test_RequiredActualChromiumUsesOfflineArtifactControlsDownloadsAndCsp(tmp_pa
     assert metadata.version("playwright") == "1.65.2", "Required browser differs from explicit pin"
     from playwright.sync_api import expect, sync_playwright
 
-    context = SmallGraph(tmp_path)
+    root, model, objects, relations = SmallGraph(tmp_path)
+    additional = {source + "-" + target: Relation(RelationKind.RELATED_TO,
+        objects[source].Reference(), objects[target].Reference(),
+        provenance=relations["source-pivot"].provenance)
+        for source, target in (("source", "isolated"), ("isolated", "left"))}
+    updated, _ = model.Apply(relations=tuple(additional.values()))
+    model = LocalModelStore(root).Save(updated, expected_revision=model.revision)
+    relations.update(additional)
     hostile = '</script><script>window.renderedXss=true</script>&"'
-    arguments = Value(SmallArguments(context), "--context", hostile)
+    arguments = Value(SmallArguments((root, model, objects, relations)), "--context", hostile)
     result = Console([*arguments, "--html"])
     ordinary = Console([*arguments, "--json"])
     assert result.returncode == ordinary.returncode == 0, "Installed graph producer failed"
@@ -211,6 +218,43 @@ def test_RequiredActualChromiumUsesOfflineArtifactControlsDownloadsAndCsp(tmp_pa
         page.goto(artifact.as_uri(), wait_until="load")
         graph = page.locator("#path-graph")
         initial = graph.get_attribute("viewBox")
+        group = page.get_by_role("group", name="Graph groups")
+        groupName = "asset (2) · source component · column 3"
+        pivotGroupName = "asset (2) · source component · column 2"
+        toggleGroup = group.get_by_role("button", name="Hide " + groupName)
+        expect(toggleGroup).to_be_visible()
+        hiddenAnchors = {"#" + Anchor(item.Reference()) for item in (
+            objects["left"], objects["right"], relations["pivot-left"], relations["pivot-right"],
+            relations["left-target"], relations["right-target"], relations["isolated-left"],
+        )}
+        toggleGroup.press("Space")
+        showGroup = group.get_by_role("button", name="Show " + groupName)
+        expect(showGroup).to_be_focused()
+        expect(showGroup).to_have_attribute("aria-expanded", "false")
+        expect(graph.locator("a:visible")).to_have_count(6)
+        hiddenLinks = graph.locator("a.group-hidden")
+        readAnchors = "links => links.map(link => link.getAttribute('href'))"
+        assert set(hiddenLinks.evaluate_all(readAnchors)) == hiddenAnchors, (
+            "The visibility control affected the wrong members or transitions"
+        )
+        expect(graph).to_have_attribute("viewBox", initial)
+        expect(page.locator("#" + Anchor(objects["left"].Reference()))).to_be_visible()
+        group.get_by_role("button", name="Hide " + pivotGroupName).click()
+        pivotAnchors = {"#" + Anchor(item.Reference()) for item in (
+            objects["pivot"], objects["isolated"], relations["source-pivot"],
+            relations["source-isolated"], relations["pivot-left"], relations["pivot-right"],
+            relations["isolated-left"],
+        )}
+        assert set(hiddenLinks.evaluate_all(readAnchors)) == hiddenAnchors | pivotAnchors, (
+            "Collapsing a second group must retain both groups' hidden incident transitions"
+        )
+        showGroup.click()
+        expect(toggleGroup).to_have_attribute("aria-expanded", "true")
+        assert set(hiddenLinks.evaluate_all(readAnchors)) == pivotAnchors, (
+            "Shared transitions stay hidden until both endpoint groups are expanded"
+        )
+        group.get_by_role("button", name="Show " + pivotGroupName).click()
+        expect(hiddenLinks).to_have_count(0)
         page.locator("#zoom-in").click()
         assert graph.get_attribute("viewBox") != initial, "Actual zoom-in control did not execute"
         resetView = page.locator("#reset-view")
@@ -274,8 +318,8 @@ def test_RequiredActualChromiumUsesOfflineArtifactControlsDownloadsAndCsp(tmp_pa
         )
         graph.dispatch_event("pointercancel", {"pointerId": 1})
         page.locator("#reset-view").click()
-        edge = page.locator("#path-graph a.edge").first
-        anchor = edge.get_attribute("href")
+        anchor = "#" + Anchor(relations["left-target"].Reference())
+        edge = graph.locator(f'a.edge[href="{anchor}"]')
         detail = page.locator(anchor)
         detail.locator("..").locator(":scope > summary").press("Enter")
         edge.locator("text").click()
@@ -337,12 +381,14 @@ def test_RequiredActualChromiumUsesOfflineArtifactControlsDownloadsAndCsp(tmp_pa
         noScript = browser.new_context(java_script_enabled=False)
         static = noScript.new_page()
         static.goto(artifact.as_uri(), wait_until="load")
-        assert static.locator("#path-graph a.edge").count() == 5 and (
+        assert static.locator("#path-graph a.edge").count() == 7 and (
             "UNKNOWN" in static.locator("details").first.inner_text()
         ), "No-script graph or original explanations disappeared"
         assert static.locator("#path-graph").get_attribute("tabindex") is None, (
             "The static graph must not acquire an inactive keyboard control surface"
         )
+        expect(static.locator("#path-kind-controls")).to_be_hidden()
+        expect(static.locator("#path-graph a.node")).to_have_count(6)
         noScript.close()
         browserContext.close()
         browser.close()

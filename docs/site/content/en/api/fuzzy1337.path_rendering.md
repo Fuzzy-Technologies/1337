@@ -23,16 +23,16 @@ Existing JSON limits and output remain unchanged.
 Original state words and line patterns, structural `CUT` markers, visible
 uncertainty and independent search/cut completeness preserve the owner's meaning.
 Fixed JavaScript adds pan/zoom/reset and lets the arrow keys pan while the graph
-itself has focus. Links retain their keyboard behavior. The graph and expandable
-text remain readable without scripts. HTML text/attributes and
+itself has focus. Graph group controls hide or reveal repeated-kind members and
+their incident transitions in the drawing. The original explanations and fully
+expanded graph remain readable without scripts. HTML text/attributes and
 inert JSON are escaped separately. Fixed download types/local anchors and a CSP
 admitting only the exact script hash prevent source-controlled executable markup
 or resource fetching. Genuine Chromium interaction and V8 block coverage are
 required in the existing opt-in browser acceptance job.
 
-Canonical scenario integration, broader object families and grouping within the
-graph layout remain open under #121. Structural cuts describe only the selected
-graph.
+Canonical scenario integration and broader object families remain open under
+#121. Structural cuts describe only the selected graph.
 
 See [product usage](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/PATHS_ANALYSIS.md)
 and [ADR 0124](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0124-offline-selected-path-presentation.md).
