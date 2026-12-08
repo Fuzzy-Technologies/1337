@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 152 — v0.4.152 — 2026-12-08
+
+#### Digest
+
+- Check retained showcase recording custody from an operator's local directory.
+
+#### Added
+
+- The local verifier checks the independently pinned source, scenario, run and
+  manifest against the selected recording assets. It reports recorded durations
+  alongside reviewer thresholds and leaves canonical showcase acceptance
+  `unassessed`. [#760](https://github.com/Fuzzy-Technologies/1337/issues/760)
+
 ### Patch 151 — v0.4.151 — 2026-12-08
 
 #### Digest
