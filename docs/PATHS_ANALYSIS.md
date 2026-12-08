@@ -156,7 +156,8 @@ visible even when enumeration is truncated or no candidate was returned.
 Drag the background to pan or press the arrow keys while the graph itself has
 focus. Use the wheel or zoom/reset buttons to change the view. Press Tab from
 **Reset view** to reach the graph, then press Tab again to reach its first link.
-Select a node or edge to open its original explanation.
+The view follows keyboard focus when a node or edge label is clipped, preserving
+the current zoom. Select a node or edge to open its original explanation.
 Each edge explanation shows the saved relation kind and links to the original
 typed endpoints. It lists the transition reasons, assessment and support manifest
 IDs, observation references, and any supplied inference rule or blocking control

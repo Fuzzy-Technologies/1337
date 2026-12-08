@@ -42,6 +42,93 @@ def ScriptCoverage(functions, size):
     return sum(value > 0 for value in counts) / size
 
 
+def AssertGraphMarkerInViewport(graph, marker):
+    """Require the focused object's outline or transition's state label to be in view."""
+
+    viewport = graph.bounding_box()
+    bounds = marker.bounding_box()
+    assert viewport is not None and bounds is not None, "A focused graph item has no geometry"
+    assert (viewport["x"] < bounds["x"]
+            and bounds["x"] + bounds["width"] < viewport["x"] + viewport["width"]
+            and viewport["y"] < bounds["y"]
+            and bounds["y"] + bounds["height"] < viewport["y"] + viewport["height"]), (
+        "A keyboard-focused node or transition is clipped outside the graph viewport"
+    )
+
+
+def test_RequiredActualChromiumKeepsKeyboardFocusedGraphItemsVisible(tmp_path):
+    """Keep actual installed graph links visible as focus moves after panning and zooming."""
+
+    if os.environ.get("FUZZY1337_RUN_PLAYWRIGHT_ACCEPTANCE") != "1":
+        pytest.skip("Optional actual graph Chromium acceptance is disabled; not acceptance")
+
+    assert metadata.version("playwright") == "1.65.2", "Required browser differs from explicit pin"
+    from playwright.sync_api import expect, sync_playwright
+
+    result = Console([*SmallArguments(SmallGraph(tmp_path)), "--html"])
+    assert result.returncode == 0, "Installed graph producer failed"
+    artifact = tmp_path / "focused-path.html"
+    artifact.write_text(result.stdout, encoding="utf-8")
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(args=["--disable-background-networking"])
+        page = browser.new_page(viewport={"width": 320, "height": 720})
+        page.route(re.compile(r"https?://"), lambda route: route.abort())
+        page.goto(artifact.as_uri(), wait_until="load")
+        graph = page.locator("#path-graph")
+        resetView = page.get_by_role("button", name="Reset view")
+        initial = graph.get_attribute("viewBox")
+        resetView.focus()
+        page.keyboard.press("Tab")
+        expect(graph).to_be_focused()
+        page.keyboard.press("Tab")
+        edge = graph.locator("a.edge").first
+        expect(edge).to_be_focused()
+        expect(graph).to_have_attribute("viewBox", initial)
+        page.keyboard.press("Shift+Tab")
+        expect(graph).to_be_focused()
+
+        for _ in range(14):
+            page.keyboard.press("ArrowRight")
+
+        horizontal = tuple(map(float, graph.get_attribute("viewBox").split()))
+        page.keyboard.press("Tab")
+        expect(edge).to_be_focused()
+        AssertGraphMarkerInViewport(graph, edge.locator("text"))
+        revealed = tuple(map(float, graph.get_attribute("viewBox").split()))
+        assert revealed[0] != horizontal[0] and revealed[1:] == horizontal[1:], (
+            "Revealing the edge should adjust only its clipped axis"
+        )
+        page.get_by_role("button", name="Zoom in").click()
+        resetView.focus()
+        page.keyboard.press("Tab")
+        expect(graph).to_be_focused()
+
+        for _ in range(14):
+            page.keyboard.press("ArrowDown")
+
+        vertical = tuple(map(float, graph.get_attribute("viewBox").split()))
+        download = page.get_by_role("link", name="Download exact JSON")
+        download.focus()
+        page.keyboard.press("Shift+Tab")
+        node = graph.locator("a.node").last
+        expect(node).to_be_focused()
+        AssertGraphMarkerInViewport(graph, node.locator("rect"))
+        revealed = graph.get_attribute("viewBox")
+        box = tuple(map(float, revealed.split()))
+        assert box[1] != vertical[1] and box[2:] == vertical[2:], (
+            "Revealing a node after zooming should preserve the current zoom"
+        )
+        page.keyboard.press("Tab")
+        expect(download).to_be_focused()
+        page.keyboard.press("Shift+Tab")
+        expect(node).to_be_focused()
+        expect(graph).to_have_attribute("viewBox", revealed)
+        page.keyboard.press("Enter")
+        expect(page.locator(node.get_attribute("href"))).to_be_focused()
+        browser.close()
+
+
 @pytest.mark.parametrize("scripts_enabled", (False, True))
 def test_RequiredActualChromiumFollowsSingleReportShortcuts(tmp_path, scripts_enabled):
     """Verify native keyboard focus, proof scrolling and exact downloads at 320 pixels."""

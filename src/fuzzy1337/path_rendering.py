@@ -65,6 +65,21 @@ graph.addEventListener("keydown", event => {
     view[1] += y * view[3];
     Apply();
 });
+graph.addEventListener("focusin", event => {
+    const link = event.target.closest("a.inspect");
+    if (!link || !link.matches(":focus-visible")) return;
+    const marker = link.querySelector(link.classList.contains("edge") ? "text" : "rect");
+    const viewport = graph.getBoundingClientRect();
+    const item = marker.getBoundingClientRect();
+    const margin = 6;
+    const clippedX = item.left < viewport.left + margin || item.right > viewport.right - margin;
+    const clippedY = item.top < viewport.top + margin || item.bottom > viewport.bottom - margin;
+    if (!clippedX && !clippedY) return;
+    const bounds = marker.getBBox();
+    if (clippedX) view[0] = bounds.x + (bounds.width - view[2]) / 2;
+    if (clippedY) view[1] = bounds.y + (bounds.height - view[3]) / 2;
+    Apply();
+});
 graph.addEventListener("wheel", event => {
     event.preventDefault();
     Zoom(event.deltaY < 0 ? 0.8 : 1.25);
@@ -671,7 +686,8 @@ def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
         '<button id="zoom-out" type="button">Zoom out</button>'
         '<button id="reset-view" type="button">Reset view</button></div>'
         '<p id="path-graph-controls-help">Drag the graph background or focus the graph and use '
-        'the arrow keys to pan. Scroll or use the buttons to zoom. Select a node or edge to '
+        'the arrow keys to pan. Scroll or use the buttons to zoom. Tab brings a focused node or '
+        'edge label into view. Select a node or edge to '
         'inspect original references and attribution below. All explanations are also '
         'available as ordinary expandable text.</p><noscript>Interactive controls are disabled. '
         'The original static graph, explanations and downloads remain available.</noscript>' + svg +
