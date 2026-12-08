@@ -237,8 +237,9 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
             + _FocusControlProofHtml(focus, side, proofId)
             + '<img alt="' + label + ' original selected graph" src="data:image/svg+xml;base64,'
             + encoded + '">'
-            + f'<details open><summary id="{proofId}">{label} original proof, UNKNOWN and '
-            f'bounds</summary><pre role="region" tabindex="0" aria-labelledby="{proofId}">'
+            + f'<details open><summary id="{proofId}-label">{label} original proof, UNKNOWN and '
+            f'bounds</summary><pre id="{proofId}" role="region" tabindex="0" '
+            f'aria-labelledby="{proofId}-label">'
             + escape(proof)
             + '</pre></details></section>')
         downloads.append(Download(svg.encode("utf-8"), "image/svg+xml",
