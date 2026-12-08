@@ -64,7 +64,9 @@ provenance, capture state, frame count and interior gaps.
 selection. `disagreements` lists shared coordinates where direction or frame
 class differs. Each listed frame keeps its exact source pointer. Lists are
 ordered by numeric sequence. The human summary reports these three counts
-and the total number of shared coordinates, including disagreements.
+and the total number of shared coordinates, including disagreements. It also
+reports `baseline_capture_state` and `comparison_capture_state` as declared
+by their respective sources, including when all observed frames agree.
 
 The comparison uses declared sequence coordinates. A coordinate seen on one
 side remains unknown on the other side. The two capture states are reported

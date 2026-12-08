@@ -14,7 +14,7 @@ from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
 from types import MappingProxyType
-from typing import TextIO
+from typing import TextIO, cast
 from urllib.parse import urlsplit
 
 from fuzzy1337.adapters import EvidenceReference
@@ -597,7 +597,13 @@ def RunRetainedApiReview(
         output.write(f"{command}: succeeded\n")
 
         for label, field in summary:
-            output.write(f"{label}: {inventory[field]}\n")
+            name, separator, member = field.partition(".")
+            value = inventory[name]
+
+            if separator:
+                value = cast(dict[str, object], value)[member]
+
+            output.write(f"{label}: {value}\n")
 
     return status
 
@@ -867,7 +873,9 @@ def RunApiCommands(
             compare=CompareRetainedWebSocketInventory,
             comparisonSummary=(("baseline_only", "baseline_only_count"),
                                ("comparison_only", "comparison_only_count"),
-                               ("shared", "shared_count"), ("disagreements", "disagreement_count")),
+                               ("shared", "shared_count"), ("disagreements", "disagreement_count"),
+                               ("baseline_capture_state", "baseline.capture_state"),
+                               ("comparison_capture_state", "comparison.capture_state")),
         )
 
     if arguments and arguments[0] == "review-graphql-sdl":
