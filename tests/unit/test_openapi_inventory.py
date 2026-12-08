@@ -159,6 +159,30 @@ def test_ComparisonPreservesIndependentOriginalsAndStructuralEquality(tmp_path, 
     assert Files(root) == before, "The comparison altered retained state"
 
 
+@pytest.mark.parametrize("separateManifest", [False, True])
+def test_ComparisonPreservesSelectedManifestsWhenBothSidesShareBytes(
+    tmp_path, capsys, separateManifest,
+):
+    """Keep distinct acquisitions attributable while checking their common stored file."""
+
+    root = tmp_path / "owned"
+    CreateWorkspace(root)
+    raw = b'{"openapi":"3.1.0","paths":{}}'
+    baseline = Retain(root, raw)
+    comparison = Retain(root, raw, scope="previous") if separateManifest else baseline
+    before = Files(root)
+
+    assert Main([*ReviewArguments(root, baseline, comparison), "--json"]) == 0, (
+        "Two equivalent selections must be valid without requiring distinct byte storage"
+    )
+    result = json.loads(capsys.readouterr().out)["inventory"]
+    assert result["structure_equal"] is True, "Identical originals must compare equally"
+    assert result["baseline"]["source"]["evidence_id"] == baseline.evidence_id and (
+        result["comparison"]["source"]["evidence_id"] == comparison.evidence_id
+    ), "Sharing a file must preserve each explicitly selected acquisition identity"
+    assert Files(root) == before, "The comparison altered retained state"
+
+
 @pytest.mark.parametrize("raw", [
     b"\xff", b"{\"openapi\":\"3.1.0\",\"paths\":", b'{"openapi":"4.0.0"}',
     b'{"openapi":"3.1.0","paths":[]}', b'{"swagger":"2.0","produces":{}}',
@@ -232,3 +256,55 @@ def test_SecondOriginalCorruptionDoesNotYieldAPartialComparison(tmp_path, capsys
     assert outcome["failure"] == "integrity" and outcome["inventory"] is None, (
         "The command must not emit the valid first projection for a corrupt pair"
     )
+
+
+@pytest.mark.parametrize("remove", [False, True])
+def test_ComparisonRefusesAnEarlierOriginalChangedDuringTheLastRead(
+    tmp_path, capsys, monkeypatch, remove,
+):
+    """Keep both selected original files bound through the end of one review."""
+
+    root = tmp_path / "owned"
+    CreateWorkspace(root)
+    baseline = Retain(root, b'{"openapi":"3.1.0","paths":{}}')
+    comparison = Retain(root, b'{"swagger":"2.0","paths":{}}')
+    blob = root / "evidence" / baseline.reference.locator
+    before = Files(root)
+    read = LocalEvidenceStore.Read
+    changed = False
+
+    def ReadAndChangeBaseline(store, reference):
+        """Mutate already read test evidence while the command reads the last original."""
+
+        nonlocal changed
+        data = read(store, reference)
+
+        if reference == comparison.reference:
+            if remove:
+                blob.unlink()
+
+            else:
+                replacement = tmp_path / "replacement"
+                replacement.write_bytes(b" " * baseline.reference.size_bytes)
+                replacement.replace(blob)
+
+            changed = True
+
+        return data
+
+    monkeypatch.setattr(LocalEvidenceStore, "Read", ReadAndChangeBaseline)
+    status = Main([*ReviewArguments(root, baseline, comparison), "--json"])
+    result = json.loads(capsys.readouterr().out)
+    assert changed and status == 4 and result["failure"] == "integrity", (
+        "A changed earlier original must refuse the pair even after its bytes were verified"
+    )
+    assert result["inventory"] is None, "A failed paired review must publish no inventory"
+    locator = str(blob.relative_to(root))
+
+    if remove:
+        del before[locator]
+
+    else:
+        before[locator] = b" " * baseline.reference.size_bytes
+
+    assert Files(root) == before, "The review altered retained state beyond the test mutation"
