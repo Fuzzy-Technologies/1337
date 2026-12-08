@@ -256,9 +256,11 @@ def test_ReadableFocusStateAndIndentedProofRetainExactOriginalValues(state, focu
     assert labels == [state, state], "Focus state came from a change summary or another edge."
 
     for side, label in (("before", "Before"), ("after", "After")):
-        rendered = re.search(f'<details open><summary id="{side}-proof">{label} original proof, '
-            'UNKNOWN and bounds</summary><pre role="region" tabindex="0" '
-            f'aria-labelledby="{side}-proof">(.*?)</pre>', html, re.DOTALL)
+        rendered = re.search(
+            f'<details open><summary id="{side}-proof-label">{label} original proof, '
+            f'UNKNOWN and bounds</summary><pre id="{side}-proof" role="region" tabindex="0" '
+            f'aria-labelledby="{side}-proof-label">(.*?)</pre>', html, re.DOTALL,
+        )
         assert rendered is not None, "The original proof lost its label, focus or readable text."
         proof = unescape(rendered.group(1))
         assert json.loads(proof) == result[side] and '\n  "analysis": {' in proof, (

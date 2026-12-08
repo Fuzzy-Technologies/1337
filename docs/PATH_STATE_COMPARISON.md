@@ -83,6 +83,10 @@ digest, context, scope, analysis clock and maximum evidence age. Within each
 side, open **Selected assessment manifests** to copy the original assessment
 IDs. An explicit empty selection is shown directly in its own side.
 
+Use **Before proof** or **After proof** to reveal and focus that side's
+original proof. The links under **Retained blocking-control evidence** do the
+same. These links open collapsed proof panels without JavaScript.
+
 The underlying analysis, evidence and model limits remain unchanged, including
 32 assessment manifests per side and the existing one-MiB analyze outcome.
 Presentation allows at most 64 nodes and 128 transitions per side. The paired

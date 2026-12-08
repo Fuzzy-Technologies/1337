@@ -34,13 +34,21 @@ def AssertNarrowProofNavigation(page, reportUri):
 
     for label in ("Before", "After"):
         proofId = label.lower() + "-proof"
-        navigation.get_by_role("link", name=label + " proof").press("Enter")
-        page.wait_for_url(reportUri + "#" + proofId)
-        page.keyboard.press("Tab")
-        proof = page.get_by_role("region", name=label + " original proof, UNKNOWN and bounds")
-        assert proof.evaluate("element => document.activeElement === element"), (
-            "The named original proof pane must be reachable immediately after its shortcut."
-        )
+        proof = page.get_by_role("region", name=label + " original proof, UNKNOWN and bounds",
+                                 include_hidden=True)
+        summary = proof.locator("..").locator("summary")
+
+        for link in (
+            navigation.get_by_role("link", name=label + " proof", exact=True),
+            page.get_by_role("link", name="Open original " + label.lower() + " proof", exact=True),
+        ):
+            summary.press("Enter")
+            expect(proof).to_be_hidden()
+            link.press("Enter")
+            page.wait_for_url(reportUri + "#" + proofId)
+            expect(proof).to_be_visible(timeout=1000)
+            expect(proof).to_be_focused()
+
         scrollEnd = proof.evaluate("element => element.scrollHeight - element.clientHeight")
         assert scrollEnd > 0, "The original proof fixture must overflow its labelled viewport."
         page.keyboard.press("End")

@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 161 — v0.4.161 — 2026-12-08
+
+#### Digest
+
+- Open original proof directly from saved comparison shortcuts.
+
+#### Fixed
+
+- The Before and After proof links reopen collapsed original proof panels
+  and focus their scrollable content without JavaScript.
+  [#778](https://github.com/Fuzzy-Technologies/1337/issues/778)
+
 ### Patch 160 — v0.4.160 — 2026-12-08
 
 #### Digest
