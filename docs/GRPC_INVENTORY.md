@@ -15,6 +15,10 @@ the original. The view projects declaration names, absolute protobuf type
 names, and streaming flags. It uses `unary`, `client-streaming`,
 `server-streaming`, and `bidirectional-streaming` for the four flag pairs.
 
+An empty descriptor set can omit the `file` field or supply an empty array.
+Both encodings produce an empty declaration inventory and keep their own
+original byte digest. A null `file` value is outside this profile.
+
 Retain already-owned, non-secret descriptor bytes through the workspace's
 existing evidence owner. Use role `grpc-descriptor-set`, media type
 `application/json`, source ID `inventory.grpc-descriptor`, and the selected
@@ -51,6 +55,10 @@ or streaming mode differs. Entries in each list are sorted by method ID.
 Pointer movement by itself yields no difference. Identical declarations yield
 empty lists and zero counts, including when both selections are the same
 manifest. The human output reports the three counts.
+
+An empty comparison selection reports removal of all declarations in the
+selected baseline. An empty baseline reports additions from the comparison
+selection. A missing or unverified selection still fails review.
 
 The JSON `service_changes` object shows added and removed service declarations
 independently of the method counts. Service identities are qualified and kept in
