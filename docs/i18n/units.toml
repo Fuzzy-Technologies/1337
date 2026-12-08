@@ -21214,7 +21214,7 @@ path = "docs/i18n/symbols/ru/fuzzy1337.license_policy.UnsupportedLicenseExpressi
 id = "page:api.fuzzy1337.path-rendering"
 kind = "page"
 sourcePath = "docs/site/content/en/api/fuzzy1337.path_rendering.md"
-sourceHash = "sha256:143d6940e481fe48da235e02c08ef4e8acd2b4766797158c39a4e765d3d223c5"
+sourceHash = "sha256:4ba5b9fe2bc349e41b82f2c020c9d11a1a0e1e140d7e1c74391d9ceffba6fbe6"
 reviewClass = "technical"
 
 [units.translations.ru]

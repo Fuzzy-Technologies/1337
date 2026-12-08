@@ -83,6 +83,25 @@ graph.addEventListener("pointermove", event => {
 });
 graph.addEventListener("pointerup", () => { drag = null; });
 graph.addEventListener("pointercancel", () => { drag = null; });
+const groupControls = document.getElementById("path-kind-controls");
+if (groupControls) {
+    const buttons = Array.from(groupControls.querySelectorAll("button"));
+    const links = Array.from(graph.querySelectorAll("a[href]"));
+    for (const button of buttons) {
+        button.addEventListener("click", () => {
+            const collapse = button.getAttribute("aria-expanded") === "true";
+            button.setAttribute("aria-expanded", String(!collapse));
+            button.querySelector("span").textContent = collapse ? "Show" : "Hide";
+            const hidden = new Set(buttons
+                .filter(item => item.getAttribute("aria-expanded") === "false")
+                .flatMap(item => item.dataset.groupLinks.split(" ")));
+            for (const link of links) {
+                link.classList.toggle("group-hidden", hidden.has(link.getAttribute("href")));
+            }
+        });
+    }
+    groupControls.hidden = false;
+}
 '''
 
 SVG_STYLE = (
@@ -124,6 +143,8 @@ font-size:13px}pre{max-height:440px;overflow:auto}li{margin:6px 0}
 .legend .blocked{border-bottom:3px dashed var(--ufs-high)}
 .legend .potential{border-bottom:3px double var(--ufs-med)}
 .analysis-navigation{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0}
+#path-kind-controls{min-inline-size:0}
+#path-graph .group-hidden{display:none}
 :target,:focus-visible{outline:3px solid var(--report-pink);outline-offset:2px}
 noscript{display:block;padding:12px;background:var(--report-panel-strong)}
 '''
@@ -412,6 +433,14 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
         ValueError: Graph exceeds the finite presentation profile or has inconsistent owner refs.
     """
 
+    svg, details, _ = _GraphParts(document, model)
+
+    return svg, details
+
+
+def _GraphParts(document: dict[str, Any], model: ModelState) -> tuple[str, str, str]:
+    """Build the static graph, original explanations and HTML-only group controls together."""
+
     analysis = document["analysis"]
     transitions = analysis["transitions"]
     search = analysis["search"]
@@ -448,7 +477,7 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
            '</marker></defs>']
     details = []
     componentByReference = {}
-    rowsByKind: dict[tuple[int, int, str], list[int]] = {}
+    rowsByKind: dict[tuple[int, int, str], dict[str, int]] = {}
 
     for index, members in enumerate(detached, start=1):
         x, firstY = positions[members[0]]
@@ -463,14 +492,13 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
 
     for reference, (x, y) in positions.items():
         component = componentByReference.get(reference, 0)
-        rowsByKind.setdefault((component, x, kinds[reference]), []).append(y)
+        rowsByKind.setdefault((component, x, kinds[reference]), {})[reference] = y
 
-    for (_, x, kind), rows in sorted(rowsByKind.items()):
-        if len(rows) < 2:
-            continue
+    repeated = [(key, rows) for key, rows in sorted(rowsByKind.items()) if len(rows) > 1]
 
-        top = min(rows) - 56
-        groupHeight = max(rows) + 42 - top
+    for (_, x, kind), rows in repeated:
+        top = min(rows.values()) - 56
+        groupHeight = max(rows.values()) + 42 - top
         svg.append(f'<g class="node-kind-group" aria-hidden="true">'
                    f'<rect x="{x - 110}" y="{top}" width="220" height="{groupHeight}" rx="12"/>'
                    f'<text x="{x - 100}" y="{top + 18}">{escape(kind)} ({len(rows)})</text></g>')
@@ -544,25 +572,46 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
     details.append('<nav id="selected-objects" tabindex="-1" aria-label="Selected objects by kind">'
                    '<h3>Selected objects by kind</h3>')
 
-    for kind, members in sorted(groups.items()):
-        details.append(f'<details><summary>{escape(kind)} ({len(members)})</summary><ul>'
-                       + "".join(members) + '</ul></details>')
+    for kind, indexLinks in sorted(groups.items()):
+        details.append(f'<details><summary>{escape(kind)} ({len(indexLinks)})</summary><ul>'
+                       + "".join(indexLinks) + '</ul></details>')
 
     details.append('</nav>')
     details.extend(principalDetails)
 
-    for kind, members in sorted(companionDetails.items()):
-        if len(members) == 1:
-            details.extend(members)
+    for kind, cards in sorted(companionDetails.items()):
+        if len(cards) == 1:
+            details.extend(cards)
 
         else:
             details.append(f'<details class="node-explanations" open>'
-                           f'<summary>{escape(kind)} explanations ({len(members)})</summary>'
-                           + "".join(members) + '</details>')
+                           f'<summary>{escape(kind)} explanations ({len(cards)})</summary>'
+                           + "".join(cards) + '</details>')
 
     svg.append('</svg>')
+    groupButtons = []
+    columns = {x: rank for rank, x in enumerate(sorted({x for x, _ in positions.values()}), 1)}
 
-    return "".join(svg), "".join(details)
+    for (component, x, kind), rows in repeated:
+        incident = (transition["relation_reference"] for transition in transitions
+                    if transition["source_reference"] in rows
+                    or transition["target_reference"] in rows)
+        links = " ".join(f"#{Anchor(reference)}" for reference in (*rows, *incident))
+        location = f"disconnected component {component}" if component else "source component"
+        groupButtons.append('<button type="button" aria-expanded="true" '
+                            f'aria-controls="path-graph" data-group-links="{links}">'
+                            f'<span>Hide</span> {escape(kind)} ({len(rows)}) · '
+                            f'{location} · column {columns[x]}</button>')
+
+    controls = ""
+
+    if groupButtons:
+        controls = ('<fieldset class="panel" id="path-kind-controls" hidden>'
+                    '<legend>Graph groups</legend><p>Hide a group to remove its nodes and their '
+                    'incident transitions from the view. Use the object index and explanations '
+                    'below to inspect the originals.</p>' + "".join(groupButtons) + '</fieldset>')
+
+    return "".join(svg), "".join(details), controls
 
 
 def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
@@ -583,7 +632,7 @@ def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
         raise ValueError("offline presentation requires a completed owning analysis")
 
     document = cast(dict[str, Any], outcome)
-    svg, details = GraphSvg(document, model)
+    svg, details, groupControls = _GraphParts(document, model)
     analysis = document["analysis"]
     raw = CanonicalModelJson(outcome) + b"\n"
     embedded = raw.decode("utf-8").replace("&", "\\u0026").replace("<", "\\u003c").replace(
@@ -617,7 +666,7 @@ def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
         '<li><span>CONFIRMED</span></li><li><span class="likely">LIKELY</span></li>'
         '<li><span class="potential">POTENTIAL</span></li>'
         '<li><span class="blocked">BLOCKED</span></li>'
-        '<li><span class="unknown">UNKNOWN</span></li></ul></section>'
+        '<li><span class="unknown">UNKNOWN</span></li></ul></section>' + groupControls +
         '<div aria-label="Graph view controls"><button id="zoom-in" type="button">Zoom in</button>'
         '<button id="zoom-out" type="button">Zoom out</button>'
         '<button id="reset-view" type="button">Reset view</button></div>'
