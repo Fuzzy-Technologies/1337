@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 148 — v0.4.148 — 2026-12-08
+
+#### Digest
+
+- Reject ambiguous retained API evidence selections.
+
+#### Fixed
+
+- The OpenAPI, GraphQL SDL, gRPC and WebSocket review commands reject repeated
+  `--evidence` or `--compare-evidence` selections before opening the workspace.
+  [#754](https://github.com/Fuzzy-Technologies/1337/issues/754)
+
 ### Patch 147 — v0.4.147 — 2026-12-08
 
 #### Digest

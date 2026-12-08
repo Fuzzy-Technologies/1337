@@ -324,7 +324,8 @@ OpenAPI JSON imports every operation and requires concrete endpoint paths.
   review-websocket WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
   review-graphql-sdl WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
   review-openapi WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
-Review protocol or schema metadata from acknowledged local acquisitions.""",
+Review protocol or schema metadata from acknowledged local acquisitions.
+Each retained review manifest option may be supplied only once.""",
     )
     actions = parser.add_subparsers(
         dest="action", required=True, parser_class=RuntimeArgumentParser
@@ -346,8 +347,8 @@ Review protocol or schema metadata from acknowledged local acquisitions.""",
     for action in ("review-grpc", "review-websocket", "review-graphql-sdl", "review-openapi"):
         reviewer = actions.add_parser(action, add_help=False)
         reviewer.add_argument("workspace", type=Path)
-        reviewer.add_argument("--evidence", required=True)
-        reviewer.add_argument("--compare-evidence")
+        reviewer.add_argument("--evidence", required=True, action="append")
+        reviewer.add_argument("--compare-evidence", action="append")
 
     return parser
 
@@ -533,20 +534,25 @@ def RunRetainedApiReview(
 
     try:
         options = parser.parse_args(arguments)
+        comparisonIds = options.compare_evidence or ()
 
-        if _RETAINED_MANIFEST_ID.fullmatch(options.evidence) is None:
+        if len(options.evidence) != 1 or len(comparisonIds) > 1:
             raise RuntimeFailure("configuration", 2)
 
-        comparisonId = getattr(options, "compare_evidence", None)
+        evidenceId = options.evidence[0]
+        comparisonId = comparisonIds[0] if comparisonIds else None
+
+        if _RETAINED_MANIFEST_ID.fullmatch(evidenceId) is None:
+            raise RuntimeFailure("configuration", 2)
 
         if comparisonId is None:
-            inventory = view(options.workspace, options.evidence)
+            inventory = view(options.workspace, evidenceId)
 
         else:
             if compare is None or _RETAINED_MANIFEST_ID.fullmatch(comparisonId) is None:
                 raise RuntimeFailure("configuration", 2)
 
-            inventory = compare(options.workspace, options.evidence, comparisonId)
+            inventory = compare(options.workspace, evidenceId, comparisonId)
             summary = comparisonSummary
 
     except RuntimeFailure as error:
