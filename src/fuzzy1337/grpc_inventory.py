@@ -247,6 +247,24 @@ def IndexGrpcMethodDeclarations(inventory: dict[str, object]) -> dict[str, dict[
     return methods
 
 
+def _IndexServiceCoordinates(inventory: dict[str, object]) -> dict[str, dict[str, object]]:
+    """Keep service declaration identity and position without nested method records.
+
+    Args:
+        inventory: A verified retained gRPC descriptor projection.
+
+    Returns:
+        Service declarations indexed by qualified identity.
+    """
+
+    fields = ("kind", "identity", "name", "source_pointer")
+
+    return {
+        cast(str, service["identity"]): {field: service[field] for field in fields}
+        for service in cast(list[dict[str, object]], inventory["services"])
+    }
+
+
 def CompareGrpcMethodDeclarations(
     inventories: tuple[dict[str, object], ...],
 ) -> dict[str, object]:
@@ -256,10 +274,14 @@ def CompareGrpcMethodDeclarations(
         inventories: Exactly two verified projections, in baseline and comparison order.
 
     Returns:
-        Ordered declaration differences and original provenance for both sources.
+        Ordered method and service membership differences with both original acquisitions.
     """
 
     baseline, comparison = inventories
+    oldServices = _IndexServiceCoordinates(baseline)
+    newServices = _IndexServiceCoordinates(comparison)
+    addedServices = [newServices[key] for key in sorted(newServices.keys() - oldServices.keys())]
+    removedServices = [oldServices[key] for key in sorted(oldServices.keys() - newServices.keys())]
     oldMethods = IndexGrpcMethodDeclarations(baseline)
     newMethods = IndexGrpcMethodDeclarations(comparison)
     added = [newMethods[identity] for identity in sorted(newMethods.keys() - oldMethods.keys())]
@@ -291,6 +313,12 @@ def CompareGrpcMethodDeclarations(
         "added": added,
         "removed": removed,
         "changed": changed,
+        "service_changes": {
+            "added_count": len(addedServices),
+            "removed_count": len(removedServices),
+            "added": addedServices,
+            "removed": removedServices,
+        },
     }
 
 

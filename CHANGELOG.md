@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 149 — v0.4.149 — 2026-12-08
+
+#### Digest
+
+- Preserve added and removed service declarations in retained gRPC comparisons.
+
+#### Fixed
+
+- `api review-grpc --compare-evidence` reports service identities and original
+  source pointers in the JSON `service_changes` object, including services with
+  no declared methods. [#755](https://github.com/Fuzzy-Technologies/1337/issues/755)
+
 ### Patch 148 — v0.4.148 — 2026-12-08
 
 #### Digest

@@ -52,7 +52,13 @@ Pointer movement by itself yields no difference. Identical declarations yield
 empty lists and zero counts, including when both selections are the same
 manifest. The human output reports the three counts.
 
-The comparison reports method declarations. Wire and schema compatibility
+The JSON `service_changes` object shows added and removed service declarations
+independently of the method counts. Service identities are qualified and kept in
+sorted order. An added service points to the comparison original and a removed
+service points to the baseline original. Moving the pointer alone leaves
+membership unchanged. Empty service declarations participate in the comparison.
+
+The comparison reports declaration metadata. Wire and schema compatibility
 require inspecting message bodies, field descriptors, and options.
 
 Exit `2` means the selection syntax was refused, `4` means a source or
