@@ -186,6 +186,50 @@ def ComparisonArguments(root, baseline, comparison):
     ]
 
 
+@pytest.mark.parametrize("raw", [b"{}", b'{"file":[]}'])
+def test_ReviewAndCompareExplicitEmptyDescriptorSet(tmp_path, capsys, raw):
+    """Keep acknowledged empty snapshots attributable when the final file is removed or added."""
+
+    root = tmp_path / "source"
+    original = Retain(root, json.dumps(Descriptor()).encode())
+    empty = AddRetained(root, raw, scopeId="empty")
+    saved = Files(root)
+    review = ["api", "review-grpc", str(root), "--evidence", empty.evidence_id, "--json"]
+    assert Main(review) == 0, "A registered empty ProtoJSON descriptor must be reviewable"
+    inventory = json.loads(capsys.readouterr().out)["inventory"]
+    assert (inventory["services"], inventory["method_count"], inventory["service_count"]) == (
+        [], 0, 0,
+    ), "An empty descriptor set must contain zero declarations"
+    assert inventory["source"]["evidence_id"] == empty.evidence_id and (
+        inventory["source"]["sha256"] == hashlib.sha256(raw).hexdigest()
+    ), "The exact empty encoding must remain attributable"
+
+    for baseline, candidate, change in (
+        (original, empty, "removed"), (empty, original, "added"),
+    ):
+        args = ComparisonArguments(root, baseline, candidate)
+        assert Main([*args, "--json"]) == 0, "A declared empty capture must support comparison"
+        result = json.loads(capsys.readouterr().out)["inventory"]
+        serviceChanges = result["service_changes"]
+        opposite = "added" if change == "removed" else "removed"
+        assert (
+            result[f"{change}_count"], result[f"{opposite}_count"], result["changed_count"],
+        ) == (4, 0, 0), "All methods must be attributed to the populated selection"
+        assert (serviceChanges[f"{change}_count"], serviceChanges[f"{opposite}_count"]) == (
+            2, 0,
+        ), "All services must be attributed to the populated selection"
+        assert [row["source_pointer"] for row in serviceChanges[change]] == [
+            "/file/1/service/0", "/file/0/service/0",
+        ] and {row["source_pointer"] for row in result[change]} == {
+            f"/file/0/service/0/method/{index}" for index in range(4)
+        }, "The populated selection must keep all exact declaration pointers"
+        assert result["baseline_source"]["evidence_id"] == baseline.evidence_id and (
+            result["comparison_source"]["evidence_id"] == candidate.evidence_id
+        ), "Reversing the comparison must reverse both exact sources"
+
+    assert Files(root) == saved, "Reviewing an empty selection must preserve all original files"
+
+
 def test_CompareReportsOrderedMethodChangesWithBothOriginals(tmp_path, capsys, monkeypatch):
     """Compare only projected fields, retaining independent source pointers and scopes."""
 
@@ -512,7 +556,7 @@ def test_ReviewRefusesUnacknowledgedOrForeignEvidenceBeforeRawAccess(
 
 
 @pytest.mark.parametrize("raw", [
-    b"[]", b'{"file":[]}', b'{"file":null}', b'{"file":[{}],"other":false}',
+    b"[]", b'{"other":false}', b'{"file":null}', b'{"file":[{}],"other":false}',
     b'{"file":[{"service":[{"name":"Private","name":"Repeated"}]}]}',
     b'{"file":[{"package":"https://placeholder.invalid/path"}]}',
     b'{"file":[{"service":[{"name":"a.Bad"}]}]}',

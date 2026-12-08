@@ -8,6 +8,19 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 154 — v0.4.154 — 2026-12-08
+
+#### Digest
+
+- Compare retained gRPC descriptors after the final file is removed.
+
+#### Fixed
+
+- The offline gRPC review accepts an acknowledged empty descriptor set in
+  either supported ProtoJSON encoding. Comparisons preserve both originals
+  and report additions or removals of every declaration on the populated side.
+  [#766](https://github.com/Fuzzy-Technologies/1337/issues/766)
+
 ### Patch 153 — v0.4.153 — 2026-12-08
 
 #### Digest

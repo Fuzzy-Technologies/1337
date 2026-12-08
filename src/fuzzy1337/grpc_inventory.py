@@ -151,13 +151,8 @@ def DescribeDeclarations(raw: bytes) -> dict[str, object]:
         # Decoder exceptions can retain the complete original bytes or JSON text.
         decoded = None
 
-    setFields = frozenset({"file"})
-    fileSet = DeclarationFields(decoded, setFields, setFields)
-    files = DeclarationRows(fileSet["file"], _MAX_FILES)
-
-    if not files:
-        raise ValueError(_INVALID_DESCRIPTOR)
-
+    fileSet = DeclarationFields(decoded, frozenset({"file"}), frozenset())
+    files = DeclarationRows(fileSet.get("file", []), _MAX_FILES)
     services: dict[str, dict[str, object]] = {}
     methodCount = 0
 
