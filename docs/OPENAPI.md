@@ -86,7 +86,10 @@ The JSON output lists known declared top-level sections and direct entry counts
 for paths, selected metadata arrays and known component collections. These are
 counts of declarations, including unresolved references and extension entries
 inside counted collections. A section with zero entries differs from an absent
-section. The command applies the same byte, JSON node and depth limits as the
+section. If declared, `info` and `externalDocs` must be JSON objects. Swagger
+`host` and `basePath` and OpenAPI 3.1 `jsonSchemaDialect` must be strings.
+These fields contribute only their presence to the comparison.
+The command applies the same byte, JSON node and depth limits as the
 importer. It copies no member names, endpoint URLs, requests, example values or
 reference values, and it performs no reference resolution or full specification
 validation. It writes no workspace state. If either selected source fails

@@ -183,6 +183,44 @@ def test_ComparisonPreservesSelectedManifestsWhenBothSidesShareBytes(
     assert Files(root) == before, "The comparison altered retained state"
 
 
+@pytest.mark.parametrize(("version", "field", "valid", "invalid"), [
+    ({"openapi": "3.1.0"}, "info", {"title": PRIVATE_MARKER, "version": "1"}, []),
+    ({"openapi": "3.0.3"}, "externalDocs", {"url": "https://example.invalid"}, False),
+    ({"swagger": "2.0"}, "host", "example.invalid", {}),
+    ({"swagger": "2.0"}, "basePath", "/", []),
+    ({"openapi": "3.1.0"}, "jsonSchemaDialect", "urn:fixture:dialect", 8),
+])
+def test_ReviewRefusesInvalidJsonKindOfDeclaredMetadata(
+    tmp_path, capsys, version, field, valid, invalid,
+):
+    """Reject an invalid declared section before it can compare as equal to a valid one."""
+
+    root = tmp_path / "owned"
+    CreateWorkspace(root)
+    common = version | {"paths": {}, "info": {"title": PRIVATE_MARKER, "version": "1"}}
+    original = Retain(root, json.dumps(common | {field: valid}).encode())
+    malformed = Retain(root, json.dumps(common | {field: invalid}).encode(), scope="previous")
+    before = Files(root)
+
+    assert Main([*ReviewArguments(root, original), "--json"]) == 0, "Valid metadata was refused"
+    output = capsys.readouterr().out
+    assert field in json.loads(output)["inventory"]["declared_sections"], (
+        "Valid metadata must still contribute its section name"
+    )
+    assert PRIVATE_MARKER not in output and "example.invalid" not in output, (
+        "Validated metadata values must stay out of the report"
+    )
+
+    for selected, comparison in ((malformed, None), (original, malformed), (malformed, original)):
+        status = Main([*ReviewArguments(root, selected, comparison), "--json"])
+        outcome = json.loads(capsys.readouterr().out)
+        assert status == 4 and outcome["inventory"] is None and outcome["failure"] == "document", (
+            "Malformed declared metadata must refuse the entire report without a partial result"
+        )
+
+    assert Files(root) == before, "Reviewing malformed metadata changed the retained workspace"
+
+
 @pytest.mark.parametrize("raw", [
     b"\xff", b"{\"openapi\":\"3.1.0\",\"paths\":", b'{"openapi":"4.0.0"}',
     b'{"openapi":"3.1.0","paths":[]}', b'{"swagger":"2.0","produces":{}}',

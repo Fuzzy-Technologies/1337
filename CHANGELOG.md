@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 159 — v0.4.159 — 2026-12-08
+
+#### Digest
+
+- Check declared top-level metadata types in retained OpenAPI reviews.
+
+#### Fixed
+
+- The saved OpenAPI and Swagger review rejects known metadata with an invalid
+  JSON type before it can appear in a structural comparison.
+  [#776](https://github.com/Fuzzy-Technologies/1337/issues/776)
+
 ### Patch 158 — v0.4.158 — 2026-12-08
 
 #### Digest

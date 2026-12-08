@@ -22,6 +22,10 @@ _SWAGGER_SECTIONS = (
     "basePath", "consumes", "definitions", "host", "parameters", "produces",
     "responses", "schemes", "securityDefinitions",
 )
+_METADATA_TYPES = (
+    ("externalDocs", dict), ("info", dict), ("basePath", str), ("host", str),
+    ("jsonSchemaDialect", str),
+)
 _COMPONENT_MAPS = (
     "callbacks", "examples", "headers", "links", "parameters", "requestBodies",
     "responses", "schemas", "securitySchemes",
@@ -99,6 +103,12 @@ def _DescribeOpenApi(raw: bytes, _source: EvidenceProvenance) -> dict[str, objec
     if isOpenApi31:
         sections += _OPENAPI31_SECTIONS
         maps += ("webhooks",)
+
+    if any(
+        field in sections and field in document and not isinstance(document[field], fieldType)
+        for field, fieldType in _METADATA_TYPES
+    ):
+        raise ValueError("an OpenAPI metadata section has an invalid JSON type")
 
     counts = _CountCollections(document, maps, dict) | _CountCollections(document, arrays, list)
 
