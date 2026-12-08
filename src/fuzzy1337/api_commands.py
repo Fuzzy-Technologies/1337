@@ -430,6 +430,7 @@ def ReviewRetainedApiEvidenceSelections(
     scopeStore = LocalScopeStore(root)
     scopes: dict[str, ScopeSnapshot] = {}
     records: dict[str, EvidenceRecord] = {}
+    blobs: dict[str, os.stat_result] = {}
 
     for evidenceId in dict.fromkeys(evidenceIds):
         record = store.ReadManifest(evidenceId)
@@ -459,8 +460,12 @@ def ReviewRetainedApiEvidenceSelections(
 
         path = store.StoragePath(("blobs", "sha256", reference.sha256))
         metadata = CheckStorageEntry(path, directory=False)
+        expected = blobs.setdefault(reference.sha256, metadata)
 
-        if metadata.st_nlink != 1 or metadata.st_size != reference.size_bytes:
+        if (
+            metadata.st_nlink != 1 or metadata.st_size != reference.size_bytes
+            or PhysicalIdentity(metadata) != PhysicalIdentity(expected)
+        ):
             raise EvidenceIntegrityError("original bytes do not match the recorded physical source")
 
         records[evidenceId] = record
@@ -496,6 +501,17 @@ def ReviewRetainedApiEvidenceSelections(
         or any(store.ReadManifest(evidenceId) != record for evidenceId, record in records.items())
     ):
         raise EvidenceIntegrityError("original registration changed during the review")
+
+    try:
+        for digest, expected in blobs.items():
+            path = store.StoragePath(("blobs", "sha256", digest))
+            metadata = CheckStorageEntry(path, directory=False)
+
+            if metadata.st_nlink != 1 or PhysicalIdentity(metadata) != PhysicalIdentity(expected):
+                raise EvidenceIntegrityError("original physical source changed during the review")
+
+    except OSError:
+        raise EvidenceIntegrityError("original physical source could not be rechecked") from None
 
     return result
 

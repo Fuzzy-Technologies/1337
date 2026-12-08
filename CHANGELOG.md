@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 153 — v0.4.153 — 2026-12-08
+
+#### Digest
+
+- Keep every selected original bound through an offline API review.
+
+#### Fixed
+
+- Retained OpenAPI, GraphQL SDL, gRPC and WebSocket reviews now refuse a result
+  when a selected source changes or disappears during review.
+  [#765](https://github.com/Fuzzy-Technologies/1337/issues/765)
+
 ### Patch 152 — v0.4.152 — 2026-12-08
 
 #### Digest

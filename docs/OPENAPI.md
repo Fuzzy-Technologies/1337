@@ -91,6 +91,9 @@ importer. It copies no member names, endpoint URLs, requests, example values or
 reference values, and it performs no reference resolution or full specification
 validation. It writes no workspace state. If either selected source fails
 verification or structural decoding, there is no inventory or partial comparison.
+Before printing a result, the command rechecks each selected file's identity
+and mutation timestamps. Use an operator-controlled workspace whose selected
+files stay stable during review.
 
 ## Supported SDK interface
 
