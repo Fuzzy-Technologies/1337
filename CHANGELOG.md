@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 156 — v0.4.156 — 2026-12-08
+
+#### Digest
+
+- Keep keyboard-focused saved graph items visible.
+
+#### Fixed
+
+- When keyboard focus reaches a clipped node or transition label in the
+  interactive saved graph, the view pans along the clipped axes and preserves
+  the current zoom. [#768](https://github.com/Fuzzy-Technologies/1337/issues/768)
+
 ### Patch 155 — v0.4.155 — 2026-12-08
 
 #### Digest
