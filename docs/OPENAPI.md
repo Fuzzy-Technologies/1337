@@ -73,9 +73,12 @@ structure. It reads the saved original, so the former source file is optional.
 ```
 
 To compare two acknowledged originals in that same workspace, add
-`--compare-evidence sha256:SECOND_MANIFEST_DIGEST`. Each side retains its own
-acquisition metadata and original digest. `structure_equal` compares the
-reported specification family, declared section names and aggregate counts.
+`--compare-evidence sha256:SECOND_MANIFEST_DIGEST`. Supply `--evidence` once and
+`--compare-evidence` at most once. Repeating either option is a
+configuration error before any workspace or original is opened. Each side
+retains its own acquisition metadata and original digest. `structure_equal`
+compares the reported specification family, declared section names and aggregate
+counts.
 Matching counts say nothing about equality of the original bytes or individual
 entries. Check the original digests for byte identity.
 
