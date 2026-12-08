@@ -647,6 +647,38 @@ def test_ResponseCliComparisonRefusesMixedOrUnverifiedInput(tmp_path, capsys):
     assert marker not in captured.out + captured.err, "Publication refusal must redact its path."
 
 
+@pytest.mark.parametrize("repeatDestination", (False, True))
+@pytest.mark.parametrize("joinedOption", (False, True))
+def test_ResponseCliComparisonRejectsRepeatedOutputBeforeReading(
+    tmp_path, capsys, monkeypatch, repeatDestination, joinedOption,
+):
+    """Reject every repeated HTML selector before observing inputs or publishing output."""
+
+    def RefuseRead(*args, **kwargs):
+        """Fail if ambiguous output selection reaches an original observation."""
+
+        pytest.fail("A comparison with ambiguous output selection read an observation.")
+
+    monkeypatch.setattr(commands, "ReviewSelectedResponse", RefuseRead)
+    baseline = tmp_path / "private-baseline.json"
+    candidate = tmp_path / "private-candidate.json"
+    first = tmp_path / "private-first.html"
+    second = first if repeatDestination else tmp_path / "private-second.html"
+    repeated = [f"--output-html={second}"] if joinedOption else ["--output-html", str(second)]
+    arguments = ["response", "compare-posture", str(baseline), str(candidate), "--output-html",
+                 str(first), *repeated, "--json"]
+
+    assert Main(arguments) == 2, "A second HTML destination must refuse with exit 2."
+    captured = capsys.readouterr()
+    assert not captured.err and json.loads(captured.out) == {
+        "schema_version": 1,
+        "state": "failed",
+        "failure": {"code": "invalid_configuration",
+                    "message": "Owned response command could not complete"},
+    }, "The refusal must retain the fixed configuration diagnostic without paths."
+    assert not any(tmp_path.iterdir()), "No comparison artifacts may be published on refusal."
+
+
 def test_SavedResponsePostureComparisonRejectsInvalidReviewedFacts():
     """Reject inconsistent SDK results before they can contribute a summary or expose a value."""
 
