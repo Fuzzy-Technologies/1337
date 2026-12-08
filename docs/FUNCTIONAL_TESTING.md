@@ -296,10 +296,13 @@ durations exclude overlap and cannot sum to more than the complete run.
 
 The `artifacts` object maps the roles `recording`, `transcript`, `graph_before`,
 and `graph_after` to records containing `name`, `size_bytes`, and `sha256`.
-Files sit beside the manifest and are verified as opaque bytes. An omitted or
-missing artifact stays `missing`. Invalid metadata or altered bytes produce
-`invalid`. Distinct files can have identical bytes. Reusing the same physical
-file for two roles fails the custody check.
+Use portable names for these files, which sit beside the manifest and are
+verified as opaque bytes. The explicitly selected manifest can have a local
+filename with spaces or Unicode. Its filename must differ from the artifact
+names without regard to case. An omitted or missing artifact stays `missing`.
+Invalid metadata or altered bytes produce `invalid`. Distinct files can have
+identical bytes. Reusing the same physical file for two roles fails the custody
+check.
 
 Review a quiescent, owner-controlled directory. The verifier compares initial
 and final physical observations for the directory, manifest and selected files.
