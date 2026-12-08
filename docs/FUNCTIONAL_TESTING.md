@@ -282,3 +282,37 @@ the dedicated CI job sets that value and requires actual Docker execution.
 Its incomplete oracle produces qualitative observations and matrix cells while
 withholding accuracy. WebGoat, crAPI, and the separate Benchmark oracle candidate
 were evaluated in [ADR 0021](adr/0021-pinned-optional-external-target-pack.md).
+
+## Checking saved showcase recording custody
+
+For an already captured `attack-path-mini` handoff, the internal
+`tools/verify_showcase_recording.py` checks only local artifact bytes and
+reported timings. Use a schema-version `1` JSON manifest that records
+`source_commit`, `scenario_sha256`, `run_id`, `outcome`, `durations_ms`, and
+`artifacts`. The `outcome` records `completed`, `failed`, or `unknown`. Timing
+keys `startup`, `discovery`, `graph`, and `complete` record integer milliseconds
+from the same run. Use `null` or omit an unmeasured phase. The measured phase
+durations exclude overlap and cannot sum to more than the complete run.
+
+The `artifacts` object maps the roles `recording`, `transcript`, `graph_before`,
+and `graph_after` to records containing `name`, `size_bytes`, and `sha256`.
+Files sit beside the manifest and are verified as opaque bytes. An omitted or
+missing artifact stays `missing`. Invalid metadata or altered bytes produce
+`invalid`. Distinct files can have identical bytes. Reusing the same physical
+file for two roles fails the custody check.
+
+Review a quiescent, owner-controlled directory. The verifier compares initial
+and final physical observations for the directory, manifest and selected files.
+A changed observation invalidates the set. These checks do not provide an atomic
+filesystem snapshot.
+
+Run the verifier with the manifest path and independently obtained
+`--manifest-sha256`, `--source-commit`, `--scenario-sha256`, and `--run-id` pins.
+Supply separate reviewer limits with `--startup-ms`, `--discovery-ms`,
+`--graph-ms`, and `--complete-ms`. The output preserves each reported duration
+and its supplied threshold in `durations_ms` and `budgets_ms`. A zero exit code
+means that custody checks passed, the manifest records completion, and all four
+durations fall within those limits. The JSON always leaves
+`canonical_acceptance` as `unassessed`.
+The verifier cannot establish what an opaque recording shows or whether the
+underlying run met the showcase's behavioral acceptance criteria.
