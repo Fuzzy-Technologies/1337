@@ -262,6 +262,62 @@ def test_CompareReportsOrderedMethodChangesWithBothOriginals(tmp_path, capsys, m
     ), "The explicit comparison must have its own human summary"
 
 
+def test_CompareKeepsEmptyServiceChangesAttributed(tmp_path, capsys):
+    """Keep added and removed service declarations even when no methods differ."""
+
+    root = tmp_path / "source"
+    baseline = Retain(root, json.dumps({"file": [
+        {"package": "alpha", "service": [{"name": "Moved", "method": [Method("Read")]}]},
+        {"package": "zeta", "service": [
+            {"name": "Stopped", "options": {"note": PRIVATE_MARKER}}, {"name": "Archived"},
+        ]},
+    ]}).encode())
+    comparison = AddRetained(root, json.dumps({"file": [
+        {"package": "alpha", "service": [
+            {"name": "Zeta"}, {"name": "Moved", "method": [Method("Read")]}, {"name": "Beta"},
+        ]},
+    ]}).encode(), scopeId="comparison")
+    saved = Files(root)
+    arguments = ComparisonArguments(root, baseline, comparison)
+    assert Main([*arguments, "--json"]) == 0, "Both registered descriptors must compare"
+    output = capsys.readouterr().out
+    result = json.loads(output)["inventory"]
+    assert result["added_count"] == result["removed_count"] == result["changed_count"] == 0, (
+        "Method comparison counts must remain stable when only service membership changes"
+    )
+    assert result["service_changes"] == {
+        "added_count": 2, "removed_count": 2,
+        "added": [
+            {"kind": "grpc-service", "identity": "grpc:service:alpha.Beta",
+             "name": "alpha.Beta", "source_pointer": "/file/0/service/2"},
+            {"kind": "grpc-service", "identity": "grpc:service:alpha.Zeta",
+             "name": "alpha.Zeta", "source_pointer": "/file/0/service/0"},
+        ],
+        "removed": [
+            {"kind": "grpc-service", "identity": "grpc:service:zeta.Archived",
+             "name": "zeta.Archived", "source_pointer": "/file/1/service/1"},
+            {"kind": "grpc-service", "identity": "grpc:service:zeta.Stopped",
+             "name": "zeta.Stopped", "source_pointer": "/file/1/service/0"},
+        ],
+    }, "Service-only changes must retain ordered, original coordinates without nested methods"
+    for label, record in (("baseline_source", baseline), ("comparison_source", comparison)):
+        assert (
+            result[label]["evidence_id"], result[label]["sha256"], result[label]["scope_reference"]
+        ) == (record.evidence_id, record.reference.sha256, record.provenance.scope_reference), (
+            "The original source of a service pointer must stay individually attributable"
+        )
+
+    assert PRIVATE_MARKER not in output and Files(root) == saved, (
+        "The comparison must omit options and preserve every workspace byte"
+    )
+    moved = root.rename(tmp_path / "relocated")
+    arguments[2] = str(moved)
+    assert Main([*arguments, "--json"]) == 0 and capsys.readouterr().out == output, (
+        "Relocation must preserve both source attributions and the exact result"
+    )
+    assert Files(moved) == saved, "Reviewing the moved workspace must make no writes"
+
+
 @pytest.mark.parametrize("sameManifest", [False, True])
 def test_CompareIgnoresUnexaminedBodiesAndReadsTheSameManifestOnce(
     tmp_path, capsys, monkeypatch, sameManifest,
@@ -292,6 +348,9 @@ def test_CompareIgnoresUnexaminedBodiesAndReadsTheSameManifestOnce(
     assert (view["added"], view["removed"], view["changed"]) == ([], [], []), (
         "Body changes must not be reported as declaration differences"
     )
+    assert view["service_changes"] == {
+        "added_count": 0, "removed_count": 0, "added": [], "removed": [],
+    }, "An identical service selection or a body-only change must leave membership unchanged"
     expectedReads = [baseline.reference]
 
     if not sameManifest:
