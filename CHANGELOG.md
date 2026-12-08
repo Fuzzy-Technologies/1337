@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 160 — v0.4.160 — 2026-12-08
+
+#### Digest
+
+- Keep declared capture completeness visible in retained WebSocket comparisons.
+
+#### Fixed
+
+- The human comparison summary shows the independently declared capture state
+  for each selection. Frame counts and original JSON results retain their
+  existing contracts. [#777](https://github.com/Fuzzy-Technologies/1337/issues/777)
+
 ### Patch 159 — v0.4.159 — 2026-12-08
 
 #### Digest

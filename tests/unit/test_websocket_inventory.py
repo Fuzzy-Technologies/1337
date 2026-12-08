@@ -125,12 +125,48 @@ def test_WebSocketComparisonKeepsDifferenceOrderAndOriginalMetadata(tmp_path, ca
     assert Main(arguments) == 0 and capsys.readouterr().out == (
         "api.review-websocket: succeeded\n"
         "baseline_only: 1\ncomparison_only: 1\nshared: 2\ndisagreements: 1\n"
+        "baseline_capture_state: complete\ncomparison_capture_state: incomplete\n"
     ), "The human summary must report selected sequence differences"
 
     identical = CompareRetainedWebSocketInventory(root, baseline.evidence_id, baseline.evidence_id)
     assert identical["shared_count"] == 3 and not any(identical[key] for key in (
         "baseline_only", "comparison_only", "disagreements",
     )), "The same manifest must produce an empty comparison"
+
+
+def test_WebSocketHumanComparisonDistinguishesCaptureDeclarations(tmp_path, capsys):
+    """Distinguish source declarations even when every observed frame agrees."""
+
+    root = tmp_path / "owned"
+    frames = [Frame(1), Frame(2)]
+    baseline = Retain(root, json.dumps(Session(frames), indent=2).encode())
+    complete = AddCapture(root, Session(frames))
+    incomplete = AddCapture(root, Session(frames, captureState="incomplete"))
+    saved = Files(root)
+    common = ("api.review-websocket: succeeded\n"
+              "baseline_only: 0\ncomparison_only: 0\nshared: 2\ndisagreements: 0\n")
+
+    for selected, candidate, states in (
+        (baseline, complete, ("complete", "complete")),
+        (baseline, incomplete, ("complete", "incomplete")),
+        (incomplete, baseline, ("incomplete", "complete")),
+    ):
+        args = ["api", "review-websocket", str(root), "--evidence", selected.evidence_id,
+                "--compare-evidence", candidate.evidence_id]
+        assert Main(args) == 0, "Both selected original captures must be reviewable"
+        assert capsys.readouterr().out == (
+            common + f"baseline_capture_state: {states[0]}\n"
+            f"comparison_capture_state: {states[1]}\n"
+        ), "Equal frame counts must not conceal different capture declarations or reverse sides"
+        assert Main([*args, "--json"]) == 0, "The same selections must retain their JSON view"
+        result = json.loads(capsys.readouterr().out)["inventory"]
+        assert (
+            result["baseline"]["capture_state"], result["comparison"]["capture_state"],
+        ) == states and result["disagreement_count"] == 0, (
+            "Capture state must remain independent from frame disagreements"
+        )
+
+    assert Files(root) == saved, "Review must preserve all registered owner files"
 
 
 def test_WebSocketComparisonRefusesDifferentSessionsAndMismatchedBytes(tmp_path, capsys):
