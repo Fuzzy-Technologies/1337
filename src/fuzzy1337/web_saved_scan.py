@@ -37,7 +37,11 @@ _REDIRECT_OBSERVATIONS = {
     "cross_origin": "cross-origin-redirect",
     "absent": "missing-redirect-location",
 }
-_CACHE_OBSERVATIONS = ("sensitive-cache-missing-no-store", "sensitive-cache-explicit-shared")
+_CACHE_MISSING_NO_STORE = "sensitive-cache-missing-no-store"
+_CACHE_OBSERVATIONS = (_CACHE_MISSING_NO_STORE, "sensitive-cache-explicit-shared")
+_CACHE_OBSERVATION_SETS = (
+    frozenset(), frozenset({_CACHE_MISSING_NO_STORE}), frozenset(_CACHE_OBSERVATIONS),
+)
 _OCCURRENCE_LIMITS = {
     "redirect": dict.fromkeys(_REDIRECT_OBSERVATIONS.values(), 1),
     "session": {
@@ -135,6 +139,10 @@ def ValidateSavedWebScan(scan: object) -> dict[str, object]:
 
             validated[code] = count
 
+        # Older reduced reports may retain an observation alongside an unknown status.
+        if inputProfile == "cache" and validated.keys() not in _CACHE_OBSERVATION_SETS:
+            raise ValueError(_INVALID_SCAN)
+
         rows.append({"position": position, "profile": inputProfile, "input_sha256": digest,
                      "status": status, "observations": validated})
         digests.add(digest)
@@ -179,6 +187,9 @@ def SummarizeCacheReview(value: object) -> tuple[bool, dict[str, int]]:
             raise ValueError(_INVALID_REVIEWS)
 
         counts[code] = 1
+
+    if (status == "unknown" and counts) or counts.keys() not in _CACHE_OBSERVATION_SETS:
+        raise ValueError(_INVALID_REVIEWS)
 
     return status == "assessed", counts
 

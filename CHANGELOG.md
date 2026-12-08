@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 150 — v0.4.150 — 2026-12-08
+
+#### Digest
+
+- Reject unsupported cache observations in saved HTTP response reports.
+
+#### Fixed
+
+- A new cache review with unknown policy cannot produce findings. An explicit
+  shared-cache observation requires the accompanying `no-store` omission.
+  [#756](https://github.com/Fuzzy-Technologies/1337/issues/756)
+
 ### Patch 149 — v0.4.149 — 2026-12-08
 
 #### Digest
