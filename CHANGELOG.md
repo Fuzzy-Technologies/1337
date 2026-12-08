@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 162 — v0.4.162 — 2026-12-08
+
+#### Digest
+
+- Reuse one saved response snapshot for identical comparison selections.
+
+#### Fixed
+
+- `response compare-posture` reads the same saved input once when both roles
+  select the same absolute path. Both digests describe that original snapshot.
+  [#779](https://github.com/Fuzzy-Technologies/1337/issues/779)
+
 ### Patch 161 — v0.4.161 — 2026-12-08
 
 #### Digest

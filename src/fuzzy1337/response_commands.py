@@ -383,8 +383,17 @@ def CompareSuppliedResponsePosture(baseline: Path, candidate: Path) -> dict[str,
 
     from fuzzy1337.web_posture_comparison import ComparePostureFacts, ComparePostureSection
 
+    # Absolute spelling retains parent components and linked path names for the file guard.
+    baseline, candidate = baseline.absolute(), candidate.absolute()
     baselineReview, baselineDesignation = ReviewSelectedResponse(baseline)
-    candidateReview, candidateDesignation = ReviewSelectedResponse(candidate)
+
+    # Keep case-distinct names separate on filesystems that support them.
+    if str(baseline) == str(candidate):
+        candidateReview, candidateDesignation = baselineReview, baselineDesignation
+
+    else:
+        candidateReview, candidateDesignation = ReviewSelectedResponse(candidate)
+
     profile = baselineReview["review"]
 
     if type(profile) is not str or profile not in {"redirect", "session", "cache"} or (
