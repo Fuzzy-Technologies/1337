@@ -309,10 +309,11 @@ filesystem snapshot.
 Run the verifier with the manifest path and independently obtained
 `--manifest-sha256`, `--source-commit`, `--scenario-sha256`, and `--run-id` pins.
 Supply separate reviewer limits with `--startup-ms`, `--discovery-ms`,
-`--graph-ms`, and `--complete-ms`. The output preserves each reported duration
-and its supplied threshold in `durations_ms` and `budgets_ms`. A zero exit code
-means that custody checks passed, the manifest records completion, and all four
-durations fall within those limits. The JSON always leaves
-`canonical_acceptance` as `unassessed`.
+`--graph-ms`, and `--complete-ms`. Supply each pin and limit once. A repeated
+option is an argument error before the verifier reads the handoff files.
+The output preserves each reported duration and its supplied threshold in
+`durations_ms` and `budgets_ms`. A zero exit code means that custody checks
+passed, the manifest records completion, and all four durations fall within
+those limits. The JSON always leaves `canonical_acceptance` as `unassessed`.
 The verifier cannot establish what an opaque recording shows or whether the
 underlying run met the showcase's behavioral acceptance criteria.
