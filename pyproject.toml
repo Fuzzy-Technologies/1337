@@ -19,11 +19,11 @@ dependencies = ["fuzzyroutines==2.1.0"]
 [project.optional-dependencies]
 validate = ["jsonschema==4.26.0"]
 openapi-yaml = ["PyYAML==6.0.3"]
-graphql-sdl = ["graphql-core==3.2.14"]
+graphql-sdl = ["graphql-core==3.3.2"]
 dev = [
     "build==1.6.1",
-    "coverage==7.17.5",
-    "graphql-core==3.2.14",
+    "coverage==7.18.0",
+    "graphql-core==3.3.2",
     "hatchling==1.33.0",
     "jsonschema==4.26.0",
     "mypy==2.4.1",
@@ -35,7 +35,7 @@ dev = [
     "ruff==0.17.6",
 ]
 browser = [
-    "playwright==1.65.2",
+    "playwright==1.65.3",
 ]
 
 [tool.hatch.build.targets.wheel]
