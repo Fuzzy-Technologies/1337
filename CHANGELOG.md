@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 163 — v0.4.163 — 2026-12-21
+
+#### Digest
+
+- Identify unavailable features before interpreting coverage.
+
+#### Added
+
+- CLI and interactive help show which planned features have no result.
+  `help availability` lists them separately from runnable commands.
+  [#791](https://github.com/Fuzzy-Technologies/1337/issues/791)
+
 ### Patch 162 — v0.4.162 — 2026-12-08
 
 #### Digest

@@ -18,7 +18,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import TextIO, cast
 
-from fuzzy1337.command_registry import COMMAND_REGISTRY, CommandRegistry
+from fuzzy1337.command_registry import AVAILABILITY_NOTICE, COMMAND_REGISTRY, CommandRegistry
 from fuzzy1337.component_health import RunUpdate
 from fuzzy1337.lenses import LENS_CATALOG, LensQuery, ResolveLens
 from fuzzy1337.model import CanonicalModelJson, LocalModelStore, ModelState
@@ -597,7 +597,10 @@ class InteractiveShell(cmd.Cmd):
                 "scope create, "
                 "workspace <create|open>, "
                 "update [--json], updates, view <name> [--query <file>] [--json], quit"
+                "\nType 'help availability' to see just the limitations.\n\n"
+                + AVAILABILITY_NOTICE
             ),
+            "availability": AVAILABILITY_NOTICE,
             "api": (
                 "api import graphql-introspection <workspace>: import one explicit owned offline "
                 "file or retained original manifest with endpoint/scope and exact revision bases. "

@@ -8,6 +8,16 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+AVAILABILITY_NOTICE = (
+    "Unavailable in this release\n"
+    "  Extended web assessments            Not implemented\n"
+    "  Automated authenticated API checks  Not implemented\n"
+    "  Interactive attack-path showcase    Not implemented\n"
+    "No check runs for these features. No result is produced.\n"
+    "Do not count unavailable checks as passed.\n"
+    "Saved report graphs remain available for offline review."
+)
+
 
 @dataclass(frozen=True, slots=True)
 class CommandDescriptor:
