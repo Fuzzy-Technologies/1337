@@ -1097,9 +1097,9 @@ def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
         podSpec = PodSpec(record)
         attributes["pod_spec_known"] = podSpec is not None
 
-        for source, field in (("hostNetwork", "host_network"), ("hostPID", "host_pid"),
+        for source, attr in (("hostNetwork", "host_network"), ("hostPID", "host_pid"),
                               ("hostIPC", "host_ipc")):
-            attributes[field] = OptionalBool((podSpec or {}).get(source))
+            attributes[attr] = OptionalBool((podSpec or {}).get(source))
 
     objectKind = ObjectKind.SERVICE if kind == "Service" else ObjectKind.ASSET
     entity = batch.Object(ObjectIdentity(batch.state.workspace_id, objectKind,
@@ -1110,9 +1110,9 @@ def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
                kind=RelationKind.CONTAINS)
 
     if kind in {"Role", "ClusterRole"} and attributes["nominal_rules"] is not None:
-        wildcard = any("*" in cast(list[str], rule[field] or [])
+        wildcard = any("*" in cast(list[str], rule[attr] or [])
             for rule in cast(list[dict[str, object]], attributes["nominal_rules"])
-            for field in ("verbs", "resources", "api_groups")) or any(
+            for attr in ("verbs", "resources", "api_groups")) or any(
                 token.endswith("*")
                 for rule in cast(list[dict[str, object]], attributes["nominal_rules"])
                 for token in cast(list[str], rule["non_resource_urls"] or []))
@@ -1123,9 +1123,9 @@ def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
                 FindingSeverity.MEDIUM)
 
     if kind in _WORKLOADS or kind == "Pod":
-        for field in ("host_network", "host_pid", "host_ipc"):
-            if attributes[field] is True:
-                batch.Finding(entity, field.replace("_", "-"), "spec." + field,
+        for attr in ("host_network", "host_pid", "host_ipc"):
+            if attributes[attr] is True:
+                batch.Finding(entity, attr.replace("_", "-"), "spec." + attr,
                     "Pod spec requests a host namespace; effective isolation is unverified.",
                     FindingSeverity.MEDIUM)
 
