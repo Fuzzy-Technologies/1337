@@ -1,0 +1,101 @@
+name: 1337 repository quality
+
+on:
+  pull_request:
+    branches: [develop, main, master]
+    types: [opened, synchronize, reopened]
+  workflow_call:
+    inputs:
+      allowed-license:
+        description: One SPDX license atom allowed by the caller
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the project as data
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: project
+          persist-credentials: false
+
+      - name: Check out the pinned 1337 quality tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Fuzzy-Technologies/1337
+          ref: b9b204ca384db44a70c13d04dbfd6ec26d62b07c
+          path: checker
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/repository_quality.py
+            /tools/markdown_tables.py
+            /src/fuzzy1337/__init__.py
+            /src/fuzzy1337/adapters/__init__.py
+            /src/fuzzy1337/adapters/contracts.py
+            /src/fuzzy1337/evidence.py
+            /src/fuzzy1337/license_policy.py
+            /src/fuzzy1337/model.py
+            /src/fuzzy1337/workspace.py
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Check tracked files without running the project
+        id: check
+        shell: bash
+        env:
+          ALLOWED_LICENSE: ${{ inputs.allowed-license || (github.repository == 'Fuzzy-Technologies/1337' && 'Apache-2.0') || '' }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ALLOWED_LICENSE" ]]; then
+            echo "Set allowed-license to an explicit SPDX identifier." >&2
+            exit 2
+          fi
+          status=0
+          python -IS checker/tools/repository_quality.py \
+            --project-root "$GITHUB_WORKSPACE/project" \
+            --output "$RUNNER_TEMP/1337-quality.json" \
+            --allow-license "$ALLOWED_LICENSE" || status=$?
+          if [[ "$status" != 0 && "$status" != 1 ]]; then
+            echo "1337 could not complete the repository checks." >&2
+            exit "$status"
+          fi
+          test -s "$RUNNER_TEMP/1337-quality.json"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          python -IS - "$RUNNER_TEMP/1337-quality.json" "$status" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          if report["status"] != {"0": "pass", "1": "fail"}[sys.argv[2]]:
+              raise SystemExit("Inconsistent check result")
+          print("## 1337 repository quality")
+          for group in ("python", "markdown"):
+              entry = report[group]
+              print(f"- {group.title()} · {entry['checked']} files, {len(entry['issues'])} issues")
+          print("- Declared license ·", report["license"]["status"])
+          PY
+
+      - name: Retain the report before enforcing the result
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: 1337-quality-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/1337-quality.json
+          if-no-files-found: error
+
+      - name: Require a passing result
+        if: steps.check.outputs.status != '0'
+        shell: bash
+        run: |
+          echo "Review the 1337 quality report for the failed checks." >&2
+          exit 1

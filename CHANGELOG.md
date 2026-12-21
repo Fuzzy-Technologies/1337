@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 164 — v0.4.164 — 2026-12-21
+
+#### Digest
+
+- Check repository quality on pull requests without running project code.
+
+#### Added
+
+- The reusable workflow checks tracked Python syntax, Markdown tables and the
+  project license declaration. It retains a JSON report for completed checks,
+  including mismatches. [#790](https://github.com/Fuzzy-Technologies/1337/issues/790)
+
 ### Patch 163 — v0.4.163 — 2026-12-21
 
 #### Digest

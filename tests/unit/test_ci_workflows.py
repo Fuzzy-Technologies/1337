@@ -124,8 +124,8 @@ def Workflow(name: str) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize("event,ref,action,expected", [
-    ("pull_request", "develop", "opened", set()),
-    ("pull_request", "develop", "synchronize", set()),
+    ("pull_request", "develop", "opened", {"1337-repository.yml"}),
+    ("pull_request", "develop", "synchronize", {"1337-repository.yml"}),
     ("pull_request", "develop", "ready_for_review", set()),
     ("pull_request", "develop", "converted_to_draft", set()),
     ("pull_request", "develop", "edited", set()),
