@@ -1,4 +1,4 @@
-# Проверка образов Kubernetes по сохранённым данным
+# Проверка образов Kubernetes по сохранённым данным {#internal-retained-kubernetes-image-use}
 
 `ViewRetainedKubernetesImageUse` сопоставляет сохранённый список ресурсов
 Kubernetes, квитанцию завершённой проверки образа и ссылку на образ с

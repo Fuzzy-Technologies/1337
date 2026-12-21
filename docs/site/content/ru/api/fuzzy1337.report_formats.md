@@ -1,4 +1,4 @@
-# Детерминированные форматы отчётов
+# Детерминированные форматы отчётов {#deterministic-report-formats}
 
 [`RenderHtml()`](#fuzzy1337.report_formats.RenderHtml) принимает `ReportSnapshot`
 и возвращает автономный HTML-отчёт в виде байтов UTF-8 для просмотра офлайн.

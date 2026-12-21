@@ -2,6 +2,7 @@
 layout: guide
 lang: ru
 title: Для чего создан 1337
+description: Принципы работы и направления развития 1337 Security Workbench.
 translations: "/vision/"
 ---
 
