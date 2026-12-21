@@ -10,7 +10,7 @@ import sys
 from collections.abc import Sequence
 from importlib.metadata import version
 
-from fuzzy1337.command_registry import COMMAND_REGISTRY, CommandRegistry
+from fuzzy1337.command_registry import AVAILABILITY_NOTICE, COMMAND_REGISTRY, CommandRegistry
 from fuzzy1337.component_health import RunUpdate
 from fuzzy1337.dev_commands import DescribeCommands
 from fuzzy1337.doctor import RunDoctor
@@ -79,6 +79,9 @@ def CommandEpilog(registry: CommandRegistry) -> str:
         f"  {descriptor.usage:<28}{descriptor.summary}" for descriptor in registry.Commands
     )
     lines.append("Run '1337 shell' to start the interactive workbench.")
+    lines.append("Run '1337 help availability' to see just the limitations.")
+    lines.extend(("", AVAILABILITY_NOTICE))
+
     return "\n".join(lines)
 
 
@@ -264,6 +267,11 @@ def Main(argv: Sequence[str] | None = None) -> int:
     if arguments.help:
         parser.print_help()
         parser.exit()
+
+    if arguments.command == "help" and remaining == ["availability"] and not arguments.json:
+        print(AVAILABILITY_NOTICE)
+
+        return 0
 
     if remaining:
         parser.error("unrecognized arguments: " + " ".join(remaining))
