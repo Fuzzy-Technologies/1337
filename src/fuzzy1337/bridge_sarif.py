@@ -210,7 +210,8 @@ def Integer(value: object, minimum: int = 0) -> int:
 
     Args:
         value: Source integer, excluding booleans.
-        minimum: Zero for indices, one for line/column coordinates.
+        minimum: Lower bound, normally zero for indices and one for line/column coordinates.
+            SARIF ruleIndex also admits the sentinel value -1.
 
     Returns:
         Unchanged integer within the profile's signed 32-bit coordinate bound.

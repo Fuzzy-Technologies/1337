@@ -549,7 +549,7 @@ def test_CveSourceLaneRequiresExplicitDraftSameRepositoryReadOnlyAuthority() -> 
     workflow = yaml.load((root / ".github/workflows/intel-source-acceptance.yml").read_text(),
                          Loader=yaml.BaseLoader)
     assert workflow["on"] == {"pull_request": {
-        "branches": ["develop"], "types": ["opened", "synchronize", "reopened"],
+        "branches-ignore": ["**"], "types": ["opened", "synchronize", "reopened"],
     }}, "The explicit CVE checkpoint gained an unrequested trigger or schedule"
     assert workflow["permissions"] == {"contents": "read"}, (
         "Original-source acceptance gained repository mutation authority"

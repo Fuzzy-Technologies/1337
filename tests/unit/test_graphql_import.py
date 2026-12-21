@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import traceback
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -210,6 +211,28 @@ def test_InvalidSourceFailsWithoutEchoingOriginalValues(source):
     assert "private" not in str(caught.value), "Untrusted source was echoed into a diagnostic"
 
 
+@pytest.mark.parametrize("source", [
+    b'{"private_schema_marker":',
+    b'{"private_schema_marker":1,"private_schema_marker":2}',
+    b'private_schema_marker\xff',
+])
+def test_RejectedIntrospectionKeepsParserSourceOutOfPublicErrors(source):
+    """Malformed documents, duplicate names and non-UTF-8 bytes stay outside SDK diagnostics."""
+
+    with pytest.raises(ValueError) as caught:
+        Imported(source)
+
+    assert str(caught.value) == "GraphQL introspection encoding or structure is invalid", (
+        "The SDK refusal should use the fixed introspection diagnostic"
+    )
+    assert caught.value.__cause__ is None and caught.value.__context__ is None, (
+        "A decoder error exposes the original text, bytes or duplicate name"
+    )
+    assert "private_schema_marker" not in "".join(traceback.format_exception(caught.value)), (
+        "The public traceback must omit rejected source data"
+    )
+
+
 @pytest.mark.parametrize("path,value", [
     (("data", "__schema", "queryType"), None),
     (("data", "__schema", "queryType"), {"name": "Absent"}),
@@ -269,6 +292,23 @@ def test_EndpointContextCannotCarryRuntimeValuesOrImplicitResolution(endpoint_ur
 
     with pytest.raises(ValueError):
         Imported(endpointUrl=endpoint_url)
+
+
+def test_MalformedEndpointAuthorityKeepsUserinfoOutOfTracebacks():
+    """A URL parser diagnostic must not echo credentials from an invalid authority."""
+
+    marker = "synthetic-operator-password"
+    endpoint = f"https://operator:{marker}@example.test\N{FULLWIDTH COLON}443/graphql"
+
+    with pytest.raises(ValueError, match="URL authority is invalid") as caught:
+        Imported(endpointUrl=endpoint)
+
+    assert marker not in "".join(traceback.format_exception(caught.value)), (
+        "A standard traceback included userinfo from the rejected endpoint"
+    )
+    assert caught.value.__cause__ is None and caught.value.__context__ is None, (
+        "The public error retained the URL parser exception"
+    )
 
 
 def test_ExactOriginalBytesWorkspaceAndEndpointBindGenerationReference():

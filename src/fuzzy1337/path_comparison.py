@@ -15,6 +15,7 @@ from fuzzy1337.model import CanonicalModelJson, ModelState
 from fuzzy1337.path_rendering import (
     MAX_RENDER_NODES,
     MAX_RENDER_TRANSITIONS,
+    BasisHtml,
     Download,
     GraphSvg,
 )
@@ -130,6 +131,62 @@ def ComparePathOutcomes(
     return cast(dict[str, object], json.loads(raw))
 
 
+def _FocusControlProofHtml(transition: dict[str, Any], side: str, anchor: str) -> str:
+    """Show retained blocking-control evidence projected for this original focus transition."""
+
+    controls = []
+
+    for claim in transition["claims"]:
+        for control in claim["blocking_controls"]:
+            basis = control["basis"]
+
+            if basis["retained_observation_reference"] is not None:
+                controls.append(
+                    f'<li><p>Control <code>{escape(control["control_reference"])}</code></p>'
+                    f'<p>Claim <code>{escape(claim["claim_reference"])}</code></p>'
+                    + BasisHtml(basis) + '</li>',
+                )
+
+    evidence = '<ul>' + "".join(controls) + '</ul>' if controls else (
+        '<p>No retained blocking-control evidence for this transition.</p>')
+    label = side + "-control-proof"
+
+    return (f'<section aria-labelledby="{side}-heading {label}">'
+            f'<h3 id="{label}">Retained blocking-control evidence</h3>' + evidence
+            + f'<p><a href="#{anchor}">Open original {side} proof</a></p></section>')
+
+
+def _CommonBasisHtml(original: dict[str, Any]) -> str:
+    """Render the saved model and clock basis already verified for both sides."""
+
+    version = original["model_version"]
+    fields = (
+        ("Workspace", version["workspace_id"]),
+        ("Model revision", version["revision"]),
+        ("Model snapshot SHA-256", version["snapshot_sha256"]),
+        ("Context reference", original["context_reference"]),
+        ("Scope reference", original["scope_reference"]),
+        ("Analysis clock", original["as_of"]),
+        ("Maximum evidence age (seconds)", original["max_age_seconds"]),
+    )
+    rows = "".join(f'<dt>{label}</dt><dd><code>{escape(str(value))}</code></dd>'
+                   for label, value in fields)
+
+    return '<details><summary>Shared saved analysis basis</summary><dl>' + rows + '</dl></details>'
+
+
+def _AssessmentSelectionHtml(manifests: list[str]) -> str:
+    """Render exact assessment manifest IDs from one original, in its existing order."""
+
+    if not manifests:
+        return '<p>No assessment manifests selected.</p>'
+
+    entries = "".join(f'<li><code>{escape(manifest)}</code></li>' for manifest in manifests)
+
+    return (f'<details><summary>Selected assessment manifests ({len(manifests)})</summary>'
+            f'<ul>{entries}</ul></details>')
+
+
 def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -> str:
     """Render isolated static original SVG images and separately escaped original proof panels.
 
@@ -166,19 +223,23 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
         encoded = base64.b64encode(svg.encode("utf-8")).decode("ascii")
         analysis = document["analysis"]
         search, cuts = analysis["search"], analysis["cuts"]
-        focusState = next(transition["state"] for transition in analysis["transitions"]
-                           if transition["relation_reference"] == comparison["focus_transition"])
+        focus = next(transition for transition in analysis["transitions"]
+                     if transition["relation_reference"] == comparison["focus_transition"])
         proof = json.dumps(original, ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2)
         parts.append(f'<section class="phase" aria-labelledby="{side}-heading">'
             f'<h2 id="{side}-heading">{label}</h2><p class="focus-state"><strong>Focus state: '
-            + escape(focusState)
+            + escape(focus["state"])
             + '</strong></p><p>Returned candidate paths: '
             + str(len(search["paths"])) + '; enumeration complete: '
             + str(search["complete"]).lower() + '; cut checks complete: '
-            + str(cuts["complete"]).lower() + '.</p><img alt="' + label
-            + ' original selected graph" src="data:image/svg+xml;base64,' + encoded + '">'
-            + f'<details open><summary id="{proofId}">{label} original proof, UNKNOWN and '
-            f'bounds</summary><pre role="region" tabindex="0" aria-labelledby="{proofId}">'
+            + str(cuts["complete"]).lower() + '.</p>'
+            + _AssessmentSelectionHtml(document["assessment_manifest_ids"])
+            + _FocusControlProofHtml(focus, side, proofId)
+            + '<img alt="' + label + ' original selected graph" src="data:image/svg+xml;base64,'
+            + encoded + '">'
+            + f'<details open><summary id="{proofId}-label">{label} original proof, UNKNOWN and '
+            f'bounds</summary><pre id="{proofId}" role="region" tabindex="0" '
+            f'aria-labelledby="{proofId}-label">'
             + escape(proof)
             + '</pre></details></section>')
         downloads.append(Download(svg.encode("utf-8"), "image/svg+xml",
@@ -213,7 +274,8 @@ def RenderPathComparisonHtml(comparison: dict[str, object], model: ModelState) -
         'remain separate; counts are not mitigation benefit.</p>'
         '<nav class="comparison-nav" aria-label="Comparison sections">'
         '<a href="#before-proof">Before proof</a><a href="#after-proof">After proof</a>'
-        '<a href="#comparison-downloads">Downloads</a></nav><div class="phases">'
+        '<a href="#comparison-downloads">Downloads</a></nav>'
+        + _CommonBasisHtml(cast(dict[str, Any], before)) + '<div class="phases">'
         + "".join(parts) + '</div><section aria-labelledby="comparison-downloads">'
         '<h2 id="comparison-downloads" tabindex="-1">Downloads</h2><p>' + "".join(downloads)
         + '</p><details><summary id="comparison-proof">Exact paired machine outcome</summary>'

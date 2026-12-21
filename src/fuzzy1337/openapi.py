@@ -37,6 +37,13 @@ MAX_OPENAPI_NODES = 20000
 MAX_OPENAPI_DEPTH = 32
 MAX_OPENAPI_OPERATIONS = 128
 MAX_OPENAPI_OUTPUT_BYTES = 512 * 1024
+# Consume quoted content in one pass without keeping backtracking state per escape.
+_JSON_BUDGET_TOKENS = re.compile(
+    r'"[^"\\]*+(?:\\.[^"\\]*+)*+"?'  # A string, even if its closing quote is missing.
+    r'|[{}\[\]]'                   # A container delimiter.
+    r'|[^\s,:{}\[\]"]+',          # A number or other unquoted scalar.
+    re.DOTALL,
+)
 _METHODS = frozenset(("get", "put", "post", "delete", "options", "head", "patch", "trace"))
 _TYPES = frozenset(("object", "array", "string", "integer", "number", "boolean", "null"))
 _COMPOSITION = frozenset(("allOf", "anyOf", "oneOf", "not", "if", "then", "else"))
@@ -904,11 +911,54 @@ def DecodeApiDocument(
         Document, supported version, legacy flag and exact input-byte digest.
     """
 
+    def DecodeJsonDocument(text: str) -> object:
+        """Decode JSON after bounding node count and nesting, without retaining parser exceptions.
+
+        Args:
+            text: Byte-bounded input. The JSON decoder validates syntax.
+
+        Returns:
+            A JSON-compatible Python value for the enclosing OpenAPI validator.
+        """
+
+        depth = 0
+        count = 0
+
+        for token in _JSON_BUDGET_TOKENS.finditer(text):
+            first = text[token.start()]
+
+            if first in "]}":
+                depth -= 1
+                continue
+
+            count += 1
+
+            if count > MAX_OPENAPI_NODES or depth > MAX_OPENAPI_DEPTH:
+                raise ValueError("API JSON nodes/nesting exceeds its bound")
+
+            if first in "[{":
+                depth += 1
+
+        try:
+            return json.loads(
+                text, object_pairs_hook=UniqueWorkspaceObject,
+                parse_constant=RejectWorkspaceConstant,
+            )
+
+        except ValueError:
+            pass
+
+        # JSONDecodeError retains the entire document, and duplicate-key errors retain the key.
+        raise ValueError("API JSON syntax, keys or numeric constants are invalid")
+
     if not isinstance(value, str):
         raise ValueError("API import requires supplied text")
 
     if not isinstance(document_format, str) or document_format not in {"json", "yaml"}:
         raise ValueError("API document format must be json or yaml")
+
+    if len(value) > MAX_OPENAPI_BYTES:
+        raise ValueError("API input exceeds its byte bound")
 
     try:
         raw = value.encode("utf-8")
@@ -922,32 +972,20 @@ def DecodeApiDocument(
             )
 
         else:
-            try:
-                parsedDocument = json.loads(
-                    value, object_pairs_hook=UniqueWorkspaceObject,
-                    parse_constant=RejectWorkspaceConstant,
-                )
-
-            except ValueError:
-                raise ValueError("API JSON syntax, keys or numeric constants are invalid") from None
+            parsedDocument = DecodeJsonDocument(value)
 
         document = ApiImportObject(parsedDocument)
-        pending: list[tuple[object, int]] = [(document, 0)]
-        count = 0
+        pending: list[object] = [document]
 
         while pending:
-            item, depth = pending.pop()
-            count += 1
-
-            if count > MAX_OPENAPI_NODES or depth > MAX_OPENAPI_DEPTH:
-                raise ValueError("API JSON nodes/nesting exceeds its bound")
+            item = pending.pop()
 
             if isinstance(item, dict):
-                pending.extend((key, depth + 1) for key in item)
-                pending.extend((nested, depth + 1) for nested in item.values())
+                pending.extend(item)
+                pending.extend(item.values())
 
             elif isinstance(item, list):
-                pending.extend((nested, depth + 1) for nested in item)
+                pending.extend(item)
 
             elif isinstance(item, str):
                 item.encode("utf-8")
@@ -969,8 +1007,10 @@ def DecodeApiDocument(
 
         return document, version, legacy, "sha256:" + hashlib.sha256(raw).hexdigest()
 
-    except (UnicodeError, RecursionError, json.JSONDecodeError) as error:
-        raise ValueError("API JSON encoding, structure or nesting is invalid") from error
+    except (UnicodeError, RecursionError):
+        pass
+
+    raise ValueError("API JSON encoding, structure or nesting is invalid")
 
 
 def ImportOpenApi(

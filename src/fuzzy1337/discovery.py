@@ -28,6 +28,7 @@ from fuzzy1337.adapters.native_http import (
     NATIVE_HTTP_MAX_RECORD_BYTES,
     NATIVE_HTTP_PROVIDER_ID,
     Endpoint,
+    EndpointTlsContext,
     NativeHttpAdapter,
     NativeHttpRecordError,
     ParseRecord,
@@ -105,6 +106,7 @@ class NativeDiscoveryProvider:
         policy: ImpactPolicy,
         *, limits: DiscoveryLimits = DiscoveryLimits(), clock: Callable[[], datetime] = UtcNow,
         context_validator: Callable[[PolicyContext], None] | None = None,
+        tlsCaDer: str | None = None,
     ) -> None:
         """Validate a finite sensor plan without I/O or starting any worker.
 
@@ -115,6 +117,7 @@ class NativeDiscoveryProvider:
             policy: Explicit operator capability/impact permission; default policy grants nothing.
             limits: Finite sequential request and total runtime budgets.
             clock: Aware UTC authority clock shared with the governed executor.
+            tlsCaDer: Optional public trust anchor for a single loopback HTTPS target.
             context_validator: Optional trusted synchronous consumer guard over fresh immutable
                 context; must return None or raise to deny. It cannot replace core policy checks.
 
@@ -140,6 +143,13 @@ class NativeDiscoveryProvider:
         if len(set(targets)) != len(targets):
             raise ValueError("native discovery endpoints must not be duplicated")
 
+        if tlsCaDer is not None:
+            if len(targets) != 1:
+                raise ValueError("the private CA must be bound to exactly one target")
+
+            EndpointTlsContext(targets[0].value, tlsCaDer)
+
+        self._tlsCaDer = tlsCaDer
         RequireIdentifier(scope_id, "scope_id")
         self._workspace = LocalWorkspaceStore(workspace_root)
         self._scope = LocalScopeStore(self._workspace.root)
@@ -227,9 +237,19 @@ class NativeDiscoveryProvider:
         """
 
         _, address, port, _ = Endpoint(target.value)
+        parameters: dict[str, object] = {
+            "url": target.value, "timeout_seconds": self.limits.request_timeout_seconds,
+        }
+
+        if self._tlsCaDer is not None:
+            if (target,) != self._targets:
+                raise ValueError("the private CA does not belong to this endpoint")
+
+            parameters["tls_ca_der"] = self._tlsCaDer
+
         invocation = self._adapter.PrepareInvocation(AdapterRequest(
             NATIVE_HTTP_CAPABILITY, target.Reference(), ImpactLevel.SAFE,
-            {"url": target.value, "timeout_seconds": self.limits.request_timeout_seconds},
+            parameters,
         ))
         capability = CapabilityDescriptors(self.Descriptor)[0]
 

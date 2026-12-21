@@ -82,3 +82,20 @@ meaning, including for previously retained sources with malformed rollout fields
 Malformed selected fields refuse the review. Missing values remain unknown.
 Status freshness, current readiness, availability and reachability require
 separate evidence. The projection is read-only across canonical data and findings.
+
+
+## Explicit local API observations
+
+A named read or one namespaced page has an explicit local mTLS context,
+a registered cluster ASSET, exact URL/IP scope, current unprivileged grant
+and a five-second wall-clock budget. Read the selected client credentials
+only after admission. Revalidate before connection, transmission and output.
+Record selected metadata and response digests. Do not retain raw bodies,
+credentials or opaque page tokens. Keep metadata, configuration and scale
+permissions distinct. A saved original may supply a UID comparison and
+historical context. It never grants live access.
+
+The operator selects between one named metadata read, one namespaced page of
+up to eight resources, a configuration projection or one named Deployment's
+scale. The installed local procedure checks both the output and the API
+server's audit log. See [runtime imports and observations](../RUNTIME_IMPORT.md#observe-a-local-kubernetes-resource).

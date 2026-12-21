@@ -647,6 +647,114 @@ def test_ResponseCliComparisonRefusesMixedOrUnverifiedInput(tmp_path, capsys):
     assert marker not in captured.out + captured.err, "Publication refusal must redact its path."
 
 
+@pytest.mark.parametrize("repeatDestination", (False, True))
+@pytest.mark.parametrize("joinedOption", (False, True))
+def test_ResponseCliComparisonRejectsRepeatedOutputBeforeReading(
+    tmp_path, capsys, monkeypatch, repeatDestination, joinedOption,
+):
+    """Reject every repeated HTML selector before observing inputs or publishing output."""
+
+    def RefuseRead(*args, **kwargs):
+        """Fail if ambiguous output selection reaches an original observation."""
+
+        pytest.fail("A comparison with ambiguous output selection read an observation.")
+
+    monkeypatch.setattr(commands, "ReviewSelectedResponse", RefuseRead)
+    baseline = tmp_path / "private-baseline.json"
+    candidate = tmp_path / "private-candidate.json"
+    first = tmp_path / "private-first.html"
+    second = first if repeatDestination else tmp_path / "private-second.html"
+    repeated = [f"--output-html={second}"] if joinedOption else ["--output-html", str(second)]
+    arguments = ["response", "compare-posture", str(baseline), str(candidate), "--output-html",
+                 str(first), *repeated, "--json"]
+
+    assert Main(arguments) == 2, "A second HTML destination must refuse with exit 2."
+    captured = capsys.readouterr()
+    assert not captured.err and json.loads(captured.out) == {
+        "schema_version": 1,
+        "state": "failed",
+        "failure": {"code": "invalid_configuration",
+                    "message": "Owned response command could not complete"},
+    }, "The refusal must retain the fixed configuration diagnostic without paths."
+    assert not any(tmp_path.iterdir()), "No comparison artifacts may be published on refusal."
+
+
+@pytest.mark.parametrize("relativeBaseline", (False, True))
+def test_ResponseCliComparisonReusesOneSnapshotForTheSameSelection(
+    tmp_path, capsys, monkeypatch, relativeBaseline,
+):
+    """Use one exact observation for both roles when the same file is selected twice."""
+
+    monkeypatch.chdir(tmp_path)
+    source = tmp_path / "source.json"
+    destination = tmp_path / "comparison.html"
+    response = {"schema_version": 1, "profile": "redirect", "status": 302,
+                "source_url": "https://example.invalid/account"}
+    original = json.dumps({**response, "location_values": ["/login"]}).encode()
+    replacement = json.dumps({**response, "location_values": []}).encode()
+    source.write_bytes(original)
+    reader = commands.ReadArtifactFile
+    reads = []
+
+    def ReplaceAfterFirstRead(path, *args, **kwargs):
+        """Recreate an operator replacing the selected snapshot after its guarded read."""
+
+        retained = reader(path, *args, **kwargs)
+        reads.append(path)
+
+        if len(reads) == 1:
+            path.write_bytes(replacement)
+
+        return retained
+
+    monkeypatch.setattr(commands, "ReadArtifactFile", ReplaceAfterFirstRead)
+    baseline = source.name if relativeBaseline else str(source)
+    arguments = ["response", "compare-posture", baseline, str(source), "--output-html",
+                 str(destination), "--json"]
+
+    assert Main(arguments) == 0, "One stable snapshot must be sufficient for the two roles."
+    captured = capsys.readouterr()
+    document = json.loads(captured.out)
+    digest = hashlib.sha256(original).hexdigest()
+    assert not captured.err and reads == [source], (
+        "The same absolute selection must only be read once."
+    )
+    assert document["baseline_sha256"] == document["candidate_sha256"] == digest and (
+        document["result"]["outcome"] == "unchanged"
+    ), "Both roles and the outcome must describe the one observed source snapshot."
+    assert destination.read_text(encoding="utf-8").count(digest) == 2, (
+        "The standalone HTML must trace both roles to the one original digest."
+    )
+    assert source.read_bytes() == replacement, "The comparison may not modify the source."
+
+
+def test_ResponseCliComparisonKeepsParentComponentsForTheFileGuard(tmp_path, capsys, monkeypatch):
+    """Reject distinct traversal spellings even when they point to the earlier file."""
+
+    monkeypatch.chdir(tmp_path)
+    source = tmp_path / "source.json"
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    original = json.dumps({"schema_version": 1, "profile": "redirect", "status": 302,
+        "source_url": "https://example.invalid/account", "location_values": ["/login"]}).encode()
+    source.write_bytes(original)
+    destination = tmp_path / "comparison.html"
+    selected = (f"{nested.name}/../{source.name}", str(nested / ".." / source.name))
+
+    for candidate in selected:
+        arguments = ["response", "compare-posture", str(source), candidate, "--output-html",
+                     str(destination), "--json"]
+        assert Main(arguments) == 2, "A parent component must reach the guarded file refusal."
+        captured = capsys.readouterr()
+        assert not captured.err and json.loads(captured.out)["failure"]["code"] == (
+            "invalid_configuration"
+        ), "A guard refusal must keep the fixed configuration diagnostic."
+
+    assert not destination.exists() and source.read_bytes() == original, (
+        "Rejected path spellings cannot publish a report or change the original."
+    )
+
+
 def test_SavedResponsePostureComparisonRejectsInvalidReviewedFacts():
     """Reject inconsistent SDK results before they can contribute a summary or expose a value."""
 

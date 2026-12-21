@@ -29,6 +29,10 @@ MAX_RENDER_TRANSITIONS = 128
 SCRIPT = '''"use strict";
 const graph = document.getElementById("path-graph");
 const initial = graph.getAttribute("viewBox").split(" ").map(Number);
+const panOffset = {
+    ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0],
+    ArrowUp: [0, -0.1], ArrowDown: [0, 0.1],
+};
 let view = initial.slice();
 let drag = null;
 function Apply() {
@@ -49,6 +53,33 @@ document.getElementById("reset-view").addEventListener("click", () => {
     view = initial.slice();
     Apply();
 });
+graph.setAttribute("tabindex", "0");
+graph.setAttribute("aria-describedby", "path-graph-controls-help");
+graph.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown");
+graph.addEventListener("keydown", event => {
+    if (event.target !== graph || event.altKey || event.ctrlKey || event.metaKey ||
+            event.shiftKey || !Object.hasOwn(panOffset, event.key)) return;
+    const [x, y] = panOffset[event.key];
+    event.preventDefault();
+    view[0] += x * view[2];
+    view[1] += y * view[3];
+    Apply();
+});
+graph.addEventListener("focusin", event => {
+    const link = event.target.closest("a.inspect");
+    if (!link || !link.matches(":focus-visible")) return;
+    const marker = link.querySelector(link.classList.contains("edge") ? "text" : "rect");
+    const viewport = graph.getBoundingClientRect();
+    const item = marker.getBoundingClientRect();
+    const margin = 6;
+    const clippedX = item.left < viewport.left + margin || item.right > viewport.right - margin;
+    const clippedY = item.top < viewport.top + margin || item.bottom > viewport.bottom - margin;
+    if (!clippedX && !clippedY) return;
+    const bounds = marker.getBBox();
+    if (clippedX) view[0] = bounds.x + (bounds.width - view[2]) / 2;
+    if (clippedY) view[1] = bounds.y + (bounds.height - view[3]) / 2;
+    Apply();
+});
 graph.addEventListener("wheel", event => {
     event.preventDefault();
     Zoom(event.deltaY < 0 ? 0.8 : 1.25);
@@ -67,12 +98,25 @@ graph.addEventListener("pointermove", event => {
 });
 graph.addEventListener("pointerup", () => { drag = null; });
 graph.addEventListener("pointercancel", () => { drag = null; });
-document.querySelectorAll("a.inspect").forEach(link => {
-    link.addEventListener("click", () => {
-        const detail = document.getElementById(link.getAttribute("href").slice(1));
-        detail.open = true;
-    });
-});
+const groupControls = document.getElementById("path-kind-controls");
+if (groupControls) {
+    const buttons = Array.from(groupControls.querySelectorAll("button"));
+    const links = Array.from(graph.querySelectorAll("a[href]"));
+    for (const button of buttons) {
+        button.addEventListener("click", () => {
+            const collapse = button.getAttribute("aria-expanded") === "true";
+            button.setAttribute("aria-expanded", String(!collapse));
+            button.querySelector("span").textContent = collapse ? "Show" : "Hide";
+            const hidden = new Set(buttons
+                .filter(item => item.getAttribute("aria-expanded") === "false")
+                .flatMap(item => item.dataset.groupLinks.split(" ")));
+            for (const link of links) {
+                link.classList.toggle("group-hidden", hidden.has(link.getAttribute("href")));
+            }
+        });
+    }
+    groupControls.hidden = false;
+}
 '''
 
 SVG_STYLE = (
@@ -80,6 +124,10 @@ SVG_STYLE = (
     f'@media (prefers-color-scheme:light){{#path-graph:root{{{LIGHT_REPORT_PALETTE}}}}}\n'
     f'@media print{{#path-graph:root{{{LIGHT_REPORT_PALETTE}}}}}\n'
     '''#path-graph text{font:13px system-ui,sans-serif;fill:var(--report-text)}
+.disconnected-component,.node-kind-group{pointer-events:none}
+.disconnected-component rect{fill:var(--report-panel);stroke:var(--report-border);
+stroke-width:2;stroke-dasharray:6 4}
+.node-kind-group rect{fill:var(--report-bg);stroke:var(--report-border);stroke-width:2}
 .node rect{fill:var(--report-panel-strong);stroke:var(--report-muted);stroke-width:2}
 .node.cut rect{stroke-width:5}.edge path{fill:none;stroke-width:3}
 .edge text{paint-order:stroke;stroke:var(--report-panel);stroke-width:5px;stroke-linejoin:round}
@@ -110,6 +158,8 @@ font-size:13px}pre{max-height:440px;overflow:auto}li{margin:6px 0}
 .legend .blocked{border-bottom:3px dashed var(--ufs-high)}
 .legend .potential{border-bottom:3px double var(--ufs-med)}
 .analysis-navigation{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0}
+#path-kind-controls{min-inline-size:0}
+#path-graph .group-hidden{display:none}
 :target,:focus-visible{outline:3px solid var(--report-pink);outline-offset:2px}
 noscript{display:block;padding:12px;background:var(--report-panel-strong)}
 '''
@@ -147,14 +197,63 @@ def Download(raw: bytes, media_type: str, filename: str, label: str) -> str:
             f'href="data:{escape(media_type, quote=True)};base64,{encoded}">{escape(label)}</a>')
 
 
+def DisconnectedComponents(references: tuple[str, ...], transitions: list[dict[str, Any]],
+                           source: str) -> tuple[tuple[str, ...], ...]:
+    """Group displayed objects that share no drawn connection with the source component.
+
+    Args:
+        references: Displayed object references in presentation order.
+        transitions: Displayed transitions between those references.
+        source: Reference of the source object.
+
+    Returns:
+        Ordered groups of references outside the source component.
+    """
+
+    neighbors: dict[str, list[str]] = {reference: [] for reference in references}
+
+    for transition in transitions:
+        start, end = transition["source_reference"], transition["target_reference"]
+        neighbors[start].append(end)
+        neighbors[end].append(start)
+
+    order = {reference: index for index, reference in enumerate(references)}
+    remaining = set(references)
+    detached = []
+
+    for start in (source, *references):
+        if start not in remaining:
+            continue
+
+        pending = deque((start,))
+        remaining.remove(start)
+        members = []
+
+        while pending:
+            current = pending.popleft()
+            members.append(current)
+
+            for neighbor in neighbors[current]:
+                if neighbor in remaining:
+                    remaining.remove(neighbor)
+                    pending.append(neighbor)
+
+        if start != source:
+            detached.append(tuple(sorted(members, key=order.__getitem__)))
+
+    return tuple(detached)
+
+
 def Layout(references: tuple[str, ...], transitions: list[dict[str, Any]],
-           source: str) -> tuple[dict[str, tuple[int, int]], int, int]:
+           source: str, detached: tuple[tuple[str, ...], ...] = ()
+           ) -> tuple[dict[str, tuple[int, int]], int, int]:
     """Place every selected original node using bounded deterministic breadth-first ranks.
 
     Args:
         references: Sorted original selected endpoints, with no omitted source or target.
         transitions: Original directed selected transitions, including blocked and unknown ones.
         source: Exact explicit query source; rank is presentation only, never reachability.
+        detached: Ordered original-object groups with no drawn connection to the source.
 
     Returns:
         Original-reference coordinates and finite SVG width/height, preserving cycles and islands.
@@ -179,12 +278,28 @@ def Layout(references: tuple[str, ...], transitions: list[dict[str, Any]],
     finalRank = max(ranks.values()) + 1
     rows: dict[int, int] = {}
     positions = {}
+    detachedReferences = {reference for members in detached for reference in members}
 
     for reference in references:
+        if reference in detachedReferences:
+            continue
+
         rank = ranks.get(reference, finalRank)
         row = rows.get(rank, 0)
         positions[reference] = (320 + rank * 260, 120 + row * 140)
         rows[rank] = row + 1
+
+    if detached:
+        # Leave room for vertical curves and state labels on both sides of the column.
+        x = max(point[0] for point in positions.values()) + 500
+        y = 120
+
+        for members in detached:
+            for reference in members:
+                positions[reference] = (x, y)
+                y += 140
+
+            y += 24
 
     # Keep cubic control points, self-loops and complete state labels inside the static export.
     # The rightmost vertical curve extends 200 pixels; its state label is centered at +180.
@@ -264,8 +379,10 @@ def TransitionDetails(transition: dict[str, Any], kind: str, label: str,
     """
 
     reference = transition["relation_reference"]
-    parts = [f'<details id="{Anchor(reference)}" open><summary>{escape(label + " · " + kind)}'
-             f'</summary><p>Relation <code>{escape(reference)}</code></p><dl>']
+    anchor = Anchor(reference)
+    parts = [f'<details open><summary id="{anchor}-label">{escape(label + " · " + kind)}</summary>'
+             f'<div id="{anchor}" tabindex="-1" role="group" aria-labelledby="{anchor}-label">'
+             f'<p>Relation <code>{escape(reference)}</code></p><dl>']
 
     for role, name in (("Source", "source_reference"), ("Target", "target_reference")):
         endpoint = transition[name]
@@ -312,7 +429,7 @@ def TransitionDetails(transition: dict[str, Any], kind: str, label: str,
 
         parts.append('</ol>')
 
-    parts.append('</details>')
+    parts.append('</div></details>')
 
     return "".join(parts)
 
@@ -331,6 +448,14 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
         ValueError: Graph exceeds the finite presentation profile or has inconsistent owner refs.
     """
 
+    svg, details, _ = _GraphParts(document, model)
+
+    return svg, details
+
+
+def _GraphParts(document: dict[str, Any], model: ModelState) -> tuple[str, str, str]:
+    """Build the static graph, original explanations and HTML-only group controls together."""
+
     analysis = document["analysis"]
     transitions = analysis["transitions"]
     search = analysis["search"]
@@ -347,8 +472,9 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
     if not references <= kinds.keys():
         raise ValueError("selected graph has foreign model endpoints")
 
-    positions, width, height = Layout(tuple(sorted(references)), transitions,
-                                      search["source_reference"])
+    ordered = tuple(sorted(references, key=lambda reference: (kinds[reference], reference)))
+    detached = DisconnectedComponents(ordered, transitions, search["source_reference"])
+    positions, width, height = Layout(ordered, transitions, search["source_reference"], detached)
     cuts = {item["reference"] for item in analysis["cuts"]["verified"]}
     relations = {item.Reference(): item for item in model.relations}
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" id="path-graph" '
@@ -356,13 +482,41 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
            '<title id="graph-title">Selected original transition graph</title>',
            '<desc id="graph-desc">Directed selected transitions. Full state words and line '
            'patterns distinguish attestations. CUT means a verified structural cut in this '
-           'selected nonblocked graph. Each object and edge links to its original '
+           'selected nonblocked graph. Disconnected panels use displayed edges in either '
+           'direction and include all states. Repeated kinds share a labelled layout group '
+           'within their component and column. Each object and edge links to its original '
            'explanation.</desc>',
            '<style>' + SVG_STYLE + '</style>',
            '<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" '
            'orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9"/>'
            '</marker></defs>']
     details = []
+    componentByReference = {}
+    rowsByKind: dict[tuple[int, int, str], dict[str, int]] = {}
+
+    for index, members in enumerate(detached, start=1):
+        x, firstY = positions[members[0]]
+        lastY = positions[members[-1]][1]
+        top = firstY - 106
+        panelHeight = lastY + 46 - top
+        label = f"Disconnected component {index}"
+        svg.append(f'<g class="disconnected-component" role="group" aria-label="{label}">'
+                   f'<rect x="{x - 246}" y="{top}" width="492" height="{panelHeight}" rx="14"/>'
+                   f'<text x="{x - 232}" y="{top + 20}">{label}</text></g>')
+        componentByReference.update(dict.fromkeys(members, index))
+
+    for reference, (x, y) in positions.items():
+        component = componentByReference.get(reference, 0)
+        rowsByKind.setdefault((component, x, kinds[reference]), {})[reference] = y
+
+    repeated = [(key, rows) for key, rows in sorted(rowsByKind.items()) if len(rows) > 1]
+
+    for (_, x, kind), rows in repeated:
+        top = min(rows.values()) - 56
+        groupHeight = max(rows.values()) + 42 - top
+        svg.append(f'<g class="node-kind-group" aria-hidden="true">'
+                   f'<rect x="{x - 110}" y="{top}" width="220" height="{groupHeight}" rx="12"/>'
+                   f'<text x="{x - 100}" y="{top + 18}">{escape(kind)} ({len(rows)})</text></g>')
 
     for transition in transitions:
         reference = transition["relation_reference"]
@@ -392,9 +546,11 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
         details.append(TransitionDetails(transition, kind, label, kinds))
 
     groups: dict[str, list[str]] = {}
-    nodes = []
+    principalDetails = []
+    companionDetails: dict[str, list[str]] = {}
 
     for reference in sorted(references):
+        anchor = Anchor(reference)
         x, y = positions[reference]
         role = "SOURCE" if reference == search["source_reference"] else (
             "TARGET" if reference == search["target_reference"] else "")
@@ -403,7 +559,7 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
         suffix = (" · " + role if role else "") + (" · CUT" if cut else "")
         label = kind + suffix
         svg.append(f'<a class="node inspect{" cut" if cut else ""}" '
-            f'href="#{Anchor(reference)}" '
+            f'href="#{anchor}" '
             f'aria-label="{escape(label + " " + reference, quote=True)}">'
             f'<rect x="{x - 100}" y="{y - 30}" width="200" height="60" rx="9"/>'
             f'<text x="{x}" y="{y - 6}" text-anchor="middle" '
@@ -412,26 +568,65 @@ def GraphSvg(document: dict[str, Any], model: ModelState) -> tuple[str, str]:
             f'<text x="{x}" y="{y + 16}" text-anchor="middle" textLength="140" '
             f'lengthAdjust="spacingAndGlyphs">'
             f'{escape(reference[:19] + "…")}</text></a>')
-        groups.setdefault(kind, []).append(f'<li><a href="#{Anchor(reference)}">'
+        groups.setdefault(kind, []).append(f'<li><a href="#{anchor}">'
             f'<code>{escape(reference)}</code></a>{escape(suffix)}</li>')
-        nodes.append(f'<details id="{Anchor(reference)}" open tabindex="-1">'
-            f'<summary>{escape(label)}'
-            f'</summary><p><code>{escape(reference)}</code></p><p>'
+        detail = (
+            f'<details open><summary id="{anchor}-label">{escape(label)}</summary>'
+            f'<div id="{anchor}" tabindex="-1" role="group" aria-labelledby="{anchor}-label">'
+            f'<p><code>{escape(reference)}</code></p><p>'
             'Object kind and reference come from the exact saved model. Attributes, raw evidence '
-            'and inferred attack semantics are not rendered.</p></details>')
+            'and inferred attack semantics are not rendered.</p></div></details>'
+        )
+
+        if role or cut:
+            principalDetails.append(detail)
+
+        else:
+            companionDetails.setdefault(kind, []).append(detail)
 
     details.append('<nav id="selected-objects" tabindex="-1" aria-label="Selected objects by kind">'
                    '<h3>Selected objects by kind</h3>')
 
-    for kind, members in sorted(groups.items()):
-        details.append(f'<details><summary>{escape(kind)} ({len(members)})</summary><ul>'
-                       + "".join(members) + '</ul></details>')
+    for kind, indexLinks in sorted(groups.items()):
+        details.append(f'<details><summary>{escape(kind)} ({len(indexLinks)})</summary><ul>'
+                       + "".join(indexLinks) + '</ul></details>')
 
     details.append('</nav>')
-    details.extend(nodes)
-    svg.append('</svg>')
+    details.extend(principalDetails)
 
-    return "".join(svg), "".join(details)
+    for kind, cards in sorted(companionDetails.items()):
+        if len(cards) == 1:
+            details.extend(cards)
+
+        else:
+            details.append(f'<details class="node-explanations" open>'
+                           f'<summary>{escape(kind)} explanations ({len(cards)})</summary>'
+                           + "".join(cards) + '</details>')
+
+    svg.append('</svg>')
+    groupButtons = []
+    columns = {x: rank for rank, x in enumerate(sorted({x for x, _ in positions.values()}), 1)}
+
+    for (component, x, kind), rows in repeated:
+        incident = (transition["relation_reference"] for transition in transitions
+                    if transition["source_reference"] in rows
+                    or transition["target_reference"] in rows)
+        links = " ".join(f"#{Anchor(reference)}" for reference in (*rows, *incident))
+        location = f"disconnected component {component}" if component else "source component"
+        groupButtons.append('<button type="button" aria-expanded="true" '
+                            f'aria-controls="path-graph" data-group-links="{links}">'
+                            f'<span>Hide</span> {escape(kind)} ({len(rows)}) · '
+                            f'{location} · column {columns[x]}</button>')
+
+    controls = ""
+
+    if groupButtons:
+        controls = ('<fieldset class="panel" id="path-kind-controls" hidden>'
+                    '<legend>Graph groups</legend><p>Hide a group to remove its nodes and their '
+                    'incident transitions from the view. Use the object index and explanations '
+                    'below to inspect the originals.</p>' + "".join(groupButtons) + '</fieldset>')
+
+    return "".join(svg), "".join(details), controls
 
 
 def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
@@ -452,7 +647,7 @@ def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
         raise ValueError("offline presentation requires a completed owning analysis")
 
     document = cast(dict[str, Any], outcome)
-    svg, details = GraphSvg(document, model)
+    svg, details, groupControls = _GraphParts(document, model)
     analysis = document["analysis"]
     raw = CanonicalModelJson(outcome) + b"\n"
     embedded = raw.decode("utf-8").replace("&", "\\u0026").replace("<", "\\u003c").replace(
@@ -486,12 +681,14 @@ def RenderPathHtml(outcome: dict[str, object], model: ModelState) -> str:
         '<li><span>CONFIRMED</span></li><li><span class="likely">LIKELY</span></li>'
         '<li><span class="potential">POTENTIAL</span></li>'
         '<li><span class="blocked">BLOCKED</span></li>'
-        '<li><span class="unknown">UNKNOWN</span></li></ul></section>'
+        '<li><span class="unknown">UNKNOWN</span></li></ul></section>' + groupControls +
         '<div aria-label="Graph view controls"><button id="zoom-in" type="button">Zoom in</button>'
         '<button id="zoom-out" type="button">Zoom out</button>'
         '<button id="reset-view" type="button">Reset view</button></div>'
-        '<p>Drag the graph background to pan; scroll or use buttons to zoom. Select a node or '
-        'edge to inspect original references and attribution below. All explanations are also '
+        '<p id="path-graph-controls-help">Drag the graph background or focus the graph and use '
+        'the arrow keys to pan. Scroll or use the buttons to zoom. Tab brings a focused node or '
+        'edge label into view. Select a node or edge to '
+        'inspect original references and attribution below. All explanations are also '
         'available as ordinary expandable text.</p><noscript>Interactive controls are disabled. '
         'The original static graph, explanations and downloads remain available.</noscript>' + svg +
         '<h2 id="path-downloads" tabindex="-1">Downloads</h2><p>' +

@@ -87,13 +87,13 @@ def Product(arguments: list[str], *, installed: bool = False) -> tuple[int, dict
 
 
 def Setup(root: Path, urls: tuple[str, ...], *, granted: bool = True,
-          excluded: bool = False, installed: bool = False) -> None:
+          excluded: bool = False, installed: bool = False, allowedIp: str = "127.0.0.1") -> None:
     """Create the actual workspace and explicitly scoped frontend URLs through product commands."""
 
     status, _ = Product(["workspace", "create", str(root), "--id", "proxy-owned",
         "--name", "Owned proxy regression"], installed=installed)
     assert status == 0, "Product workspace setup failed"
-    arguments = ["scope", "create", str(root), "--id", "proxy-local", "--allow-ip", "127.0.0.1"]
+    arguments = ["scope", "create", str(root), "--id", "proxy-local", "--allow-ip", allowedIp]
 
     for url in urls:
         arguments.extend(("--allow-url", url))

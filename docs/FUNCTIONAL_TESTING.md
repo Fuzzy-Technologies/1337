@@ -109,10 +109,11 @@ uv run --locked --extra dev pytest tests/contract/test_functional_metrics.py \
 The checkout [profile catalog](../labs/scope-coverage.v1.json) tracks the
 bounded native web check profiles and the separate reviewed provider tracks.
 It selects case identifiers and expectations from versioned oracle files.
-Each declared selector must match at least one case. Inventory generation
-refuses a profile if any selected group or filtered family has no matching
-cases. A case with an `expected_error` remains unassessed. Setting `assessed`
-to `true` for that case causes inventory generation to fail.
+Each selected group must be an array of case objects, and each selector
+must match at least one case. A case with a declared `expected_error`
+remains unassessed and must use a lowercase machine-readable error
+identifier. Setting `assessed` to `true` for that case causes inventory
+generation to fail.
 Historical reviews, the applicable profile limits, deferred packs and gaps
 remain visible alongside those declarations.
 
@@ -128,6 +129,27 @@ retained copy of that original archive, follow the
 If the original archive is unavailable, the inventory preserves the historical
 reference and the evidence result stays unverified. The benchmark envelope uses
 its own schema and verifier.
+
+The [first-party directory-index oracle](../labs/targets/directory-index/oracle.v1.json)
+includes separate positive, fixed, decoy and broken-target case identities.
+The installed native check classified the positive, fixed and decoy controls
+in [PR #419](https://github.com/Fuzzy-Technologies/1337/pull/419).
+It also preserved four separately identified protocol failures as crashed runs,
+with zero Findings and original worker evidence verified after relocation,
+in [PR #469](https://github.com/Fuzzy-Technologies/1337/pull/469).
+
+| Oracle case class  | Case identities                                                               |
+| ------------------ | ----------------------------------------------------------------------------- |
+| Positive           | `listed`                                                                      |
+| Fixed              | `fixed`                                                                       |
+| Decoy and controls | `tutorial`, `comment`, `hidden`, `wrong-media`, `redirect`, `unfinished-html` |
+| Broken transport   | `truncated`, `overrun`, `oversized`, `ambiguous-framing`                      |
+
+These are historical acceptance references for the directory-index profile.
+The historical Git comparison records the failed repeat under its original
+exposed case ID. The catalog retains that gap alongside the separate historical
+directory-index cases. A new review treats unavailable original records as
+unverified and scores only complete, compatible, selected reports.
 
 Run the checkout tool with a saved `functional_metrics` v1 catalog and one to
 eight saved v1 report selections. Pick a catalog produced from the independent
@@ -260,3 +282,41 @@ the dedicated CI job sets that value and requires actual Docker execution.
 Its incomplete oracle produces qualitative observations and matrix cells while
 withholding accuracy. WebGoat, crAPI, and the separate Benchmark oracle candidate
 were evaluated in [ADR 0021](adr/0021-pinned-optional-external-target-pack.md).
+
+## Checking saved showcase recording custody
+
+For an already captured `attack-path-mini` handoff, the internal
+`tools/verify_showcase_recording.py` checks only local artifact bytes and
+reported timings. Use a schema-version `1` JSON manifest that records
+`source_commit`, `scenario_sha256`, `run_id`, `outcome`, `durations_ms`, and
+`artifacts`. The `outcome` records `completed`, `failed`, or `unknown`. Timing
+keys `startup`, `discovery`, `graph`, and `complete` record integer milliseconds
+from the same run. Use `null` or omit an unmeasured phase. The measured phase
+durations exclude overlap and cannot sum to more than the complete run.
+
+The `artifacts` object maps the roles `recording`, `transcript`, `graph_before`,
+and `graph_after` to records containing `name`, `size_bytes`, and `sha256`.
+Use portable names for these files, which sit beside the manifest and are
+verified as opaque bytes. The explicitly selected manifest can have a local
+filename with spaces or Unicode. Its filename must differ from the artifact
+names without regard to case. An omitted or missing artifact stays `missing`.
+Invalid metadata or altered bytes produce `invalid`. Distinct files can have
+identical bytes. Reusing the same physical file for two roles fails the custody
+check.
+
+Review a quiescent, owner-controlled directory. The verifier compares initial
+and final physical observations for the directory, manifest and selected files.
+A changed observation invalidates the set. These checks do not provide an atomic
+filesystem snapshot.
+
+Run the verifier with the manifest path and independently obtained
+`--manifest-sha256`, `--source-commit`, `--scenario-sha256`, and `--run-id` pins.
+Supply separate reviewer limits with `--startup-ms`, `--discovery-ms`,
+`--graph-ms`, and `--complete-ms`. Supply each pin and limit once. A repeated
+option is an argument error before the verifier reads the handoff files.
+The output preserves each reported duration and its supplied threshold in
+`durations_ms` and `budgets_ms`. A zero exit code means that custody checks
+passed, the manifest records completion, and all four durations fall within
+those limits. The JSON always leaves `canonical_acceptance` as `unassessed`.
+The verifier cannot establish what an opaque recording shows or whether the
+underlying run met the showcase's behavioral acceptance criteria.

@@ -1,7 +1,7 @@
 # fuzzy1337.kubernetes_inventory
 
 This Experimental offline input profile imports one caller-owned Kubernetes
-`v1`/`List` JSON evidence record into the existing Security Object Model. It
+mixed `v1/List` or supported typed Kubernetes JSON collection into the existing Security Object Model. It
 performs no live discovery, cluster API call, kubectl execution or policy update.
 
 `KubernetesInventoryLimits` and `ApplyVerifiedKubernetesList` are the supported
@@ -40,8 +40,7 @@ triage on refresh. Effective permissions, ClusterRole aggregation, CNI enforceme
 and image digest domains remain unknown. Relations grant no authorization or
 physical reachability; existing reachability projections remain UNKNOWN without
 separate admitted proof. One in-memory transition supports exact no-op replay and
-workspace relocation without a model schema change. Live discovery and effective
-privilege validation remain separate work.
+workspace relocation without a model schema change. For a local API read, use the separate scoped Kubernetes observation commands.
 
 See [Owned Kubernetes inventory](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/KUBERNETES_INVENTORY.md)
 and [ADR 0074](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0074-owned-kubernetes-list-inventory.md).

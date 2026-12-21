@@ -9,6 +9,7 @@ import json
 import os
 from dataclasses import replace
 from datetime import timedelta
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -38,6 +39,42 @@ def RefuseRead(*args, **kwargs):
     """Fail explicitly if a denial reaches any original byte-consumer boundary."""
 
     pytest.fail("Refused original source reached a raw read")
+
+
+@pytest.mark.parametrize("action", [
+    "review-grpc", "review-websocket", "review-graphql-sdl", "review-openapi",
+])
+@pytest.mark.parametrize("selector", ["--evidence", "--compare-evidence"])
+@pytest.mark.parametrize("repeated", ["missing", "different", "same"])
+def test_RetainedReviewRejectsAmbiguousSelectorsBeforeWorkspaceAccess(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, action: str, selector: str, repeated: str,
+) -> None:
+    """Reject a repeated manifest selection before opening even an explicit local workspace."""
+
+    monkeypatch.setattr(LocalWorkspaceStore, "Open", RefuseRead)
+    baseline = "sha256:" + "a" * 64
+    comparison = "sha256:" + "b" * 64
+    different = "sha256:" + "c" * 64
+    workspace = str(tmp_path / "private-workspace-selection")
+    arguments = [action, workspace, "--evidence", baseline, "--compare-evidence", comparison]
+
+    if repeated == "missing":
+        arguments.append(selector)
+
+    elif repeated == "different":
+        arguments.append(f"{selector}={different}")
+
+    else:
+        arguments.extend((selector, baseline if selector == "--evidence" else comparison))
+
+    status, outcome = Run(arguments)
+    assert status == 2 and outcome == {
+        "schema_version": 1,
+        "command": f"api.{action}",
+        "status": "failed",
+        "inventory": None,
+        "failure": "configuration",
+    }, "A duplicate selector must produce only the fixed value-free configuration refusal"
 
 
 @pytest.mark.parametrize(

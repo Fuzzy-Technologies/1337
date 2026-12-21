@@ -1,0 +1,34 @@
+ServerRoot "$server_root"
+ServerName localhost
+DefaultRuntimeDir "$server_root"
+PidFile "$server_root/httpd.pid"
+Listen 127.0.0.1:$frontend_port
+LoadModule mpm_prefork_module "$modules/mod_mpm_prefork.so"
+LoadModule authz_core_module "$modules/mod_authz_core.so"
+LoadModule unique_id_module "$modules/mod_unique_id.so"
+LoadModule security2_module "$modules/mod_security2.so"
+LoadModule proxy_module "$modules/mod_proxy.so"
+LoadModule proxy_http_module "$modules/mod_proxy_http.so"
+User "#$uid"
+Group "#$gid"
+ErrorLog "$server_root/errors.log"
+LogLevel warn
+StartServers 1
+MaxRequestWorkers 1
+MinSpareServers 1
+MaxSpareServers 2
+ServerLimit 1
+SecRuleEngine On
+SecRequestBodyAccess Off
+SecResponseBodyAccess Off
+SecAuditEngine Off
+SecDataDir "$server_root"
+SecTmpDir "$server_root"
+SecUnicodeMapFile "$package_root/etc/modsecurity/unicode.mapping" 20127
+Include "$package_root/etc/modsecurity/crs/crs-setup.conf"
+Include "$package_root/usr/share/modsecurity-crs/rules/*.conf"
+SecRule REQUEST_URI "@streq /held-sample" "id:10001,phase:1,deny,status:403,log,msg:'owned fixture access policy'"
+ProxyPass / http://127.0.0.1:$backend_port/
+<Proxy "*">
+Require all granted
+</Proxy>

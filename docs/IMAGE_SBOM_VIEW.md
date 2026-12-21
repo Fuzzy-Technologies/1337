@@ -75,30 +75,39 @@ inventory and correlation meanings.
 
 ## Original SBOM profiles
 
-| Original profile                                                                       | Image and package binding                                                                                | Selected source fields                                                                             | Opt-in license policy                                                                                           |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| [SPDX 2.3 JSON flat SDK](SBOM_SPDX.md)                                                 | Caller-selected CONTAINER SHA256 and digest kind, one versioned PURL per package                         | Local SPDXRef aliases, direct root containment, separate declared/concluded fields                 | Image view returns `unknown` for this source profile                                                            |
-| [SPDX 2.3 JSON local graph](SBOM_GRAPH.md)                                             | Same identity checks with original manifest-bound aliases                                                | Rooted nested containment, source-indexed dependency claims and separate declared/concluded fields | Image view matches both roles through retained [owned import](SBOM_IMPORT.md) custody                           |
-| [CycloneDX 1.5 JSON](SBOM_CYCLONEDX_IMPORT.md)                                         | Explicit container SHA-256 and kind with unique component `bom-ref` and matching versioned PURL          | Flat library, application and framework components with licenses retained in original evidence     | Unknown for this inventory-only source                                                                          |
-| [CycloneDX 1.6 JSON](SBOM_CYCLONEDX_IMPORT.md)                                         | Single matching container SHA-256, explicit kind, unique component `bom-ref` and matching versioned PURL | Top-level library, application and framework components and original license choices               | Image view exposes owned v2 source occurrences, including eligible source acknowledgements                      |
-| [CycloneDX 1.7 JSON](SBOM_CYCLONEDX_IMPORT.md)                                         | Same explicit image and package binding within the separately selected closed 1.7 source profile         | Top-level components and independently attributed identifier or expression occurrences             | Image view exposes owned 1.7 source occurrences with separate declared, concluded and unclassified roles        |
-| [Native Trivy 0.75.x container JSON schema 2](IMAGES.md#verified-native-trivy-reports) | `Metadata.ImageID` identifies the config. `RepoDigests` are separately attributed aliases                | Installed package identity, independent license occurrences and ordered config DiffIDs             | [Internal SDK](TRIVY_LICENSE_POLICY.md) matches original package license strings in retained three-role reports |
+Offline SPDX and CycloneDX imports bind the original container SHA-256 to the
+caller's explicit `config` or `manifest` digest kind. Package names and versions
+must agree with their versioned PURLs. SPDX uses local SPDXRef IDs. CycloneDX
+uses unique `bom-ref` values and projects top-level library, application and
+framework components.
 
-SPDX and CycloneDX imports retain their exact JSON bytes and original acquisition
-manifest. For owned product replay, choose the original manifest ID and its saved
-profile, workspace, image kind/digest, scope and run. The CycloneDX file mode
-additionally requires the expected source SHA-256 before evidence publication.
-The SHA-256 of the content and the ID of its acquisition manifest are distinct.
-Native Trivy policy requires matching stdout, stderr and provider-version
-manifests plus exact execution provenance. Native scan-completion replay has
-its own [six-role custody contract](NATIVE_IMAGE_WORKFLOW.md).
+| Original JSON profile         | Select                                                                                    | Saved inventory                                                                                                                                                     | Original license evaluation                                                                                                      | Profile contract                                                                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SPDX 2.3 flat                 | SDK `ApplyVerifiedSpdx`                                                                   | Direct image-to-package containment, `licenseDeclared` and `licenseConcluded` as separate source facts                                                              | Unknown for this source in the image view                                                                                        | [Flat SPDX](SBOM_SPDX.md)                                                                                                                                 |
+| SPDX 2.3 local graph          | `1337 sbom import spdx-graph` or SDK `ApplyVerifiedSpdxGraph`                             | Rooted direct and nested containment with source-indexed dependency claims                                                                                          | Image view evaluates declared and concluded fields separately through original product custody                                   | [Graph fields](SBOM_GRAPH.md), [owned replay](SBOM_IMPORT.md)                                                                                             |
+| CycloneDX 1.5                 | `1337 sbom import cyclonedx-1.5`                                                          | Flat inventory with a closed field set. Identifiers or a single expression remain in the original JSON                                                              | Unknown for this source in the image view                                                                                        | [1.5 fields](SBOM_CYCLONEDX_IMPORT.md#supported-original-formats-and-fields)                                                                              |
+| CycloneDX 1.6                 | `1337 sbom import cyclonedx` or SDK `ApplyVerifiedCycloneDx`                              | Flat inventory and bounded `license.id` or `expression` choices. Other admitted fields stay in the original JSON                                                    | Image view uses owned v2 occurrences with eligible source roles. SDK v1 evaluates original occurrences without classifying roles | [1.6 policy](CYCLONEDX_LICENSE_POLICY.md)                                                                                                                 |
+| CycloneDX 1.7                 | `1337 sbom import cyclonedx-1.7` or SDK `ApplyVerifiedCycloneDx` with `specVersion="1.7"` | Flat inventory with a closed field set. Only explicitly declared occurrences create license assets                                                                  | Image view evaluates original identifier or expression occurrences with `declared`, `concluded` or `not-classified` roles        | [1.7 fields](SBOM_CYCLONEDX_IMPORT.md#supported-original-formats-and-fields), [1.7 policy](CYCLONEDX_LICENSE_POLICY.md#owned-cyclonedx-17-source-profile) |
+| Native Trivy 0.75.x, schema 2 | SDK `ApplyVerifiedTrivyImages`, adapter version 1                                         | `Metadata.ImageID` identifies the config. `RepoDigests` stay separately attributed aliases. Installed packages and ordered config DiffIDs retain source attribution | Internal SDK evaluates independent package-license strings from the original three-role report                                   | [Native import](IMAGES.md#verified-native-trivy-reports), [native policy](TRIVY_LICENSE_POLICY.md)                                                        |
 
-Other document versions and serializations are outside these profiles. SPDX
-file/snippet/annotation graphs and external or extracted license definitions
-are refused. CycloneDX nested components are refused; dependency, vulnerability,
-publisher signature and evidence-license fields are outside the selected
-inventory projection. Missing or unsupported license assertions in admitted
-documents stay explicitly unknown in their selected policy projection.
+The evidence store retains exact original bytes. The saved model records the
+normalized inventory. Original custody identifies both the content SHA-256 and
+the acquisition manifest ID. Owned product replay requires the exact original manifest and its saved
+profile, workspace, image digest and kind, scope and run. CycloneDX file mode
+checks the caller-supplied source SHA-256 before evidence publication. Native
+Trivy policy verifies stdout, stderr and provider-version manifests with matching
+execution provenance. Native scan-completion replay follows its own
+[six-role custody contract](NATIVE_IMAGE_WORKFLOW.md).
+
+The listed versions and encodings define the accepted profiles. Both SPDX
+profiles refuse file, snippet and annotation graphs, external documents and
+extracted-license definitions.
+Only the local graph profile accepts nested containment and dependency claims.
+All selected CycloneDX versions refuse nested components. Versions 1.5 and 1.7
+also refuse fields outside their closed inventories, including dependencies,
+vulnerabilities and signatures. CycloneDX 1.6 can retain these fields in the
+original bytes without projecting them. For evaluated profiles, policy reports
+omitted or unsupported license assertions as unknown.
 
 ## Explicit license-expression policy
 
@@ -170,16 +179,55 @@ acquisition. A missing or invalid manifest refuses the complete view. See
 
 ## Executed consumer evidence
 
-Installed-console evidence imports original config and manifest SPDX graphs and
-an owned Docker inspect document, verifies the handwritten nested-package oracle
-and exact original Docker association provenance, checks equal-byte kind
-separation, proves no saved bytes change, and refuses a corrupted retained raw
-source. This is deterministic offline workflow evidence, not live daemon or
-native scanner acceptance. The explicit policy consumer additionally preserves
-conflicting declared/concluded results, exact source aliases and unknown
-information states after relocation and deletion of the original selected file.
+| Profile                       | Accepted original                                                                                                               | Refusal or boundary case                                                                                                                | Evidence                                                                                                                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SPDX 2.3 flat                 | Independent expected aliases and versioned package identities for config and manifest originals                                 | Unsupported graphs and substituted or corrupted originals fail atomically                                                               | [Alias contract](../tests/contract/test_sbom_spdx_contract.py), [flat refusal tests](../tests/unit/test_sbom_spdx.py)                                                                                |
+| SPDX 2.3 local graph          | Handwritten nested/inverse relationship and license oracle, with portable installed import and exact Docker source links        | Foreign-only containment is excluded. Corruption, cyclic containment and dangling endpoints are refused                                 | [Graph contract](../tests/contract/test_sbom_graph_contract.py), [graph refusal tests](../tests/unit/test_sbom_graph.py), [installed view](../tests/e2e/test_image_sbom_view_cli.py)                 |
+| CycloneDX 1.5                 | Independent package oracle over original config and manifest acquisitions, with relocated replay                                | A dependency-bearing original retains raw custody and fails normalization and product replay. Changed profile or digest kind is refused | [Installed import](../tests/e2e/test_sbom_cli.py)                                                                                                                                                    |
+| CycloneDX 1.6                 | Handwritten inventory and license acknowledgement inputs retain exact original bytes, digest kind and independent roles         | Wrong version, root digest or nested components refuse interpretation. Cross-profile or corrupt source custody blocks replay            | [Import contract](../tests/contract/test_sbom_import_contract.py), [refusal and replay](../tests/integration/test_sbom_import.py), [installed policy view](../tests/e2e/test_image_sbom_view_cli.py) |
+| CycloneDX 1.7                 | Handwritten inventory and occurrence oracle covers declared, concluded, unclassified, empty and omitted states after relocation | Unsupported document, root, component and choice fields refuse interpretation before owner state changes                                | [Installed import](../tests/e2e/test_sbom_cli.py), [closed-profile contract](../tests/contract/test_sbom_import_contract.py)                                                                         |
+| Native Trivy 0.75.x, schema 2 | Handwritten retained evidence preserves exact package and license indexes after relocation                                      | Foreign workspace, changed acquisition manifest and corrupted bytes refuse the complete policy result                                   | [Policy contract](../tests/contract/test_trivy_license_policy_contract.py), [retained policy integration](../tests/integration/test_trivy_license_policy_persistence.py)                             |
+
+These fixtures exercise the saved evidence, installed offline command and SDK
+contracts identified above. Live daemon and scanner acceptance require separate
+execution evidence.
 
 The [retained native image workflow](NATIVE_IMAGE_WORKFLOW.md) also supports
-separate original-backed layer and file attribution. Broader SBOM formats,
-license obligations and live Docker/Kubernetes correlation continue in
+separate original-backed layer and file attribution. Live Docker/Kubernetes
+correlation and remaining end-to-end acceptance are tracked in
 [M4 task #377](https://github.com/Fuzzy-Technologies/1337/issues/377).
+
+## Local runtime correlation demo
+
+Use the installed wheel and the evidence directory from a single owned runtime
+session. The directory contains the native completion summary and its reopened
+`workspace/`, the selected OCI `manifest.json`, the original Pod `pods.json`,
+the two-Pod reader declaration `reader.json`, the original CRI response
+`cri-original.json` and its checked fields `cri.json`, and the two Docker inspect arrays
+`docker-running.json` and `docker-exited.json` with `docker-oracle.json`.
+For the bounded Docker provider acquisition, retain the reopened collector
+`docker-workspace/`, its `docker-product-{running,exited}.json` summaries,
+the `docker-provider-{running,exited}.json` inventories and the corresponding
+`docker-provider-oracle-{running,exited}.json` independent inspections.
+The deterministic local image carries the package metadata for
+`requests==2.31.0`. Its scan reports config
+`sha256:89e56a633acb307039076e916a5537a963af87ae9bcdb79981154e620087cc5b`.
+The OCI manifest for that config is
+`sha256:ec1c4fac32d5736e1bb2c79c989c55da65a9a7bff5b190d06d9d12000320fef5`.
+
+```bash
+FUZZY1337_RUNTIME_IMAGE_SOURCE=/owned/retained-image-evidence \
+  python -m pytest -o addopts="" tests/functional/test_runtime_image_correlation.py \
+    --junitxml=local-runtime-image.xml
+```
+
+The test copies the saved workspace into a temporary directory, verifies the
+native completion, and imports the original runtime files through the installed
+`1337 runtime import` command. The Docker historical views must return
+`running` and `exited` for the same config and container. The Kubernetes view
+must attribute the sampled running container to this config and leave the
+waiting container's runtime use unknown. Two source tests independently reopen
+the actual Docker collector receipts and verify the named Pod observations.
+The CRI container ID and the original
+Docker state-filter observations serve as independent checks. Omitting the
+evidence directory skips the replay. A skip leaves physical acceptance open.

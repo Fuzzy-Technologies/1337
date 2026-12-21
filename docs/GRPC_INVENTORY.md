@@ -15,6 +15,10 @@ the original. The view projects declaration names, absolute protobuf type
 names, and streaming flags. It uses `unary`, `client-streaming`,
 `server-streaming`, and `bidirectional-streaming` for the four flag pairs.
 
+An empty descriptor set can omit the `file` field or supply an empty array.
+Both encodings produce an empty declaration inventory and keep their own
+original byte digest. A null `file` value is outside this profile.
+
 Retain already-owned, non-secret descriptor bytes through the workspace's
 existing evidence owner. Use role `grpc-descriptor-set`, media type
 `application/json`, source ID `inventory.grpc-descriptor`, and the selected
@@ -52,9 +56,23 @@ Pointer movement by itself yields no difference. Identical declarations yield
 empty lists and zero counts, including when both selections are the same
 manifest. The human output reports the three counts.
 
-The comparison reports method declarations. Wire and schema compatibility
+An empty comparison selection reports removal of all declarations in the
+selected baseline. An empty baseline reports additions from the comparison
+selection. A missing or unverified selection still fails review.
+
+The JSON `service_changes` object shows added and removed service declarations
+independently of the method counts. Service identities are qualified and kept in
+sorted order. An added service points to the comparison original and a removed
+service points to the baseline original. Moving the pointer alone leaves
+membership unchanged. Empty service declarations participate in the comparison.
+
+The comparison reports declaration metadata. Wire and schema compatibility
 require inspecting message bodies, field descriptors, and options.
 
 Exit `2` means the selection syntax was refused, `4` means a source or
 owner check failed, and `130` means review was interrupted. The JSON
 inventory is empty on refusal.
+
+When an original contains malformed JSON or invalid UTF-8, direct Python
+review and comparison calls raise a fixed `ValueError`. The exception chain
+omits the decoder error, which may contain the original descriptor.

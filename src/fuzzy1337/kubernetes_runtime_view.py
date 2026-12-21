@@ -5,11 +5,13 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import cast
 
 from fuzzy1337.adapters.trivy import ParseJson
-from fuzzy1337.images import IMAGE_IMPORT_MAX_BYTES, Items, Record
+from fuzzy1337.evidence import EvidenceRecord, LocalEvidenceStore
+from fuzzy1337.images import IMAGE_IMPORT_MAX_BYTES, Digest, Items, Record
 from fuzzy1337.kubernetes_inventory import (
     BuildInventoryCandidates,
     Fields,
@@ -29,6 +31,11 @@ _MAX_ROLLOUT_RESULT_BYTES = 128 * 1024
 _MAX_ROLLOUT_REPLICAS = (1 << 31) - 1
 _MAX_ROLLOUT_GENERATION = (1 << 63) - 1
 _PROFILE = "kubernetes-list"
+_OCI_MANIFEST = "application/vnd.oci.image.manifest.v1+json"
+_OCI_CONFIG = "application/vnd.oci.image.config.v1+json"
+_OCI_LAYERS = {"application/vnd.oci.image.layer.v1.tar" + suffix
+               for suffix in ("", "+gzip", "+zstd")}
+_MAX_MANIFEST_BYTES = 64 * 1024
 _CONTAINER_MEMBERSHIP = ("asset_type", "provider", "resource_reference", "container_name",
                          "container_category", "configured_image", "image_digest_kind")
 _RESOURCE_MEMBERSHIP = ("asset_type", "provider", "cluster_reference", "api_version",
@@ -119,9 +126,133 @@ def MatchDeclarations(
     return rows
 
 
+def VerifyManifestConfig(
+    store: LocalEvidenceStore, workspace: WorkspaceState, manifest: str,
+    expected: str, config: str, scanScope: str,
+) -> EvidenceRecord:
+    """Check original OCI manifest custody and its native scan config descriptor.
+
+    Args:
+        store: Local owner of the retained original manifest.
+        workspace: Reopened workspace with exact blob and acquisition acknowledgements.
+        manifest: Caller-selected evidence record for one OCI image manifest.
+        expected: Manifest SHA-256 from the selected repository-qualified image.
+        config: Exact config SHA-256 established by native scan completion.
+        scanScope: Registered artifact scope from the verified native scan acquisition.
+
+    Returns:
+        Original manifest acquisition after digest, provenance and descriptor checks.
+
+    Raises:
+        ValueError: Custody, digest domains or admitted OCI structure conflict.
+        EvidenceError: An original manifest or blob fails its local integrity checks.
+    """
+
+    if manifest not in workspace.evidence_record_references:
+        raise ValueError("OCI image manifest lacks its original workspace acknowledgement")
+
+    record = store.ReadManifest(manifest)
+    source = record.provenance
+    ref = record.reference
+
+    if (ref.role != "oci-image-manifest" or ref.media_type != _OCI_MANIFEST
+        or ref not in workspace.evidence_references
+        or not 1 <= ref.size_bytes <= _MAX_MANIFEST_BYTES
+        or "sha256:" + ref.sha256 != expected or source.workspace_id != workspace.workspace_id
+        or source.scope_reference != scanScope or source.source_version != "1"
+        or source.source_id != "image.oci-manifest" or source.execution is not None
+        or source.invocation_sha256 is not None):
+        raise ValueError("OCI image manifest differs from the selected digest or original custody")
+
+    data = ParseJson(store.Read(ref), _MAX_MANIFEST_BYTES)
+
+    if (set(data) - {"schemaVersion", "mediaType", "config", "layers", "annotations"}
+        or type(data.get("schemaVersion")) is not int or data["schemaVersion"] != 2
+        or data.get("mediaType") != _OCI_MANIFEST
+        or any(type(value) is not str for value in Record(data.get("annotations", {})).values())):
+        raise ValueError("unsupported original OCI image manifest")
+
+    descriptor = Record(data.get("config"))
+
+    if descriptor.get("mediaType") != _OCI_CONFIG or config == expected or (
+        Digest(descriptor.get("digest")) != config
+    ):
+        raise ValueError("OCI image manifest does not describe the scanned config")
+
+    layers = [Record(item) for item in Items(data.get("layers"))]
+
+    if any(type(layer.get("mediaType")) is not str or layer["mediaType"] not in _OCI_LAYERS
+           for layer in layers):
+        raise ValueError("unsupported original OCI layer media type")
+
+    for item in [descriptor, *layers]:
+        size = item.get("size")
+
+        if (set(item) != {"mediaType", "digest", "size"} or type(size) is not int
+            or not 1 <= size <= (1 << 63) - 1):
+            raise ValueError("unsupported original OCI descriptor")
+
+        Digest(item.get("digest"))
+
+    return record
+
+
+def MatchReportedUses(batch: InventoryBatch, rows: list[dict[str, object]],
+                  selected: str, config: str) -> str | None:
+    """Attribute only a uniquely named running regular container with a matching image ID.
+
+    Args:
+        batch: Candidates decoded from the acknowledged original Kubernetes List.
+        rows: Matching configured container declarations to augment with observed use.
+        selected: Repository-qualified OCI manifest proven by the caller.
+        config: Native scan config independently bound to that manifest.
+
+    Returns:
+        The config when at least one original Pod status establishes its use.
+        Other declarations retain an explicit unknown observation.
+    """
+
+    statuses = {Fields(item["metadata"])["uid"]: OptionalFields(item.get("status"))
+                for item in batch.records if item["kind"] == "Pod"}
+    digest = selected.rsplit("@", 1)[1]
+    result = None
+
+    for row in rows:
+        row["reported_runtime_use"] = None
+
+        if row["resource_kind"] != "Pod" or row["container_category"] != "regular":
+            continue
+
+        status = statuses[row["resource_uid"]]
+
+        if status.get("phase") != "Running":
+            continue
+
+        matches = [Record(item) for item in Items(status.get("containerStatuses", []))
+                   if Record(item).get("name") == row["container_name"]]
+
+        if len(matches) != 1:
+            continue
+
+        item = matches[0]
+        state = OptionalFields(item.get("state"))
+        identity = item.get("containerID")
+
+        if (set(state) != {"running"} or not isinstance(state["running"], dict)
+            or not isinstance(identity, str)
+            or not re.fullmatch(r"containerd://[a-f0-9]{64}", identity)
+            or item.get("imageID") not in (selected, digest, "docker-pullable://" + selected)):
+            continue
+
+        row["reported_runtime_use"] = {"manifest_digest": digest, "config_digest": config}
+        result = config
+
+    return result
+
+
 def ViewRetainedKubernetesImageUse(
     workspaceRoot: Path, listRecordReference: str, scanCompletionRecordReference: str,
-    repositoryDigest: str,
+    repositoryDigest: str, manifestRecordReference: str | None = None,
 ) -> dict[str, object]:
     """Join saved Kubernetes declarations to an original scan's exact repository alias.
 
@@ -129,11 +260,13 @@ def ViewRetainedKubernetesImageUse(
         workspaceRoot: Existing or relocated workspace owning both selected originals.
         listRecordReference: Exact acquisition acknowledged by the Kubernetes List import.
         scanCompletionRecordReference: Exact successful native image scan completion receipt.
-        repositoryDigest: Literal repository and digest text appearing in both selected sources.
+        repositoryDigest: Exact digest-qualified image declaration appearing in the original List.
+        manifestRecordReference: Optional acknowledged original OCI image manifest.
 
     Returns:
         Bounded schema-one association with current owner revisions and original evidence.
-        The running image identity and registry descriptor kind remain unknown.
+        With manifest proof, a matching running Pod status identifies the scanned config.
+        Otherwise the running image remains unknown.
 
     Raises:
         ValueError: A selection, attribution, membership or saved owner basis conflicts.
@@ -157,11 +290,20 @@ def ViewRetainedKubernetesImageUse(
     store = RuntimeEvidenceStore(workspaceStore.root / "evidence", profile=_PROFILE)
     record, fact, raw = ReadAcknowledgedRuntimeSource(store, workspace, model, listRecordReference)
     scan = VerifyNativeImageScanCompletion(workspaceStore.root, scanCompletionRecordReference)
-    report = ParseJson(scan.report_stdout, IMAGE_IMPORT_MAX_BYTES)
-    metadata = Record(report.get("Metadata"))
+    manifest = None
 
-    if selected not in Items(metadata.get("RepoDigests", [])):
-        raise ValueError("selected repository digest is absent from the original scan aliases")
+    if manifestRecordReference is None:
+        report = ParseJson(scan.report_stdout, IMAGE_IMPORT_MAX_BYTES)
+        metadata = Record(report.get("Metadata"))
+
+        if selected not in Items(metadata.get("RepoDigests", [])):
+            raise ValueError("selected repository digest is absent from the original scan aliases")
+
+    else:
+        manifest = VerifyManifestConfig(
+            LocalEvidenceStore(store.root), workspace, manifestRecordReference,
+            selected.rsplit("@", 1)[1], scan.image.digest, scan.native.provenance.scope_reference,
+        )
 
     batch = BuildInventoryCandidates(model, fact.provenance, fact.subject_reference, raw,
                                       KubernetesInventoryLimits())
@@ -186,11 +328,27 @@ def ViewRetainedKubernetesImageUse(
         "containers": rows,
     }
 
+    if manifest is not None:
+        result.update(
+            association="configured-repository-digest-matches-verified-manifest-config",
+            repository_descriptor_kind="manifest", manifest_record_reference=manifest.evidence_id,
+            manifest_source_sha256=manifest.reference.sha256,
+            running_image=MatchReportedUses(batch, rows, selected, scan.image.digest),
+        )
+
     if len(CanonicalModelJson(result)) > _MAX_RESULT_BYTES:
         raise ValueError("Kubernetes image view exceeds its bounded result size")
 
-    if workspaceStore.Open() != workspace or modelStore.Open() != model:
+    if (
+        workspaceStore.Open() != workspace or modelStore.Open() != model
+        or store.ReadManifest(record.evidence_id) != record
+        or (manifest is not None and store.ReadManifest(manifest.evidence_id) != manifest)
+        or any(store.ReadManifest(original.evidence_id) != original
+               for original in scan.native.records)
+    ):
         raise ValueError("Kubernetes image view saved basis changed during verification")
+
+    store.ReadManifest(scanCompletionRecordReference)
 
     return result
 

@@ -17,7 +17,11 @@ import pytest
 from fuzzy1337.api_commands import RunApiCommands
 from fuzzy1337.cli import Main
 from fuzzy1337.evidence import EvidenceIntegrityError, EvidenceProvenance, LocalEvidenceStore
-from fuzzy1337.grpc_inventory import CompareGrpcMethodDeclarations, ViewRetainedGrpcInventory
+from fuzzy1337.grpc_inventory import (
+    CompareGrpcMethodDeclarations,
+    CompareRetainedGrpcInventory,
+    ViewRetainedGrpcInventory,
+)
 from fuzzy1337.scope import LocalScopeStore, ScopeSnapshot
 from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
 from tests.api_import_helpers import Files
@@ -182,6 +186,50 @@ def ComparisonArguments(root, baseline, comparison):
     ]
 
 
+@pytest.mark.parametrize("raw", [b"{}", b'{"file":[]}'])
+def test_ReviewAndCompareExplicitEmptyDescriptorSet(tmp_path, capsys, raw):
+    """Keep acknowledged empty snapshots attributable when the final file is removed or added."""
+
+    root = tmp_path / "source"
+    original = Retain(root, json.dumps(Descriptor()).encode())
+    empty = AddRetained(root, raw, scopeId="empty")
+    saved = Files(root)
+    review = ["api", "review-grpc", str(root), "--evidence", empty.evidence_id, "--json"]
+    assert Main(review) == 0, "A registered empty ProtoJSON descriptor must be reviewable"
+    inventory = json.loads(capsys.readouterr().out)["inventory"]
+    assert (inventory["services"], inventory["method_count"], inventory["service_count"]) == (
+        [], 0, 0,
+    ), "An empty descriptor set must contain zero declarations"
+    assert inventory["source"]["evidence_id"] == empty.evidence_id and (
+        inventory["source"]["sha256"] == hashlib.sha256(raw).hexdigest()
+    ), "The exact empty encoding must remain attributable"
+
+    for baseline, candidate, change in (
+        (original, empty, "removed"), (empty, original, "added"),
+    ):
+        args = ComparisonArguments(root, baseline, candidate)
+        assert Main([*args, "--json"]) == 0, "A declared empty capture must support comparison"
+        result = json.loads(capsys.readouterr().out)["inventory"]
+        serviceChanges = result["service_changes"]
+        opposite = "added" if change == "removed" else "removed"
+        assert (
+            result[f"{change}_count"], result[f"{opposite}_count"], result["changed_count"],
+        ) == (4, 0, 0), "All methods must be attributed to the populated selection"
+        assert (serviceChanges[f"{change}_count"], serviceChanges[f"{opposite}_count"]) == (
+            2, 0,
+        ), "All services must be attributed to the populated selection"
+        assert [row["source_pointer"] for row in serviceChanges[change]] == [
+            "/file/1/service/0", "/file/0/service/0",
+        ] and {row["source_pointer"] for row in result[change]} == {
+            f"/file/0/service/0/method/{index}" for index in range(4)
+        }, "The populated selection must keep all exact declaration pointers"
+        assert result["baseline_source"]["evidence_id"] == baseline.evidence_id and (
+            result["comparison_source"]["evidence_id"] == candidate.evidence_id
+        ), "Reversing the comparison must reverse both exact sources"
+
+    assert Files(root) == saved, "Reviewing an empty selection must preserve all original files"
+
+
 def test_CompareReportsOrderedMethodChangesWithBothOriginals(tmp_path, capsys, monkeypatch):
     """Compare only projected fields, retaining independent source pointers and scopes."""
 
@@ -258,6 +306,62 @@ def test_CompareReportsOrderedMethodChangesWithBothOriginals(tmp_path, capsys, m
     ), "The explicit comparison must have its own human summary"
 
 
+def test_CompareKeepsEmptyServiceChangesAttributed(tmp_path, capsys):
+    """Keep added and removed service declarations even when no methods differ."""
+
+    root = tmp_path / "source"
+    baseline = Retain(root, json.dumps({"file": [
+        {"package": "alpha", "service": [{"name": "Moved", "method": [Method("Read")]}]},
+        {"package": "zeta", "service": [
+            {"name": "Stopped", "options": {"note": PRIVATE_MARKER}}, {"name": "Archived"},
+        ]},
+    ]}).encode())
+    comparison = AddRetained(root, json.dumps({"file": [
+        {"package": "alpha", "service": [
+            {"name": "Zeta"}, {"name": "Moved", "method": [Method("Read")]}, {"name": "Beta"},
+        ]},
+    ]}).encode(), scopeId="comparison")
+    saved = Files(root)
+    arguments = ComparisonArguments(root, baseline, comparison)
+    assert Main([*arguments, "--json"]) == 0, "Both registered descriptors must compare"
+    output = capsys.readouterr().out
+    result = json.loads(output)["inventory"]
+    assert result["added_count"] == result["removed_count"] == result["changed_count"] == 0, (
+        "Method comparison counts must remain stable when only service membership changes"
+    )
+    assert result["service_changes"] == {
+        "added_count": 2, "removed_count": 2,
+        "added": [
+            {"kind": "grpc-service", "identity": "grpc:service:alpha.Beta",
+             "name": "alpha.Beta", "source_pointer": "/file/0/service/2"},
+            {"kind": "grpc-service", "identity": "grpc:service:alpha.Zeta",
+             "name": "alpha.Zeta", "source_pointer": "/file/0/service/0"},
+        ],
+        "removed": [
+            {"kind": "grpc-service", "identity": "grpc:service:zeta.Archived",
+             "name": "zeta.Archived", "source_pointer": "/file/1/service/1"},
+            {"kind": "grpc-service", "identity": "grpc:service:zeta.Stopped",
+             "name": "zeta.Stopped", "source_pointer": "/file/1/service/0"},
+        ],
+    }, "Service-only changes must retain ordered, original coordinates without nested methods"
+    for label, record in (("baseline_source", baseline), ("comparison_source", comparison)):
+        assert (
+            result[label]["evidence_id"], result[label]["sha256"], result[label]["scope_reference"]
+        ) == (record.evidence_id, record.reference.sha256, record.provenance.scope_reference), (
+            "The original source of a service pointer must stay individually attributable"
+        )
+
+    assert PRIVATE_MARKER not in output and Files(root) == saved, (
+        "The comparison must omit options and preserve every workspace byte"
+    )
+    moved = root.rename(tmp_path / "relocated")
+    arguments[2] = str(moved)
+    assert Main([*arguments, "--json"]) == 0 and capsys.readouterr().out == output, (
+        "Relocation must preserve both source attributions and the exact result"
+    )
+    assert Files(moved) == saved, "Reviewing the moved workspace must make no writes"
+
+
 @pytest.mark.parametrize("sameManifest", [False, True])
 def test_CompareIgnoresUnexaminedBodiesAndReadsTheSameManifestOnce(
     tmp_path, capsys, monkeypatch, sameManifest,
@@ -288,6 +392,9 @@ def test_CompareIgnoresUnexaminedBodiesAndReadsTheSameManifestOnce(
     assert (view["added"], view["removed"], view["changed"]) == ([], [], []), (
         "Body changes must not be reported as declaration differences"
     )
+    assert view["service_changes"] == {
+        "added_count": 0, "removed_count": 0, "added": [], "removed": [],
+    }, "An identical service selection or a body-only change must leave membership unchanged"
     expectedReads = [baseline.reference]
 
     if not sameManifest:
@@ -449,7 +556,7 @@ def test_ReviewRefusesUnacknowledgedOrForeignEvidenceBeforeRawAccess(
 
 
 @pytest.mark.parametrize("raw", [
-    b"[]", b'{"file":[]}', b'{"file":null}', b'{"file":[{}],"other":false}',
+    b"[]", b'{"other":false}', b'{"file":null}', b'{"file":[{}],"other":false}',
     b'{"file":[{"service":[{"name":"Private","name":"Repeated"}]}]}',
     b'{"file":[{"package":"https://placeholder.invalid/path"}]}',
     b'{"file":[{"service":[{"name":"a.Bad"}]}]}',
@@ -487,6 +594,43 @@ def test_ReviewRefusesMalformedDeclarationWithoutSourceValues(tmp_path, capsys, 
     )
     assert PRIVATE_MARKER not in output and Files(root) == saved, (
         "Refusal must avoid exposing user-defined paths and changing the original bytes"
+    )
+
+
+@pytest.mark.parametrize("raw", [
+    b'{"note":"synthetic-private-grpc"', b'{"note":"synthetic-private-grpc"}\xff',
+], ids=["malformed-json", "invalid-utf8"])
+def test_GrpcReviewDiscardsDecoderException(tmp_path, raw):
+    """Keep the original descriptor out of decoder causes and contexts exposed by the SDK."""
+
+    root = tmp_path / "owned"
+    original = Retain(root, raw)
+
+    with pytest.raises(ValueError) as refusal:
+        ViewRetainedGrpcInventory(root, original.evidence_id)
+
+    assert refusal.value.args == ("gRPC descriptor set is outside the declaration profile",), (
+        "A malformed descriptor must retain its fixed SDK error"
+    )
+    assert refusal.value.__cause__ is None and refusal.value.__context__ is None, (
+        "The original decoder error must not be reachable through the raised exception"
+    )
+
+
+@pytest.mark.parametrize("selection", ["baseline", "comparison"])
+def test_GrpcPairDiscardsMalformedSelectionDecoder(tmp_path, selection):
+    """Use the same fixed refusal for either side of a retained descriptor comparison."""
+
+    root = tmp_path / "owned"
+    valid = Retain(root, json.dumps(Descriptor()).encode())
+    invalid = AddRetained(root, b'{"comparison":"synthetic-private-grpc"')
+    pair = (invalid, valid) if selection == "baseline" else (valid, invalid)
+
+    with pytest.raises(ValueError) as refusal:
+        CompareRetainedGrpcInventory(root, pair[0].evidence_id, pair[1].evidence_id)
+
+    assert refusal.value.__cause__ is None and refusal.value.__context__ is None, (
+        "A comparison refusal kept the decoder error from the failing descriptor"
     )
 
 
@@ -586,15 +730,14 @@ def test_ReviewRejectsGrammarAndInterruptionWithoutEcho(tmp_path, capsys, monkey
     )
 
 
-@pytest.mark.parametrize("route", ["review-grpc", "review-websocket"])
-def test_CompareRejectsInvalidOrUnsupportedArguments(tmp_path, capsys, route):
-    """Keep pair syntax explicit and confined to the gRPC command."""
+@pytest.mark.parametrize("route", ["review-grpc", "review-websocket", "review-graphql-sdl"])
+def test_CompareRejectsInvalidArguments(tmp_path, capsys, route):
+    """Keep pair syntax and the allowed manifest form explicit."""
 
     evidenceId = "sha256:" + "a" * 64
-    otherId = PRIVATE_MARKER if route == "review-grpc" else evidenceId
     arguments = ["api", route, str(tmp_path), "--evidence", evidenceId,
-                 "--compare-evidence", otherId, "--json"]
-    assert Main(arguments) == 2, "An invalid or unsupported pair syntax must fail immediately"
+                 "--compare-evidence", PRIVATE_MARKER, "--json"]
+    assert Main(arguments) == 2, "An invalid pair selection must fail immediately"
     output = capsys.readouterr().out
     outcome = json.loads(output)
     assert outcome["failure"] == "configuration" and outcome["inventory"] is None, (

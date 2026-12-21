@@ -55,6 +55,52 @@ def test_ActualConsoleRetainsBothOriginalsExactDownloadsAndPortableReplay(tmp_pa
     assert result["before"] == json.loads(originalBefore.stdout) and result["after"] == json.loads(
         originalAfter.stdout,
     ), "Console pair differs from independent original machine outcomes."
+    basis = re.search(
+        r'<details><summary>Shared saved analysis basis</summary><dl>(.*?)</dl></details>',
+        rendered.stdout,
+    )
+    assert basis is not None, "The comparison hid the common saved basis in raw JSON."
+    version = result["model_version"]
+    assert re.findall(r'<dt>([^<]+)</dt><dd><code>([^<]+)</code></dd>', basis.group(1)) == [
+        ("Workspace", version["workspace_id"]),
+        ("Model revision", str(version["revision"])),
+        ("Model snapshot SHA-256", version["snapshot_sha256"]),
+        ("Context reference", result["before"]["context_reference"]),
+        ("Scope reference", result["before"]["scope_reference"]),
+        ("Analysis clock", result["before"]["as_of"]),
+        ("Maximum evidence age (seconds)", str(result["before"]["max_age_seconds"])),
+    ], "The displayed basis diverged from the owning analysis."
+    selections = re.findall(
+        r'<details><summary>Selected assessment manifests \((\d+)\)</summary>'
+        r'<ul>(.*?)</ul></details>', rendered.stdout,
+    )
+    assert len(selections) == 2, "Both sides must expose their own source selection."
+
+    for side, (count, entries) in zip(("before", "after"), selections, strict=True):
+        manifests = result[side]["assessment_manifest_ids"]
+        assert int(count) == len(manifests) and re.findall(
+            r'<li><code>([^<]+)</code></li>', entries,
+        ) == manifests, "A displayed selection changed, reordered or borrowed original IDs."
+
+    proofs = re.findall(
+        r'<section aria-labelledby="(before|after)-heading \1-control-proof">(.*?)</section>',
+        rendered.stdout, re.DOTALL,
+    )
+    assert [side for side, _ in proofs] == ["before", "after"], (
+        "Each original needs its own readable focus-control proof."
+    )
+    left, right = (proof for _, proof in proofs)
+    assert "No retained blocking-control evidence for this transition." in left and (
+        'href="#before-proof"' in left
+    ), "An unsupported control was inferred or the original Before proof link is missing."
+    assert all(value in right for value in (
+        fixture.objects["identity-control"].Reference(),
+        fixture.observations["identity-control"].Reference(),
+        fixture.records["identity-control"].evidence_id,
+        'href="#after-proof"',
+    )) and fixture.objects["key-control"].Reference() not in right, (
+        "Readable After proof lost its exact retained references or included another transition."
+    )
     download = re.search(r'download="path-comparison.json" href="data:application/json;'
                          r'base64,([^"]+)"', rendered.stdout).group(1)
     assert base64.b64decode(download).decode() == machine.stdout, (

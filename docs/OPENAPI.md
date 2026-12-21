@@ -59,6 +59,45 @@ storage; a later failure does not roll back earlier commits. GraphQL and OpenAPI
 original sources coexist under their separate bounded profiles. No HTTP request,
 authentication, request preview, execution grant or Finding is produced.
 
+## Review retained JSON structure
+
+Use the Experimental `api review-openapi` console or foreground shell command to
+inspect a selected OpenAPI 3.0/3.1 or Swagger 2.0 JSON original. The workspace
+must acknowledge both the `openapi-json` evidence reference and the exact
+manifest from `openapi-import`. The command verifies the recorded scope and
+acquisition metadata, physical source, and byte digest before projecting any
+structure. It reads the saved original, so the former source file is optional.
+
+```bash
+1337 --json api review-openapi OWNED_WORKSPACE --evidence sha256:ORIGINAL_MANIFEST_DIGEST
+```
+
+To compare two acknowledged originals in that same workspace, add
+`--compare-evidence sha256:SECOND_MANIFEST_DIGEST`. Supply `--evidence` once and
+`--compare-evidence` at most once. Repeating either option is a
+configuration error before any workspace or original is opened. Each side
+retains its own acquisition metadata and original digest. `structure_equal`
+compares the reported specification family, declared section names and aggregate
+counts.
+Matching counts say nothing about equality of the original bytes or individual
+entries. Check the original digests for byte identity.
+
+The JSON output lists known declared top-level sections and direct entry counts
+for paths, selected metadata arrays and known component collections. These are
+counts of declarations, including unresolved references and extension entries
+inside counted collections. A section with zero entries differs from an absent
+section. If declared, `info` and `externalDocs` must be JSON objects. Swagger
+`host` and `basePath` and OpenAPI 3.1 `jsonSchemaDialect` must be strings.
+These fields contribute only their presence to the comparison.
+The command applies the same byte, JSON node and depth limits as the
+importer. It copies no member names, endpoint URLs, requests, example values or
+reference values, and it performs no reference resolution or full specification
+validation. It writes no workspace state. If either selected source fails
+verification or structural decoding, there is no inventory or partial comparison.
+Before printing a result, the command rechecks each selected file's identity
+and mutation timestamps. Use an operator-controlled workspace whose selected
+files stay stable during review.
+
 ## Supported SDK interface
 
 - `ImportOpenApi(text, workspace_id=..., base_url=None, session_reference=None,
@@ -96,9 +135,13 @@ import; unconsumed schema/response sections are not independently validated.
 
 The existing request contract additionally limits a template to 128 injection
 points and 64 KiB; the existing model limits each attribute projection to 64 KiB.
-Duplicate JSON keys, non-finite numbers, invalid Unicode and excessive nesting
-are rejected, including in ignored source fields. Validation errors do not echo
-invalid enum values or duplicate-key text.
+The JSON importer counts keys, values and containers before decoding the tree.
+The root has depth zero, and punctuation within a quoted string does not count
+as structure. The byte, node and depth limits also apply to ignored fields.
+Duplicate JSON keys, non-finite numbers and invalid Unicode are rejected.
+Validation errors omit invalid enum values and duplicate-key text. For decoding
+failures, SDK callers receive a `ValueError` with a fixed message. Its exception
+chain contains no parser data or original input.
 
 ## Explicit optional YAML input
 
@@ -115,7 +158,8 @@ the tree is built. Root depth is zero. Built-in JSON-compatible tags must match
 their node type. Refuse custom tag directives, tags/types outside this profile,
 anchors/aliases, merge keys, duplicate decoded keys, non-string/complex keys,
 multidocument streams, invalid Unicode and non-finite/overflowing numbers, even
-in ignored fields. Diagnostics exclude parser marks and original source text.
+in ignored fields. SDK decoding errors exclude parser marks and original source
+text from both their messages and exception chains.
 
 Plain lowercase `null`, `true`, `false` and finite JSON-number spellings decode
 as their JSON types; an empty plain node is null. Quoted/block values are strings

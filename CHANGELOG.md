@@ -8,6 +8,556 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 162 — v0.4.162 — 2026-12-08
+
+#### Digest
+
+- Reuse one saved response snapshot for identical comparison selections.
+
+#### Fixed
+
+- `response compare-posture` reads the same saved input once when both roles
+  select the same absolute path. Both digests describe that original snapshot.
+  [#779](https://github.com/Fuzzy-Technologies/1337/issues/779)
+
+### Patch 161 — v0.4.161 — 2026-12-08
+
+#### Digest
+
+- Open original proof directly from saved comparison shortcuts.
+
+#### Fixed
+
+- The Before and After proof links reopen collapsed original proof panels
+  and focus their scrollable content without JavaScript.
+  [#778](https://github.com/Fuzzy-Technologies/1337/issues/778)
+
+### Patch 160 — v0.4.160 — 2026-12-08
+
+#### Digest
+
+- Keep declared capture completeness visible in retained WebSocket comparisons.
+
+#### Fixed
+
+- The human comparison summary shows the independently declared capture state
+  for each selection. Frame counts and original JSON results retain their
+  existing contracts. [#777](https://github.com/Fuzzy-Technologies/1337/issues/777)
+
+### Patch 159 — v0.4.159 — 2026-12-08
+
+#### Digest
+
+- Check declared top-level metadata types in retained OpenAPI reviews.
+
+#### Fixed
+
+- The saved OpenAPI and Swagger review rejects known metadata with an invalid
+  JSON type before it can appear in a structural comparison.
+  [#776](https://github.com/Fuzzy-Technologies/1337/issues/776)
+
+### Patch 158 — v0.4.158 — 2026-12-08
+
+#### Digest
+
+- Verify showcase recording manifests across local renames.
+
+#### Fixed
+
+- The offline recording verifier accepts local manifest filenames containing
+  spaces and Unicode. Artifacts keep portable names and must be distinct from
+  the manifest. [#775](https://github.com/Fuzzy-Technologies/1337/issues/775)
+
+### Patch 157 — v0.4.157 — 2026-12-08
+
+#### Digest
+
+- Require a single HTML destination for saved response comparisons.
+
+#### Fixed
+
+- `response compare-posture` rejects repeated `--output-html` options before
+  reading the selected observations or writing a report.
+  [#769](https://github.com/Fuzzy-Technologies/1337/issues/769)
+
+### Patch 156 — v0.4.156 — 2026-12-08
+
+#### Digest
+
+- Keep keyboard-focused saved graph items visible.
+
+#### Fixed
+
+- When keyboard focus reaches a clipped node or transition label in the
+  interactive saved graph, the view pans along the clipped axes and preserves
+  the current zoom. [#768](https://github.com/Fuzzy-Technologies/1337/issues/768)
+
+### Patch 155 — v0.4.155 — 2026-12-08
+
+#### Digest
+
+- Reject repeated recording reviewer controls.
+
+#### Security
+
+- The offline recording verifier requires one value for each independent pin
+  and phase limit before reading handoff files. Duplicate options produce an
+  argument error. [#767](https://github.com/Fuzzy-Technologies/1337/issues/767)
+
+### Patch 154 — v0.4.154 — 2026-12-08
+
+#### Digest
+
+- Compare retained gRPC descriptors after the final file is removed.
+
+#### Fixed
+
+- The offline gRPC review accepts an acknowledged empty descriptor set in
+  either supported ProtoJSON encoding. Comparisons preserve both originals
+  and report additions or removals of every declaration on the populated side.
+  [#766](https://github.com/Fuzzy-Technologies/1337/issues/766)
+
+### Patch 153 — v0.4.153 — 2026-12-08
+
+#### Digest
+
+- Keep every selected original bound through an offline API review.
+
+#### Fixed
+
+- Retained OpenAPI, GraphQL SDL, gRPC and WebSocket reviews now refuse a result
+  when a selected source changes or disappears during review.
+  [#765](https://github.com/Fuzzy-Technologies/1337/issues/765)
+
+### Patch 152 — v0.4.152 — 2026-12-08
+
+#### Digest
+
+- Check retained showcase recording custody from an operator's local directory.
+
+#### Added
+
+- The local verifier checks the independently pinned source, scenario, run and
+  manifest against the selected recording assets. It reports recorded durations
+  alongside reviewer thresholds and leaves canonical showcase acceptance
+  `unassessed`. [#760](https://github.com/Fuzzy-Technologies/1337/issues/760)
+
+### Patch 151 — v0.4.151 — 2026-12-08
+
+#### Digest
+
+- Collapse repeated layout groups in offline saved path graphs.
+
+#### Added
+
+- **Graph groups** controls hide or reveal repeated-kind nodes and their
+  incident transitions. The original explanations remain available in the
+  report alongside the expanded static SVG download.
+  [#758](https://github.com/Fuzzy-Technologies/1337/issues/758)
+
+### Patch 150 — v0.4.150 — 2026-12-08
+
+#### Digest
+
+- Reject unsupported cache observations in saved HTTP response reports.
+
+#### Fixed
+
+- A new cache review with unknown policy cannot produce findings. An explicit
+  shared-cache observation requires the accompanying `no-store` omission.
+  [#756](https://github.com/Fuzzy-Technologies/1337/issues/756)
+
+### Patch 149 — v0.4.149 — 2026-12-08
+
+#### Digest
+
+- Preserve added and removed service declarations in retained gRPC comparisons.
+
+#### Fixed
+
+- `api review-grpc --compare-evidence` reports service identities and original
+  source pointers in the JSON `service_changes` object, including services with
+  no declared methods. [#755](https://github.com/Fuzzy-Technologies/1337/issues/755)
+
+### Patch 148 — v0.4.148 — 2026-12-08
+
+#### Digest
+
+- Reject ambiguous retained API evidence selections.
+
+#### Fixed
+
+- The OpenAPI, GraphQL SDL, gRPC and WebSocket review commands reject repeated
+  `--evidence` or `--compare-evidence` selections before opening the workspace.
+  [#754](https://github.com/Fuzzy-Technologies/1337/issues/754)
+
+### Patch 147 — v0.4.147 — 2026-12-08
+
+#### Digest
+
+- Pan saved path graphs with the arrow keys.
+
+#### Added
+
+- Press Tab from **Reset view** to focus the graph. Use the arrow keys to pan,
+  then press Tab to reach its node and edge links.
+  [#751](https://github.com/Fuzzy-Technologies/1337/issues/751)
+
+### Patch 146 — v0.4.146 — 2026-12-08
+
+#### Digest
+
+- Compare two saved GraphQL SDL originals offline.
+
+#### Added
+
+- `api review-graphql-sdl --compare-evidence` reports added, removed and
+  structurally changed root fields. Both original acquisitions remain
+  attributable. [#750](https://github.com/Fuzzy-Technologies/1337/issues/750)
+
+### Patch 145 — v0.4.145 — 2026-12-07
+
+#### Digest
+
+- Review and compare saved OpenAPI JSON structure offline.
+
+#### Added
+
+- `api review-openapi` verifies each selected original acquisition and reports
+  its specification family, declared sections and collection counts. An explicit
+  second original adds a structural comparison with both sources attributed.
+  [#739](https://github.com/Fuzzy-Technologies/1337/issues/739)
+
+### Patch 144 — v0.4.144 — 2026-12-07
+
+#### Digest
+
+- Compare two saved captures of the same WebSocket session.
+
+#### Added
+
+- `api review-websocket --compare-evidence` reports differing frame metadata
+  at shared sequence positions and observations retained by one capture. It
+  preserves each original's verified provenance, gaps and declared capture state.
+  [#738](https://github.com/Fuzzy-Technologies/1337/issues/738)
+
+### Patch 143 — v0.4.143 — 2026-12-07
+
+#### Digest
+
+- Compare two saved browser QA runs offline.
+
+#### Added
+
+- `report browser-journey-compare` verifies two pinned receipts and their
+  original evidence, then reports outcome and observation changes between
+  independent runs of the same original plan and request limit.
+  [#737](https://github.com/Fuzzy-Technologies/1337/issues/737)
+
+### Patch 142 — v0.4.142 — 2026-12-07
+
+#### Digest
+
+- Show the saved basis and assessment selections in path comparisons.
+
+#### Added
+
+- Comparison HTML exposes the shared workspace, model pin, context, scope and
+  clock. Each side lists its selected assessment manifest IDs and identifies an
+  explicit empty selection. [#736](https://github.com/Fuzzy-Technologies/1337/issues/736)
+
+### Patch 141 — v0.4.141 — 2026-12-07
+
+#### Digest
+
+- Review saved browser QA receipts offline.
+
+#### Added
+
+- `report browser-journey-review` verifies a pinned receipt and the matching
+  saved evidence. It prints the recorded QA outcome, termination, HTTP statuses
+  and verified original count. [#725](https://github.com/Fuzzy-Technologies/1337/issues/725)
+
+### Patch 140 — v0.4.140 — 2026-12-07
+
+#### Digest
+
+- Review the saved Portal descriptor offline.
+
+#### Added
+
+- The SDK reads the exact retained Portal descriptor and ties the advertised
+  role and route to the original receipt, job, and body evidence.
+  [#724](https://github.com/Fuzzy-Technologies/1337/issues/724)
+
+### Patch 139 — v0.4.139 — 2026-12-07
+
+#### Digest
+
+- Show retained focus-control proof in saved path comparisons.
+
+#### Added
+
+- Before and After show the selected transition's retained blocking controls
+  with claim, observation and support manifest references and a link to the
+  original proof. Each side reports when no such evidence was retained.
+  [#723](https://github.com/Fuzzy-Technologies/1337/issues/723)
+
+### Patch 138 — v0.4.138 — 2026-12-07
+
+#### Digest
+
+- Separate disconnected components in retained topology reports.
+
+#### Added
+
+- Saved path reports and their SVG downloads place each disconnected component
+  in its own labelled panel. Every original transition and explanation remains
+  individually selectable. [#726](https://github.com/Fuzzy-Technologies/1337/issues/726)
+
+### Patch 137 — v0.4.137 — 2026-12-07
+
+#### Digest
+
+- Keep current release navigation aligned across the English and Russian entry pages.
+
+#### Changed
+
+- Link the product landings and repository navigation to the latest release
+  while retaining localized versions, archived documentation and the pinned
+  first-report recipe. [#721](https://github.com/Fuzzy-Technologies/1337/issues/721)
+
+### Patch 136 — v0.4.136 — 2026-12-07
+
+#### Digest
+
+- Group repeated object kinds visually in retained topology reports.
+
+#### Added
+
+- Offline path reports and their SVG downloads show a labelled frame around
+  repeated objects of one kind in the same layout column. Each object and edge
+  keeps its original evidence and explanation link.
+  [#719](https://github.com/Fuzzy-Technologies/1337/issues/719)
+
+### Patch 135 — v0.4.135 — 2026-12-07
+
+#### Digest
+
+- Reserve native Chromium acceptance for ready release pull requests.
+
+#### Changed
+
+- Share one pinned browser installation between the offline DOM, renderer and
+  owned journey checks. The release gate retains JUnit for the installed-wheel
+  journey and requires every existing case to execute.
+  [#715](https://github.com/Fuzzy-Technologies/1337/issues/715)
+
+### Patch 134 — v0.4.134 — 2026-12-07
+
+#### Digest
+
+- Replay a selected browser QA journey and retain its observed session boundaries.
+
+#### Added
+
+- Run an explicit Chromium scenario against the owned loopback fixture, from
+  form sign-in and same-origin application actions through logout. The receipt
+  preserves independently checked browser and fixture metadata and the
+  terminal process outcome. [#155](https://github.com/Fuzzy-Technologies/1337/issues/155)
+
+### Patch 133 — v0.4.133 — 2026-12-07
+
+#### Digest
+
+- Record real outcomes of two controlled local acceptance workflows.
+
+#### Added
+
+- Retain the ROS 2 virtual indicator's allowed, blocked and restored cases in
+  the shared security model using original DDS observations.
+  [#177](https://github.com/Fuzzy-Technologies/1337/issues/177)
+- Review retained Kubernetes ingress delivery and the named workload's
+  audited resource read with exact configured relationships, original
+  proof references and verified container image attribution.
+  [#152](https://github.com/Fuzzy-Technologies/1337/issues/152)
+
+### Patch 132 — v0.4.132 — 2026-12-07
+
+#### Digest
+
+- Improve error privacy in offline imports and keyboard navigation in saved path reports.
+
+#### Fixed
+
+- Following an object or relation link in a saved HTML path report reveals and
+  focuses its explanation, even after the reader collapsed the card and its
+  group. The links work with JavaScript disabled. [#702](https://github.com/Fuzzy-Technologies/1337/issues/702)
+
+#### Security
+
+- Rejected OpenAPI JSON and YAML documents now produce SDK errors whose
+  exception chains omit the parser's source text and field names. [#698](https://github.com/Fuzzy-Technologies/1337/issues/698)
+- GraphQL introspection import and retained SDL review now discard parser
+  exceptions that can hold the original bytes, document text or rejected
+  names. [#699](https://github.com/Fuzzy-Technologies/1337/issues/699)
+- Docker inspect and Kubernetes List imports keep rejected source bytes and
+  address values out of the SDK exception chain. [#700](https://github.com/Fuzzy-Technologies/1337/issues/700)
+
+### Patch 131 — v0.4.131 — 2026-12-07
+
+#### Digest
+
+- Reject oversized OpenAPI JSON structures before building their decoded tree.
+
+#### Security
+
+- Apply the existing node and nesting limits to JSON input before the standard
+  decoder runs, including structures inside ignored fields. Exactly bounded
+  OpenAPI and Swagger documents keep their original interpretation and digest.
+
+### Patch 130 — v0.4.130 — 2026-12-07
+
+#### Digest
+
+- Keep private input out of diagnostics when a saved session observation cannot be decoded.
+
+#### Security
+
+- Saved response review now rejects malformed JSON, duplicate fields and
+  invalid UTF-8 with a fixed message. Python callers receive no chained
+  decoder exception holding the original observation.
+
+### Patch 129 — v0.4.129 — 2026-12-07
+
+#### Digest
+
+- Protect retained WebSocket and gRPC source data when Python callers log a review failure.
+
+#### Security
+
+- A malformed UTF-8 or JSON record now raises a fixed profile error without
+  attaching a decoder exception that holds the original source. The same
+  protection covers both selections in a gRPC descriptor comparison.
+
+### Patch 128 — v0.4.128 — 2026-12-07
+
+#### Digest
+
+- Make repeated object explanations easier to browse in saved path reports.
+
+#### Added
+
+- Group repeated explanations by object kind in expandable sections, with
+  separate source, target and verified structural-cut cards and direct links to
+  each original explanation.
+
+### Patch 127 — v0.4.127 — 2026-12-06
+
+#### Digest
+
+- Keep readers in their selected guide language and check mixed-language API pages before release.
+
+#### Fixed
+
+- The Russian API overview now opens the Russian guided assessment when the
+  overview uses the development fallback.
+- The release documentation check now detects a canonical English sentence
+  left inside a translated paragraph. Quoted examples, code and API names
+  remain available in their original form.
+
+### Patch 126 — v0.4.126 — 2026-12-06
+
+#### Digest
+
+- Keep credentials in malformed endpoint URLs out of SDK exception logs.
+
+#### Security
+
+- Discard the URL parser exception when rejecting a malformed authority.
+  The GraphQL importer and other callers of URL target normalization report a
+  fixed error even when the parser diagnostic contains the original userinfo.
+
+### Patch 125 — v0.4.125 — 2026-12-06
+
+#### Digest
+
+- Verify saved image-use evidence and document the supported original SBOM profiles.
+
+#### Added
+
+- Correlate a named running Pod container with a native scan through an
+  original OCI manifest retained under the same artifact scope. Preserve
+  unknown runtime use for waiting containers and workload templates.
+
+#### Fixed
+
+- Recheck original runtime and scan manifests before returning saved
+  Docker and Kubernetes image-use associations. Recheck source acquisitions
+  for package and layer attribution.
+
+### Patch 124 — v0.4.124 — 2026-12-06
+
+#### Added
+
+- Add local acceptance for configured runtime relationships using a disposable
+  K3s node, separate API and CRI observations, and a relocated workspace report.
+
+### Patch 123 — v0.4.123 — 2026-12-06
+
+#### Added
+
+- Import native Kubernetes collections and observe one named resource or one bounded namespace page using an explicit local mTLS context. An optional scale read binds current replica counts to an acknowledged Deployment.
+- Add a reproducible local installed-wheel check with a scoped reader, original resource versions, independent Kubernetes API audit and redacted receipt.
+
+### Patch 122 — v0.4.122 — 2026-12-05
+
+#### Added
+
+- Collect an explicitly registered local Docker container into the runtime
+  inventory. Retain the selected configuration, image digest and execution
+  receipt for offline review and replay.
+
+### Patch 121 — v0.4.121 — 2026-12-05
+
+#### Digest
+
+- Verify an explicitly selected local HTTPS service and distinguish a proxy's
+  observed response from its backend traffic.
+
+#### Added
+
+- Exercise two ordinary GETs through an optional version-pinned
+  Apache/ModSecurity/OWASP CRS profile with independent backend evidence.
+
+#### Security
+
+- Bind private TLS trust to one approved loopback HTTPS URL and verify
+  certificate identity, validity and bounded fixed-length response framing.
+
+### Patch 120 — v0.4.120 — 2026-12-05
+
+#### Added
+
+- Review recognized hidden token fields in saved HTTPS forms and retain
+  redacted form and session URL observations in portable reports.
+- Link a static session document to its recorded GET request template and
+  workspace-scoped session declaration during individual offline review.
+- Show a separate “Not applicable” outcome for expired and unrelated session
+  inputs alongside assessed and unknown results.
+
+### Patch 119 — v0.4.119 — 2026-12-05
+
+#### Digest
+
+- Validate saved coverage case records before generating the inventory.
+
+#### Fixed
+
+- Return exit code 2 and a fixed diagnostic from
+  `python -m tools.functional_coverage --inventory` for malformed case groups,
+  scalar case rows and invalid error identifiers.
+
 ### Patch 118 — v0.4.118 — 2026-12-05
 
 #### Fixed

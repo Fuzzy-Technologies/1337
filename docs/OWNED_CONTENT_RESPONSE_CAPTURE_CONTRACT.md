@@ -301,6 +301,15 @@ PlanOwnedContentResponseCapture takes the same five selected positional inputs
 and optional clock/current-owner reader; it returns descriptive intent with
 retention_required=true and execution_authorized=false, never a usable grant.
 
+For the [owned Portal descriptor](adr/0147-owned-attack-path-portal-descriptor.md),
+use `ReadRetainedPortalDescriptor(workspaceRoot, originalReceiptId,
+expectedUrl=..., expectedScopeId=...)` from `fuzzy1337.owned_response_workflow`.
+Select the original descriptor URL and scope recorded at acquisition. The
+reader checks the saved association and exact plain-text body and returns the
+advertised role and route alongside the original receipt, job, and body IDs.
+The advertised route remains untested. This reader works offline after workspace
+relocation and needs only the already saved records.
+
 Keep old parser/worker/schema/catalog files byte-identical. Receipt-first replay
 reads a bounded authenticated receipt before selecting profile-specific role/media
 limits; LocalEvidenceStore.Get's eager read must not bypass those preflights.

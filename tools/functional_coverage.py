@@ -91,8 +91,8 @@ def InventoryCases(oracle: dict[str, Any], groups: list[dict[str, Any]]) -> list
         Separately named expectations and assessment states from the selected groups.
 
     Raises:
-        ValueError: An expectation is invalid, a selector matches no rows, or case identities
-            are missing or ambiguous.
+        ValueError: A case shape or expectation is invalid, a selector matches no rows,
+            or case identities are missing or ambiguous.
     """
 
     cases = []
@@ -105,13 +105,22 @@ def InventoryCases(oracle: dict[str, Any], groups: list[dict[str, Any]]) -> list
         rows = oracle[group]
         previousCount = len(cases)
 
+        if not isinstance(rows, list):
+            raise ValueError("coverage oracle case groups must be arrays")
+
         for index, row in enumerate(rows, 1):
+            if not isinstance(row, dict):
+                raise ValueError("coverage oracle cases must be objects")
+
             if family is not None and row["family"] != family:
                 continue
 
             expected = row[expectation] if expectation else None
             failure = row.get("expected_error")
             assessed = row.get("assessed", failure is None)
+
+            if failure is not None:
+                RequireIdentifier(failure, "inventory oracle failure identifier")
 
             if (
                 (expected is not None and type(expected) is not bool)

@@ -19,6 +19,18 @@ permalink: /sitemap.xml
     <xhtml:link rel="alternate" hreflang="ru" href="{{ '/ru/' | absolute_url }}" />
     <xhtml:link rel="alternate" hreflang="x-default" href="{{ '/' | absolute_url }}" />
   </url>
+  <url>
+    <loc>{{ '/versions/en/' | absolute_url }}</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="{{ '/versions/en/' | absolute_url }}" />
+    <xhtml:link rel="alternate" hreflang="ru" href="{{ '/versions/ru/' | absolute_url }}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="{{ '/versions/en/' | absolute_url }}" />
+  </url>
+  <url>
+    <loc>{{ '/versions/ru/' | absolute_url }}</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="{{ '/versions/en/' | absolute_url }}" />
+    <xhtml:link rel="alternate" hreflang="ru" href="{{ '/versions/ru/' | absolute_url }}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="{{ '/versions/en/' | absolute_url }}" />
+  </url>
   {% assign published_pages = site.pages | sort: 'url' %}
   {% for chapter in published_pages %}
     {% if chapter.layout == 'guide' %}

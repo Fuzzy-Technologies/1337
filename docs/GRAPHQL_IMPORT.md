@@ -6,6 +6,11 @@ an introspection query nor assumes introspection is enabled. Supply exact source
 bytes yourself; descriptions grant no transport, authentication or scope
 authority.
 
+Supply a concrete HTTP(S) endpoint URL without userinfo, a query or a fragment.
+If the URL parser rejects a malformed authority, the SDK raises `ValueError`
+with the message `URL authority is invalid`. A standard exception traceback
+omits the rejected authority and any embedded credentials.
+
 ```python
 from fuzzy1337.graphql_import import ImportGraphQl, GenerateGraphQlRequest
 
@@ -188,3 +193,23 @@ ID and content SHA-256 support verification after workspace relocation. The
 view omits descriptions, directive values, default literals and request bodies.
 The command reads the registered source and scope, and leaves the saved owners
 untouched. It reports `dependency` when the parser extra is unavailable.
+
+To compare two acknowledged SDL acquisitions in the same workspace, select an
+explicit baseline manifest and comparison manifest.
+
+```text
+1337 --json api review-graphql-sdl OWNED_WORKSPACE --evidence sha256:BASELINE_MANIFEST_DIGEST --compare-evidence sha256:COMPARISON_MANIFEST_DIGEST
+```
+
+The comparison reports added, removed and changed root fields by operation kind
+and field name, with both acquisitions and the workspace revision in the result.
+For a shared identity, it compares the declared root type, return type and
+argument names, types and default presence. Ordering, coordinates, descriptions,
+default literals and changes outside these root declarations do not affect the
+result. An unverified or invalid side returns a single refusal without a
+partial comparison.
+
+Both SDK entry points, `ImportGraphQl` for JSON and `ViewRetainedGraphQlSdl`
+for SDL, raise a fixed `ValueError` when the parser rejects a document. The
+parser exception can carry original bytes, source text or field names. It is
+discarded before the SDK raises the public error.

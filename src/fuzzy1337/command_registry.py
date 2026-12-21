@@ -279,9 +279,10 @@ COMMAND_REGISTRY = CommandRegistry(
         CommandDescriptor(
             identifier="api",
             summary=("Import an owned offline GraphQL introspection or OpenAPI JSON source. "
-                     "Review retained gRPC, WebSocket or GraphQL SDL declarations."),
+                     "Review retained gRPC, WebSocket or GraphQL SDL declarations. "
+                     "Use review-openapi or review-graphql-sdl to compare saved declarations."),
             usage=("1337 api <import graphql-introspection|import openapi-json|review-grpc|"
-                   "review-websocket|review-graphql-sdl> <workspace>"),
+                   "review-websocket|review-graphql-sdl|review-openapi> <workspace>"),
             capabilities=("api.owned-offline-import",),
         ),
         CommandDescriptor(
@@ -295,9 +296,10 @@ COMMAND_REGISTRY = CommandRegistry(
         CommandDescriptor(
             identifier="runtime",
             summary=("Import explicit owned offline Docker inspect or Kubernetes List evidence. "
-                     "Review retained Docker lifecycle, isolation, and Kubernetes rollout data."),
+                     "Review retained Docker lifecycle, isolation, and Kubernetes rollout data. "
+                     "Collect one registered local Docker container with collect-docker."),
             usage="1337 runtime import <docker-inspect|kubernetes-list> <workspace>",
-            capabilities=("runtime.owned-offline-import",),
+            capabilities=("runtime.owned-offline-import", "runtime.docker-inspect"),
         ),
         CommandDescriptor(
             identifier="bridge",

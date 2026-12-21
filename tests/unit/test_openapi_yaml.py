@@ -254,3 +254,30 @@ def test_StrictJsonSubsetHasTheSameBytesAndInterpretationUnderEitherExplicitForm
     assert ImportOpenApi(text, workspace_id="owned") == Import(text), (
         "The same JSON-compatible bytes and tree invented a different operation identity"
     )
+
+
+@pytest.mark.parametrize(("document", "message"), [
+    ("info: [synthetic-source,}\n", "API YAML syntax, representation or resource bound is invalid"),
+    ("synthetic-field: 1\nsynthetic-field: 2\n",
+     "API YAML syntax, representation or resource bound is invalid"),
+    ("info: synthetic-source" + chr(0xD800), "API JSON encoding, structure or nesting is invalid"),
+    (r'info: "synthetic-source\uD800"',
+     "API YAML syntax, representation or resource bound is invalid"),
+])
+def test_RejectedYamlDiscardsSourceBearingExceptions(document: str, message: str) -> None:
+    """The public SDK discards parser marks and Unicode errors that retain rejected input.
+
+    Args:
+        document: A synthetic document with invalid syntax, duplicate keys or invalid Unicode.
+        message: The existing public diagnostic for this rejection.
+    """
+
+    with pytest.raises(ValueError) as rejected:
+        Import(document)
+
+    assert type(rejected.value) is ValueError and str(rejected.value) == message, (
+        "The public error type or diagnostic changed for rejected YAML."
+    )
+    assert rejected.value.__cause__ is None and rejected.value.__context__ is None, (
+        "Rejected YAML retained a parser mark, duplicate-field or encoding exception."
+    )

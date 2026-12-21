@@ -1605,8 +1605,6 @@
   ["tests/unit/test_artifact_policy.py", "callable", "", "detached_image_payloads"],
   ["tests/unit/test_artifact_policy.py", "parameter", "top.detached_image_payloads", "tmp_path_factory"],
   ["tests/unit/test_browser_page.py", "callable", "", "browser_runner"],
-  ["tests/unit/test_browser_page.py", "parameter", "top.test_OfflineRendererErrorPathsPreserveFixedControlsAndNeverCompleteAnAssessment.Abort", "error_code"],
-  ["tests/unit/test_browser_page.py", "parameter", "top.test_OfflineRendererErrorPathsPreserveFixedControlsAndNeverCompleteAnAssessment.ClosePage", "run_before_unload"],
   ["tests/unit/test_browser_page.py", "parameter", "top.test_OfflineRendererErrorPathsPreserveFixedControlsAndNeverCompleteAnAssessment.SetContent", "wait_until"],
   ["tests/unit/test_browser_tree_diagnostics.py", "callable", "", "diagnostic_request"],
   ["tests/unit/test_browser_tree_diagnostics.py", "callable", "", "diagnostic_runner"],

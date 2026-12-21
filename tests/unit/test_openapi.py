@@ -9,12 +9,16 @@ import json
 from copy import deepcopy
 from dataclasses import FrozenInstanceError, replace
 from datetime import datetime, timezone
+from unittest.mock import patch
 
 import pytest
 
 from fuzzy1337.openapi import (
     MAX_OPENAPI_BYTES,
+    MAX_OPENAPI_DEPTH,
+    MAX_OPENAPI_NODES,
     CheckOpenApiTarget,
+    DecodeApiDocument,
     ImportOpenApi,
     ProjectOpenApi,
 )
@@ -112,6 +116,32 @@ def test_StrictJsonRejectsDuplicatesConstantsUnicodeAndOversizedInputs(value):
 
     with pytest.raises(ValueError):
         ImportOpenApi(value, workspace_id="demo")
+
+
+@pytest.mark.parametrize("dimension", ["depth", "nodes"])
+def test_JsonStructureIsBoundedBeforeTreeDecoding(dimension):
+    """Admit each inclusive structural limit and refuse one extra node before decoding."""
+
+    # Quoted and escaped punctuation is part of one string node.
+    label = json.dumps('field ["quoted"] and backslash \\')
+    prefix = '{"openapi":"3.1.0","paths":{},"extension":'
+
+    if dimension == "depth":
+        # Root is depth zero; an empty final array can occupy the last allowed depth.
+        accepted = "[" * MAX_OPENAPI_DEPTH + "]" * MAX_OPENAPI_DEPTH
+        refused = "[" * MAX_OPENAPI_DEPTH + label + "]" * MAX_OPENAPI_DEPTH
+
+    else:
+        # Root, three keys, version value, paths object and extension array take seven nodes.
+        accepted = "[" + ",".join([label] * (MAX_OPENAPI_NODES - 7)) + "]"
+        refused = accepted[:-1] + ",null]"
+
+    source = prefix + accepted + "}"
+    assert DecodeApiDocument(source)[1] == "3.1.0", "The inclusive JSON limit was rejected"
+
+    with patch("fuzzy1337.openapi.json.loads", side_effect=AssertionError("decoder entered")):
+        with pytest.raises(ValueError, match="nodes/nesting"):
+            ImportOpenApi(prefix + refused + "}", workspace_id="demo")
 
 
 @pytest.mark.parametrize("change", [
@@ -537,3 +567,32 @@ def test_ConcreteTargetPreflightChecksCurrentScopeAndNeverUsesPathWildcards():
 
     with pytest.raises(ValueError):
         ProjectOpenApi(None, provenance=())
+
+
+@pytest.mark.parametrize(("document", "message"), [
+    ('{"x-private": "synthetic-source", "paths": }',
+     "API JSON syntax, keys or numeric constants are invalid"),
+    ('{"synthetic-field": 1, "synthetic-field": 2}',
+     "API JSON syntax, keys or numeric constants are invalid"),
+    ('{"x-private": "synthetic-source' + chr(0xD800) + '"}',
+     "API JSON encoding, structure or nesting is invalid"),
+    (r'{"x-private": "synthetic-source\ud800"}',
+     "API JSON encoding, structure or nesting is invalid"),
+])
+def test_RejectedJsonDiscardsSourceBearingExceptions(document: str, message: str) -> None:
+    """The public SDK reports the same error without retaining parser data or field names.
+
+    Args:
+        document: A synthetic document with invalid syntax, duplicate keys or invalid Unicode.
+        message: The existing public diagnostic for this rejection.
+    """
+
+    with pytest.raises(ValueError) as rejected:
+        ImportOpenApi(document, workspace_id="owned")
+
+    assert type(rejected.value) is ValueError and str(rejected.value) == message, (
+        "The public error type or diagnostic changed for rejected JSON."
+    )
+    assert rejected.value.__cause__ is None and rejected.value.__context__ is None, (
+        "Rejected JSON retained its source-bearing parser or encoding exception."
+    )

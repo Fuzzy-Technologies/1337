@@ -172,4 +172,7 @@ def DecodeOpenApiYaml(value: str, *, maximum_nodes: int, maximum_depth: int) -> 
         return root
 
     except (yaml.YAMLError, ValueError, UnicodeError, RecursionError, OverflowError):
-        raise ValueError("API YAML syntax, representation or resource bound is invalid") from None
+        pass
+
+    # PyYAML source marks can retain the complete input buffer.
+    raise ValueError("API YAML syntax, representation or resource bound is invalid")

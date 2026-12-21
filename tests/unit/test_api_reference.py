@@ -197,11 +197,15 @@ def SmallProject(parent: Path) -> tuple[Path, Path]:
         "[Illustrative product route](/1337/) and "
         "[Illustrative versions route](/1337/versions/en/) and "
         "[Illustrative quickstart](https://fuzzy-technologies.com/1337/guide/en/quickstart/) and "
-        "[Illustrative demo](/1337/guide/en/saved-web/).\n\n"
+        "[Illustrative demo](/1337/guide/en/saved-web/) and "
+        "[Illustrative guide](https://fuzzy-technologies.com/1337/guide/en/guided-assessment/).\n\n"
         "## Open your first offline report { #try-the-release }\n\n"
         "See the [operator quickstart]"
         "(https://fuzzy-technologies.com/1337/guide/en/quickstart/).\n\n"
         "See the [saved web demo guide](/1337/guide/en/saved-web/){ #saved-web-demo-guide }.\n\n"
+        "## Compare observations { #next-development-assessment }\n\n"
+        "Open the [guided assessment]"
+        "(https://fuzzy-technologies.com/1337/guide/en/guided-assessment/).\n\n"
         f"```\n{navigation}```\n\n{navigation}",
         encoding="utf-8",
     )
@@ -776,6 +780,14 @@ def AssertOverviewLinks(rendered: str, locale: str) -> None:
     )
     assert f'<a href="{englishQuickstart}">Illustrative quickstart</a>' in rendered, (
         "The illustrative quickstart must preserve its original destination"
+    )
+    englishGuide = "https://fuzzy-technologies.com/1337/guide/en/guided-assessment/"
+    guide = englishGuide if locale == "en" else f"/1337/guide/{locale}/guided-assessment/"
+    assert f'<a href="{guide}">guided assessment</a>' in rendered, (
+        "The API overview must open the operator guide in the reader's language"
+    )
+    assert f'<a href="{englishGuide}">Illustrative guide</a>' in rendered, (
+        "The illustrative guide link must preserve its original destination"
     )
     assert f'href="/1337/guide/{locale}/saved-web/" id="saved-web-demo-guide"' in rendered, (
         "The saved web demo must resolve to the expected guide locale"

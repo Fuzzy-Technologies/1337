@@ -15,6 +15,10 @@ does not discover or export credential values. Review or redact sensitive input
 before acquisition; any such input is the supplied document, not an assertion that
 it contains unmodified daemon output.
 
+On malformed input, the SDK reports a fixed diagnostic. The decoder and address-parser
+exceptions cannot expose the rejected document or field through that diagnostic. The
+original remains in the evidence store under the existing read permissions.
+
 Create or select an existing canonical literal HOST object through the normal model
 owner. Supply its exact reference as both `host_reference` and model provenance's
 `target_reference`. `ApplyVerifiedDockerInspect` verifies the workspace, immutable
@@ -42,6 +46,12 @@ triage.
 | Network ID and assigned addresses  | Host-scoped network ASSET and reported literal membership facts     |
 | Ports and host bindings            | Container-scoped SERVICE declarations; no observed listening claim  |
 | Bind/volume/tmpfs mounts           | Host-scoped lexical mount associations; source paths are never read |
+
+The importer combines the keys from `Config.ExposedPorts` and `NetworkSettings.Ports`
+into one service declaration per container port and transport. Only the latter
+field supplies host addresses and ports. An exposed port without a supplied
+binding keeps its host bindings unknown. An explicit empty binding list stays
+empty. Observing a listener or testing reachability requires independent evidence.
 
 Image config and manifest identity domains remain distinct. Mutable tags do not
 identify an image, and a config digest never invents a manifest digest. Existing
@@ -111,6 +121,7 @@ uv run --locked --extra dev python -m pytest -q -n 2 --no-cov \
   tests/integration/test_docker_inventory_model.py
 ```
 
-Live daemon inventory, daemon/socket exposure discovery, complete runtime-version
-support, network observation and physical runtime security acceptance remain open.
-See [ADR 0070](adr/0070-owned-docker-inspect-inventory.md).
+The Linux [local Docker collector](RUNTIME_IMPORT.md#collect-a-selected-local-docker-workload)
+records one selected workload and the selected socket's file mode. Remote-engine discovery,
+effective daemon access and network observation remain outside that profile. See
+[ADR 0070](adr/0070-owned-docker-inspect-inventory.md) for the offline import contract.

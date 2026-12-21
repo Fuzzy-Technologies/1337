@@ -55,6 +55,7 @@ _VERSIONS = {
 }
 _CLUSTER_KINDS = {"Namespace", "ClusterRole", "ClusterRoleBinding"}
 _WORKLOADS = {"Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob"}
+_LIST_KINDS = {kind + "List": kind for kind in _VERSIONS}
 _SCALE_TARGET_KINDS = {"Deployment", "StatefulSet", "ReplicaSet"}
 _SCALE_TARGET_API_VERSION = re.compile(r"(?:[a-z0-9][a-z0-9.-]*/)?[a-z][a-z0-9]*")
 _UID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -125,7 +126,10 @@ def Text(value: object, maximum: int = 4096, *, empty: bool = False,
         size = len(value.encode("utf-8"))
 
     except UnicodeError:
-        raise ValueError("Kubernetes inventory selected text must be valid UTF-8") from None
+        size = None
+
+    if size is None:
+        raise ValueError("Kubernetes inventory selected text must be valid UTF-8")
 
     if size > maximum:
         raise ValueError("Kubernetes inventory selected text exceeds its byte budget")
@@ -196,6 +200,52 @@ def Name(value: object, *, namespace: bool = False) -> str:
         raise ValueError("Kubernetes inventory name is outside its literal profile")
 
     return name
+
+
+def ResourceRoute(kind: str, name: str | None, namespace: str | None) -> str:
+    """Build the one named or namespaced Kubernetes route for a supported inventory kind.
+
+    Args:
+        kind: Declared supported Kubernetes resource kind.
+        name: Exact resource name, omitted for a namespaced list.
+        namespace: Explicit namespace for a namespaced selection.
+
+    Returns:
+        One literal supported Kubernetes resource path.
+    """
+
+    version = ResourceVersion(kind)
+
+    if (kind in _CLUSTER_KINDS) != (namespace is None) or (name is None and namespace is None):
+        raise ValueError("unsupported Kubernetes collection or namespace")
+
+    prefix = "/api/v1" if version == "v1" else "/apis/" + version
+
+    if namespace is not None:
+        prefix += "/namespaces/" + Name(namespace, namespace=True)
+
+    plural = {"Ingress": "ingresses", "NetworkPolicy": "networkpolicies"}.get(
+        kind, kind.lower() + "s",
+    )
+    collection = f"{prefix}/{plural}"
+
+    return collection if name is None else collection + "/" + Name(name)
+
+
+def ResourceVersion(kind: str) -> str:
+    """Return the version bound to one supported inventory kind.
+
+    Args:
+        kind: Declared supported Kubernetes resource kind.
+
+    Returns:
+        The canonical native API version for the selected kind.
+    """
+
+    if kind not in _VERSIONS:
+        raise ValueError("unsupported Kubernetes resource kind")
+
+    return _VERSIONS[kind]
 
 
 def OptionalBool(value: object) -> bool | None:
@@ -285,7 +335,11 @@ def Decode(raw: bytes, limits: KubernetesInventoryLimits) -> list[dict[str, obje
                            parse_constant=RejectConstant, parse_float=FiniteFloat)
 
     except (UnicodeError, json.JSONDecodeError, RecursionError):
-        raise ValueError("Kubernetes List source requires complete bounded UTF-8 JSON") from None
+        # JSON null has its own shape diagnostic. No valid JSON value is Ellipsis.
+        value = Ellipsis
+
+    if value is Ellipsis:
+        raise ValueError("Kubernetes List source requires complete bounded UTF-8 JSON")
 
     pending = [(value, 0)]
     nodes = 0
@@ -309,8 +363,16 @@ def Decode(raw: bytes, limits: KubernetesInventoryLimits) -> list[dict[str, obje
 
     document = Fields(value)
 
-    if document.get("apiVersion") != "v1" or document.get("kind") != "List":
-        raise ValueError("Kubernetes inventory requires the explicit v1 List export profile")
+    envelope = document.get("kind")
+    version = document.get("apiVersion")
+    member = _LIST_KINDS.get(envelope) if type(envelope) is str else None
+
+    if member is None:
+        if envelope != "List" or version != "v1":
+            raise ValueError("Kubernetes inventory requires a supported List envelope")
+
+    elif version != _VERSIONS[member]:
+        raise ValueError("Kubernetes typed List has an unsupported API version")
 
     metadata = OptionalFields(document.get("metadata"))
 
@@ -325,6 +387,14 @@ def Decode(raw: bytes, limits: KubernetesInventoryLimits) -> list[dict[str, obje
 
     if not records:
         raise ValueError("Kubernetes inventory requires a nonempty supported List")
+
+    if member is not None:
+        for record in records:
+            if record.get("kind", member) != member or record.get("apiVersion", version) != version:
+                raise ValueError("Kubernetes item conflicts with its List envelope")
+
+            record["kind"] = member
+            record["apiVersion"] = version
 
     for record in records:
         kind = record.get("kind")
@@ -622,14 +692,15 @@ def ImageDeclaration(value: object) -> str:
     if image.startswith("["):
         registry = re.fullmatch(r"\[([0-9A-Fa-f:]+)\](?::[0-9]+)?/(.+)", image)
 
+        if registry is not None:
+            try:
+                ipaddress.IPv6Address(registry[1])
+
+            except ValueError:
+                registry = None
+
         if registry is None:
             raise ValueError("Kubernetes inventory image declaration is unsupported")
-
-        try:
-            ipaddress.IPv6Address(registry[1])
-
-        except ValueError:
-            raise ValueError("Kubernetes inventory image declaration is unsupported") from None
 
         name = registry[2]
 
@@ -980,7 +1051,10 @@ def Resource(batch: InventoryBatch, record: dict[str, object]) -> None:
                 address = str(ipaddress.ip_address(literal))
 
             except ValueError:
-                raise ValueError("Kubernetes Service address requires a literal IP") from None
+                address = None
+
+            if address is None:
+                raise ValueError("Kubernetes Service address requires a literal IP")
 
         attributes.update({"service_type": "kubernetes-service", "configured_type": serviceType,
             "configured_cluster_ip": address,

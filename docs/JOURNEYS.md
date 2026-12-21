@@ -143,6 +143,127 @@ and session credentials need separate runtime handling. Prepared records cannot
 be treated as persistent permission to send traffic. This library introduces no
 workspace or Security Object Model schema, relations, or persisted truth store.
 
+## Replay a local browser QA journey
+
+The Experimental browser profile in [ADR 0185](adr/0185-owned-browser-qa.md)
+runs a selected scenario against a new in-process test service. It requires
+Linux with owned-process support, the pinned Playwright 1.65.2 extra, and its
+Chromium 159.0.8154.6 build installed alongside Playwright. Minimal Linux
+images need the standard browser libraries and fonts. Install the browser with `PLAYWRIGHT_BROWSERS_PATH=0 python -m playwright install --only-shell chromium`
+inside the installation's Python environment.
+
+Select the repository's [owned browser plan](../tests/contract/fixtures/browser-journey.owned.v1.json)
+and supply its exact lowercase SHA-256, an existing evidence directory, a
+new output path outside that directory, and explicit confirmation.
+
+```bash
+1337 --json report browser-journey browser-journey.owned.v1.json \
+  --sha256 "${PLAN_SHA256}" --evidence-dir owned-results \
+  --output browser-run.json --confirm-owned-fixture
+```
+
+The plan selects named actions, exact fixture paths, order, assertions and
+budgets. The placeholder origin `http://127.0.0.1:1` is replaced by the
+newly allocated fixture port. File, caller-supplied service, arbitrary
+selectors, user scripts, persistent credentials and workload concurrency
+are outside this profile.
+
+The sample visits a protected fixture endpoint before sign-in, fills an
+owned HTML form, follows the resulting document, runs two ordinary
+JavaScript fetch actions and checks a saved preference. It then signs out
+and verifies the protected endpoint refuses the same browser context.
+The provider supplies an ephemeral test passphrase through a one-use,
+owner-only Unix socket. The fixture issues and revokes its own session cookie.
+The temporary worker configuration holds the selected origin, scope and
+scenario. The plan carries only opaque references.
+
+The fixture's candidate actions and upstream requests are separate
+allowlists. Each permitted request must also match the current step,
+exact URL, verb, resource type and declared request format, and pass scope
+again before forwarding. Only fixed same-origin fixture requests can
+leave the interception boundary. Browser evidence contains selected
+request and response metadata. The independent fixture record shows
+session state and the actual responses. Both omit request and response
+bodies, cookies, headers and credentials. Original records can be reopened
+by their manifest IDs. The receipt includes independent scope and
+invocation evidence and the exact original/effective scenario digests.
+
+In the receipt, `session_closed` records teardown of the isolated browser
+and its fixture. The separate fixture log records whether the plan
+explicitly revoked its synthetic application session.
+
+A completed run returns 0. A missing confirmation or invalid command
+returns 2. A denied action, partial result or unverifiable observation
+returns 4. Cancellation returns 130 and retains verified fixture evidence
+once the owned process has exited. The retained metadata describes the
+selected QA actions through the Playwright-scoped forwarding boundary.
+No scanner is invoked and offline rendering still uses its separate profile.
+
+### Review a saved browser QA receipt offline
+
+Keep the `receipt_sha256` from the run's command output. To review the
+saved receipt, point the review command at that exact file and its original
+evidence directory. The directory can be moved as a unit.
+
+```bash
+1337 --json report browser-journey-review browser-run.json \
+  --sha256 "${RECEIPT_SHA256}" --evidence-dir owned-results
+```
+
+The review verifies the receipt pin, each linked manifest and original, and
+their shared run provenance. It displays the recorded outcome, termination,
+fixture HTTP status codes and number of verified originals. The command
+reads saved files only and works without Playwright or Chromium.
+
+Exit code 0 means the saved artifacts were verified. Check `run_outcome`
+separately for the QA result. A cancelled or failed QA run can have intact
+artifacts. Exit code 2 indicates incorrect command options and exit code 4
+indicates an unreadable receipt or missing, mismatched or modified evidence.
+Use the SHA-256 captured at publication, since a digest computed from a changed
+receipt cannot establish that it came from the selected run.
+
+### Compare two saved browser QA runs offline
+
+Select a baseline and candidate from separate runs of the same original plan
+with the same request limit. Supply the two published receipt digests and each
+run's retained evidence root.
+
+```bash
+1337 --json report browser-journey-compare baseline.json candidate.json \
+  --baseline-sha256 "${BASELINE_SHA256}" --baseline-evidence-dir baseline-evidence \
+  --candidate-sha256 "${CANDIDATE_SHA256}" --candidate-evidence-dir candidate-evidence
+```
+
+The command verifies both inputs and compares their outcomes, termination,
+ordered fixture HTTP status codes, verified original counts and presence of
+verified browser observations. JSON lists differences in `changed_fields`.
+Exit code 0 means the comparison was verified, even if the candidate outcome
+changed. Exit code 4 indicates an integrity failure, a different plan or
+request limit, or two selections from the same run. Moving or copying a
+receipt does not create an independent run. Exit code 2 indicates incorrect
+command options.
+
+## Verify the browser journey
+
+Focused local units use the locked `dev` extra. They replay fixed browser
+responses, scope times, and deadlines using in-process doubles.
+
+```bash
+uv run --locked --extra dev pytest tests/unit/test_browser_journey.py --no-cov -q
+```
+
+The release PR into `master` runs the full owned journey from an installed
+wheel and preserves its JUnit report. To reproduce the native journey suite
+locally on Linux with owned-process support, opt in explicitly.
+
+```bash
+uv sync --locked --extra dev --extra browser --no-editable
+PLAYWRIGHT_BROWSERS_PATH=0 .venv/bin/python -I -m playwright install chromium --only-shell
+FUZZY1337_RUN_BROWSER_JOURNEY_ACCEPTANCE=1 .venv/bin/python -I -m pytest \
+  tests/integration/test_browser_journey_acceptance.py --no-cov -n 0 -q \
+  --junitxml=functional-evidence/browser-journey.xml
+```
+
 ## Review a saved JMeter plan
 
 `1337 report jmeter-plan` reads one explicit digest-pinned UTF-8 JMX original
@@ -267,6 +388,6 @@ assert prepared.scenario_digest == scenario.Digest()
 # Preparation is membership evidence only; it does not run or approve traffic.
 ```
 
-UI/AI generation, recording, providers, actual synthetic traffic, session/data
-storage, executor integration, persisted scenarios, and runtime outcomes remain
-separate future work. This contract has no dependency on unmerged API operations.
+The declarations also support future UI/AI authorship, persisted scenarios and
+other execution providers. External session storage and general workload runtime
+remain separate from the documented owned fixtures.

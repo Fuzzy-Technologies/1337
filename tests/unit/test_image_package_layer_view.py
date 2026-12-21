@@ -521,3 +521,34 @@ def test_AggregateOccurrenceAndSerializedSizeQuotasRefuseInsteadOfTruncating(
 
     with pytest.raises(ValueError, match="original occurrence quota"):
         Select(case)
+
+
+@pytest.mark.parametrize("role", ["export-operation", "export-completion", "scan-operation",
+                                  "scan-completion"])
+def test_ImagePackageViewRechecksBothSourceChainsBeforeReturning(completedImage, monkeypatch, role):
+    """Refuse a source manifest removed during projection even when its payload remains intact."""
+
+    case = completedImage([])
+    original = view.VerifyImageLayers
+    evidence = LocalEvidenceStore(case.root / "evidence")
+    exportId = case.exported.completion_record_reference
+    scanId = case.scanned.completion_record_reference
+    export = json.loads(evidence.Read(evidence.ReadManifest(exportId).reference))
+    native = json.loads(evidence.Read(evidence.ReadManifest(scanId).reference))
+    selected = {"export-operation": export["operation_record_references"][0],
+                "export-completion": exportId,
+                "scan-operation": native["operation_record_references"][0],
+                "scan-completion": scanId}[role]
+
+    def VerifyAndRemove(*args):
+        """Remove only the chosen original manifest after the source reads."""
+
+        result = original(*args)
+        evidence.StoragePath(("records", selected.removeprefix("sha256:") + ".json")).unlink()
+
+        return result
+
+    monkeypatch.setattr(view, "VerifyImageLayers", VerifyAndRemove)
+
+    with pytest.raises(EvidenceError):
+        Select(case)

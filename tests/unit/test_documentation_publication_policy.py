@@ -28,7 +28,7 @@ def SafeWorkflow() -> dict[str, Any]:
     """Construct the minimal publication policy fixture, independent of the real workflow."""
 
     return {
-        "on": {"pull_request": {}, "push": {"branches": ["master", "develop"]}},
+        "on": {"pull_request": {"branches": ["master"]}, "push": {"branches": ["master"]}},
         "permissions": {"contents": "read"},
         "jobs": {
             "deterministic-documentation": {"steps": []},
@@ -294,12 +294,10 @@ if name == "python":
         if "--select-version-source" in args:
             if mode in {"broken","missing-asset"}:
                 sys.exit(7)
-            retained = mode in {"existing","preview","preview-partial"}
+            retained = mode == "existing"
             selection = {"release_version":"0.3.0" if mode == "absent" else "",
                 "retained_archive":"retained.tar.gz" if retained else "",
                 "retained_sha256":"d"*64 if retained else ""}
-            if mode == "preview":
-                selection.update(additional_archive="additional.tar.gz", additional_sha256="e"*64)
             print(json.dumps(selection))
         else:
             print(json.dumps({"sha256":"d"*64}))
@@ -431,11 +429,13 @@ def test_ReleaseModeSelectsStrictRendererForLatestAndFreshSnapshot(
 
 @pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
                     reason="Documentation workflow executes on its declared Linux Bash runner")
-@pytest.mark.parametrize(("edition", "previous", "locale_exit", "expected"), (
-    ("", "", "7", 0), ("0.5.0", "", "0", 0), ("0.5.0", "", "7", 7), ("0.6.0", "0.5.0", "0", 1),
+@pytest.mark.parametrize(("event", "edition", "previous", "locale_exit", "expected"), (
+    ("pull_request", "", "", "7", 0), ("pull_request", "0.5.0", "", "0", 0),
+    ("pull_request", "0.5.0", "", "7", 7), ("pull_request", "0.6.0", "0.5.0", "0", 1),
+    ("push", "0.5.0", "", "7", 0),
 ))
 def test_ReleaseLocaleCheckBlocksCompositionEvidenceBeforePublication(
-    tmp_path: Path, edition: str, previous: str, locale_exit: str, expected: int,
+    tmp_path: Path, event: str, edition: str, previous: str, locale_exit: str, expected: int,
 ) -> None:
     """Run the composition shell and retain release locale rejects as workflow failures."""
 
@@ -445,6 +445,7 @@ def test_ReleaseLocaleCheckBlocksCompositionEvidenceBeforePublication(
         "RELEASE_LOCALE_EDITION": edition,
         "PREVIOUS_LOCALE_EDITION": previous,
         "API_TEST_LOCALE_EXIT": locale_exit,
+        "GITHUB_EVENT_NAME": event,
         "RELEASE_VERSION": edition,
     }
     process = subprocess.run(
@@ -459,7 +460,7 @@ def test_ReleaseLocaleCheckBlocksCompositionEvidenceBeforePublication(
         "The workflow must compose the Pages artifact before validating its locales"
     )
 
-    if edition and not previous:
+    if edition and not previous and event == "pull_request":
         assert json.loads(calls[1]) == [
             "python", "tools/verify_documentation_render.py", "--pages-root", "_build/pages/site",
             "--product-source", "_build/product-source",
@@ -474,8 +475,7 @@ def test_ReleaseLocaleCheckBlocksCompositionEvidenceBeforePublication(
 
 @pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
                     reason="Documentation workflow executes on its declared Linux Bash runner")
-@pytest.mark.parametrize("mode", ["legacy", "absent", "existing", "broken", "missing-asset",
-                                 "preview", "preview-partial"])
+@pytest.mark.parametrize("mode", ["legacy", "absent", "existing", "broken", "missing-asset"])
 def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
     tmp_path: Path, mode: str,
 ) -> None:
@@ -484,7 +484,6 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
     step, = [item for item in WorkflowSteps() if item.get("id") == "api-mode"]
     environment = WorkflowRecorder(tmp_path)
     environment["API_TEST_MODE"] = mode
-    environment["REQUIRE_PUBLISHED_ARCHIVES"] = str(mode.startswith("preview")).lower()
     environment["RECOVERY_DOCUMENTATION"] = "false"
     version = "0.2.1" if mode == "legacy" else "0.3.0"
     (tmp_path / "pyproject.toml").write_text(
@@ -498,7 +497,7 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
     calls = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text(
         encoding="utf-8").splitlines()]
 
-    if mode in {"broken", "missing-asset", "preview-partial"}:
+    if mode in {"broken", "missing-asset"}:
         assert process.returncode != 0, (
             'Rejected version-source preparation must fail the actual workflow shell'
         )
@@ -510,8 +509,8 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
         assert values["release_version"] == ("0.3.0" if mode == "absent" else ""), (
             'Only the absent-tag mode may select a new immutable release rendering'
         )
-        assert bool(values["retained_archive"]) is (mode in {"existing", "preview"}), (
-            "Existing-release and preview modes must supply a retained original release archive"
+        assert bool(values["retained_archive"]) is (mode == "existing"), (
+            "Existing releases must supply their retained original archive"
         )
 
     if mode == "existing":
@@ -525,18 +524,6 @@ def test_FiniteVersionWorkflowSelectsOnlyAbsentTagOrVerifiedOriginalAsset(
             'Existing-release selection must retain the independently observed original archive '
             'digest'
         )
-
-    if mode == "preview":
-        verification, = [call for call in calls if "tools/compose_documentation.py" in call]
-        assert verification == ["python", "tools/compose_documentation.py",
-                                "--select-version-source", ".", "--require-published-archives"], (
-            "The develop preview must require reviewed originals through the selector CLI"
-        )
-        assert (
-            values["additional_archive"] == "additional.tar.gz"
-            and values["additional_sha256"] == "e" * 64
-        ), "The selection step must pass the additional verified archive to composition"
-        assert values["preview"] == "true", "Guide and composer stages must receive preview mode"
 
     assert all(call[0] not in {"gh", "git"} for call in calls), (
         "The workflow must delegate all acquisition to the during-read/deadline-bounded owner"
@@ -585,3 +572,26 @@ def test_ReleaseToolCoverageSelectionRequiresItsTestsWhenComposed(
             'module exists'
         )
         assert "--cov=tools" in calls[0], "No tool is excluded from per-module branch coverage"
+
+
+@pytest.mark.parametrize("event", ["pull_request", "push"])
+def test_OrdinaryDevelopCannotStartHostedDocumentation(event: str) -> None:
+    """Reject either hosted event adding ordinary development back into documentation builds."""
+
+    workflow = SafeWorkflow()
+    workflow["on"][event]["branches"].append("develop")
+    assert ValidatePublicationWorkflow(workflow) == [
+        "Documentation must target release PRs and master publication only"
+    ], "Documentation must remain local before release promotion"
+
+
+@pytest.mark.parametrize("event", ["pull_request", "push"])
+@pytest.mark.parametrize("value", [None, [], "master"])
+def test_DocumentationEventRequiresAnExplicitBranchMapping(event, value):
+    """Malformed event filters must return a policy violation."""
+
+    workflow = SafeWorkflow()
+    workflow["on"][event] = value
+    assert ValidatePublicationWorkflow(workflow) == [
+        "Documentation must target release PRs and master publication only"
+    ], "A null or scalar branch policy cannot defer to Actions defaults"

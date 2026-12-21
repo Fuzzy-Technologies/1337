@@ -4,7 +4,7 @@
 
 ![1337 Security Workbench от Fuzzy Technologies](https://fuzzy-technologies.com/1337/static/images/1337-logo.png)
 
-[Сайт продукта](https://fuzzy-technologies.com/1337/ru/) · [Быстрый старт для 0.4.0](https://fuzzy-technologies.com/1337/guide/ru/quickstart/) · [Руководство по эксплуатации 0.4.0](https://fuzzy-technologies.com/1337/guide/ru/) · [Актуальный справочник по Python API (содержимое на английском)](https://fuzzy-technologies.com/1337/api/latest/ru/) · [Версии документации](#версии-документации) · [Описание и файлы выпуска (EN)](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)
+[Сайт продукта](https://fuzzy-technologies.com/1337/ru/) · [Быстрый старт](https://fuzzy-technologies.com/1337/guide/ru/quickstart/) · [Руководство по эксплуатации](https://fuzzy-technologies.com/1337/guide/ru/) · [Актуальный справочник по Python API (содержимое на английском)](https://fuzzy-technologies.com/1337/api/latest/ru/) · [Версии документации](#версии-документации) · [Описание и файлы актуального выпуска (EN)](https://github.com/Fuzzy-Technologies/1337/releases/latest)
 
 1337 — локальная среда для оценки защищённости и расследований. Специалисты по ИБ, ИИ-агенты и пайплайны CI/CD могут начать с сохранённых находок и проверить, какие данные их подтверждают. Передайте папку с результатами целиком, чтобы коллега мог сверить записи и заново сформировать отчёт без сети.
 

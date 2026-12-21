@@ -2,7 +2,8 @@ name: Pinned official Intel source acceptance
 
 on:
   pull_request:
-    branches: [develop]
+    # The former develop-only research workflow is retired.
+    branches-ignore: ['**']
     types: [opened, synchronize, reopened]
 
 permissions:

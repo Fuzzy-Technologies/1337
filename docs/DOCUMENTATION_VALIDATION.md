@@ -40,17 +40,23 @@ and fails when no browser is available. The fixed first-party renderer uses
 documentation output, has no deployment authority, and denies remote DNS.
 Markup or JavaScript-resource presence alone does not prove formula rendering.
 
-For a material API reference interface change, include
-`[api-reference-browser-checkpoint]` in the same-repository pull request to
-`develop`. Its ready Documentation run installs the locked browser extra in a
-separate environment and uses the runner's Chrome installation. It serves the
-generated API files from a nested mount on a loopback server and blocks requests
+For a material API reference interface change, build the local API files using
+the commands above. Run the installed browser on the synthetic local site and
+attach the JUnit output and screenshots to the Task and PR, with the tested SHA.
+
+```bash
+FUZZY1337_RUN_API_REFERENCE_BROWSER=1 uv run --locked --extra dev --extra browser \
+  pytest -q -n 0 --no-cov tests/integration/test_api_reference_browser.py \
+  --junitxml=_build/docs/api-reference-browser/junit.xml
+```
+
+The test serves the generated API files on loopback and blocks requests
 outside that origin. The check covers the landing page and the
 `LocalWorkspaceStore.Open` deep link in every locale, both themes, and desktop
 and mobile viewports. It follows native keyboard language links between the
 reporting topics and verifies the destination locale, section anchor, and
 English fallback notice where applicable. It also checks keyboard controls and
-real search results. The documentation evidence artifact includes screenshots
+real search results. The local evidence directory includes screenshots
 for both locales, the Chrome version, JUnit results, and bounded browser
 diagnostics for any failing cases.
 

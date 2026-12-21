@@ -62,7 +62,7 @@ def ApiInputs(sha):
                 "path": ".github/workflows/" + filename, "status": "completed",
                 "conclusion": "success", "pull_requests": [
                     {"number": 388, "head": {"sha": sha}}] if event == "pull_request" else []}
-            workflows[event, filename] = {"workflow_runs": [run]}
+            workflows[event, filename] = {"total_count": 1, "workflow_runs": [run]}
             rows = [{"name": name, "status": "completed", "conclusion": "success", "steps": [
                 {"name": step, "status": "completed", "conclusion": "success"}
                 for step in steps or ("Actual deployment",)]} for name, steps in required.items()

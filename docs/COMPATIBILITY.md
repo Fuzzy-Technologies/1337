@@ -524,6 +524,12 @@ identity before separate model/workspace CAS saves. Schema-one terminal summarie
 distinguish acquisition, model and workspace acknowledgements, including unknown
 save outcomes and partial commits; they promise no cross-store atomic transaction.
 Exact retained replay preserves owner bytes, triage and UNKNOWN source meanings.
+The Experimental `runtime collect-docker` command reads one registered full
+container ID from a selected local Linux Docker socket with explicit operator
+approval. It returns an execution receipt and an ordinary retained inventory
+manifest. `fuzzy1337.docker_live_inventory` implements this CLI and is Internal.
+See [Local Docker collection](RUNTIME_IMPORT.md#collect-a-selected-local-docker-workload).
+
 All `fuzzy1337.runtime_commands` classes, functions and helpers, including
 `RuntimeParser`, `RunRuntimeCommands`, `RuntimeProfile`, `RequireRuntimeAnchor` and
 manifest-preflight helpers, remain Internal implementation surfaces. Existing

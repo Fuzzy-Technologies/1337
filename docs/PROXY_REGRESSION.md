@@ -1,4 +1,4 @@
-# Owned plaintext reverse-proxy regression
+# Owned proxy and HTTPS transport regression
 
 The `owned-plaintext-proxy.v1` first-party test pack advances #97 by exercising
 the actual existing Quick Scan through a finite server-side intermediary. It adds
@@ -102,10 +102,10 @@ LAN services or a pre-existing proxy. No Docker/provider download is needed.
 This is ordinary regression coverage under existing ADRs
 [0036](adr/0036-bounded-native-http-discovery.md) and
 [0037](adr/0037-bounded-quick-scan-cli.md), not a new runtime architecture.
-Task #97 stays open for TLS/redirect variants beyond the existing no-follow
-boundary, reviewed version-pinned CRS/ModSecurity and broader transport/control
-interpretation. Scope expansion, scanner proxy transport, real WAF identification,
-attack-path source support and TLS trust changes need separate accepted contracts.
+The original plaintext fixture covers the five routes above. Separate profiles
+below cover trusted HTTPS and a version-pinned CRS intermediary. SOCKS/PAC,
+arbitrary proxy routing, WAF fingerprinting, redirect following and generic
+backend reachability are outside these profiles.
 
 See [Native discovery](NATIVE_DISCOVERY.md), [Quick Scan](QUICK_SCAN.md),
 [functional testing](FUNCTIONAL_TESTING.md) and the existing
@@ -120,6 +120,16 @@ values. An invalid field line returns the fixed `protocol` error before a
 status observation can be recorded. Verification covers the header section
 only. [RFC 9112, section 5](https://www.rfc-editor.org/rfc/rfc9112.html#section-5)
 · [RFC 9110, section 5.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.5)
+
+When a GET response uses `Content-Length` for framing, each nonempty length
+must be a decimal numeral. Repeated fields and list members must agree
+numerically. At least one length is required when the field is present. Invalid
+or conflicting lengths produce the same fixed `protocol` error. Responses
+with a `Transfer-Encoding` field and statuses 204 and 304 are outside the
+length check. The worker completes its observation once the header section is
+valid.
+[RFC 9112, section 6.3](https://www.rfc-editor.org/rfc/rfc9112.html#section-6.3)
+· [RFC 9110, section 8.6](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.6)
 
 ## Owned TLS negotiation failures
 
@@ -163,7 +173,8 @@ pytest selection above.
 This profile proves negotiation failure handling and redirect containment only.
 It does not establish successful trusted HTTPS, certificate-chain or literal-IP
 identity validation, WAF behavior, or a TLS compatibility matrix. Those acceptance
-boundaries and the remaining version-pinned CRS/ModSecurity work stay open in #97.
+boundaries belong to this negotiation-failure fixture. Independent trusted
+HTTPS and CRS cases are described below.
 
 ## Owned untrusted certificate rejection
 
@@ -190,6 +201,77 @@ packets pin the certificate/key bytes, oracle, source and Python/OpenSSL version
 Invalid certificate configuration fails before listener allocation, and partial
 handshake and startup-failure cases verify complete socket/thread cleanup.
 
-This establishes rejection of the particular untrusted certificate. Successful
-trusted HTTPS, hostname-specific and expiry-specific rejection, revocation and
-broader TLS interoperability remain separate acceptance work under #97.
+This establishes rejection of the particular untrusted certificate by the
+installed console. The separate offline tests verify certificate-chain, IP
+identity and leaf expiry handling in the worker.
+
+## Offline TLS verification
+
+The worker's existing HTTPS interface is tested with a real OpenSSL handshake
+over in-memory buffers and a finite HTTP status fixture. The worker supplies the
+literal IP identity. A valid root, intermediate and IP SAN complete verification.
+A missing intermediate, an untrusted root, an IP mismatch and an expired leaf
+each produce the fixed `tls` record before the worker sends an HTTP request.
+
+The fixture CA is loaded in the test client context only. The tests use no
+listener, OS trust-store changes or external executable. They reuse the public
+synthetic server test key and checked-in RSA-2048/SHA-256 certificates. The root
+and intermediate are valid from 1999 to 2050, the valid peer from 2020 to 2045,
+and the expired peer from 2000 to 2001. Both peer certificates declare the
+`127.0.0.1` IP SAN. [Fixture certificates](../tests/fixtures/native_http_tls/)
+
+## Installed private-CA HTTPS
+
+The optional `1337 scan quick --tls-ca-der` profile verifies one explicitly
+selected loopback HTTPS URL using one public CA certificate supplied as
+base64-encoded DER. Register the URL and literal IP in the normal scope and
+grant the same SAFE permission. The private anchor applies only to that request.
+The worker validates the chain, validity interval and exact IP SAN. It uses a
+fresh client context, without changing the OS trust store or accepting a
+process-supplied key log destination.
+
+For body-bearing responses the profile requires an unambiguous `Content-Length`
+up to 65536 wire bytes. It counts and discards these bytes under the original
+deadline. A complete fixed-length response can finish without waiting for a
+keep-alive connection to close. Content-coded bodies are counted in their wire
+representation. Missing lengths, transfer coding, oversized or truncated input
+produce the fixed protocol failure. Statuses 204 and 304 end at the headers.
+The regular status-only profile keeps its existing header boundary. Neither
+profile follows redirects or decompresses or records bodies.
+
+Installed CLI coverage uses a test-only public CA, intermediate and IP
+certificate. Independent server counts distinguish TCP contact, completed TLS
+and receipt of the single GET. Untrusted and expired certificates, missing
+intermediates, invalid headers, truncated bodies and denied authority retain
+distinct outcomes. Opening the saved evidence contacts neither endpoint.
+
+## Optional pinned CRS reverse proxy
+
+The optional Linux/amd64 profile uses Apache 2.4.71 with ModSecurity 2.9.11 and
+OWASP CRS 3.3.7. The [package and route oracle](../labs/targets/proxy-regression/crs-oracle.v1.json)
+pins the SHA-256 of each Debian package before local extraction. The
+[Apache configuration](../labs/targets/proxy-regression/crs-httpd.conf.in)
+loads the complete packaged rule set and contains one local access-policy rule
+for a harmless named route. The installed Quick Scan makes two ordinary GETs.
+A 200 on `/open-sample` reaches the owned backend once. A 403 on
+`/held-sample` comes from the explicit local policy and never reaches the
+backend. An actual matching CRS log entry identifies the loaded rule-set
+version. These are separate observations.
+
+The test runs as a non-root user on Debian 13 amd64. Download the eight
+pinned packages from an authenticated Debian archive into a local directory.
+The exact names and versions are in the oracle. Set `FUZZY1337_CRS_DEBS` to
+the absolute path of that directory and run:
+
+```bash
+uv run --locked --extra dev python -m pytest -o addopts='' -q \
+  tests/e2e/test_pinned_crs_transport.py
+```
+
+With this explicit selection, missing or mismatched package bytes fail before
+use. Without a package directory, the optional test reports a skip. The
+test starts both listeners on loopback, uses the installed console, verifies
+original evidence and backend counters, then stops both services. Each run
+retains a JSON packet in `functional-evidence/proxy-regression/` with versions,
+package hashes, rendered configuration and its template digest, original
+records, backend observations and runtime rule evidence.

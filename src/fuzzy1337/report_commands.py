@@ -18,7 +18,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
-from typing import Never, TextIO
+from typing import TYPE_CHECKING, Never, TextIO
 
 from fuzzy1337 import reporting
 from fuzzy1337.adapters import EvidenceReference
@@ -48,6 +48,9 @@ from fuzzy1337.workspace import (
     SyncStorageDirectory,
     WorkspaceState,
 )
+
+if TYPE_CHECKING:
+    from fuzzy1337.browser_journey import _SavedBrowserJourneyReview
 
 MAX_EXPORT_ACQUISITIONS = 1024
 MAX_EXPORT_BLOBS = 1024
@@ -462,7 +465,10 @@ def ReportParser() -> argparse.ArgumentParser:
     parser = ReportArgumentParser(
         prog="1337 report", add_help=False,
         epilog=("For JMeter, see 1337 report jmeter-summary --help, "
-                "1337 report jmeter-plan --help, or 1337 report jmeter-run --help."),
+                "1337 report jmeter-plan --help, or 1337 report jmeter-run --help. "
+                "For browser QA, see 1337 report browser-journey --help, "
+                "1337 report browser-journey-review --help or "
+                "1337 report browser-journey-compare --help."),
     )
     parser.add_argument("action", choices=("export",))
     parser.add_argument("workspace", type=Path)
@@ -689,6 +695,271 @@ def RunJMeterFixtureReport(arguments: Sequence[str], output: TextIO, *, jsonOutp
     return status
 
 
+def RunBrowserJourneyReport(
+    arguments: Sequence[str], output: TextIO, *, jsonOutput: bool,
+) -> int:
+    """Verify one selected journey plan and publish its owned QA invocation receipt.
+
+    Args:
+        arguments: Command-line arguments for the selected report.
+        output: Stream for command output.
+        jsonOutput: Whether to format command output as JSON.
+
+    Returns:
+        Command exit status.
+    """
+
+    from fuzzy1337.browser_journey import BrowserJourneyError, RunOwnedBrowserJourney
+    from fuzzy1337.journeys import MAX_JOURNEY_BYTES
+
+    parser = ReportArgumentParser(prog="1337 report browser-journey", add_help=False)
+    parser.add_argument("plan", type=Path)
+    parser.add_argument("--sha256", required=True, help="SHA-256 of the supplied journey plan.")
+    parser.add_argument("--evidence-dir", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--confirm-owned-fixture", required=True, action="store_true")
+
+    if "--help" in arguments or "-h" in arguments:
+        parser.print_help(file=output)
+
+        return 0
+
+    result: dict[str, object] = {
+        "schema_version": 1, "command": "report.browser-journey", "status": "failed",
+        "published": False, "receipt_sha256": None, "failure": None,
+    }
+    phase = "configuration"
+    status = 4
+
+    try:
+        options = parser.parse_args(arguments)
+
+        if _SHA256.fullmatch(options.sha256) is None:
+            raise ReportFailure("configuration", 2)
+
+        source = RequireReportPath(options.plan)
+        root = RequireReportPath(options.evidence_dir)
+        destination = ReportOutputPath(options.output, root)
+        phase = "plan-integrity"
+
+        with BytesIO() as buffer:
+            original = ReadArtifactFile(source, "journey-plan.json", buffer,
+                                        max_bytes=MAX_JOURNEY_BYTES)
+
+            if original.sha256 != options.sha256:
+                raise ReportFailure("plan-integrity")
+
+            raw = buffer.getvalue()
+
+        phase = "execution"
+        receipt = asyncio.run(RunOwnedBrowserJourney(
+            raw, LocalEvidenceStore(root), confirmed=options.confirm_owned_fixture,
+        ))
+        phase = "publication"
+        payload = json.dumps(receipt, sort_keys=True, allow_nan=False,
+                             separators=(",", ":")).encode() + b"\n"
+        PublishReport(destination, payload)
+        outcome = str(receipt["outcome"])
+        result.update(status=outcome, published=True,
+                      receipt_sha256=hashlib.sha256(payload).hexdigest())
+        status = {"completed": 0, "cancelled": 130}.get(outcome, 4)
+
+    except BrowserJourneyError as error:
+        result["failure"] = str(error)
+
+    except ReportFailure as error:
+        result.update(failure=error.kind, published=error.published)
+        status = error.status
+
+    except (OSError, ValueError, LocalExecutionError, EvidenceError):
+        result["failure"] = phase
+        status = 2 if phase == "configuration" else 4
+
+    except KeyboardInterrupt:
+        result.update(status="cancelled", failure="interrupted")
+        status = 130
+
+    if jsonOutput:
+        output.write(json.dumps(result, sort_keys=True, allow_nan=False) + "\n")
+
+    else:
+        output.write(f"Owned browser fixture result: {result['failure'] or result['status']}.\n")
+
+    output.flush()
+
+    return status
+
+
+def _OpenBrowserJourneyReview(
+    receiptPath: Path, receiptDigest: str, evidencePath: Path,
+) -> _SavedBrowserJourneyReview:
+    """Verify one selected receipt and translate local read failures into fixed categories."""
+
+    from fuzzy1337.browser_journey import MAX_RECEIPT_BYTES, _ReviewSavedBrowserJourney
+
+    phase = "receipt-integrity"
+
+    try:
+        source = RequireReportPath(receiptPath)
+        root = RequireReportPath(evidencePath)
+
+        with BytesIO() as buffer:
+            selected = ReadArtifactFile(source, "browser-qa-receipt.json", buffer,
+                                        max_bytes=MAX_RECEIPT_BYTES)
+
+            if selected.sha256 != receiptDigest:
+                raise ReportFailure(phase)
+
+            phase = "evidence-integrity"
+
+            return _ReviewSavedBrowserJourney(buffer.getvalue(), LocalEvidenceStore(root))
+
+    except (OSError, ValueError, EvidenceError, KeyError, TypeError, RecursionError):
+        raise ReportFailure(phase) from None
+
+
+def _RunBrowserJourneyReview(
+    arguments: Sequence[str], output: TextIO, *, jsonOutput: bool,
+) -> int:
+    """Verify a saved owned QA receipt without operating its browser or fixture."""
+
+    parser = ReportArgumentParser(prog="1337 report browser-journey-review", add_help=False)
+    parser.add_argument("receipt", type=Path)
+    parser.add_argument("--sha256", required=True, help="SHA-256 of the saved QA receipt.")
+    parser.add_argument("--evidence-dir", required=True, type=Path)
+
+    if "--help" in arguments or "-h" in arguments:
+        parser.print_help(file=output)
+
+        return 0
+
+    result: dict[str, object] = {
+        "schema_version": 1, "command": "report.browser-journey-review", "status": "failed",
+        "failure": None,
+    }
+    status = 4
+
+    try:
+        options = parser.parse_args(arguments)
+
+        if _SHA256.fullmatch(options.sha256) is None:
+            raise ReportFailure("configuration", 2)
+
+        review = _OpenBrowserJourneyReview(options.receipt, options.sha256, options.evidence_dir)
+        result.update(review.summary)
+        result["status"] = "verified"
+        status = 0
+
+    except ReportFailure as error:
+        result["failure"] = error.kind
+        status = error.status
+
+    except KeyboardInterrupt:
+        result.update(status="cancelled", failure="interrupted")
+        status = 130
+
+    if jsonOutput:
+        output.write(json.dumps(result, sort_keys=True, allow_nan=False) + "\n")
+
+    elif status == 0:
+        output.write(f"Saved browser QA outcome: {result['run_outcome']}. "
+                     f"Termination: {result['termination']}. "
+                     f"Verified originals: {result['verified_originals']}. "
+                     f"Fixture HTTP statuses: {result['fixture_response_statuses']}.\n")
+
+    else:
+        output.write(f"Saved browser QA verification failed: {result['failure']}.\n")
+
+    output.flush()
+
+    return status
+
+
+def _RunBrowserJourneyCompare(
+    arguments: Sequence[str], output: TextIO, *, jsonOutput: bool,
+) -> int:
+    """Compare two independently selected saved QA runs using their verified summaries."""
+
+    parser = ReportArgumentParser(prog="1337 report browser-journey-compare", add_help=False)
+    parser.add_argument("baseline", type=Path)
+    parser.add_argument("candidate", type=Path)
+
+    for side in ("baseline", "candidate"):
+        parser.add_argument(f"--{side}-sha256", required=True,
+                            help=f"SHA-256 of the saved {side} QA receipt.")
+        parser.add_argument(f"--{side}-evidence-dir", required=True, type=Path)
+
+    if "--help" in arguments or "-h" in arguments:
+        parser.print_help(file=output)
+
+        return 0
+
+    result: dict[str, object] = {
+        "schema_version": 1, "command": "report.browser-journey-compare", "status": "failed",
+        "failure": None, "failed_side": None,
+    }
+    status = 4
+    failedSide: str | None = None
+
+    try:
+        options = parser.parse_args(arguments)
+
+        if not all(_SHA256.fullmatch(digest)
+                   for digest in (options.baseline_sha256, options.candidate_sha256)):
+            raise ReportFailure("configuration", 2)
+
+        failedSide = "baseline"
+        baseline = _OpenBrowserJourneyReview(options.baseline, options.baseline_sha256,
+                                             options.baseline_evidence_dir)
+        failedSide = "candidate"
+        candidate = _OpenBrowserJourneyReview(options.candidate, options.candidate_sha256,
+                                              options.candidate_evidence_dir)
+        failedSide = None
+
+        if baseline.runId == candidate.runId:
+            raise ReportFailure("same-run")
+
+        if (baseline.originalPlanSha256 != candidate.originalPlanSha256
+            or baseline.requestLimit != candidate.requestLimit):
+            raise ReportFailure("incomparable-runs")
+
+        changed = [key for key, value in baseline.summary.items()
+                   if value != candidate.summary[key]]
+        result.update(status="verified", changed_fields=changed,
+                      baseline=baseline.summary, candidate=candidate.summary)
+        status = 0
+
+    except ReportFailure as error:
+        result.update(failure=error.kind, failed_side=failedSide)
+        status = error.status
+
+    except KeyboardInterrupt:
+        result.update(status="cancelled", failure="interrupted")
+        status = 130
+
+    if jsonOutput:
+        output.write(json.dumps(result, sort_keys=True, allow_nan=False) + "\n")
+
+    elif status == 0:
+        output.write(f"Saved browser QA comparison verified. "
+                     f"Changed fields: {', '.join(changed) or 'none'}.\n")
+
+        for side, summary in (("Baseline", baseline.summary), ("Candidate", candidate.summary)):
+            output.write(f"{side}: {summary['run_outcome']} ({summary['termination']}). "
+                         f"Fixture HTTP statuses: {summary['fixture_response_statuses']}. "
+                         f"Verified originals: {summary['verified_originals']}. "
+                         f"Browser observation verified: "
+                         f"{summary['browser_observation_verified']}.\n")
+
+    else:
+        sideLabel = f" ({failedSide})" if failedSide else ""
+        output.write(f"Saved browser QA comparison failed{sideLabel}: {result['failure']}.\n")
+
+    output.flush()
+
+    return status
+
+
 def RunReportCommands(
     arguments: Sequence[str], output: TextIO, *, json_output: bool = False,
 ) -> int:
@@ -710,6 +981,15 @@ def RunReportCommands(
 
     if arguments and arguments[0] == "jmeter-run":
         return RunJMeterFixtureReport(arguments[1:], output, jsonOutput=json_output)
+
+    if arguments and arguments[0] == "browser-journey":
+        return RunBrowserJourneyReport(arguments[1:], output, jsonOutput=json_output)
+
+    if arguments and arguments[0] == "browser-journey-review":
+        return _RunBrowserJourneyReview(arguments[1:], output, jsonOutput=json_output)
+
+    if arguments and arguments[0] == "browser-journey-compare":
+        return _RunBrowserJourneyCompare(arguments[1:], output, jsonOutput=json_output)
 
     parser = ReportParser()
 

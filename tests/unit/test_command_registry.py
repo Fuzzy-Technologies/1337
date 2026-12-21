@@ -128,6 +128,10 @@ def test_CoreRegistryDescribesOnlyCurrentlyAvailableCommands():
     assert sbom.capabilities == ("image.owned-spdx-graph-import",), (
         "Discovery must not manufacture a new capability or execution registration"
     )
+    api = COMMAND_REGISTRY.Resolve("api")
+    assert api is not None and "review-openapi" in api.usage and (
+        COMMAND_REGISTRY.Search("review-openapi") == (api,)
+    ), "The command registry must expose offline OpenAPI structure review"
 
 
 def test_BridgeDiscoveryDescribesSavedSarifAndOfflineMcpReview():

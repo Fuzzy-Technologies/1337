@@ -12,6 +12,7 @@ _OUTCOMES = {
     "flagged": "Assessed, flagged",
     "no-observation": "Assessed, no observation",
     "unknown": "Unknown",
+    "not-applicable": "Not applicable",
 }
 _SOURCES = {
     "demo": "Bundled synthetic observations",
@@ -21,6 +22,7 @@ _METRICS = (
     ("inputs", "Saved inputs"),
     ("assessed", "Assessed"),
     ("unknown", "Unknown"),
+    ("not-applicable", "Not applicable"),
     ("findings", "Findings"),
     ("observations", "Policy observations"),
 )
@@ -127,6 +129,7 @@ h3 { font-size: 1.12rem; }
 .flagged { color: var(--pink); }
 .no-observation { color: var(--green); }
 .unknown { color: var(--amber); }
+.not-applicable { color: var(--muted); }
 .legend {
   display: flex; flex-wrap: wrap; gap: .45rem 1.5rem; margin-top: .65rem;
   padding: 0; list-style: none;
@@ -227,7 +230,7 @@ def RenderScope(context: dict[str, object], metrics: dict[str, object]) -> str:
     )
     counts = "".join(
         f"<div><dt>{label}</dt><dd>{EscapeHtml(metrics[key])}</dd></div>"
-        for key, label in _METRICS
+        for key, label in _METRICS if key in metrics
     )
     flow = "".join(
         f"<li><strong>{heading}</strong><span>{description}</span></li>"
@@ -277,11 +280,17 @@ def RenderOutcomes(
             f'{label} <strong>{count:d}</strong></li>'
         )
 
+    columns = [("inputs", "Inputs"), ("assessed", "Assessed"), ("unknown", "Unknown")]
+
+    if any("not-applicable" in profile for profile in profiles):
+        columns.append(("not-applicable", "Not applicable"))
+
+    columns.append(("findings", "Findings"))
+    headings = "".join(f'<th scope="col">{label}</th>' for _, label in columns)
     rows = "".join(
         f'<tr><th scope="row">{EscapeHtml(profile["name"])}</th>'
-        f'<td>{EscapeHtml(profile["inputs"])}</td><td>{EscapeHtml(profile["assessed"])}</td>'
-        f'<td>{EscapeHtml(profile["unknown"])}</td><td>{EscapeHtml(profile["findings"])}</td></tr>'
-        for profile in profiles
+        + "".join(f'<td>{EscapeHtml(profile.get(key, 0))}</td>' for key, _ in columns)
+        + "</tr>" for profile in profiles
     )
 
     return (
@@ -294,8 +303,7 @@ def RenderOutcomes(
         '<h3 class="profile-heading" id="profiles-title">Results by profile</h3>'
         '<div class="scroll" tabindex="0" role="region" aria-labelledby="profiles-title">'
         '<table aria-labelledby="profiles-title"><thead><tr><th scope="col">Profile</th>'
-        '<th scope="col">Inputs</th><th scope="col">Assessed</th><th scope="col">Unknown</th>'
-        f'<th scope="col">Findings</th></tr></thead><tbody>{rows}</tbody></table></div></section>'
+        f'{headings}</tr></thead><tbody>{rows}</tbody></table></div></section>'
     )
 
 

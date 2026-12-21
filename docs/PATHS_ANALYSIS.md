@@ -153,8 +153,11 @@ graph. These markers do not establish physical reachability or remediation
 efficacy. The independent search/cut completeness, reasons and budgets remain
 visible even when enumeration is truncated or no candidate was returned.
 
-Drag the background to pan; use the wheel or zoom/reset buttons to change the
-view. Select a node/edge, including by keyboard, to open its original explanation.
+Drag the background to pan or press the arrow keys while the graph itself has
+focus. Use the wheel or zoom/reset buttons to change the view. Press Tab from
+**Reset view** to reach the graph, then press Tab again to reach its first link.
+The view follows keyboard focus when a node or edge label is clipped, preserving
+the current zoom. Select a node or edge to open its original explanation.
 Each edge explanation shows the saved relation kind and links to the original
 typed endpoints. It lists the transition reasons, assessment and support manifest
 IDs, observation references, and any supplied inference rule or blocking control
@@ -163,9 +166,26 @@ kind in expandable sections. Each selected object keeps its individual graph
 item and explanation. The index, explanations and static graph are available
 without JavaScript.
 
+In each layout column, repeated object kinds share a labelled frame with a
+member count. **Graph groups** lets you hide or show each repeated layout group.
+Hiding a group hides its members and their incident transitions in the drawing.
+A transition between two hidden groups returns when both groups are shown.
+The original explanations and fully expanded SVG download stay available.
+Separate panels group objects that share no displayed connection
+with the source component. The panels use displayed edges in either direction
+and include all transition states.
+
+Repeated object explanations of the same kind share a collapsible section, open
+by default. The source, target and verified structural-cut explanations stay
+outside those sections. Following a link to a grouped explanation from the graph
+or object index opens the group and the individual card, even if both were
+collapsed. Links to edges and their endpoints also reveal and focus the original
+explanation. These links work with JavaScript disabled.
+
 Use the section shortcuts to move keyboard focus to the object index, path
 evidence or downloads. In the index, open a kind and follow an object link to
-focus its original explanation. From the path evidence summary, press Tab to
+focus its original explanation. Press Shift+Tab to reach the card’s own summary
+and toggle it with Enter or Space. From the path evidence summary, press Tab to
 reach the named proof region and scroll through its original contents.
 
 Download the exact ordinary JSON outcome and the same standalone SVG from the
@@ -174,8 +194,8 @@ text is escaped independently for HTML and inert JSON; only the fixed control
 script's exact hash is admitted by the artifact's CSP.
 
 This is a structural saved-graph presentation slice of #121. Canonical scenario
-reasoning from #119, additional graph object families and grouping within the
-graph layout remain separate work. See the [presentation profile](adr/0124-offline-selected-path-presentation.md)
+reasoning from #119 and additional graph object families remain separate work.
+See the [presentation profile](adr/0124-offline-selected-path-presentation.md)
 and the [same-basis comparison command](PATH_STATE_COMPARISON.md).
 
 | Exit code | Result                                                                   |

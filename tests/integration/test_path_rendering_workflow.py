@@ -75,7 +75,7 @@ def test_ActualOriginalSixPhaseOutputMatchesJsonAndSurvivesRelocation(tmp_path, 
 
     if phase == "likely":
         reference = fixture.relations["identity-billing"].Reference()
-        proof = re.search(f'<details id="{rendering.Anchor(reference)}" open>(.*?)</details>',
+        proof = re.search(f'<div id="{rendering.Anchor(reference)}"[^>]*>(.*?)</div>',
                           html, re.DOTALL)
         assert proof is not None and (
             "Inference rule <code>rule.synthetic-hop</code>" in proof.group(1)
@@ -132,7 +132,7 @@ def test_ActualOppositeAttestationsAndSelfLoopKeepIndependentVisibleGeometry(tmp
 
 @pytest.mark.parametrize("disconnected", [False, True])
 def test_ActualSameRankCurvesAndAllLabelsFitHtmlAndDownloadedStaticSvg(tmp_path, disconnected):
-    """Original same-rank edges, reverse curves and self-loops fit the static artifact."""
+    """Original edges, kind groups and disconnected components fit the same static SVG."""
 
     root = tmp_path / "owned geometry workspace"
     LocalWorkspaceStore(root).Create(WorkspaceConfiguration("Owned graph geometry"), "geometry")
@@ -140,20 +140,22 @@ def test_ActualSameRankCurvesAndAllLabelsFitHtmlAndDownloadedStaticSvg(tmp_path,
     initial = store.Create()
     provenance = ModelProvenance("owned.geometry", "run:geometry", "2026-10-14T00:00:00Z",
                                 "scope:owned", "target:owned")
-    kinds = {"a": ObjectKind.DOMAIN, "b": ObjectKind.SERVICE, "c": ObjectKind.ENDPOINT}
+    kinds = {"a": ObjectKind.DOMAIN, "b": ObjectKind.SERVICE, "c": ObjectKind.ENDPOINT,
+             "peer": ObjectKind.SERVICE, "later": ObjectKind.SERVICE}
 
     if disconnected:
-        kinds.update({"d": ObjectKind.TECHNOLOGY, "e": ObjectKind.HOST})
+        kinds.update({"d": ObjectKind.TECHNOLOGY, "e": ObjectKind.HOST,
+                      "f": ObjectKind.TECHNOLOGY, "inbound": ObjectKind.ENDPOINT})
 
     keys = {"a": "geometry.invalid", "e": "127.0.0.1"}
     objects = {alias: SecurityObject(ObjectIdentity(initial.workspace_id, kind,
         keys.get(alias, "owned-geometry:" + alias)), provenance=(provenance,))
         for alias, kind in kinds.items()}
     coordinates = (("a", "b"), ("a", "c"), ("b", "c"), ("c", "b"), ("b", "a"),
-                   ("a", "a"), ("b", "b"), ("c", "c"))
+                   ("a", "a"), ("b", "b"), ("c", "c"), ("a", "peer"), ("peer", "later"))
 
     if disconnected:
-        coordinates += (("d", "e"), ("e", "d"))
+        coordinates += (("d", "e"), ("e", "d"), ("f", "f"), ("inbound", "b"))
 
     relations = tuple(Relation(RelationKind.RELATED_TO, objects[source].Reference(),
         objects[target].Reference(), provenance=(provenance,)) for source, target in coordinates)
@@ -180,6 +182,58 @@ def test_ActualSameRankCurvesAndAllLabelsFitHtmlAndDownloadedStaticSvg(tmp_path,
         assert left == top == 0, "Static graph changed its declared finite canvas origin"
         assert len(document.findall("svg:a/svg:path", namespace)) == len(relations), (
             "Geometry bounds fix silently omitted an original transition"
+        )
+        group, = document.findall("svg:g[@class='node-kind-group']", namespace)
+        assert group.find("svg:text", namespace).text == "service (2)", (
+            "The layout must group the same-rank services and keep the later service separate"
+        )
+        frame = group.find("svg:rect", namespace)
+        groupLeft, groupTop = (int(frame.attrib[key]) for key in ("x", "y"))
+        groupRight = groupLeft + int(frame.attrib["width"])
+        groupBottom = groupTop + int(frame.attrib["height"])
+        assert 0 <= groupLeft < groupRight <= width and 0 <= groupTop < groupBottom <= height, (
+            "The labelled group is clipped outside the static canvas"
+        )
+        grouped = set()
+        nodeCenters = {}
+
+        for node in document.findall("svg:a[svg:rect]", namespace):
+            card = node.find("svg:rect", namespace)
+            cardLeft, cardTop = (int(card.attrib[key]) for key in ("x", "y"))
+            nodeCenters[node.attrib["href"]] = (cardLeft + int(card.attrib["width"]) // 2,
+                                               cardTop + int(card.attrib["height"]) // 2)
+
+            if (groupLeft <= cardLeft <= cardLeft + int(card.attrib["width"]) <= groupRight
+                and groupTop <= cardTop <= cardTop + int(card.attrib["height"]) <= groupBottom):
+                grouped.add(node.attrib["href"])
+
+        assert grouped == {"#" + rendering.Anchor(objects[alias].Reference())
+                           for alias in ("b", "peer")}, (
+            "The visual frame swept in a different kind/rank or lost the original node link"
+        )
+        panels = document.findall("svg:g[@class='disconnected-component']", namespace)
+        expected = {frozenset("#" + rendering.Anchor(objects[alias].Reference())
+                              for alias in aliases) for aliases in (("d", "e"), ("f",))
+                    } if disconnected else set()
+        actual = set()
+        previousBottom = 0
+
+        for index, panel in enumerate(panels, 1):
+            assert panel.find("svg:text", namespace).text == f"Disconnected component {index}", (
+                "A disconnected component has no distinct visible label"
+            )
+            frame = panel.find("svg:rect", namespace).attrib
+            x, y = int(frame["x"]), int(frame["y"])
+            right, bottom = x + int(frame["width"]), y + int(frame["height"])
+            assert 0 < x < right <= width and previousBottom < y < bottom <= height, (
+                "Disconnected component panels overlap or extend outside the static canvas"
+            )
+            actual.add(frozenset(anchor for anchor, (cx, cy) in nodeCenters.items()
+                                 if x < cx < right and y < cy < bottom))
+            previousBottom = bottom
+
+        assert len(panels) == len(expected) and actual == expected, (
+            "The layout mixed distinct components or separated an original inward edge"
         )
 
         for path in document.findall("svg:a/svg:path", namespace):

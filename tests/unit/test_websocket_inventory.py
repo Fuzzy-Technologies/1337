@@ -15,7 +15,11 @@ import pytest
 from fuzzy1337.cli import Main
 from fuzzy1337.evidence import EvidenceIntegrityError, EvidenceProvenance, LocalEvidenceStore
 from fuzzy1337.scope import LocalScopeStore, ScopeSnapshot
-from fuzzy1337.websocket_inventory import DescribeWebSocketSession, ViewRetainedWebSocketInventory
+from fuzzy1337.websocket_inventory import (
+    CompareRetainedWebSocketInventory,
+    DescribeWebSocketSession,
+    ViewRetainedWebSocketInventory,
+)
 from fuzzy1337.workspace import LocalWorkspaceStore, WorkspaceConfiguration
 from tests.api_import_helpers import Files
 
@@ -63,6 +67,136 @@ def Retain(root, raw, *, role="websocket-session-metadata"):
     ))
 
     return record
+
+
+def AddCapture(root, session):
+    """Acknowledge one more benign capture with the existing evidence owner."""
+
+    workspaceStore = LocalWorkspaceStore(root)
+    workspace = workspaceStore.Open()
+    raw = json.dumps(session).encode()
+    record = LocalEvidenceStore(root / "evidence").Put(
+        raw, "websocket-session-metadata", "application/json", Provenance(workspace.workspace_id),
+    )
+    workspaceStore.Save(replace(
+        workspace,
+        evidence_record_references=(*workspace.evidence_record_references, record.evidence_id),
+        evidence_references=(*workspace.evidence_references, record.reference),
+    ))
+
+    return record
+
+
+def test_WebSocketComparisonKeepsDifferenceOrderAndOriginalMetadata(tmp_path, capsys):
+    """Compare only recorded frame coordinates through the normal offline command."""
+
+    root = tmp_path / "owned"
+    baseline = Retain(root, json.dumps(Session([Frame(), Frame(2), Frame(3)])).encode())
+    comparison = AddCapture(root, Session([
+        Frame(2, "server-to-client", "binary"), Frame(3), Frame(5, frameClass="close"),
+    ], captureState="incomplete"))
+    first = ViewRetainedWebSocketInventory(root, baseline.evidence_id)
+    second = ViewRetainedWebSocketInventory(root, comparison.evidence_id)
+    saved = Files(root)
+    arguments = ["api", "review-websocket", str(root), "--evidence", baseline.evidence_id,
+                 "--compare-evidence", comparison.evidence_id]
+
+    assert Main([*arguments, "--json"]) == 0, "A verified pair could not be compared"
+    output = capsys.readouterr().out
+    result = json.loads(output)["inventory"]
+    assert result["kind"] == "websocket-session-comparison" and (
+        result["workspace_revision"] == first["workspace_revision"] == second["workspace_revision"]
+        and result["identity"] == first["identity"] == second["identity"]
+    ), "The comparison must keep the shared verified session and workspace identity"
+    fields = ("source", "capture_state", "frame_count", "sequence_gaps")
+    assert result["baseline"] == {field: first[field] for field in fields} and (
+        result["comparison"] == {field: second[field] for field in fields}
+    ), "Each original must retain its independent source, gap bounds and declared state"
+    assert result["baseline_only"] == first["frames"][:1] and (
+        result["comparison_only"] == second["frames"][2:]
+    ), "A single-sided sequence must keep its original frame and pointer"
+    assert result["disagreements"] == [{
+        "sequence": 2, "changed_fields": ["direction", "frame_class"],
+        "baseline": first["frames"][1], "comparison": second["frames"][0],
+    }], "Compare frame properties at the same coordinate, independent of source pointer"
+    assert PRIVATE_MARKER not in output and Files(root) == saved, (
+        "Comparison must preserve owner bytes and omit the original session key"
+    )
+    assert Main(arguments) == 0 and capsys.readouterr().out == (
+        "api.review-websocket: succeeded\n"
+        "baseline_only: 1\ncomparison_only: 1\nshared: 2\ndisagreements: 1\n"
+        "baseline_capture_state: complete\ncomparison_capture_state: incomplete\n"
+    ), "The human summary must report selected sequence differences"
+
+    identical = CompareRetainedWebSocketInventory(root, baseline.evidence_id, baseline.evidence_id)
+    assert identical["shared_count"] == 3 and not any(identical[key] for key in (
+        "baseline_only", "comparison_only", "disagreements",
+    )), "The same manifest must produce an empty comparison"
+
+
+def test_WebSocketHumanComparisonDistinguishesCaptureDeclarations(tmp_path, capsys):
+    """Distinguish source declarations even when every observed frame agrees."""
+
+    root = tmp_path / "owned"
+    frames = [Frame(1), Frame(2)]
+    baseline = Retain(root, json.dumps(Session(frames), indent=2).encode())
+    complete = AddCapture(root, Session(frames))
+    incomplete = AddCapture(root, Session(frames, captureState="incomplete"))
+    saved = Files(root)
+    common = ("api.review-websocket: succeeded\n"
+              "baseline_only: 0\ncomparison_only: 0\nshared: 2\ndisagreements: 0\n")
+
+    for selected, candidate, states in (
+        (baseline, complete, ("complete", "complete")),
+        (baseline, incomplete, ("complete", "incomplete")),
+        (incomplete, baseline, ("incomplete", "complete")),
+    ):
+        args = ["api", "review-websocket", str(root), "--evidence", selected.evidence_id,
+                "--compare-evidence", candidate.evidence_id]
+        assert Main(args) == 0, "Both selected original captures must be reviewable"
+        assert capsys.readouterr().out == (
+            common + f"baseline_capture_state: {states[0]}\n"
+            f"comparison_capture_state: {states[1]}\n"
+        ), "Equal frame counts must not conceal different capture declarations or reverse sides"
+        assert Main([*args, "--json"]) == 0, "The same selections must retain their JSON view"
+        result = json.loads(capsys.readouterr().out)["inventory"]
+        assert (
+            result["baseline"]["capture_state"], result["comparison"]["capture_state"],
+        ) == states and result["disagreement_count"] == 0, (
+            "Capture state must remain independent from frame disagreements"
+        )
+
+    assert Files(root) == saved, "Review must preserve all registered owner files"
+
+
+def test_WebSocketComparisonRefusesDifferentSessionsAndMismatchedBytes(tmp_path, capsys):
+    """Require both exact originals to belong to the same declared scoped session."""
+
+    root = tmp_path / "owned"
+    baseline = Retain(root, json.dumps(Session([Frame()])).encode())
+    unrelated = AddCapture(root, Session([Frame()]) | {"session_key": "unrelated-session"})
+    comparison = AddCapture(root, Session([Frame(), Frame(2)]))
+    args = ["api", "review-websocket", str(root), "--evidence", baseline.evidence_id,
+            "--compare-evidence"]
+
+    assert Main([*args, unrelated.evidence_id, "--json"]) == 4, (
+        "Comparing different local sessions must fail"
+    )
+    unrelatedResult = json.loads(capsys.readouterr().out)
+    assert unrelatedResult["failure"] == "session" and unrelatedResult["inventory"] is None, (
+        "An unrelated session must produce no comparison"
+    )
+
+    (root / "evidence" / comparison.reference.locator).write_bytes(
+        b"?" * comparison.reference.size_bytes,
+    )
+    assert Main([*args, comparison.evidence_id, "--json"]) == 4, (
+        "An altered second original must fail evidence integrity"
+    )
+    invalid = json.loads(capsys.readouterr().out)
+    assert invalid["failure"] == "integrity" and invalid["inventory"] is None, (
+        "An altered source must never produce a partial comparison"
+    )
 
 
 def test_RetainedWebSocketViewPreservesIncompletenessAndOriginalCoordinates(tmp_path, monkeypatch):
@@ -238,6 +372,28 @@ def test_WebSocketReviewRefusesMalformedOrUnredactedSources(tmp_path, capsys, re
     )
     assert PRIVATE_MARKER not in output and Files(root) == saved, (
         "A refusal must neither echo original values nor change the owned bytes"
+    )
+
+
+@pytest.mark.parametrize("raw", [
+    b'{"note":"synthetic-private-websocket"', b'{"note":"synthetic-private-websocket"}\xff',
+], ids=["malformed-json", "invalid-utf8"])
+def test_WebSocketReviewDiscardsDecoderException(tmp_path, raw):
+    """Keep the original session out of decoder causes and contexts exposed by the SDK."""
+
+    root = tmp_path / "owned"
+    original = Retain(root, raw)
+
+    with pytest.raises(ValueError) as refusal:
+        ViewRetainedWebSocketInventory(root, original.evidence_id)
+
+    assert refusal.value.args == (
+        "WebSocket record is outside the saved session metadata profile",
+    ), (
+        "A malformed session must retain its fixed SDK error"
+    )
+    assert refusal.value.__cause__ is None and refusal.value.__context__ is None, (
+        "The original decoder error must not be reachable through the raised exception"
     )
 
 

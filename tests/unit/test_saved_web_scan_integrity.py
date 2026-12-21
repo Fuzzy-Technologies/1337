@@ -129,6 +129,34 @@ def test_RedirectRowCannotCarryTwoIndependentClassifications(tmp_path):
     assert not list(tmp_path.iterdir()), "Impossible redirect outcomes must refuse before storage"
 
 
+@pytest.mark.parametrize("status,observations", [
+    ("unknown", ["sensitive-cache-missing-no-store"]),
+    ("assessed", ["sensitive-cache-explicit-shared"]),
+])
+def test_FreshCacheReviewCannotIntroduceUnsupportedObservations(status, observations):
+    """Reject cache facts the current pure interpreter cannot produce."""
+
+    review = {"schema_version": 1, "state": "completed", "review": "cache",
+              "source_kind": "operator-supplied", "input_sha256": "a" * 64,
+              "result": {"status": status, "observations": observations}}
+
+    with pytest.raises(ValueError, match="requires valid reviews"):
+        BuildSavedWebScan((review,))
+
+
+def test_StandaloneSharedCacheObservationCannotPersist(tmp_path):
+    """Require the missing no-store observation whenever shared policy is observed."""
+
+    scan = PartialReducedScan()
+    scan["inputs"][1].update(status="assessed", observations={"sensitive-cache-explicit-shared": 1})
+    scan["counts"].update(assessed=1, unknown=1)
+
+    with pytest.raises(ValueError, match="complete redacted result"):
+        PersistSavedWebScan(tmp_path / "workspace", scan)
+
+    assert not list(tmp_path.iterdir()), "Unsupported cache evidence must refuse before storage"
+
+
 def test_PersistenceUsesEncodedSnapshotWhenCallerChangesNestedRowsDuringStorage(
     tmp_path, monkeypatch,
 ):

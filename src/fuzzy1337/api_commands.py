@@ -14,7 +14,7 @@ from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
 from types import MappingProxyType
-from typing import TextIO
+from typing import TextIO, cast
 from urllib.parse import urlsplit
 
 from fuzzy1337.adapters import EvidenceReference
@@ -321,9 +321,11 @@ Refresh and source composition are not supplied.
     --expected-revision MODEL_REV --expected-workspace-revision WS_REV
 OpenAPI JSON imports every operation and requires concrete endpoint paths.
   review-grpc WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
-  review-websocket WORKSPACE --evidence sha256:MANIFEST
-  review-graphql-sdl WORKSPACE --evidence sha256:MANIFEST
-Review protocol or schema metadata from acknowledged local acquisitions.""",
+  review-websocket WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
+  review-graphql-sdl WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
+  review-openapi WORKSPACE --evidence sha256:MANIFEST [--compare-evidence sha256:MANIFEST]
+Review protocol or schema metadata from acknowledged local acquisitions.
+Each retained review manifest option may be supplied only once.""",
     )
     actions = parser.add_subparsers(
         dest="action", required=True, parser_class=RuntimeArgumentParser
@@ -342,13 +344,11 @@ Review protocol or schema metadata from acknowledged local acquisitions.""",
     importer.add_argument("--expected-workspace-revision", type=int, required=True)
     importer.add_argument("--owner")
     importer.add_argument("--read-consent-reference")
-    for action in ("review-grpc", "review-websocket", "review-graphql-sdl"):
+    for action in ("review-grpc", "review-websocket", "review-graphql-sdl", "review-openapi"):
         reviewer = actions.add_parser(action, add_help=False)
         reviewer.add_argument("workspace", type=Path)
-        reviewer.add_argument("--evidence", required=True)
-
-        if action == "review-grpc":
-            reviewer.add_argument("--compare-evidence")
+        reviewer.add_argument("--evidence", required=True, action="append")
+        reviewer.add_argument("--compare-evidence", action="append")
 
     return parser
 
@@ -357,6 +357,7 @@ def ReviewRetainedApiEvidence(
     workspaceRoot: Path, evidenceId: str, *, role: str, sourceId: str, maximum: int,
     describe: Callable[[bytes, EvidenceProvenance], dict[str, object]],
     mediaType: str = "application/json",
+    originalProfile: str | None = None,
 ) -> dict[str, object]:
     """Verify one registered original and project read-only protocol metadata.
 
@@ -368,6 +369,7 @@ def ReviewRetainedApiEvidence(
         maximum: The review route's original-byte limit before any raw read.
         describe: Pure projection of the verified original and its recorded provenance.
         mediaType: Fixed media type of the original evidence role.
+        originalProfile: Optional closed import profile whose source metadata must also match.
 
     Returns:
         Schema-one inventory with original bytes identified by digest.
@@ -381,6 +383,7 @@ def ReviewRetainedApiEvidence(
     return ReviewRetainedApiEvidenceSelections(
         workspaceRoot, (evidenceId,), role=role, sourceId=sourceId, maximum=maximum,
         describe=describe, compose=lambda inventories: inventories[0], mediaType=mediaType,
+        originalProfile=originalProfile,
     )
 
 
@@ -389,6 +392,7 @@ def ReviewRetainedApiEvidenceSelections(
     describe: Callable[[bytes, EvidenceProvenance], dict[str, object]],
     compose: Callable[[tuple[dict[str, object], ...]], dict[str, object]],
     mediaType: str = "application/json",
+    originalProfile: str | None = None,
 ) -> dict[str, object]:
     """Preflight and verify retained selections on a single read-only workspace basis.
 
@@ -401,6 +405,7 @@ def ReviewRetainedApiEvidenceSelections(
         describe: Pure projection of each verified original and its recorded provenance.
         compose: Pure operation on the ordered inventories before the final owner check.
         mediaType: Fixed media type of the original evidence role.
+        originalProfile: Optional closed import profile whose source metadata must also match.
 
     Returns:
         The composed result on the verified sources and shared workspace revision.
@@ -425,6 +430,7 @@ def ReviewRetainedApiEvidenceSelections(
     scopeStore = LocalScopeStore(root)
     scopes: dict[str, ScopeSnapshot] = {}
     records: dict[str, EvidenceRecord] = {}
+    blobs: dict[str, os.stat_result] = {}
 
     for evidenceId in dict.fromkeys(evidenceIds):
         record = store.ReadManifest(evidenceId)
@@ -443,6 +449,10 @@ def ReviewRetainedApiEvidenceSelections(
                 "original acquisition context does not match the workspace"
             )
 
+        if originalProfile is not None:
+            RequireApiRecord(record, workspace.workspace_id, source.scope_reference,
+                             profile=originalProfile)
+
         scopeId = source.scope_reference.removeprefix("scope:")
 
         if scopeId not in scopes:
@@ -450,8 +460,12 @@ def ReviewRetainedApiEvidenceSelections(
 
         path = store.StoragePath(("blobs", "sha256", reference.sha256))
         metadata = CheckStorageEntry(path, directory=False)
+        expected = blobs.setdefault(reference.sha256, metadata)
 
-        if metadata.st_nlink != 1 or metadata.st_size != reference.size_bytes:
+        if (
+            metadata.st_nlink != 1 or metadata.st_size != reference.size_bytes
+            or PhysicalIdentity(metadata) != PhysicalIdentity(expected)
+        ):
             raise EvidenceIntegrityError("original bytes do not match the recorded physical source")
 
         records[evidenceId] = record
@@ -487,6 +501,17 @@ def ReviewRetainedApiEvidenceSelections(
         or any(store.ReadManifest(evidenceId) != record for evidenceId, record in records.items())
     ):
         raise EvidenceIntegrityError("original registration changed during the review")
+
+    try:
+        for digest, expected in blobs.items():
+            path = store.StoragePath(("blobs", "sha256", digest))
+            metadata = CheckStorageEntry(path, directory=False)
+
+            if metadata.st_nlink != 1 or PhysicalIdentity(metadata) != PhysicalIdentity(expected):
+                raise EvidenceIntegrityError("original physical source changed during the review")
+
+    except OSError:
+        raise EvidenceIntegrityError("original physical source could not be rechecked") from None
 
     return result
 
@@ -525,20 +550,25 @@ def RunRetainedApiReview(
 
     try:
         options = parser.parse_args(arguments)
+        comparisonIds = options.compare_evidence or ()
 
-        if _RETAINED_MANIFEST_ID.fullmatch(options.evidence) is None:
+        if len(options.evidence) != 1 or len(comparisonIds) > 1:
             raise RuntimeFailure("configuration", 2)
 
-        comparisonId = getattr(options, "compare_evidence", None)
+        evidenceId = options.evidence[0]
+        comparisonId = comparisonIds[0] if comparisonIds else None
+
+        if _RETAINED_MANIFEST_ID.fullmatch(evidenceId) is None:
+            raise RuntimeFailure("configuration", 2)
 
         if comparisonId is None:
-            inventory = view(options.workspace, options.evidence)
+            inventory = view(options.workspace, evidenceId)
 
         else:
             if compare is None or _RETAINED_MANIFEST_ID.fullmatch(comparisonId) is None:
                 raise RuntimeFailure("configuration", 2)
 
-            inventory = compare(options.workspace, options.evidence, comparisonId)
+            inventory = compare(options.workspace, evidenceId, comparisonId)
             summary = comparisonSummary
 
     except RuntimeFailure as error:
@@ -567,7 +597,13 @@ def RunRetainedApiReview(
         output.write(f"{command}: succeeded\n")
 
         for label, field in summary:
-            output.write(f"{label}: {inventory[field]}\n")
+            name, separator, member = field.partition(".")
+            value = inventory[name]
+
+            if separator:
+                value = cast(dict[str, object], value)[member]
+
+            output.write(f"{label}: {value}\n")
 
     return status
 
@@ -825,21 +861,45 @@ def RunApiCommands(
         )
 
     if arguments and arguments[0] == "review-websocket":
-        from fuzzy1337.websocket_inventory import ViewRetainedWebSocketInventory
+        from fuzzy1337.websocket_inventory import (
+            CompareRetainedWebSocketInventory,
+            ViewRetainedWebSocketInventory,
+        )
 
         return RunRetainedApiReview(
             parser, arguments, output, command="api.review-websocket", failureCategory="session",
             jsonOutput=json_output, view=ViewRetainedWebSocketInventory,
             summary=(("frames", "frame_count"), ("capture_state", "capture_state")),
+            compare=CompareRetainedWebSocketInventory,
+            comparisonSummary=(("baseline_only", "baseline_only_count"),
+                               ("comparison_only", "comparison_only_count"),
+                               ("shared", "shared_count"), ("disagreements", "disagreement_count"),
+                               ("baseline_capture_state", "baseline.capture_state"),
+                               ("comparison_capture_state", "comparison.capture_state")),
         )
 
     if arguments and arguments[0] == "review-graphql-sdl":
-        from fuzzy1337.graphql_sdl import ViewRetainedGraphQlSdl
+        from fuzzy1337.graphql_sdl import CompareRetainedGraphQlSdl, ViewRetainedGraphQlSdl
 
         return RunRetainedApiReview(
             parser, arguments, output, command="api.review-graphql-sdl", failureCategory="schema",
             jsonOutput=json_output, view=ViewRetainedGraphQlSdl,
             summary=(("operations", "operation_count"),),
+            compare=CompareRetainedGraphQlSdl,
+            comparisonSummary=(("added", "added_count"), ("removed", "removed_count"),
+                               ("changed", "changed_count")),
+        )
+
+    if arguments and arguments[0] == "review-openapi":
+        from fuzzy1337.openapi_inventory import CompareRetainedOpenApi, ViewRetainedOpenApi
+
+        return RunRetainedApiReview(
+            parser, arguments, output, command="api.review-openapi", failureCategory="document",
+            jsonOutput=json_output, view=ViewRetainedOpenApi,
+            summary=(("specification", "specification"), ("sections", "declared_sections"),
+                     ("counts", "collection_counts")),
+            compare=CompareRetainedOpenApi,
+            comparisonSummary=(("structure_equal", "structure_equal"),),
         )
 
     outcome: dict[str, object] = {

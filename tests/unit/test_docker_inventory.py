@@ -74,6 +74,10 @@ def Change(payload, path, value):
     ((0, "HostConfig", "CapDrop"), ["UNKNOWN_CAPABILITY"]),
     ((0, "HostConfig", "PidMode"), "container:short"),
     ((0, "HostConfig", "NetworkMode"), "invalid/mode"),
+    ((0, "Config", "ExposedPorts"), []),
+    ((0, "Config", "ExposedPorts"), {"1234/tcp": {"secret": "value"}}),
+    ((0, "Config", "ExposedPorts"), {"1234/tcp": None}),
+    ((0, "Config", "ExposedPorts"), {"65536/tcp": {}}),
     ((0, "Config", "User"), False), ((0, "Config", "User"), "invalid\nname"),
     ((0, "State"), []), ((0, "State", "Running"), 1),
     ((0, "State", "Status"), "invented"), ((0, "State", "Health"), []),
@@ -318,8 +322,36 @@ def test_ErrorRenderingNeverCopiesAnUnselectedOwnedPrivateMarker(context):
     with pytest.raises(ValueError) as failure:
         Apply(context, record, provenance)
 
+    assert str(failure.value) == "Docker inventory address must be a literal IP", (
+        "Docker selected-address refusal changed"
+    )
+    assert failure.value.__context__ is failure.value.__cause__ is None, (
+        "Docker selected-address exception chain retains the rejected address"
+    )
     rendered = "".join(format_exception(failure.value))
     assert marker not in rendered, "Rejected source value leaked through exception rendering"
+
+
+@pytest.mark.parametrize(("raw", "message"), [
+    (b'{"k":"marker",', "Docker inspect source must be complete bounded UTF-8 JSON"),
+    (b'{"k":"marker\xff"}', "Docker inspect source must be complete bounded UTF-8 JSON"),
+    (b'{"k":"marker\\udfff"}', "Docker inventory selected text must be valid UTF-8"),
+], ids=["truncated", "invalid-utf8", "escaped-surrogate"])
+def test_PublicOriginalRefusalDetachesDecoderInput(context, raw, message):
+    """A failed decode preserves original custody and detaches the rejected input."""
+
+    root, basis, _, evidence = context
+    record, provenance = Acquire(context, raw)
+
+    with pytest.raises(ValueError) as failure:
+        Apply(context, record, provenance)
+
+    assert str(failure.value) == message, "Docker decoder refusal changed"
+    assert failure.value.__context__ is failure.value.__cause__ is None, (
+        "Docker decoder exception chain retains original input"
+    )
+    assert evidence.Read(record.reference) == raw, "The original Docker evidence changed"
+    assert LocalModelStore(root).Open() == basis, "A rejected Docker import changed the model"
 
 
 def test_MalformedTypedAttributionIsRejectedBeforeOwningReadsOrPersistedState(context, monkeypatch):
@@ -469,3 +501,38 @@ def test_AdditionalSupportedConfiguredValuesPreserveUnknownAndEmptyFacts(context
     assert "docker.configured.privileged" not in checks, "False privileged flag created a positive"
     service = next(item for item in model.objects if item.attributes.get("container_port") == 443)
     assert service.attributes["host_bindings"] == (), "Explicit empty bindings became unknown"
+
+
+def test_ExposedPortsRetainOnlySuppliedBindings(context):
+    """Docker reports exposed ports separately from host mappings on an internal network."""
+
+    payload = Payload()
+    row = payload[0]
+    row["Config"]["ExposedPorts"] = {"1234/tcp": {}, "80/tcp": {}, "443/tcp": {}}
+    row["NetworkSettings"]["Ports"]["443/tcp"] = []
+    record, provenance = Acquire(context, payload)
+    with pytest.raises(ValueError):
+        Apply(context, record, provenance, limits=DockerInventoryLimits(max_ports=2))
+
+    model, _ = Apply(context, record, provenance, limits=DockerInventoryLimits(max_ports=3))
+    selected = {item.attributes["container_port"]: item for item in model.objects
+                if "container_port" in item.attributes}
+    container = next(item for item in model.objects if item.attributes.get("container_id")
+                     == row["Id"])
+    assert container.attributes["port_count"] == len(selected) == 3, (
+        "The union of declared and reported ports must contain three distinct services"
+    )
+    assert selected[1234].attributes["host_bindings"] is None, (
+        "Docker supplied no host binding for the exposed-only port"
+    )
+    assert selected[443].attributes["host_bindings"] == (), (
+        "An explicitly empty host binding list must remain distinct from unknown"
+    )
+    assert selected[80].attributes["host_bindings"][0]["host_port"] == 8080, (
+        "The original host binding for the published port must survive normalization"
+    )
+    assert any(edge.source_reference == container.Reference()
+               and edge.target_reference == selected[1234].Reference()
+               for edge in model.relations), (
+        "An exposed-only service must remain associated with its container"
+    )

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "fixture_id": "owned-local-runtime-image-v1",
+  "docker_archive_sha256": "b681fdb5e0214cd1ddc5272e77ed498af210d5e82bb7e23d3a0d885db54d84fb",
+  "config": "sha256:89e56a633acb307039076e916a5537a963af87ae9bcdb79981154e620087cc5b",
+  "manifest": "sha256:ec1c4fac32d5736e1bb2c79c989c55da65a9a7bff5b190d06d9d12000320fef5",
+  "repository": "registry.invalid/owned/sbom",
+  "packages": [{"name": "requests", "version": "2.31.0", "source_licenses": ["Apache-2.0"]}],
+  "docker_states": ["running", "exited"],
+  "kubernetes_runtime_use": {"sbom-running": true, "sbom-waiting": null}
+}

@@ -749,21 +749,26 @@ def LocalizeOverviewProductLinks(page: Path, publicationPath: str, locale: str) 
 
     start, end = navigation.span(1)
     html = html[:start] + links + html[end:]
-    quickstart = re.search(
-        r'<h2\b[^>]*\sid="try-the-release"(?=[\s>])[^>]*>.*?</h2>\s*<p>(.*?)</p>',
-        html, re.DOTALL,
-    )
+    for headingId, topic in (
+        ("try-the-release", "quickstart"),
+        ("next-development-assessment", "guided-assessment"),
+    ):
+        paragraph = re.search(
+            rf'<h2\b[^>]*\sid="{headingId}"(?=[\s>])[^>]*>.*?</h2>\s*<p>(.*?)</p>',
+            html, re.DOTALL,
+        )
 
-    if quickstart is not None:
-        paragraph = quickstart[1]
-        source = f'<a href="https://fuzzy-technologies.com{publicationPath}/guide/en/quickstart/">'
-        target = f'<a href="{publicationPath}/guide/{locale}/quickstart/">'
+        if paragraph is None:
+            continue
 
-        if paragraph.count(source) != 1:
-            raise ValueError(f"Latest API overview must link once to the quickstart: {page}")
+        source = f'<a href="https://fuzzy-technologies.com{publicationPath}/guide/en/{topic}/">'
+        target = f'<a href="{publicationPath}/guide/{locale}/{topic}/">'
 
-        start, end = quickstart.span(1)
-        html = html[:start] + paragraph.replace(source, target, 1) + html[end:]
+        if paragraph[1].count(source) != 1:
+            raise ValueError(f"Latest API overview must link once to the {topic}: {page}")
+
+        start, end = paragraph.span(1)
+        html = html[:start] + paragraph[1].replace(source, target, 1) + html[end:]
 
     demoId = 'id="saved-web-demo-guide"'
     demoSource = f'href="{publicationPath}/guide/en/saved-web/" {demoId}'

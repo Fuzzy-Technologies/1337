@@ -6,7 +6,7 @@
 
 > Models reason. 1337 keeps state, governs execution, and preserves evidence.
 
-[Product site](https://fuzzy-technologies.com/1337/) · [0.4.0 quickstart](https://fuzzy-technologies.com/1337/guide/en/quickstart/) · [0.4.0 operator guide](https://fuzzy-technologies.com/1337/guide/en/) · [Latest Python API reference](https://fuzzy-technologies.com/1337/api/latest/en/) · [Documentation versions](#documentation-versions) · [Release notes and downloads](https://github.com/Fuzzy-Technologies/1337/releases/tag/v0.4.0)
+[Product site](https://fuzzy-technologies.com/1337/) · [Quickstart](https://fuzzy-technologies.com/1337/guide/en/quickstart/) · [Operator guide](https://fuzzy-technologies.com/1337/guide/en/) · [Latest Python API reference](https://fuzzy-technologies.com/1337/api/latest/en/) · [Documentation versions](#documentation-versions) · [Latest release notes and downloads](https://github.com/Fuzzy-Technologies/1337/releases/latest)
 
 1337 gives security engineers, AI agents and CI/CD pipelines a local workbench for assessment and investigation. Start from saved findings and trace them back to the original evidence. Share the complete review folder so a colleague can verify the records and reproduce the report offline.
 

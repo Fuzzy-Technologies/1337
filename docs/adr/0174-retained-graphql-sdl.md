@@ -32,6 +32,20 @@ Return declarations as read-only JSON with the original content digest and
 acquisition identity. The route has no model, template, credential, service
 introspection or transport operation.
 
+## Additive declaration comparison
+
+An explicit `--compare-evidence` selects a second acknowledged SDL original in
+the same workspace. Apply the existing limits to each original and keep the
+same workspace revision and verified acquisitions through both reads. Refuse
+the whole pair when either source is invalid or its custody cannot be verified.
+
+Match root fields by operation kind and field name. Report added and removed
+fields and differences in declared root type, return type and argument shape.
+Argument shape includes name, type and default presence. The result retains
+both source attestations and ignores declaration order, coordinates, literal
+values and descriptions. The single-source inventory retains its original
+format and source coordinates.
+
 ## Verification
 
 Compare a hand-authored SDL fixture with an independent typed and coordinate
