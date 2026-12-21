@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 165 — v0.4.165 — 2026-12-22
+
+#### Digest
+
+- Document the standalone repository quality action and its downloadable reports.
+
+#### Added
+
+- The English and Russian READMEs include a checked pull request workflow for
+  Python syntax, Markdown tables and license metadata.
+  [#618](https://github.com/Fuzzy-Technologies/1337/issues/618)
+
 ### Patch 164 — v0.4.164 — 2026-12-21
 
 #### Digest

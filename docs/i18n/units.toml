@@ -31382,7 +31382,7 @@ path = "ru/index.md"
 id = "page:publication.readme"
 kind = "page"
 sourcePath = "README.md"
-sourceHash = "sha256:81493680c51794ae3add4ad808ea88997f2cbf12399916e7562072b2ff6cbadb"
+sourceHash = "sha256:56b03726a233b6326441a57193e9effa1e551ee86e6c2a01f54a2e5d68994e6f"
 reviewClass = "technical"
 [units.translations.ru]
 state = "review"

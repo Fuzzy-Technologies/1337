@@ -22,6 +22,40 @@ python -m fuzzy1337 demo saved-web portal-review --json
 
 Open **`portal-review/reports/overview.html`**. The seven bundled portal records contain redirects, sign-in forms, cookies and cache settings. Six can be assessed. Input 5 leaves the cookie's applicability unknown. Follow any of the **seven informational findings** back to its input number and SHA-256 digest. [Walk through the seven records](https://fuzzy-technologies.com/1337/guide/en/saved-web/)
 
+## GitHub Actions
+
+[1337 Repository Quality](https://github.com/Fuzzy-Technologies/1337-action/blob/v1.0.0/README.md)
+checks Python syntax, Markdown table alignment and the license declaration in
+the root `pyproject.toml`. Copy the [tested example](https://github.com/Fuzzy-Technologies/1337-action/actions/runs/50903502622)
+to `.github/workflows/1337-quality.yml` and set your allowed SPDX identifier.
+
+```yaml
+name: 1337 Repository Quality
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: Fuzzy-Technologies/1337-action@v1
+        id: quality
+        with:
+          version: '0.4.164'
+          allowed-license: 'Apache-2.0'
+```
+
+Download the artifact from **Actions** to open the offline HTML report or use
+the SARIF 2.1.0 and JSON files. Use `@v1.0.0` for the first release.
+Quality tools version `0.4.164` refers to a source snapshot. It is independent
+of both the action version and the Python package. These checks do not assess
+vulnerabilities.
+
 ## Workflows for a reviewed source build
 
 | Task                             | Current interface                                                                | What you keep                                                                            |

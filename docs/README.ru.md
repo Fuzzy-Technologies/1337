@@ -20,6 +20,40 @@ python -m fuzzy1337 demo saved-web portal-review --json
 
 Откройте в браузере **`portal-review/reports/overview.html`**. В комплекте семь записей с примерами перенаправлений, форм входа, cookie и настроек кеширования. Шесть записей удалось оценить. В записи № 5 недостаточно данных, чтобы установить, применима ли cookie. Выберите любую из **семи информационных находок** и сверьте номер исходной записи и её SHA-256. [Разбор семи примеров](../guide/ru/saved-web/index.md)
 
+## GitHub Actions
+
+[1337 Repository Quality](https://github.com/Fuzzy-Technologies/1337-action/blob/v1.0.0/README.md)
+проверяет синтаксис Python, выравнивание таблиц Markdown и объявление лицензии
+в корневом `pyproject.toml`. Сохраните [проверенный пример](https://github.com/Fuzzy-Technologies/1337-action/actions/runs/50903502622)
+в `.github/workflows/1337-quality.yml` и укажите разрешённый идентификатор SPDX.
+
+```yaml
+name: 1337 Repository Quality
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: Fuzzy-Technologies/1337-action@v1
+        id: quality
+        with:
+          version: '0.4.164'
+          allowed-license: 'Apache-2.0'
+```
+
+Скачайте артефакт на вкладке **Actions**. HTML-отчёт работает без интернета.
+Для автоматической обработки доступны SARIF 2.1.0 и JSON. Для фиксации версии
+укажите `@v1.0.0`. Параметр `0.4.164` обозначает версию исходников
+проверок качества. У экшна и пакета Python свои версии. Поиск уязвимостей в
+эти проверки не входит.
+
 ## Что можно сделать с результатом
 
 - **Сравнить два наблюдения.** Один редирект остаётся на HTTPS, второй ведёт на HTTP. В HTML видно различие, а из JSON можно получить его описание и хеши обеих записей. [Сравнение сохранённых ответов](../guide/ru/saved-responses/index.md)
