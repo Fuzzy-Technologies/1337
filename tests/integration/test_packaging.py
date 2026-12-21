@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
+from tests.fixtures.trivy.native_configuration_material_acceptance import WheelProvenance
 from tools.release_delivery import ProvisionLocalWheelRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,6 +40,30 @@ def Invoke(arguments, cwd):
     assert result.returncode == 0, result.stdout + result.stderr
 
     return result.stdout
+
+
+@pytest.mark.integration
+def test_BuiltWheelProvenanceMatchesDeclaredSources(tmp_path):
+    """Verify all original wheel package members, including the root extension contracts."""
+
+    Invoke(
+        [sys.executable, "-m", "build", "--wheel", "--no-isolation", "--outdir", str(tmp_path)],
+        ROOT,
+    )
+    wheel, = tmp_path.glob("*.whl")
+    _, provenance = WheelProvenance(ROOT, wheel)
+    contracts = {
+        "fuzzy1337/contracts/" + name: ROOT / "contracts" / name for name in EXTENSION_RESOURCES
+    }
+
+    with zipfile.ZipFile(wheel) as archive:
+        members = [name for name in archive.namelist() if name.startswith("fuzzy1337/")]
+
+    assert contracts.keys() <= set(members), "Both canonical contracts must be in the built wheel."
+    assert provenance == {
+        name: hashlib.sha256(contracts.get(name, ROOT / "src" / name).read_bytes()).hexdigest()
+        for name in members
+    }, "Installed CI provenance must bind every package member to its exact source."
 
 
 @pytest.mark.integration

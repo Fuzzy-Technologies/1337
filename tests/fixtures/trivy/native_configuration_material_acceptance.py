@@ -12,10 +12,13 @@ import json
 import os
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
+import tomllib
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
 from urllib.request import urlopen
 from xml.etree import ElementTree
@@ -100,6 +103,195 @@ def SourceState(repository: Path, environment: dict[str, str]) -> dict[str, str]
 
     return {name: Command(["git", "rev-parse", reference], repository, environment).decode().strip()
             for name, reference in (("commit", "HEAD"), ("tree", "HEAD^{tree}"))}
+
+
+def _WheelRelativePath(name: str) -> Path:
+    """Admit only canonical relative file names for wheel members and declared inputs."""
+
+    parts = name.split("/")
+
+    if any(part in {"", ".", ".."} for part in parts) or any(
+        character in "\\:" or ord(character) < 32 or ord(character) == 127 for character in name
+    ):
+        raise ValueError(f"Wheel provenance requires a canonical relative path: {name!r}")
+
+    return Path(*parts)
+
+
+def _PackageSourcePaths(
+    repository: Path, package: Path, excludedDirectories: frozenset[str],
+) -> Iterator[Path]:
+    """List committed package paths, or physical package entries in an unpacked source tree.
+
+    Args:
+        repository: Explicit checkout or extracted source root.
+        package: Repository-relative package directory.
+        excludedDirectories: Directory names Hatch never traverses.
+
+    Yields:
+        Candidate paths relative to the source root.
+    """
+
+    gitMarker = repository / ".git"
+
+    if gitMarker.is_symlink():
+        raise ValueError("Wheel provenance requires a physical Git checkout marker")
+
+    if gitMarker.exists():
+        tracked = Command(["git", "ls-tree", "-r", "--name-only", "-z", "HEAD", "--",
+                           package.as_posix()], repository, os.environ.copy())
+        yield from (Path(os.fsdecode(name)) for name in tracked.split(b"\0") if name)
+        return
+
+    pending = [repository / package]
+
+    while pending:
+        for path in pending.pop().iterdir():
+            if path.name in excludedDirectories:
+                continue
+
+            if not path.is_symlink() and path.is_dir():
+                pending.append(path)
+
+            else:
+                yield path.relative_to(repository)
+
+
+def _WheelSources(repository: Path) -> dict[str, Path]:
+    """Select the complete package source inventory using the Hatch exclusion rules.
+
+    Args:
+        repository: Source root containing the package and Hatch configuration.
+
+    Returns:
+        Mapping of required wheel members to their repository-relative source files.
+    """
+
+    from hatchling.builders.config import BuilderConfig
+    from hatchling.builders.constants import EXCLUDED_DIRECTORIES, EXCLUDED_FILES
+    from hatchling.builders.wheel import WheelBuilder
+
+    configuration = repository / "pyproject.toml"
+
+    if repository.is_symlink() or configuration.is_symlink() or not configuration.is_file():
+        raise ValueError("Wheel provenance requires the physical Hatch configuration")
+
+    with configuration.open("rb") as stream:
+        build = tomllib.load(stream)["tool"]["hatch"]["build"]
+
+    wheel = build["targets"]["wheel"]
+    forceInclude = wheel.get("force-include", {})
+
+    if not isinstance(forceInclude, dict):
+        raise ValueError("Wheel force-include configuration must map source files to members")
+
+    forceSources: dict[str, Path] = {}
+
+    for source, member in forceInclude.items():
+        if not isinstance(member, str):
+            raise ValueError("Wheel force-include destinations must be file names")
+
+        relative = _WheelRelativePath(member)
+
+        if relative.parts[0] != "fuzzy1337" or len(relative.parts) < 2 or member in forceSources:
+            raise ValueError(f"Force-include requires a unique package destination: {member!r}")
+
+        forceSources[member] = _WheelRelativePath(source)
+
+    package = Path("src/fuzzy1337")
+    packageRoot = repository / package
+
+    if packageRoot.parent.is_symlink() or packageRoot.is_symlink() or not packageRoot.is_dir():
+        raise ValueError("Wheel provenance requires a physical source package directory")
+
+    selection = BuilderConfig(WheelBuilder(str(repository)), str(repository), "wheel", build, wheel)
+    ignoreFile = repository / ".gitignore"
+
+    # Hatch can look upwards for VCS exclusions. Only the explicit source root is in scope.
+    if ignoreFile.is_symlink():
+        raise ValueError("Wheel provenance requires a physical .gitignore")
+
+    selection.vcs_exclusion_files = {"git": [str(ignoreFile)] if ignoreFile.is_file() else [],
+                                     "hg": []}
+    sources: dict[str, Path] = {}
+
+    for source in _PackageSourcePaths(repository, package, EXCLUDED_DIRECTORIES):
+        if source.name in EXCLUDED_FILES or EXCLUDED_DIRECTORIES.intersection(source.parts[2:-1]):
+            continue
+
+        if selection.include_path(source.as_posix(), explicit=True):
+            relative = _WheelRelativePath(source.relative_to("src").as_posix())
+            sources[relative.as_posix()] = source
+
+    if not sources:
+        raise ValueError("Wheel provenance requires at least one selected source package file")
+
+    sources.update(forceSources)
+
+    return sources
+
+
+def WheelProvenance(
+    repository: Path, wheel: Path,
+) -> tuple[list[dict[str, str | int]], dict[str, str]]:
+    """Require every selected package member and bind its bytes to the declared source.
+
+    Args:
+        repository: Source root used to determine the packaging inputs.
+        wheel: Built wheel whose contents are being checked.
+
+    Returns:
+        Archive inventory and source hashes for every package member.
+    """
+
+    sources = _WheelSources(repository)
+    inventory: list[dict[str, str | int]] = []
+    sourceHashes: dict[str, str] = {}
+    seen: set[str] = set()
+
+    with zipfile.ZipFile(wheel) as archive:
+        members = archive.infolist()
+
+        if not 1 <= len(members) <= 4096:
+            raise ValueError("Wheel member inventory exceeds its finite provenance budget")
+
+        for member in members:
+            name = member.filename
+            mode = stat.S_IFMT(member.external_attr >> 16)
+
+            if member.orig_filename != name or name in seen or mode not in {0, stat.S_IFREG}:
+                raise ValueError(f"Wheel provenance requires a unique ordinary file: {name!r}")
+
+            if member.file_size > 4 * 1024**2:
+                raise ValueError("Wheel member exceeds its finite provenance budget")
+
+            relative = _WheelRelativePath(name)
+            raw = archive.read(member)
+            digest = hashlib.sha256(raw).hexdigest()
+            seen.add(name)
+            inventory.append({"name": name, "size_bytes": len(raw), "sha256": digest})
+
+            if relative.parts[0] == "fuzzy1337":
+                source = sources.get(name)
+
+                if source is None:
+                    raise ValueError(f"Wheel member lacks an explicit physical regular file in the "
+                                     f"selected package sources: {name!r}")
+
+                if any((repository / part).is_symlink()
+                       for part in (*reversed(source.parents), source)):
+                    raise ValueError(f"Wheel source must not follow symbolic links: {name!r}")
+
+                if Digest(repository / source) != digest:
+                    raise ValueError(f"Wheel member differs from the exact clean source: {name!r}")
+
+                sourceHashes[name] = digest
+
+    if missing := sources.keys() - sourceHashes.keys():
+        raise ValueError("Wheel inventory is missing a source package or force-included file: "
+                         + ", ".join(sorted(missing)))
+
+    return inventory, sourceHashes
 
 
 def Provision(repository: Path, root: Path) -> dict:
@@ -201,27 +393,7 @@ def Prepare(repository: Path, root: Path) -> None:
         raise ValueError("Acceptance requires exactly one original wheel build")
 
     wheel = wheels[0]
-    inventory = []
-    sourceHashes = {}
-
-    with zipfile.ZipFile(wheel) as archive:
-        for member in archive.infolist():
-            if member.file_size > 4 * 1024**2 or len(inventory) >= 4096:
-                raise ValueError("Wheel member inventory exceeds its finite provenance budget")
-
-            raw = archive.read(member)
-            digest = hashlib.sha256(raw).hexdigest()
-            inventory.append({"name": member.filename, "size_bytes": len(raw), "sha256": digest})
-
-            if member.filename.startswith("fuzzy1337/"):
-                source = repository / "src" / member.filename
-
-                if not source.is_relative_to(repository / "src/fuzzy1337") or (
-                    Digest(source) != digest
-                ):
-                    raise ValueError("Wheel member differs from the exact clean source revision")
-
-                sourceHashes[member.filename] = digest
+    inventory, sourceHashes = WheelProvenance(repository, wheel)
 
     uv = shutil.which("uv", path=environment["PATH"])
 

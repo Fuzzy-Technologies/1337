@@ -12,6 +12,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
+from zipfile import ZipFile
 
 import pytest
 import yaml
@@ -1499,6 +1500,191 @@ def test_InstalledConfigurationWorkersRegisterRealIsolationAndPreserveFixedSelec
     assert len(helper.CASE_IDS) == 4 and len(set(helper.CASE_IDS)) == 4, (
         "Required installed helper report identities must remain exactly four unique cases"
     )
+
+
+@pytest.mark.parametrize(("mutation", "message"), (
+    ("absent-source", "explicit physical regular file"),
+    ("wrong-bytes", "differs from the exact clean source"),
+    ("undeclared-source", "explicit physical regular file"),
+    ("traversal-member", "canonical relative path"),
+    ("traversal-mapping", "canonical relative path"),
+    ("ambiguous-mapping", "requires a unique package destination"),
+    ("symlinked-source", "must not follow symbolic links"),
+    ("omitted-include", "missing a source package or force-included file"),
+))
+def test_InstalledConfigurationWheelProvenanceRejectsInvalidMappings(
+    tmp_path, mutation, message,
+) -> None:
+    """Reject ambiguous, missing, unsafe or mismatching wheel sources with no fallback."""
+
+    from tests.fixtures.trivy.native_configuration_material_acceptance import WheelProvenance
+
+    repository = tmp_path / "checkout"
+    package = repository / "src/fuzzy1337"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_bytes(b"")
+    contracts = repository / "contracts"
+    source = "contracts/example.json"
+    member = "fuzzy1337/contracts/example.json"
+    content = b"{}"
+    declaration = f'"{source}" = "{member}"\n'
+
+    if mutation == "traversal-mapping":
+        declaration = f'"../{source}" = "{member}"\n'
+
+    elif mutation == "ambiguous-mapping":
+        declaration += f'"contracts/other.json" = "{member}"\n'
+
+    (repository / "pyproject.toml").write_text(
+        "[tool.hatch.build.targets.wheel.force-include]\n" + declaration, encoding="utf-8"
+    )
+
+    if mutation == "symlinked-source":
+        original = repository / "original-contracts"
+        original.mkdir()
+        (original / "example.json").write_bytes(content)
+
+        try:
+            contracts.symlink_to(original, target_is_directory=True)
+
+        except OSError as error:
+            pytest.skip(f"Test environment cannot create symlinks: {error}")
+
+    else:
+        contracts.mkdir()
+        (contracts / "other.json").write_bytes(content)
+
+        if mutation == "absent-source":
+            alternative = repository / "src" / member
+            alternative.parent.mkdir()
+            alternative.write_bytes(content)
+
+        else:
+            (repository / source).write_bytes(b"[]" if mutation == "wrong-bytes" else content)
+
+    wheel = tmp_path / "1337-0.0.0-py3-none-any.whl"
+
+    with ZipFile(wheel, "w") as archive:
+        archive.writestr("fuzzy1337/__init__.py", b"")
+
+        if mutation != "omitted-include":
+            archive.writestr(member, content)
+
+        if mutation == "undeclared-source":
+            archive.writestr("fuzzy1337/contracts/other.json", content)
+
+        if mutation == "traversal-member":
+            archive.writestr("fuzzy1337/../../contracts/example.json", content)
+
+    with pytest.raises(ValueError, match=message):
+        WheelProvenance(repository, wheel)
+
+
+@pytest.mark.parametrize("omitted", (
+    (),
+    ("fuzzy1337/toy.py",),
+    ("fuzzy1337/__init__.py",),
+    ("fuzzy1337/data/reference.json",),
+    ("fuzzy1337/__init__.py", "fuzzy1337/toy.py"),
+))
+def test_WheelProvenanceRequiresCompletePackage(omitted: tuple[str, ...], tmp_path: Path) -> None:
+    """Require every selected module and resource even when the explicit contract is present.
+
+    Args:
+        omitted: Package members deliberately left out of the wheel.
+        tmp_path: Fixture directory for the standalone source tree and wheel.
+    """
+
+    from tests.fixtures.trivy.native_configuration_material_acceptance import WheelProvenance
+
+    repository = tmp_path / "checkout"
+    package = repository / "src/fuzzy1337"
+    (package / "data").mkdir(parents=True)
+    (package / "__pycache__").mkdir()
+    (package / "toy.pyc").write_bytes(b"bytecode")
+    (package / "__pycache__/local.json").write_bytes(b"{}")
+    (package / "local.tmp").write_bytes(b"local")
+    (package / "data/private.json").write_bytes(b"{}")
+    (repository / ".gitignore").write_text("*.tmp\n", encoding="utf-8")
+    (repository / "pyproject.toml").write_text(
+        '[tool.hatch.build.targets.wheel]\nexclude = ["private.json"]\n'
+        '[tool.hatch.build.targets.wheel.force-include]\n'
+        '"contracts/contract.json" = "fuzzy1337/contracts/contract.json"\n', encoding="utf-8",
+    )
+    wheel = tmp_path / "1337-0.0.0-py3-none-any.whl"
+    sources = {
+        "fuzzy1337/__init__.py": "src/fuzzy1337/__init__.py",
+        "fuzzy1337/toy.py": "src/fuzzy1337/toy.py",
+        "fuzzy1337/data/reference.json": "src/fuzzy1337/data/reference.json",
+        "fuzzy1337/contracts/contract.json": "contracts/contract.json",
+    }
+
+    with ZipFile(wheel, "w") as archive:
+        for member, source in sources.items():
+            path = repository / source
+            path.parent.mkdir(parents=True, exist_ok=True)
+            content = b"{}" if path.suffix == ".json" else b""
+            path.write_bytes(content)
+
+            if member not in omitted:
+                archive.writestr(member, content)
+
+    if omitted:
+        with pytest.raises(ValueError, match="Wheel inventory is missing") as error:
+            WheelProvenance(repository, wheel)
+
+        assert all(member in str(error.value) for member in omitted)
+
+    else:
+        _, provenance = WheelProvenance(repository, wheel)
+        assert provenance.keys() == sources.keys()
+
+
+def test_WheelProvenanceNeedsCommittedSourcesInGitCheckout(tmp_path: Path) -> None:
+    """Ignore local and staged additions when determining the clean source inventory.
+
+    Args:
+        tmp_path: Fixture directory for the temporary Git checkout and wheel.
+    """
+
+    from tests.fixtures.trivy.native_configuration_material_acceptance import WheelProvenance
+
+    repository = tmp_path / "checkout"
+    package = repository / "src/fuzzy1337"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_bytes(b"")
+    (repository / "pyproject.toml").write_text(
+        '[tool.hatch.build.targets.wheel]\npackages = ["src/fuzzy1337"]\n', encoding="utf-8",
+    )
+    hooks = tmp_path / "empty-hooks"
+    hooks.mkdir()
+    git = ["git", "-c", "user.name=Packaging Test", "-c", "user.email=packaging@example.invalid",
+           "-c", f"core.hooksPath={hooks}", "-c", "commit.gpgsign=false"]
+
+    for arguments in (
+        ["init", "--quiet", "--template="],
+        ["add", "src/fuzzy1337", "pyproject.toml"],
+        ["commit", "--quiet", "-m", "Add committed package source"],
+    ):
+        subprocess.run(git + arguments, cwd=repository, check=True, capture_output=True)
+
+    (package / "untracked.py").write_bytes(b"")
+    (package / "staged.py").write_bytes(b"")
+    subprocess.run(git + ["add", "src/fuzzy1337/staged.py"], cwd=repository, check=True,
+                   capture_output=True)
+    wheel = tmp_path / "1337-0.0.0-py3-none-any.whl"
+
+    with ZipFile(wheel, "w") as archive:
+        archive.writestr("fuzzy1337/__init__.py", b"")
+
+    _, provenance = WheelProvenance(repository, wheel)
+    assert set(provenance) == {"fuzzy1337/__init__.py"}
+
+    with ZipFile(wheel, "a") as archive:
+        archive.writestr("fuzzy1337/untracked.py", b"")
+
+    with pytest.raises(ValueError, match="selected package sources: 'fuzzy1337/untracked.py'"):
+        WheelProvenance(repository, wheel)
 
 
 @pytest.mark.parametrize("mutation", ("missing-case", "skipped", "error", "stale-head"))
