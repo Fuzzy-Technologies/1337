@@ -69,6 +69,7 @@ class ArchivedGuideLinks(HTMLParser):
 
     def __init__(
         self, source: str, originalUrl: str, archivedUrl: str, archiveRoutes: dict[str, str],
+        *, localReleaseApi: bool = False,
     ) -> None:
         """Record original line offsets and the corresponding public archive routes.
 
@@ -77,12 +78,14 @@ class ArchivedGuideLinks(HTMLParser):
             originalUrl: Absolute published page URL used to resolve its historical links.
             archivedUrl: Absolute versioned page URL used to test whether relative links still work.
             archiveRoutes: Original URL paths mapped to their versioned guide and asset paths.
+            localReleaseApi: The artifact also hosts the guide's released API reference.
         """
         super().__init__(convert_charrefs=False)
         self.source = source
         self.originalUrl = originalUrl
         self.archivedUrl = archivedUrl
         self.archiveRoutes = archiveRoutes
+        self.localReleaseApi = localReleaseApi
         self.lineOffsets = [0, *(offset + 1 for offset, char in enumerate(source) if char == "\n")]
         self.edits: list[tuple[int, int, str]] = []
 
@@ -102,7 +105,12 @@ class ArchivedGuideLinks(HTMLParser):
             return reference
 
         if resolved.path in HISTORICAL_API:
-            return resolved._replace(path=HISTORICAL_API[resolved.path]).geturl()
+            releasedApi = resolved._replace(path=HISTORICAL_API[resolved.path])
+
+            if self.localReleaseApi:
+                releasedApi = releasedApi._replace(scheme="", netloc="")
+
+            return releasedApi.geturl()
 
         archivedPath = self.archiveRoutes.get(resolved.path)
 
@@ -263,13 +271,15 @@ def HandbookSource(source: Path, origin: str, slug: str) -> str:
 
 
 def ReadArchivedGuide(root: Path, destination: Path, *,
-                      guideCompatibility: bool = False) -> dict[str, bytes]:
+                      guideCompatibility: bool = False,
+                      localReleaseApi: bool = False) -> dict[str, bytes]:
     """Verify the original Pages receipt and prepare the released guide for staging.
 
     Args:
         root: Repository root containing the retained release receipt and inputs.
         destination: Proposed staging root used to validate the input paths.
         guideCompatibility: Fill missing reviewed routes used by the released API.
+        localReleaseApi: An original 0.4.0 API archive will be included in this artifact.
 
     Returns:
         Versioned staging paths mapped to retargeted HTML and verified supporting file bytes.
@@ -309,6 +319,7 @@ def ReadArchivedGuide(root: Path, destination: Path, *,
             parser = ArchivedGuideLinks(
                 originalHtml, originalUrl,
                 HISTORICAL_ORIGIN + archiveRoutes[originalPath], archiveRoutes,
+                localReleaseApi=localReleaseApi,
             )
             content = parser.Render().encode("utf-8")
 
@@ -318,7 +329,10 @@ def ReadArchivedGuide(root: Path, destination: Path, *,
                 and name not in generatedGuide and name not in PRODUCT_SOURCES
                 and Path(name).with_suffix(".md").as_posix() not in PRODUCT_SOURCES
             ):
-                alias = ArchivedGuideLinks(originalHtml, originalUrl, originalUrl, archiveRoutes)
+                alias = ArchivedGuideLinks(
+                    originalHtml, originalUrl, originalUrl, archiveRoutes,
+                    localReleaseApi=localReleaseApi,
+                )
                 archive[name] = alias.Render().encode("utf-8")
 
         archive[outputPaths[name]] = content
@@ -373,7 +387,10 @@ def PrepareProductSite(
         ).strip()
 
     origin = f"{SOURCE_REPOSITORY}/blob/{revision}/docs/"
-    archive = ReadArchivedGuide(root, destination, guideCompatibility=guideCompatibility)
+    archive = ReadArchivedGuide(
+        root, destination, guideCompatibility=guideCompatibility,
+        localReleaseApi="0.4.0" in localApiVersions,
+    )
 
     destination.mkdir(parents=True, exist_ok=False)
 

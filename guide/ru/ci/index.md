@@ -2,6 +2,7 @@
 layout: guide
 lang: ru
 title: Как проверить сохранённые результаты в CI
+description: Как читать и сравнивать сохранённые результаты проверки в CI.
 translations: "/ci/"
 ---
 
