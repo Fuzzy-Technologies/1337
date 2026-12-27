@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Timur Gilmullin and Fuzzy Technologies
 # SPDX-License-Identifier: Apache-2.0
 
-"""Check a local Git project's declared license, Markdown tables and Python syntax."""
+"""Run 1337 Code Pulse on tracked files without executing the checked project."""
 
 from __future__ import annotations
 
@@ -91,10 +91,10 @@ def GitOutput(root: Path, *arguments: str) -> bytes:
     ).stdout
 
 
-def TrackedSources(root: Path, pattern: str) -> Iterator[Path]:
+def TrackedSources(root: Path, *patterns: str) -> Iterator[Path]:
     """Yield only index-resolved source paths with regular working-tree files."""
 
-    entries = GitOutput(root, "ls-files", "--stage", "-z", "--", pattern).split(b"\0")[:-1]
+    entries = GitOutput(root, "ls-files", "--stage", "-z", "--", *patterns).split(b"\0")[:-1]
 
     for entry in entries:
         metadata, name = entry.split(b"\t", 1)
@@ -168,6 +168,34 @@ def WriteReport(output: Path, report: dict[str, object]) -> None:
         os.link(prepared, output)
 
 
+def CheckPulse(root: Path, executable: Path | None, limit: int | None) -> dict[str, object]:
+    """Use a trusted Ruff installation and only regular files in the subject index."""
+
+    from tools.code_pulse import Analyze
+
+    if limit is not None and not 1 <= limit <= 100:
+        raise QualityInputError("Choose --max-complexity between 1 and 100.")
+
+    if executable is None or not executable.is_absolute():
+        raise QualityInputError("Provide the absolute path to a trusted --ruff executable.")
+
+    RequireRegularFile(executable)
+
+    if executable.resolve().is_relative_to(root) or not os.access(executable, os.X_OK):
+        raise QualityInputError("Ruff must be executable and installed outside the project.")
+
+    sources = tuple(TrackedSources(
+        root, "*.py", "*.json", "*.toml", "*.yaml", "*.yml", "*.ini", "*.properties",
+        "*.env", "*.env.*",
+    ))
+
+    try:
+        return Analyze(root, sources, executable, limit or 10)
+
+    except RuntimeError:
+        raise QualityInputError("Code Pulse could not complete its offline checks.") from None
+
+
 def Main(arguments: Sequence[str] | None = None) -> int:
     """Write a pass or fail report for covered checks, or return 2 for an incomplete run."""
 
@@ -175,11 +203,18 @@ def Main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument("--project-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-license", action="append", metavar="ATOM")
+    parser.add_argument("--code-pulse", action="store_true",
+                        help="Include Python and UTF-8 configuration checks")
+    parser.add_argument("--ruff", type=Path, help="Absolute path to trusted Ruff 0.17.6")
+    parser.add_argument("--max-complexity", type=int, help="McCabe limit 1 to 100 (default 10)")
     options = parser.parse_args(arguments)
 
     try:
         if not (sys.flags.isolated and sys.flags.no_site):
             raise QualityInputError("Start this command with python -IS.")
+
+        if not options.code_pulse and (options.ruff or options.max_complexity is not None):
+            raise QualityInputError("Ruff options require --code-pulse.")
 
         root = CheckedDirectory(options.project_root)
         output = CheckedDirectory(options.output.parent) / options.output.name
@@ -221,25 +256,34 @@ def Main(arguments: Sequence[str] | None = None) -> int:
 
         pythonCount, pythonIssues = CheckPython(root)
 
-        if not (markdownCount or pythonCount) and licenseResult["status"] == "not_assessed":
-            raise QualityInputError("No declared license, tracked Markdown or tracked Python.")
-
         failed = (licenseResult["status"] in {"deny", "unknown"}
                   or bool(markdownIssues) or bool(pythonIssues))
-        WriteReport(output, {
-            "status": "fail" if failed else "pass",
+        report: dict[str, object] = {
             "license": licenseResult,
             "markdown": {"checked": markdownCount, "issues": markdownIssues},
             "python": {"checked": pythonCount, "issues": pythonIssues},
-        })
+        }
+        covered = bool(markdownCount or pythonCount or licenseResult["status"] != "not_assessed")
+
+        if options.code_pulse:
+            pulse = CheckPulse(root, options.ruff, options.max_complexity)
+            report["pulse"] = pulse
+            failed = failed or bool(pulse["issues"])
+            covered = covered or bool(pulse["checked"])
+
+        if not covered:
+            raise QualityInputError("No declared license, tracked Markdown or tracked Python."
+                                    if not options.code_pulse else "No supported tracked inputs.")
+
+        WriteReport(output, {"status": "fail" if failed else "pass", **report})
 
     except QualityInputError as error:
-        print(f"Repository quality: {error}", file=sys.stderr)
+        print(f"1337 Code Pulse: {error}", file=sys.stderr)
 
         return 2
 
     except (OSError, ValueError, subprocess.SubprocessError, RecursionError):
-        print("Repository quality: could not read project inputs or write the report.",
+        print("1337 Code Pulse: could not read project inputs or write the report.",
               file=sys.stderr)
 
         return 2

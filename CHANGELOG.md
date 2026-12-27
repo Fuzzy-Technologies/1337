@@ -8,6 +8,25 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 166 — v0.4.166 — 2026-12-27
+
+#### Digest
+
+- Add optional 1337 Code Pulse analysis to the local repository quality CLI.
+  [#799](https://github.com/Fuzzy-Technologies/1337/issues/799)
+
+#### Added
+
+- The extended JSON report includes isolated Ruff checks, a configurable McCabe
+  complexity limit and locations of identical Python function bodies.
+  The original CLI keeps its original report shape.
+
+#### Security
+
+- Check tracked Python and supported configuration files for possible embedded
+  secrets. Report the rule and location without recording the matched value.
+  The tool never tries a credential or executes the checked project.
+
 ### Patch 165 — v0.4.165 — 2026-12-22
 
 #### Digest
