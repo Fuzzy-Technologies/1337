@@ -22,14 +22,17 @@ python -m fuzzy1337 demo saved-web portal-review --json
 
 ## GitHub Actions
 
-[1337 Repository Quality](https://github.com/Fuzzy-Technologies/1337-action/blob/v1.0.0/README.md)
-проверяет синтаксис Python, выравнивание таблиц Markdown и объявление лицензии
-в корневом `pyproject.toml`. Сохраните [проверенный пример](https://github.com/Fuzzy-Technologies/1337-action/actions/runs/50903502622)
+[1337 Code Pulse](https://github.com/Fuzzy-Technologies/1337-action/blob/v1.1.0/README.md)
+проверяет синтаксис Python, правила Ruff и сложность по Маккейбу (по умолчанию
+до 10). Он также отмечает дубли функций, возможные секреты в коде и настройках,
+ошибки выравнивания таблиц Markdown и несоответствие лицензии.
+Поиск уязвимостей в эти проверки не входит. Сохраните этот пример
 в `.github/workflows/1337-quality.yml` и укажите разрешённый идентификатор SPDX.
+[Пример запуска](https://github.com/Fuzzy-Technologies/1337-action/actions/runs/52166303437)
 
 ```yaml
-name: 1337 Repository Quality
-on: [pull_request]
+name: 1337 Code Pulse
+on: [pull_request, workflow_dispatch]
 
 permissions:
   contents: read
@@ -44,15 +47,15 @@ jobs:
       - uses: Fuzzy-Technologies/1337-action@v1
         id: quality
         with:
-          version: '0.4.164'
           allowed-license: 'Apache-2.0'
 ```
 
-Скачайте артефакт на вкладке **Actions**. HTML-отчёт работает без интернета.
-Для автоматической обработки доступны SARIF 2.1.0 и JSON. Для фиксации версии
-укажите `@v1.0.0`. Параметр `0.4.164` обозначает версию исходников
-проверок качества. У экшна и пакета Python свои версии. Поиск уязвимостей в
-эти проверки не входит.
+Откройте **Actions → Summary → Open HTML report**. В ZIP также есть SARIF
+и JSON. Чтобы замечания блокировали сборку, задайте `fail-on-findings: true`.
+Сбой проверки всегда завершает шаг с ошибкой. [Отправка в Code Scanning](https://github.com/Fuzzy-Technologies/1337-action/blob/v1.1.0/README.md#inputs)
+включается отдельно. Для фиксации релиза укажите `@v1.1.0`. Уберите старый
+параметр `version: '0.4.164'`, чтобы включить все проверки. По умолчанию
+используются исходники `0.4.166`. Версия пакета PyPI задаётся независимо.
 
 ## Что можно сделать с результатом
 

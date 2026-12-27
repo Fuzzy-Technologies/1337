@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 167 — v0.4.167 — 2026-12-27
+
+#### Digest
+
+- Update the English and Russian 1337 Code Pulse setup guides.
+  [#618](https://github.com/Fuzzy-Technologies/1337/issues/618)
+
+#### Changed
+
+- The example uses the released action defaults and links to the HTML report,
+  opt-in gates and a tested workflow run.
+
 ### Patch 166 — v0.4.166 — 2026-12-27
 
 #### Digest

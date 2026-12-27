@@ -24,14 +24,16 @@ Open **`portal-review/reports/overview.html`**. The seven bundled portal records
 
 ## GitHub Actions
 
-[1337 Repository Quality](https://github.com/Fuzzy-Technologies/1337-action/blob/v1.0.0/README.md)
-checks Python syntax, Markdown table alignment and the license declaration in
-the root `pyproject.toml`. Copy the [tested example](https://github.com/Fuzzy-Technologies/1337-action/actions/runs/50903502622)
-to `.github/workflows/1337-quality.yml` and set your allowed SPDX identifier.
+[1337 Code Pulse](https://github.com/Fuzzy-Technologies/1337-action/blob/v1.1.0/README.md)
+checks Python syntax, Ruff rules and McCabe complexity (default limit 10).
+It also flags duplicate functions, possible embedded secrets, misaligned
+Markdown tables and license mismatches. These checks do not assess vulnerabilities.
+Save this workflow as `.github/workflows/1337-quality.yml` and choose your
+allowed SPDX identifier. [Example run](https://github.com/Fuzzy-Technologies/1337-action/actions/runs/52166303437)
 
 ```yaml
-name: 1337 Repository Quality
-on: [pull_request]
+name: 1337 Code Pulse
+on: [pull_request, workflow_dispatch]
 
 permissions:
   contents: read
@@ -46,15 +48,15 @@ jobs:
       - uses: Fuzzy-Technologies/1337-action@v1
         id: quality
         with:
-          version: '0.4.164'
           allowed-license: 'Apache-2.0'
 ```
 
-Download the artifact from **Actions** to open the offline HTML report or use
-the SARIF 2.1.0 and JSON files. Use `@v1.0.0` for the first release.
-Quality tools version `0.4.164` refers to a source snapshot. It is independent
-of both the action version and the Python package. These checks do not assess
-vulnerabilities.
+Open **Actions → Summary → Open HTML report**. The ZIP also includes SARIF
+and JSON. Findings are advisory unless you set `fail-on-findings: true`.
+Tool errors fail the run. [Code Scanning upload](https://github.com/Fuzzy-Technologies/1337-action/blob/v1.1.0/README.md#inputs)
+is opt-in. Use `@v1.1.0` for this exact release. Remove the old
+`version: '0.4.164'` input to enable all checks with the default quality
+source `0.4.166`. This selects source code independently of the PyPI package.
 
 ## Workflows for a reviewed source build
 
