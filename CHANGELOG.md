@@ -8,6 +8,18 @@ Major 0 — the pre-stable 1337 Security Workbench line, establishing the Commun
 
 ## Minor 0.4
 
+### Patch 168 — v0.4.168 — 2026-12-27
+
+#### Digest
+
+- Run 1337 Code Pulse v1.1.0 on Workbench pull requests.
+  [#801](https://github.com/Fuzzy-Technologies/1337/issues/801)
+
+#### Changed
+
+- The read-only workflow keeps the original blocking checks and adds a separate
+  HTML, JSON and SARIF report. Extended findings are advisory.
+
 ### Patch 167 — v0.4.167 — 2026-12-27
 
 #### Digest

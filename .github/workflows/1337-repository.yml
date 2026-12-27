@@ -1,4 +1,4 @@
-name: 1337 repository quality
+name: 1337 Code Pulse
 
 on:
   pull_request:
@@ -79,7 +79,7 @@ jobs:
           report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
           if report["status"] != {"0": "pass", "1": "fail"}[sys.argv[2]]:
               raise SystemExit("Inconsistent check result")
-          print("## 1337 repository quality")
+          print("## 1337 Code Pulse · Base checks")
           for group in ("python", "markdown"):
               entry = report[group]
               print(f"- {group.title()} · {entry['checked']} files, {len(entry['issues'])} issues")
@@ -99,3 +99,27 @@ jobs:
         run: |
           echo "Review the 1337 quality report for the failed checks." >&2
           exit 1
+
+  code-pulse:
+    name: 1337 Code Pulse (advisory)
+    # A reusable workflow sees the caller's event and workflow reference.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.repository == 'Fuzzy-Technologies/1337' &&
+      startsWith(github.workflow_ref, 'Fuzzy-Technologies/1337/.github/workflows/1337-repository.yml@')
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the project as data
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run 1337 Code Pulse
+        uses: Fuzzy-Technologies/1337-action@e0d15c7c7d020427fe13bd4e36ef88eec031082c # v1.1.0
+        with:
+          allowed-license: Apache-2.0
+          fail-on-findings: 'false'
+          upload-sarif: 'false'
