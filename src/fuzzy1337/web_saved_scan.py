@@ -39,7 +39,7 @@ _REDIRECT_OBSERVATIONS = {
 }
 _CACHE_MISSING_NO_STORE = "sensitive-cache-missing-no-store"
 _CACHE_OBSERVATIONS = (_CACHE_MISSING_NO_STORE, "sensitive-cache-explicit-shared")
-_CACHE_OBSERVATION_SETS = (
+_CACHE_OBSERVATION_SETS: tuple[frozenset[str], frozenset[str], frozenset[str]] = (
     frozenset(), frozenset({_CACHE_MISSING_NO_STORE}), frozenset(_CACHE_OBSERVATIONS),
 )
 _OCCURRENCE_LIMITS = {
