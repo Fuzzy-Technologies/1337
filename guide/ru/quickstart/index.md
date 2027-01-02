@@ -2,6 +2,7 @@
 layout: guide
 lang: ru
 title: Быстрый старт
+description: Как установить 1337, открыть первый офлайн-отчёт и передать рабочее пространство коллеге.
 translations: "/quickstart/"
 ---
 

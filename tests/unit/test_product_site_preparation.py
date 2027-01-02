@@ -237,14 +237,23 @@ def test_HandbookGenerationResolvesReviewableSourcesAndPreservesExamples(tmp_pat
     )
 
 
-def test_ArchivedGuidePreservesReviewedContentAndResolvesHistoricalLinks(tmp_path: Path) -> None:
+@pytest.mark.parametrize(("versions", "apiOrigin"), (
+    ((), ORIGIN),
+    (("0.3.0",), ORIGIN),
+    (("0.3.0", "0.4.0"), ""),
+), ids=("upstream", "only-older-edition-local", "retained-edition-local"))
+def test_ArchivedGuidePreservesReviewedContentAndResolvesHistoricalLinks(
+    tmp_path: Path, versions: tuple[str, ...], apiOrigin: str,
+) -> None:
     """Check all staged HTML and assets against the original receipt and archive routes.
 
     Args:
         tmp_path: Disposable output root for the real reviewed guide fixture.
+        versions: Released API editions selected for the assembled site.
+        apiOrigin: Expected origin prefix for links into the released 0.4.0 API.
     """
     output = tmp_path / "product"
-    PrepareProductSite(ROOT, output)
+    PrepareProductSite(ROOT, output, localApiVersions=versions)
     custody = ROOT / GUIDE_CUSTODY
     receipt = json.loads((custody / "receipt.json").read_bytes())
     stableApi = {f"/1337/api/0.4.0/{locale}/" for locale in ("en", "ru", "zh-cn")}
@@ -286,7 +295,9 @@ def test_ArchivedGuidePreservesReviewedContentAndResolvesHistoricalLinks(tmp_pat
                 continue
 
             if target.path.startswith("/1337/api/"):
-                assert target.geturl() == ORIGIN + target.path, name
+                assert href == apiOrigin + target.path, (
+                    f"{name} must open {apiOrigin + target.path}, got {href}"
+                )
                 apiLinks.add(target.path)
 
             if target.path.startswith(("/1337/guide/", "/1337/static/")):
@@ -295,6 +306,13 @@ def test_ArchivedGuidePreservesReviewedContentAndResolvesHistoricalLinks(tmp_pat
                 assert LinkTarget(output, destination, internal, "/1337") is not None, href
 
         assert apiLinks == stableApi, f"{name} must link to the three released API destinations"
+        navigation = page.split('class="documentation-links">', 1)[1].split("</nav>", 1)[0]
+
+        for route in sorted(stableApi):
+            assert navigation.count(f'href="{apiOrigin}{route}"') == 1, (
+                f"The navigation in {name} must link to {route} exactly once"
+            )
+
         originalReferences = HtmlReferences()
         originalReferences.feed(original.decode("utf-8"))
         originalUrl = ORIGIN + entry["published_path"]

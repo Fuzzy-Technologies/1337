@@ -10,9 +10,9 @@ description: Открытая рабочая среда для задач инф
 <header class="site-header">
 <h1 class="site-title">1337 Security Workbench</h1>
 <nav class="top-actions" aria-label="Навигация по сайту">
-<div class="language-switch" aria-label="Язык">
-<a class="lang-button" href="{{ '/' | relative_url }}">EN</a>
-<a class="lang-button active" href="{{ '/ru/' | relative_url }}" aria-current="page">RU</a>
+<div class="language-switch" role="group" aria-label="Язык">
+<a class="lang-button" href="{{ '/' | relative_url }}" lang="en" hreflang="en" aria-label="English">EN</a>
+<a class="lang-button active" href="{{ '/ru/' | relative_url }}" lang="ru" hreflang="ru" aria-label="Русский" aria-current="page">RU</a>
 </div>
 <a class="brand-button" href="https://fuzzy-technologies.com/ru/">Fuzzy Technologies ↗</a>
 </nav>

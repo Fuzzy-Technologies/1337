@@ -1,4 +1,4 @@
-# Доставка запросов и авторизация в Kubernetes
+# Доставка запросов и авторизация в Kubernetes {#retained-kubernetes-service-and-authorization-evidence}
 
 `ViewRetainedKubernetesPolicy` читает сохранённый Kubernetes List,
 наблюдения клиента и рабочей нагрузки, одну запись журнала доступа Traefik

@@ -1,4 +1,4 @@
-# Импорт конфигурации и наблюдения за средой выполнения
+# Импорт конфигурации и наблюдения за средой выполнения {#fuzzy1337runtime_commands}
 
 Установленный CLI и интерактивная оболочка предоставляют экспериментальные
 команды `runtime import docker-inspect` и `runtime import kubernetes-list`.
@@ -54,6 +54,10 @@ Pod с ограничением размера и число реплик Deploy
 конфигурации kubelet отсутствует, поэтому у созданных Pod фаза Pending.
 
 [Руководство по импорту и локальным наблюдениям](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/RUNTIME_IMPORT.md#observe-a-local-kubernetes-resource)
+
+Общие правила [импорта сохранённых данных](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/RUNTIME_IMPORT.md)
+определены в [ADR 0078](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0078-owned-offline-runtime-import.md).
+Профиль Kubernetes описан в [ADR 0079](https://github.com/Fuzzy-Technologies/1337/blob/develop/docs/adr/0079-owned-offline-kubernetes-runtime-import.md).
 
 Для проверки на узле с kubelet установите wheel, импортируйте локальный образ с
 программой ожидания в containerd и выполните тест с kubeconfig своего стенда.

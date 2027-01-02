@@ -2,6 +2,7 @@
 layout: guide
 lang: ru
 title: Проверка сохранённых ответов
+description: Как читать и сравнивать заранее сохранённые записи об ответах.
 translations: "/saved-responses/"
 ---
 

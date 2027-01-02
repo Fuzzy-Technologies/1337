@@ -2,6 +2,7 @@
 layout: guide
 lang: ru
 title: Проверка находки и отдельной оценки из источника
+description: Как различать находку и независимую оценку источника в учебном отчёте.
 translations: "/guided-assessment/"
 ---
 
